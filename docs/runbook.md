@@ -121,6 +121,21 @@ Operador → **Rastreio** (`/operador/rastreio`):
 
 Toda consulta e exportação fica registrada na própria trilha, com quem consultou e quando.
 
+## Perfil da imobiliária (endereço, horário, telefone, CRECI, região)
+
+Painel → **Configurações → Perfil da imobiliária**, ou no servidor (só muda o que for informado;
+`""` apaga o campo; repetir não muda nada):
+
+```
+docker compose --project-directory . -f deploy/docker-compose.yml --env-file .env \
+  exec -T app python -m app.cli set-institutional-profile --slug <slug> \
+  --office-address "Rua X, 10 - Centro, Cidade - UF" \
+  --business-hours "Segunda a sábado, das 9h às 18h" --service-region "Bairros/cidades"
+```
+
+O assistente responde "onde fica?", "que horas abre?", "qual o CRECI?" com estes textos, sem
+chamar o corretor. Use só dados confirmados pela imobiliária.
+
 ## Modalidades: temporada, locação anual e venda
 
 Painel → **Configurações → O que a imobiliária atende** (gestor ou suporte), ou no servidor:

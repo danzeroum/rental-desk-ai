@@ -18,7 +18,7 @@ from datetime import date
 from enum import StrEnum
 from typing import Final
 
-from app.domain.extraction import Extraction, IntentKind
+from app.domain.extraction import Extraction, IntentKind, SlotsUpdate
 from app.domain.modality import DEFAULT_MODALITIES, LISTING_MODALITIES, Modality
 from app.domain.state import (
     ConversationState,
@@ -142,8 +142,9 @@ def _decide_search(
     missing = tuple(missing_for_search(merged))
     if not missing and extraction.intent is IntentKind.SMALLTALK and merged.last_offered:
         return Decision(Action.ACKNOWLEDGE, _with_attempts(merged, 0))
-    if not missing and extraction.intent is IntentKind.SMALLTALK and not _has_criteria(merged):
-        # "Oi" numa imobiliária de venda: pergunta o que procura em vez de listar qualquer um.
+    if not missing and not merged.last_offered and not _has_criteria(merged):
+        # "Oi" ou "quero comprar" numa imobiliária de venda: pergunta o que procura em vez de
+        # listar qualquer um (D058).
         return Decision(Action.ASK, _with_attempts(merged, 0), missing=(LISTING_CRITERIA,))
     if not missing:
         return Decision(Action.SEARCH, _with_attempts(merged, 0))
@@ -213,12 +214,21 @@ INFO_TOPIC: Final = "informação"
 
 
 def _reference_not_found(extraction: Extraction, state: ConversationState) -> bool:
+    """Imóvel citado que não está na conversa. Na busca, só código citado sem pedido novo
+    ("quero ver o ZZ12 de novo"); posição numa busca nova é a lista que vem."""
     refers_to = extraction.refers_to
-    return (
-        extraction.intent in PROPERTY_INTENTS
-        and refers_to is not None
-        and resolve_reference(state, refers_to) is None
-    )
+    if refers_to is None or resolve_reference(state, refers_to) is not None:
+        return False
+    if extraction.intent is IntentKind.SEARCH:
+        return not refers_to.isdigit() and _revisiting(extraction, state)
+    return extraction.intent in PROPERTY_INTENTS
+
+
+def _revisiting(extraction: Extraction, state: ConversationState) -> bool:
+    """Busca que só cita um imóvel, depois de já ter havido oferta: "o ZZ12 de novo". Com pedido
+    novo (datas, tipo, bairro), a busca segue e o código citado não decide nada."""
+    offered = bool(state.last_offered or state.presented_listings)
+    return offered and extraction.slots_update == SlotsUpdate()
 
 
 def _decide_lateral(extraction: Extraction, previous: ConversationState) -> Decision | None:

@@ -362,8 +362,9 @@ _FIXED_EXPLANATIONS: Final = {
     "acknowledge": "Pedido já completo: agradece e aguarda o cliente.",
     "answer_rule": "Garantia na temporada: responde com a regra aprovada (aba Regras), sem "
     "passar ao corretor.",
-    "answer_info": "Pergunta institucional (horário, endereço, região): responde curto com a regra "
-    "da imobiliária, sem passar ao corretor e sem mexer no pedido.",
+    "answer_info": "Pergunta institucional (horário, endereço, telefone, CRECI, região): responde "
+    "com o perfil da imobiliária (Configurações) ou a aba Regras, sem passar ao corretor e sem "
+    "mexer no pedido.",
     "unknown_reference": "O imóvel citado não está na conversa atual (lista vigente nem os 6 "
     "recentes): avisa e oferece refazer a busca ou chamar o corretor, sem mudar nada.",
     "out_of_scope": "Assunto fora do escopo imobiliário: informa o que a imobiliária atende, sem "

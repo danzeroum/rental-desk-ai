@@ -24,6 +24,7 @@ from app.core.logging import get_logger
 from app.core.rls import tenant_session
 from app.domain.catalog import BlockData, RateData
 from app.domain.extraction import SCHEMA_VERSION
+from app.domain.institutional import profile_from
 from app.domain.modality import normalize
 from app.domain.prompts import HistoryItem
 from app.domain.search import is_data_stale
@@ -97,6 +98,7 @@ async def build_turn_context(
         audio_not_understood=audio_not_understood,
         brokers_back=None if hours.is_open(now) else hours.describe_next_opening(now),
         modalities=normalize(tenant.modalities or ()),
+        institutional_profile=profile_from(tenant.institutional_profile),
     )
 
 

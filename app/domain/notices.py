@@ -160,15 +160,24 @@ def summary_text(summary: dict[str, Any]) -> str:
         parts.append(", ".join(order["required"]))
     if order.get("budget_max_cents"):
         parts.append(f"até {brl(order['budget_max_cents'])}")
+    parts.extend(_context_parts(summary))
+    return " · ".join(parts) or "sem detalhes ainda"
+
+
+def _context_parts(summary: dict[str, Any]) -> list[str]:
+    """Imóvel escolhido (ou em foco, ou as ofertas), observação e pendências."""
+    parts: list[str] = []
     if summary.get("casa_escolhida"):
         parts.append(f"escolheu {summary['casa_escolhida']}")
     elif summary.get("active_listing_code"):
         parts.append(f"imóvel em foco {summary['active_listing_code']}")
     elif summary.get("casas_oferecidas"):
         parts.append("ofertas: " + ", ".join(summary["casas_oferecidas"]))
+    if summary.get("observacao"):
+        parts.append(str(summary["observacao"]))
     if summary.get("pendencias"):
         parts.append("a confirmar: " + "; ".join(summary["pendencias"]))
-    return " · ".join(parts) or "sem detalhes ainda"
+    return parts
 
 
 def guest_waiting_text(contact_phone: str | None) -> str:

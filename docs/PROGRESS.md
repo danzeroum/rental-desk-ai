@@ -31,6 +31,11 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 - **Idempotência do turno (D057):** reserva da mensagem no banco + renovação da trava; testes em
   `tests/integration/test_turn_idempotency.py` (dois workers com IA lenta → 1 resposta e 1
   passagem; reserva vencida retomada; falha libera a reserva). Requer `make migrate` (0013).
+- **Guardas e perfil institucional (D058):** código citado extraído do texto (referência
+  desconhecida não chama corretor), comercial só com imóvel/captação, observação de indicação de
+  terceiro, perfil institucional (Configurações e CLI `set-institutional-profile`). Testes em
+  `tests/unit/domain/test_guardrails.py` e `tests/integration/test_institutional_profile.py`.
+  Requer `make migrate` (0014).
 - **Depende de humano:** revisar a branch e decidir o merge; repetir na VPS com o qwen2.5:7b.
 
 ---

@@ -7,6 +7,8 @@
     python -m app.cli create-demo-link --label "visita à Imobiliária X"
     python -m app.cli set-modalities --slug demo-rodrigues --modalities locacao_anual,venda
     python -m app.cli convert-demo-listings --slug demo-rodrigues [--mode hybrid] [--dry-run]
+    python -m app.cli set-institutional-profile --slug demo-rodrigues \
+        --office-address "..." --business-hours "..." --service-region "..."
 
 `create-tenant` e `seed-demo` precisam de `DATABASE_OPS_URL` (só no contêiner do scheduler):
 inserir imobiliária é tarefa global do operador, fora do caminho de requisição.
@@ -27,6 +29,7 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
+from pydantic import ValidationError
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
@@ -46,6 +49,12 @@ from app.demo import (
     existing_tenant,
     seed_demo,
     seed_listing_demo,
+)
+from app.domain.institutional import (
+    INFO_TOPICS,
+    MAX_FIELD,
+    InstitutionalProfile,
+    profile_from,
 )
 from app.domain.modality import InvalidModalityError, labels, parse_list
 from app.domain.render import brl
@@ -162,6 +171,14 @@ def _parser() -> argparse.ArgumentParser:
     convert.add_argument("--slug", required=True, help="imobiliária is_demo, ex.: demo-rodrigues")
     convert.add_argument("--mode", choices=[m.value for m in Mode], default=Mode.HYBRID.value)
     convert.add_argument("--dry-run", action="store_true", help="só mostra o que mudaria")
+    profile = commands.add_parser(
+        "set-institutional-profile",
+        help="endereço, horário, telefone, CRECI e região da imobiliária (D058); só muda o que "
+        "for informado; texto vazio apaga o campo",
+    )
+    profile.add_argument("--slug", required=True, help="ex.: demo-rodrigues")
+    for topic in INFO_TOPICS:
+        profile.add_argument(f"--{topic.field.replace('_', '-')}", help=topic.label)
     totp = commands.add_parser("reset-totp", help="apaga o autenticador de um usuário")
     totp.add_argument("--email", required=True)
     return parser
@@ -244,6 +261,37 @@ async def set_modalities(service: AuthService, slug: str, raw: str) -> str:
     return f"Modalidades de {slug}: {', '.join(labels(chosen))}."
 
 
+async def set_institutional_profile(
+    service: AuthService, slug: str, changes: dict[str, str | None]
+) -> str:
+    """Mesmo efeito do painel (Configurações, Perfil da imobiliária); idempotente: repetir o
+    comando com os mesmos textos não muda nada."""
+    tenant_id = await existing_tenant(service.db, slug.strip().lower())
+    if tenant_id is None:
+        raise CliError(f"imobiliária {slug!r} não encontrada")
+    given = {k: v for k, v in changes.items() if v is not None}
+    if not given:
+        raise CliError('informe ao menos um campo, ex.: --office-address "Rua X, 10 - Centro"')
+    async with tenant_session(service.db, tenant_id) as session:
+        tenant = await session.get(Tenant, tenant_id)
+        current = profile_from(tenant.institutional_profile if tenant else None)
+        try:
+            profile = InstitutionalProfile.model_validate({**current, **given})
+        except ValidationError as exc:
+            raise CliError(f"cada campo aceita até {MAX_FIELD} caracteres") from exc
+        stored = profile.stored()
+        if stored != current:
+            await session.execute(
+                update(Tenant).where(Tenant.id == tenant_id).values(institutional_profile=stored)
+            )
+            await append_audit(
+                session, tenant_id=tenant_id, event_type="settings_changed",
+                payload={"institutional_profile": sorted(stored), "via": "cli"},
+            )  # fmt: skip
+    lines = [f"{t.label}: {stored.get(t.field, '—')}" for t in INFO_TOPICS]
+    return "\n".join([f"Perfil de {slug}:", *lines])
+
+
 def _money(cents: int | None) -> str:
     return brl(cents) if cents is not None else "—"
 
@@ -280,6 +328,9 @@ async def _admin(service: AuthService, args: argparse.Namespace) -> str:
         return await convert_listings(service, args.slug, args.mode, dry_run=args.dry_run)
     if args.command == "set-modalities":
         return await set_modalities(service, args.slug, args.modalities)
+    if args.command == "set-institutional-profile":
+        changes = {t.field: getattr(args, t.field) for t in INFO_TOPICS}
+        return await set_institutional_profile(service, args.slug, changes)
     link = await create_operator(service, args.email, args.name)
     return f"Operador pronto. Convite (vale 72 h):\n{link}"
 
@@ -309,7 +360,10 @@ async def _run(args: argparse.Namespace) -> str:
                 f"Livro de eliminações reaplicado: {count} titular(es) apagado(s) de novo"
                 f" ({added} exclusão(ões) vieram da outra cópia)."
             )
-        if args.command in {"set-modalities", "create-operator", "convert-demo-listings"}:
+        if args.command in {
+            "set-modalities", "create-operator", "convert-demo-listings",
+            "set-institutional-profile",
+        }:  # fmt: skip
             return await _admin(service, args)
         await reset_totp(service, args.email)
         return "Autenticador apagado; no próximo login a pessoa cadastra um novo."

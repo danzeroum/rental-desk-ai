@@ -1,0 +1,104 @@
+"""Perfil institucional da imobiliária (D058): endereço, horário, telefone, CRECI e região.
+
+Cadastrado pelo gestor (Configurações) ou pela CLI; o assistente responde perguntas frias
+("onde fica?", "que horas abre?") só com o que está aqui ou na aba Regras — nunca com o LLM."""
+
+from __future__ import annotations
+
+import unicodedata
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Annotated, Any, Final
+
+from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
+
+MAX_FIELD: Final = 200
+
+ProfileText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_FIELD)]
+
+
+class InstitutionalProfile(BaseModel):
+    """Texto livre aprovado pela imobiliária; campo vazio = não cadastrado."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    office_address: ProfileText | None = None
+    business_hours: ProfileText | None = None
+    contact_phone: ProfileText | None = None
+    creci: ProfileText | None = None
+    service_region: ProfileText | None = None
+
+    @field_validator("*", mode="after")
+    @classmethod
+    def _blank_is_none(cls, value: str | None) -> str | None:
+        return value or None
+
+    def stored(self) -> dict[str, str]:
+        """Só os campos preenchidos (o JSONB do tenant)."""
+        return {k: v for k, v in self.model_dump().items() if v}
+
+
+@dataclass(frozen=True)
+class InfoTopic:
+    field: str
+    label: str
+    cues: tuple[str, ...]
+    """Palavras (sem acento) que, na pergunta ou na chave da aba Regras, indicam o assunto."""
+
+
+INFO_TOPICS: Final = (
+    InfoTopic("office_address", "Endereço", (
+        "endereco", "onde fica", "onde voces ficam", "onde e a imobiliaria", "localizacao",
+        "escritorio", "sede", "loja",
+    )),
+    InfoTopic("business_hours", "Horário de atendimento", (
+        "horario", "funcionamento", "plantao", "abre", "fecha", "que horas",
+    )),
+    InfoTopic("contact_phone", "Telefone", ("telefone", "fone", "ligar", "numero fixo")),
+    InfoTopic("creci", "CRECI", ("creci",)),
+    InfoTopic("service_region", "Região atendida", (
+        "regiao", "regioes", "cidades", "bairros", "atuam", "atendem em", "area de atuacao",
+    )),
+)  # fmt: skip
+FIELDS: Final = tuple(t.field for t in INFO_TOPICS)
+
+
+def fold(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def asked_topics(question: str) -> list[InfoTopic]:
+    folded = fold(question)
+    return [t for t in INFO_TOPICS if any(cue in folded for cue in t.cues)]
+
+
+def profile_from(raw: Mapping[str, Any] | None) -> dict[str, str]:
+    """JSONB salvo → só os campos conhecidos com texto (tolera chave antiga ou vazia)."""
+    return {k: str(v) for k, v in (raw or {}).items() if k in FIELDS and v}
+
+
+def _sentence(label: str, value: str) -> str:
+    return f"{label}: {value.strip().rstrip('.')}."
+
+
+def institutional_lines(
+    profile: Mapping[str, str], rules: Mapping[str, str], question: str
+) -> tuple[list[str], list[str]]:
+    """Para cada assunto perguntado: a frase do perfil, senão a da aba Regras. Devolve as frases e
+    os assuntos sem cadastro (a equipe confirma)."""
+    lines: list[str] = []
+    missing: list[str] = []
+    for topic in asked_topics(question):
+        value = profile.get(topic.field)
+        if value:
+            lines.append(_sentence(topic.label, value))
+            continue
+        rule = next(
+            ((k, v) for k, v in rules.items() if any(c in fold(k) for c in topic.cues)), None
+        )
+        if rule is not None:
+            lines.append(_sentence(f"{rule[0][:1].upper()}{rule[0][1:]}", rule[1]))
+        else:
+            missing.append(topic.label.lower())
+    return lines, missing

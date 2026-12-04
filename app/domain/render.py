@@ -16,6 +16,7 @@ from typing import Any, Final
 from jinja2 import Environment, StrictUndefined, select_autoescape
 
 from app.domain.catalog import TYPE_LABELS, PropertyData, PropertyType
+from app.domain.institutional import institutional_lines
 from app.domain.listing import ListingOffer, ListingOutcome, monthly_total_cents
 from app.domain.modality import CLIENT_WORDS, LABELS, Modality, join_options
 from app.domain.pricing import Flag
@@ -277,23 +278,20 @@ INFO_FALLBACK: Final = (
     "Essa informação eu confirmo com a equipe. Enquanto isso, posso seguir com a busca ou "
     "agendar uma visita."
 )
-INFO_TOPICS: Final = {
-    "horário": ("horario", "atendimento", "funcionamento", "plantao", "abre", "fecha"),
-    "endereço": ("endereco", "localizacao", "onde fica", "escritorio", "loja", "sede"),
-}
 _BACK_TO_SEARCH: Final = "Se quiser, sigo com a busca ou agendo uma visita."
 
 
-def answer_info(rules: Mapping[str, str], topic: str | None) -> str | None:
-    """Horário, endereço: o texto aprovado da aba Regras; `None` sem regra (resposta curta)."""
-    folded = _fold(topic or "")
-    for words in INFO_TOPICS.values():
-        if not any(word in folded for word in words):
-            continue
-        for key, value in rules.items():
-            if any(word in _fold(key) for word in words):
-                return f"{key[:1].upper()}{key[1:]}: {value}. {_BACK_TO_SEARCH}"
-    return None
+def answer_info(
+    rules: Mapping[str, str], question: str | None, profile: Mapping[str, str] | None = None
+) -> str | None:
+    """Horário, endereço, telefone, CRECI, região: o perfil institucional da imobiliária, senão o
+    texto aprovado da aba Regras (D058); `None` sem nenhum dos dois (resposta curta)."""
+    lines, missing = institutional_lines(profile or {}, rules, question or "")
+    if not lines:
+        return None
+    if missing:
+        lines.append(f"Sobre {join_options(missing, 'e')}, eu confirmo com a equipe.")
+    return " ".join([*lines, _BACK_TO_SEARCH])
 
 
 # --- Perguntas e respostas fixas -------------------------------------------------

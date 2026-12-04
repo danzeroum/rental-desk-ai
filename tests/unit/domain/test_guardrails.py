@@ -1,0 +1,235 @@
+"""D058: referência citada antes do corretor, comercial só com imóvel/captação explícitos e
+perfil institucional da imobiliária nas perguntas frias."""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+from typing import Any
+
+import pytest
+from pydantic import ValidationError
+
+from app.adapters.fake_llm import FakeLLM
+from app.adapters.llm import LLMResponse
+from app.domain import notices, render
+from app.domain.extraction import (
+    THIRD_PARTY_NOTE,
+    Extraction,
+    IntentKind,
+    SlotsUpdate,
+    code_in_text,
+    ground_intent,
+    ground_reference,
+    third_party_referral,
+)
+from app.domain.institutional import InstitutionalProfile, asked_topics, profile_from
+from app.domain.modality import Modality
+from app.domain.state import ConversationState
+from app.importer.listing_sample import build_listing_sample
+from app.workers.engine import Catalog, ConversationEngine, TurnContext, TurnResult
+
+TODAY = date(2026, 12, 4)
+BOTH = (Modality.LOCACAO_ANUAL, Modality.VENDA)
+PROFILE = {
+    "office_address": "Av. Anchieta, 1450 - Centro, Bertioga - SP",
+    "business_hours": "Segunda a sábado, das 9h às 18h",
+    "service_region": "Bertioga e Riviera de São Lourenço",
+}
+
+
+def ext(intent: IntentKind, refers_to: str | None = None, **slots: Any) -> Extraction:
+    return Extraction(
+        intent=intent, slots_update=SlotsUpdate.model_validate(slots), refers_to=refers_to
+    )
+
+
+class ScriptedLLM(FakeLLM):
+    """O modelo pequeno errando a intenção (ex.: "sorvete" como comercial), para provar que a
+    trava é do código e não depende da IA acertar."""
+
+    def __init__(self, intent: str, modality: str | None = None) -> None:
+        super().__init__()
+        self.intent, self.modality = intent, modality
+
+    async def complete_json(self, **kwargs: Any) -> LLMResponse:
+        response = await super().complete_json(**kwargs)
+        slots = {"modality": self.modality} if self.modality else {}
+        body = json.dumps({"intent": self.intent, "slots_update": slots})
+        return LLMResponse(text=body, model=response.model)
+
+
+class Chat:
+    def __init__(self, llm: Any = None, profile: dict[str, str] | None = None) -> None:
+        data = build_listing_sample()
+        rules = {"horário de atendimento": "segunda a sexta, das 8h às 17h"}
+        self.catalog = Catalog("0" * 64, data.properties, data.rates, data.blocks, rules)
+        self.engine, self.state = ConversationEngine(llm or FakeLLM()), ConversationState()
+        self.profile = profile or {}
+
+    async def say(self, text: str) -> TurnResult:
+        ctx = TurnContext(
+            today=TODAY, tenant_name="X", assistant_name="Lia", tone="formal",
+            privacy_url="https://x/p", first_response=False, state=self.state, history=[],
+            new_text=text, catalog=self.catalog, data_fresh=True, modalities=BOTH,
+            institutional_profile=self.profile,
+        )  # fmt: skip
+        result = await self.engine.run(ctx)
+        self.state = result.state
+        return result
+
+
+# --- 1. Referência citada que não está na conversa ----------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "code"),
+    [
+        ("Quero visitar o imóvel XX9999-NAOEXISTE", "XX9999-NAOEXISTE"),
+        ("agendar visita naquele XX", "XX"),
+        ("quero ver o ZZ de novo", "ZZ"),
+        ("a casa12 tem piscina?", "CASA12"),
+        ("quero casa em SP com garagem", None),
+        ("quero um AP no centro", None),
+        ("aceita FGTS?", None),
+        ("casa para 4 de 10/12 a 15/12", None),
+    ],
+)
+def test_code_in_client_text(text: str, code: str | None) -> None:
+    assert code_in_text(text) == code
+
+
+def test_code_in_text_wins_over_the_ai_guess() -> None:
+    forgot = ground_reference(ext(IntentKind.VISIT), "visitar o XX9999-NAOEXISTE")
+    assert forgot.refers_to == "XX9999-NAOEXISTE"
+    ordinal = ground_reference(ext(IntentKind.VISIT, "1"), "quero visitar o primeiro")
+    assert ordinal.refers_to == "1"  # sem código no texto: vale a posição que a IA entendeu
+    guess = ground_reference(ext(IntentKind.SEARCH, "CASA1"), "quero casa com piscina")
+    assert guess.refers_to is None  # busca sem código no texto: palpite descartado
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Quero visitar o imóvel XX9999-NAOEXISTE", "agendar visita naquele XX",
+     "quero ver o ZZ de novo", "tenho uma proposta para o ZZ1234"],
+)  # fmt: skip
+async def test_unknown_reference_no_handoff_and_no_state_change(text: str) -> None:
+    chat = Chat()
+    await chat.say("quero comprar casa")
+    await chat.say("A primeira tem piscina?")
+    snapshot = chat.state
+    assert snapshot.active_listing_code is not None  # antes caía neste imóvel
+    result = await chat.say(text)
+    assert result.handoff is None and result.text == render.UNKNOWN_REFERENCE
+    assert chat.state == snapshot
+
+
+async def test_known_code_and_this_one_still_go_to_the_broker() -> None:
+    chat = Chat()
+    await chat.say("quero comprar casa")
+    second = chat.state.last_offered[1]
+    known = await chat.say(f"quero agendar visita no {second}")
+    assert known.handoff is not None and known.handoff.summary["casa_escolhida"] == second
+    this = await chat.say("quero agendar visita nesse")
+    assert this.handoff is not None and this.handoff.summary["casa_escolhida"] == second
+
+
+async def test_code_in_a_new_search_does_not_block_it() -> None:
+    chat = Chat()
+    result = await chat.say("vi o ZZ1234 no site, quero comprar casa")
+    assert result.decision is not None and result.decision.action.value == "search"
+
+
+# --- 2. Comercial só com imóvel ou captação explícitos -----------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "intent"),
+    [
+        ("quero comprar sorvete", IntentKind.OUT_OF_SCOPE),
+        ("quero vender meu carro", IntentKind.OUT_OF_SCOPE),
+        ("vocês vendem seguro?", IntentKind.OUT_OF_SCOPE),
+        ("quero comprar", IntentKind.SEARCH),
+        ("Oi, quero alugar", IntentKind.SEARCH),
+        ("quero vender meu apartamento", IntentKind.COMMERCIAL),
+        ("vocês administram aluguel?", IntentKind.COMMERCIAL),
+        ("quero colocar para alugar", IntentKind.COMMERCIAL),
+        ("meu vizinho quer vender a casa dele, o que faço?", IntentKind.COMMERCIAL),
+        ("tenho um terreno, vocês captam?", IntentKind.COMMERCIAL),
+    ],
+)
+def test_commercial_needs_asset_or_captacao(text: str, intent: IntentKind) -> None:
+    assert ground_intent(ext(IntentKind.COMMERCIAL), text).intent is intent
+
+
+def test_guard_only_touches_commercial() -> None:
+    visit = ext(IntentKind.VISIT)
+    assert ground_intent(visit, "quero vender meu carro") is visit
+
+
+@pytest.mark.parametrize("text", ["quero comprar sorvete", "quero vender meu carro",
+                                  "vocês vendem seguro?"])  # fmt: skip
+async def test_misclassified_commercial_becomes_out_of_scope(text: str) -> None:
+    chat = Chat(ScriptedLLM("commercial_inquiry"))
+    result = await chat.say(text)
+    assert result.handoff is None and result.text == render.out_of_scope(BOTH)
+    assert chat.state == ConversationState()
+
+
+async def test_bare_buy_asks_what_they_want() -> None:
+    result = await Chat(ScriptedLLM("commercial_inquiry", "venda")).say("quero comprar")
+    assert result.handoff is None and result.text == render.LISTING_QUESTION
+
+
+async def test_neighbor_selling_goes_to_broker_with_third_party_note() -> None:
+    result = await Chat().say("meu vizinho quer vender a casa dele, o que faço?")
+    assert result.handoff is not None and result.handoff.reason == "commercial_inquiry"
+    assert result.handoff.summary["observacao"] == THIRD_PARTY_NOTE
+    assert THIRD_PARTY_NOTE in notices.summary_text(result.handoff.summary)
+    own = await Chat().say("quero vender meu apartamento")
+    assert own.handoff is not None and "observacao" not in own.handoff.summary
+
+
+def test_third_party_cues() -> None:
+    assert third_party_referral("minha amiga quer colocar o apartamento dela para alugar")
+    assert not third_party_referral("quero vender minha casa")
+
+
+# --- 3. Perfil institucional ------------------------------------------------------------
+
+
+async def test_hours_and_address_come_from_the_profile() -> None:
+    chat = Chat(profile=PROFILE)
+    await chat.say("quero comprar casa")
+    offered = list(chat.state.last_offered)
+    result = await chat.say("Qual o horário de atendimento e onde fica a imobiliária?")
+    assert result.handoff is None
+    assert "Endereço: Av. Anchieta, 1450 - Centro, Bertioga - SP." in result.text
+    assert "Horário de atendimento: Segunda a sábado, das 9h às 18h." in result.text
+    assert "8h às 17h" not in result.text  # o perfil vale mais que a aba Regras
+    assert chat.state.last_offered == offered
+
+
+async def test_region_answer_and_missing_field_is_confirmed_with_the_team() -> None:
+    region = await Chat(profile=PROFILE).say("Quais regiões vocês atendem? Qual o CRECI?")
+    assert "Região atendida: Bertioga e Riviera de São Lourenço." in region.text
+    assert "Sobre creci, eu confirmo com a equipe." in region.text
+    rules_only = await Chat().say("Qual o horário de atendimento de vocês?")
+    assert rules_only.text.startswith("Horário de atendimento: segunda a sexta, das 8h às 17h.")
+    nothing = await Chat().say("qual o endereço da imobiliária?")
+    assert nothing.text == render.INFO_FALLBACK
+
+
+def test_profile_validation_and_storage() -> None:
+    profile = InstitutionalProfile(office_address="  Rua A, 1  ", creci="", contact_phone=None)
+    assert profile.stored() == {"office_address": "Rua A, 1"}
+    with pytest.raises(ValidationError):
+        InstitutionalProfile(office_address="x" * 201)
+    with pytest.raises(ValidationError):
+        InstitutionalProfile.model_validate({"senha": "x"})
+    assert profile_from({"office_address": "Rua A", "antigo": "x", "creci": ""}) == {
+        "office_address": "Rua A"
+    }
+    assert [t.field for t in asked_topics("onde fica e que horas abre?")] == [
+        "office_address", "business_hours",
+    ]  # fmt: skip

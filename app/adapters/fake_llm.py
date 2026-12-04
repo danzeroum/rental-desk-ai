@@ -51,8 +51,8 @@ _CODE: Final = re.compile(r"\b([a-z]{2,}\d{1,4}(?:-[a-z0-9]{2,8})?)\b")
 _INTENT_WORDS: Final = (
     ("other_language", ("hello", "please", "house for", "available", "rent ", "booking")),
     ("human", ("corretor", "atendente", "humano", "pessoa de verdade", "falar com alguem")),
-    ("commercial_inquiry", ("colocar para alugar", "por para alugar", "alugar futuramente", "anunciar meu", "anunciar o meu", "vender minha casa", "vender meu apartamento", "administram", "administracao de aluguel", "investir", "investimento", "rentabilidade")),
-    ("info", ("horario de atendimento", "que horas voces", "horario de funcionamento", "endereco da imobiliaria", "onde fica a imobiliaria", "onde voces ficam", "qual o endereco")),
+    ("commercial_inquiry", ("colocar para alugar", "por para alugar", "alugar futuramente", "anunciar meu", "anunciar o meu", "vender minha casa", "vender meu apartamento", "quer vender", "quero vender", "vendem", "administram", "administracao de aluguel", "investir", "investimento", "rentabilidade")),
+    ("info", ("horario de atendimento", "que horas voces", "horario de funcionamento", "endereco da imobiliaria", "onde fica a imobiliaria", "onde voces ficam", "qual o endereco", "regioes voces atendem", "regiao voces atendem", "creci", "telefone da imobiliaria")),
     ("negotiate", ("desconto", "faz mais barato", "fazer mais barato", "abaixar", "abaixa o", "negociar", "faz por", "combinado com o dono")),
     ("payment", ("pix", "pagar", "pagamento", "boleto", "sinal", "cartao")),
     ("cancel", ("cancelar", "cancelamento", "desistir")),

@@ -39,6 +39,19 @@
   </div>
   <button>Salvar modalidades</button>
 </form>
+<form method="post" action="/painel/configuracoes/perfil" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2>Perfil da imobiliária</h2>
+  <p class="dica">Quando o cliente pergunta onde fica a imobiliária, o horário, o telefone, o CRECI ou a
+    região atendida, o assistente responde com estes textos, sem chamar o corretor. Campo vazio: ele
+    responde que confirma com a equipe.</p>
+  <div class="grade">
+  {% for field, label, value in profile_fields %}
+    <label>{{ label }} <input name="{{ field }}" value="{{ value }}" maxlength="{{ profile_max }}"></label>
+  {% endfor %}
+  </div>
+  <button>Salvar perfil</button>
+</form>
 <section class="cartao">
   <h2>Equipe</h2>
   <div class="tabela"><table>

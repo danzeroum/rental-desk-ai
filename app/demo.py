@@ -12,6 +12,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime
+from typing import Final
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -96,10 +97,26 @@ async def seed_demo(
         app, tenant_id, DEMO_GESTOR_EMAIL, build_sample(season_year(now.date())),
         now=now, file_name="demo-riviera.xlsx",
     )  # fmt: skip
+    await set_demo_profile(app, tenant_id)
     if phone_number_id and access_token:
         async with tenant_session(app, tenant_id) as session:
             await connect_number(session, keyring, tenant_id, phone_number_id, access_token)
     return DemoResult(tenant_id, slug, created, snapshot_version, bool(phone_number_id))
+
+
+DEMO_PROFILE: Final = {
+    "business_hours": "Segunda a sábado, das 9h às 18h",
+    "service_region": "Bertioga e Riviera de São Lourenço",
+}
+"""Perfil institucional das imobiliárias fictícias (D058): sem endereço, telefone nem CRECI
+inventados — a pergunta de endereço mostra a resposta "confirmo com a equipe"."""
+
+
+async def set_demo_profile(app: async_sessionmaker[AsyncSession], tenant_id: uuid.UUID) -> None:
+    async with tenant_session(app, tenant_id) as session:
+        await session.execute(
+            update(Tenant).where(Tenant.id == tenant_id).values(institutional_profile=DEMO_PROFILE)
+        )
 
 
 LISTING_GESTOR_EMAIL = "gestor-demo-litoral@rentaldesk.invalid"
@@ -129,6 +146,7 @@ async def seed_listing_demo(
         await session.execute(
             update(Tenant).where(Tenant.id == tenant_id).values(modalities=LISTING_MODALITIES_DEMO)
         )
+    await set_demo_profile(app, tenant_id)
     return DemoResult(tenant_id, slug, created, version, phone_connected=False)
 
 

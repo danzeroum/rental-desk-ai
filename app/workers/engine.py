@@ -18,7 +18,16 @@ from app.core.logging import get_logger
 from app.domain import notices, render
 from app.domain.catalog import BlockData, PropertyData, RateData
 from app.domain.decision import LISTING_CRITERIA, Action, Decision, HandoffReason, decide
-from app.domain.extraction import Extraction, ground_required, ground_sort, parse_extraction
+from app.domain.extraction import (
+    THIRD_PARTY_NOTE,
+    Extraction,
+    ground_intent,
+    ground_reference,
+    ground_required,
+    ground_sort,
+    parse_extraction,
+    third_party_referral,
+)
 from app.domain.listing import ListingOutcome, ListingQuery, search_listings
 from app.domain.modality import DEFAULT_MODALITIES, LISTING_MODALITIES, Modality
 from app.domain.prompts import (
@@ -73,6 +82,8 @@ class TurnContext:
     """Fora do horário dos corretores: quando voltam (ex.: "amanhã a partir das 9h")."""
     modalities: tuple[Modality, ...] = DEFAULT_MODALITIES
     """Modalidades ativas da imobiliária (D052); sem configuração, só temporada."""
+    institutional_profile: Mapping[str, str] = field(default_factory=dict)
+    """Endereço, horário, telefone, CRECI e região cadastrados pela imobiliária (D058)."""
 
 
 INTENT_CATEGORIES: Final = {
@@ -168,6 +179,8 @@ class ConversationEngine:
         if extraction is None:
             log.warning("extracao_invalida")  # RF03: não chega à decisão
             return None
+        extraction = ground_intent(extraction, ctx.new_text or "")
+        extraction = ground_reference(extraction, ctx.new_text or "")
         extraction = ground_sort(extraction, ctx.new_text or "")
         extraction, dropped = ground_required(extraction, ctx.new_text or "")
         if dropped:
@@ -190,6 +203,8 @@ class ConversationEngine:
                 else:
                     text = render.HANDOFF
                 plan = self._handoff_plan(state, reason, decision.property_code)
+                if reason is HandoffReason.COMMERCIAL and third_party_referral(ctx.new_text or ""):
+                    plan.summary["observacao"] = THIRD_PARTY_NOTE
                 return TurnResult(text, state, handoff=plan)
             case (
                 Action.ASK
@@ -284,9 +299,11 @@ class ConversationEngine:
 
     @staticmethod
     def _answer_info(ctx: TurnContext, decision: Decision) -> TurnResult:
-        """Pergunta institucional (horário, endereço): regra aprovada ou resposta curta; nunca
-        corretor, e o pedido e o imóvel em foco ficam como estavam."""
-        answer = render.answer_info(ctx.catalog.rules if ctx.catalog else {}, decision.attribute)
+        """Pergunta institucional (horário, endereço, região): perfil da imobiliária, regra aprovada
+        ou resposta curta; nunca corretor, e o pedido e o imóvel em foco ficam como estavam."""
+        question = f"{decision.attribute or ''} {ctx.new_text or ''}"
+        rules = ctx.catalog.rules if ctx.catalog else {}
+        answer = render.answer_info(rules, question, ctx.institutional_profile)
         return TurnResult(answer or render.INFO_FALLBACK, decision.state)
 
     @staticmethod

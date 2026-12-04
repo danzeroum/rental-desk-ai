@@ -868,6 +868,36 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   lenta e atrasa a recuperação de worker morto); chave única no `audit_log`/`outbound` (a IA já teria
   sido chamada duas vezes e o corretor notificado antes do conflito).
 
+## D058 · Referência antes do corretor, trava do comercial e perfil institucional
+
+- **Referência citada (corrige passagem com imóvel errado):** o qwen2.5:7b às vezes deixava
+  `refers_to` vazio em "quero visitar o XX9999"; a decisão caía no imóvel em foco e o corretor
+  recebia o imóvel errado. Agora o código escrito pelo cliente (letras + números, sufixo opcional,
+  ou sigla em maiúsculas depois de artigo/demonstrativo: "naquele XX", "o ZZ de novo") é extraído
+  pelo código e vale mais que o palpite da IA. Fora da lista vigente e dos 6 recentes:
+  `unknown_reference`, sem corretor e sem mudar o estado. Siglas comuns (SP, FGTS, AP, CPF…) não
+  contam. "Esse aí"/"nesse" continuam sendo o imóvel em foco. Na busca, código desconhecido só
+  trava quando a mensagem não traz pedido novo e já houve oferta (A26/A33 seguem iguais).
+- **Comercial com imóvel ou captação explícitos:** `commercial_inquiry` só passa ao corretor com
+  palavra de imóvel (imóvel, casa, apartamento, terreno, cobertura, sala, galpão, lote…) ou de
+  captação (administrar, para alugar, anunciar, captar…). Sem isso: só "quero comprar/alugar" volta
+  à busca (pergunta o que procura); o resto ("vender meu carro", "vendem seguro?") é fora do
+  escopo. Imóvel de terceiro ("meu vizinho… a casa dele") passa com a observação
+  "indicação/captação de terceiro" no resumo do corretor. Custo aceito: "vale a pena investir?" sem
+  citar imóvel vira fora do escopo.
+- **Busca sem critério em venda/locação anual:** só a modalidade ("quero comprar") pergunta o que
+  procura em vez de listar o catálogo inteiro (antes só "oi" fazia isso).
+- **Perfil institucional por imobiliária:** `tenant.institutional_profile` (JSONB, migração 0014,
+  `GRANT UPDATE` só da coluna ao papel do app, RLS inalterado): endereço, horário de atendimento,
+  telefone, CRECI e região atendida, até 200 caracteres cada. Editado em Configurações ou pela CLI
+  `set-institutional-profile` (idempotente; só muda o que for informado; vazio apaga). A pergunta
+  `info` responde por assunto com o perfil, senão com a aba Regras, senão "confirmo com a equipe";
+  nunca com texto da IA. As demos fictícias ganham só horário e região — sem endereço, telefone ou
+  CRECI inventados; imobiliária real cadastra os próprios dados.
+- **Sem vertical nova:** núcleo (fila, idempotência, RLS, auditoria, validador) e regras do ramo
+  imobiliário (intenções, cards, perfil) seguem no mesmo pacote; separar um "DomainPack" só quando
+  houver um segundo ramo de verdade.
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

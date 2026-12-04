@@ -206,3 +206,126 @@ def ground_sort(extraction: Extraction, text: str) -> Extraction:
         return extraction
     update = extraction.slots_update.model_copy(update={"sort_order": cue})
     return extraction.model_copy(update={"slots_update": update})
+
+
+# --- Código citado pelo cliente (D058) -----------------------------------------------------
+
+_CODE_IN_TEXT: Final = re.compile(r"\b([A-Za-z]{2,}\d{1,6}(?:-[A-Za-z0-9]{2,12})?)\b")
+"""Letras seguidas de números, com sufixo opcional: CASA12, AP0895-NOWX, XX9999-NAOEXISTE."""
+_BARE_PREFIX: Final = re.compile(
+    r"\b(?i:o|a|no|na|ao|do|da|naquele|naquela|aquele|aquela|nesse|nessa|esse|essa|"
+    r"neste|nesta|este|esta)\s+([A-Z]{2,4})\b"
+)
+"""Sigla em maiúsculas depois de artigo/demonstrativo ("naquele XX", "o ZZ de novo")."""
+_NOT_A_CODE: Final = frozenset({
+    "SP", "RJ", "MG", "PR", "SC", "RS", "BA", "OK", "FGTS", "CPF", "CNPJ", "PIX", "IPTU",
+    "ITBI", "CEP", "TV", "AR", "WIFI", "PDF", "RG", "CRECI", "ZAP", "AP", "APT", "APTO", "KIT",
+})  # fmt: skip
+
+
+def code_in_text(text: str) -> str | None:
+    """Código de imóvel que o cliente escreveu, mesmo que a IA não o tenha extraído."""
+    match = _CODE_IN_TEXT.search(text)
+    if match:
+        return match.group(1).upper()[:20]
+    bare = next((m.group(1) for m in _BARE_PREFIX.finditer(text)
+                 if m.group(1) not in _NOT_A_CODE), None)  # fmt: skip
+    return bare
+
+
+def ground_reference(extraction: Extraction, text: str) -> Extraction:
+    """O código citado no texto vale mais que o palpite da IA: o modelo pequeno às vezes deixa
+    `refers_to` vazio e a decisão caía no imóvel em foco, passando ao corretor o imóvel errado.
+    Com o código no `refers_to`, um código que não está na conversa vira `unknown_reference`.
+    Na busca, sem código no texto, o `refers_to` da IA é descartado (seria palpite)."""
+    code = code_in_text(text)
+    if code is None and extraction.intent is not IntentKind.SEARCH:
+        return extraction
+    if code == extraction.refers_to:
+        return extraction
+    return extraction.model_copy(update={"refers_to": code})
+
+
+# --- Comercial só com imóvel ou captação explícitos (D058) ---------------------------------
+
+_ASSET_CUES: Final = (
+    "imovel",
+    "imoveis",
+    "casa",
+    "apartamento",
+    "apto",
+    "terreno",
+    "cobertura",
+    "sala",
+    "galpao",
+    "lote",
+    "sobrado",
+    "kitnet",
+    "chacara",
+    "sitio",
+    "predio",
+    "loja comercial",
+    "ponto comercial",
+    "flat",
+    "studio",
+)
+_CAPTACAO_CUES: Final = (
+    "administr",
+    "para alugar",
+    "pra alugar",
+    "alugar depois",
+    "alugar futuramente",
+    "alugar com voces",
+    "anunciar",
+    "captar",
+    "captacao",
+    "renda de aluguel",
+)
+_THIRD_PARTY_CUES: Final = (
+    "vizinh",
+    "meu amigo",
+    "minha amiga",
+    "um amigo",
+    "uma amiga",
+    "conhecid",
+    "parente",
+    "meu irmao",
+    "minha irma",
+    "meu pai",
+    "minha mae",
+    "meu tio",
+    "minha tia",
+    "cliente meu",
+    " dele",
+    " dela",
+)
+_FILLER: Final = frozenset({
+    "quero", "queria", "gostaria", "de", "eu", "um", "uma", "algo", "comprar", "alugar",
+    "vender", "preciso", "procuro", "estou", "procurando", "busco", "oi", "ola", "bom", "dia",
+    "boa", "tarde", "noite", "por", "favor", "com", "voces", "pra", "para", "e",
+})  # fmt: skip
+THIRD_PARTY_NOTE: Final = "indicação/captação de terceiro"
+
+
+def _words(folded: str) -> list[str]:
+    return re.findall(r"[a-z]+", folded)
+
+
+def ground_intent(extraction: Extraction, text: str) -> Extraction:
+    """`commercial_inquiry` (que passa ao corretor) só com imóvel ou captação no texto do cliente.
+    Sem isso: "quero comprar" sozinho volta à busca (pergunta o que procura); o resto ("vender meu
+    carro", "vocês vendem seguro?") é fora do escopo."""
+    if extraction.intent is not IntentKind.COMMERCIAL:
+        return extraction
+    folded = f" {_fold_text(text)} "
+    if any(cue in folded for cue in (*_ASSET_CUES, *_CAPTACAO_CUES)):
+        return extraction
+    bare = all(word in _FILLER for word in _words(folded))
+    intent = IntentKind.SEARCH if bare else IntentKind.OUT_OF_SCOPE
+    return extraction.model_copy(update={"intent": intent})
+
+
+def third_party_referral(text: str) -> bool:
+    """O imóvel é de outra pessoa ("meu vizinho quer vender a casa dele")."""
+    folded = f" {_fold_text(text)} "
+    return any(cue in folded for cue in _THIRD_PARTY_CUES)

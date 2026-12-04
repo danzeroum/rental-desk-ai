@@ -37,6 +37,9 @@ class Tenant(Timestamped, Base):
         CheckConstraint(check_in("tone", values(Tone)), name="tone"),
         CheckConstraint("slug ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'", name="slug_format"),
         CheckConstraint(MODALITIES_CHECK, name="modalities"),
+        CheckConstraint(
+            "jsonb_typeof(institutional_profile) = 'object'", name="institutional_profile_object"
+        ),
     )
 
     id: Mapped[UuidPk]
@@ -61,6 +64,10 @@ class Tenant(Timestamped, Base):
         ARRAY(String(20)), server_default=text("'{temporada}'")
     )
     """Modalidades atendidas (D052): temporada, locacao_anual, venda. Padrão: só temporada."""
+    institutional_profile: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, server_default=text("'{}'")
+    )
+    """Endereço, horário, telefone, CRECI e região (D058); responde perguntas institucionais."""
 
 
 class TenantRoute(Base):

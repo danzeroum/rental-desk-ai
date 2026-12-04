@@ -155,9 +155,13 @@ def test_ambiguous_request_in_multi_modality_tenant_asks_only_the_modality() -> 
 
 @pytest.mark.parametrize("modality", [Modality.VENDA, Modality.LOCACAO_ANUAL])
 def test_sale_and_rent_search_right_away_without_dates(modality: Modality) -> None:
-    decision = decide(ext(modality=str(modality)), ConversationState(), today=TODAY, enabled=BOTH)
+    decision = decide(ext(modality=str(modality), property_type="casa"), ConversationState(),
+                      today=TODAY, enabled=BOTH)  # fmt: skip
     assert decision.action is Action.SEARCH and decision.missing == ()
     assert decision.state.slots.check_in is None and decision.state.slots.guests is None
+    # Só "quero comprar"/"quero alugar por ano": pergunta o que procura em vez de listar tudo.
+    bare = decide(ext(modality=str(modality)), ConversationState(), today=TODAY, enabled=BOTH)
+    assert bare.action is Action.ASK and bare.missing == (LISTING_CRITERIA,)
 
 
 def test_single_listing_modality_is_assumed_and_greeting_asks_what_they_want() -> None:

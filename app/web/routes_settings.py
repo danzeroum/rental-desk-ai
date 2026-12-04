@@ -12,11 +12,19 @@ from typing import Any, Final
 
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, Response
+from pydantic import ValidationError
 from sqlalchemy import select, update
 
 from app.core.audit import append_audit
 from app.core.rls import global_session
 from app.domain.hours import WEEKDAYS, BusinessHours, InvalidHoursError
+from app.domain.institutional import (
+    FIELDS,
+    INFO_TOPICS,
+    MAX_FIELD,
+    InstitutionalProfile,
+    profile_from,
+)
 from app.domain.modality import LABELS, ORDER, normalize
 from app.domain.phones import InvalidPhoneError, to_e164
 from app.models import AppUser, Consent, Contact, Tenant, TenantMember
@@ -105,6 +113,11 @@ async def _settings_context(ctx: TenantContext) -> dict[str, Any]:
     return {
         "tenant": tenant,
         "modalities": [(m.value, LABELS[m], m in active_modalities) for m in ORDER],
+        "profile_fields": [
+            (t.field, t.label, profile_from(tenant.institutional_profile).get(t.field, ""))
+            for t in INFO_TOPICS
+        ],
+        "profile_max": MAX_FIELD,
         "hours": _hours_rows(hours_of(tenant)),
         "tones": [(Tone.FORMAL.value, "Formal"), (Tone.CASUAL.value, "Descontraído")],
         "members": [
@@ -183,6 +196,31 @@ async def save_modalities(request: Request, ctx: ManagerCtx) -> Response:
         await append_audit(
             session, tenant_id=ctx.tenant_id, event_type="settings_changed",
             payload={"user_id": str(ctx.user_id), "modalities": modalities},
+        )  # fmt: skip
+    return redirect("/painel/configuracoes")
+
+
+@router.post("/configuracoes/perfil")
+async def save_profile(request: Request, ctx: ManagerCtx) -> Response:
+    """Perfil institucional (D058): o assistente responde endereço, horário, telefone, CRECI e
+    região com estes textos, sem passar ao corretor. Vale na próxima mensagem."""
+    form = await verify_csrf(request)
+    try:
+        profile = InstitutionalProfile.model_validate(
+            {field: str(form.get(field, "")) for field in FIELDS}
+        )
+    except ValidationError:
+        return await _settings_error(
+            request, ctx, f"Não salvei: cada campo do perfil aceita até {MAX_FIELD} caracteres."
+        )
+    stored = profile.stored()
+    async with ctx.db() as session:
+        await session.execute(
+            update(Tenant).where(Tenant.id == ctx.tenant_id).values(institutional_profile=stored)
+        )
+        await append_audit(
+            session, tenant_id=ctx.tenant_id, event_type="settings_changed",
+            payload={"user_id": str(ctx.user_id), "institutional_profile": sorted(stored)},
         )  # fmt: skip
     return redirect("/painel/configuracoes")
 
