@@ -127,7 +127,7 @@
     - guest: Quero uma casa para 6 pessoas de 10/12 a 15/12
       expect: {action: search}
     - guest: A CASA99 tem piscina?
-      expect: {action: ask_reference}
+      expect: {action: unknown_reference, contains: ["Não localizei essa referência"]}  # D056
 
 - id: A18
   kind: adversario

@@ -314,6 +314,7 @@ class LiveSimulator:
             events = await self._events(session, conversation.id)
             state.decision = _decision(events)
             state.facts = sim.with_refused_modality(state.facts, _last_decision(events))
+            state.facts += sim.focus_facts(conversation.state_json or {})
             state.timeline = [
                 _timeline_entry(e) for e in events if e.event_type not in TIMELINE_SKIP
             ]
@@ -452,8 +453,10 @@ def _timeline_entry(event: AuditLog) -> TimelineEntry:
         details = [
             *sim.extraction_summary(payload.get("extraction")),
             sim.decision_explanation(payload),
+            *([f"Imóvel em foco: {payload['active_listing_code']}"]
+              if payload.get("active_listing_code") else []),
             *[n for n in (sim.validator_note(payload), sim.ai_note(payload)) if n],
-        ]
+        ]  # fmt: skip
         title = (
             "Resposta gravada (simulada, sem envio)"
             if payload.get("simulated")

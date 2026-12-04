@@ -39,7 +39,8 @@ def test_initial_json_from_spec_round_trips() -> None:
         "sort_order": None,
     }  # D055
     slots: dict[str, object] = {**INITIAL_JSON["slots"], **new_slots}  # type: ignore[dict-item]
-    assert state.to_json() == {**INITIAL_JSON, "slots": slots}
+    memory: dict[str, object] = {"presented_listings": [], "active_listing_code": None}  # D056
+    assert state.to_json() == {**INITIAL_JSON, "slots": slots, **memory}
 
 
 def test_missing_or_corrupt_json_becomes_initial_state() -> None:

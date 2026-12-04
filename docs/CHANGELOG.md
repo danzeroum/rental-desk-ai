@@ -5,6 +5,11 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Adicionado
+- D056: perguntas laterais por temperatura (captação/administração/investimento → corretor;
+  horário/endereço → resposta curta), memória de sessão (lista vigente, janela de 6 códigos,
+  imóvel em foco, retomada "esse aí"/"o primeiro"/código) e log `turno_processado` por volta.
+
 ### Corrigido
 - D055: "qual o mais barato/mais caro" busca ordenado por preço (sem pedir código nem passar ao
   corretor); assunto fora do escopo imobiliário tem resposta fixa, sem corretor e sem mexer no

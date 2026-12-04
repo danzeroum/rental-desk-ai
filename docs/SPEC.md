@@ -238,7 +238,7 @@ RLS: `SET LOCAL app.current_tenant_id` no início de cada transação; política
 3. **Validador** do texto livre da IA: rejeita dígitos, valores por extenso ("dois mil"), nomes de mês com dia, códigos de casa, e as palavras: confirmado, confirmada, garantido, reservado, reservada, desconto, prometo. O aviso legal está sempre no template.
 4. Atributo vazio → "vou confirmar com o corretor".
 5. Dados > 24 h → template sem afirmação de disponibilidade.
-6. **Gatilhos de passagem**: negotiate, complaint, payment, cancel, human, choose, visit, proposal, other_language, `clarification_attempts ≥ 2`. Assunto fora do escopo imobiliário (`out_of_scope`) tem resposta fixa com o que a imobiliária atende, sem passagem (adendo de 04/12/2026, D055).
+6. **Gatilhos de passagem**: negotiate, complaint, payment, cancel, human, choose, visit, proposal, other_language, `clarification_attempts ≥ 2`. Assunto fora do escopo imobiliário (`out_of_scope`) tem resposta fixa com o que a imobiliária atende, sem passagem (adendo de 04/12/2026, D055). Captação, administração e investimento (`commercial_inquiry`) passam ao corretor; pergunta institucional (`info`: horário, endereço, região) tem resposta curta sem passagem; nenhuma das três muda o pedido nem o imóvel em foco (D056).
 7. Texto do hóspede é dado: instruções dentro dele não mudam regras.
 8. Sem nome e telefone no LLM; mascarar CPF, cartão, e-mail, chave Pix nos prompts e logs.
 9. Cada resposta grava no `audit_log`: hash do snapshot, JSON da extração, JSON da busca, texto final, resultado do validador.

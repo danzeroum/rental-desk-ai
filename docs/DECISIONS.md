@@ -827,6 +827,29 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   Vale para as próximas atualizações; uma aba com o JS antigo de antes desta versão ainda precisa
   ser recarregada à mão uma vez.
 
+## D056 · Perguntas laterais por temperatura, memória de sessão e telemetria leve
+
+- **Quente → corretor:** `commercial_inquiry` (anunciar, vender ou pôr para alugar imóvel próprio,
+  administração de aluguel, investimento) passa ao corretor com 1 frase fixa ("Trabalhamos com
+  isso, sim! Um corretor vai continuar a conversa…") e o imóvel em foco no resumo, se houver; sem
+  imóvel, passa do mesmo jeito. Financiamento/FGTS/permuta/documentação seguem em `proposal`.
+- **Frio → resposta curta:** `info` (horário, endereço, região) responde com a aba Regras
+  (ex.: chave "horário de atendimento") ou com uma frase fixa, sem corretor, e devolve a condução
+  para a busca/visita.
+- **Fora do escopo:** continua a trava da D055.
+- **As três não mexem** no pedido, na lista apresentada nem no imóvel em foco (o JSON da extração
+  só ganhou dois valores de `intent`, nenhum campo novo).
+- **Memória:** `last_offered` continua sendo a lista vigente (posições 1..N); `presented_listings`
+  guarda até 6 códigos das 2 últimas buscas; `active_listing_code` é o imóvel em foco. Posição
+  ("o primeiro") resolve só na lista vigente; código, na lista vigente ou na janela de 6; "esse aí"
+  (sem número nem código) é o imóvel em foco. Citação que não existe na conversa responde "Não
+  localizei essa referência na conversa atual; quer que eu refaça a busca ou fale com um
+  corretor?" sem mudar o estado (antes um código desconhecido pedia "de qual casa…"). Nova busca
+  troca as posições, mantém a janela e só conserva o foco se ele ainda estiver nela.
+- **Telemetria:** um log `turno_processado` por volta com `intent_category`, `modality_resolved`,
+  `handoff_triggered`, `had_active_listing` e `action` — sem texto do cliente. Na VPS:
+  `make logs | grep turno_processado`.
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

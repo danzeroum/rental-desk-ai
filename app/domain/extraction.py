@@ -36,6 +36,8 @@ class IntentKind(StrEnum):
     VISIT = "visit"  # quer agendar visita ao imóvel
     PROPOSAL = "proposal"  # proposta, permuta, financiamento
     GUARANTEE = "guarantee"  # caução, fiador, seguro-fiança: depende da modalidade (D053)
+    COMMERCIAL = "commercial_inquiry"  # anunciar, administrar, investir (quente: corretor, D056)
+    INFO = "info"  # horário, endereço, região (frio: resposta curta, D056)
     NEGOTIATE = "negotiate"
     COMPLAINT = "complaint"
     PAYMENT = "payment"

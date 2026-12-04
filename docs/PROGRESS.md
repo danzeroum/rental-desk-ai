@@ -23,6 +23,15 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Temperatura de intenção, memória de sessão e telemetria — concluído em 04/12/2026 (branch própria)
+
+- D056; testes em `tests/unit/domain/test_session_memory.py` e
+  `tests/integration/test_modalities.py` (retomada depois de FGTS e de assunto fora do escopo,
+  captação com e sem imóvel em foco, referência fora da janela, telemetria no log).
+- **Depende de humano:** revisar a branch e decidir o merge; repetir na VPS com o qwen2.5:7b.
+
+---
+
 ## Consolidação pós-testes com o qwen2.5:7b — concluído em 04/12/2026
 
 - D055: busca "mais barato/mais caro", fora do escopo sem corretor, recarga automática da tela

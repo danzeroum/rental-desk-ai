@@ -22,9 +22,11 @@ from app.domain.extraction import Extraction, IntentKind
 from app.domain.modality import DEFAULT_MODALITIES, LISTING_MODALITIES, Modality
 from app.domain.state import (
     ConversationState,
+    focus,
     merge_extraction,
     missing_for_search,
     resolve_reference,
+    with_focus,
     with_modality,
 )
 
@@ -43,6 +45,8 @@ class Action(StrEnum):
     UNSUPPORTED_MODALITY = "unsupported_modality"  # pediu o que a imobiliária não faz
     ANSWER_RULE = "answer_rule"  # regra aprovada da imobiliária (aba Regras), ex.: caução
     OUT_OF_SCOPE = "out_of_scope"  # assunto que não é imóvel: resposta fixa, sem corretor (D055)
+    ANSWER_INFO = "answer_info"  # horário, endereço, região: regra ou resposta curta (D056)
+    UNKNOWN_REFERENCE = "unknown_reference"  # posição/código fora da conversa (D056)
 
 
 class HandoffReason(StrEnum):
@@ -55,6 +59,7 @@ class HandoffReason(StrEnum):
     VISIT = "visit"
     PROPOSAL = "proposal"
     GUARANTEE = "guarantee"
+    COMMERCIAL = "commercial_inquiry"
     OUT_OF_SCOPE = "out_of_scope"
     OTHER_LANGUAGE = "other_language"
     CLARIFICATION = "clarification_attempts"
@@ -109,13 +114,11 @@ def _drop_past_dates(state: ConversationState, today: date) -> tuple[Conversatio
 
 
 def _decide_attribute(extraction: Extraction, merged: ConversationState) -> Decision:
-    code = resolve_reference(merged, extraction.refers_to)
-    if code is None and len(merged.last_offered) == 1:
-        code = merged.last_offered[0]
+    code = focus(merged, extraction.refers_to)
     if code is not None:
         return Decision(
             Action.ANSWER_ATTRIBUTE,
-            _with_attempts(merged, 0),
+            _with_attempts(with_focus(merged, code), 0),
             property_code=code,
             attribute=extraction.attribute_asked,
         )
@@ -168,16 +171,16 @@ def decide(
     previous = _default_modality(previous, enabled)
     if extraction is None:
         return _failed_clarification(previous, tuple(missing_for_search(previous)))
-    if extraction.intent is IntentKind.OUT_OF_SCOPE:
-        # "Quero comprar sorvete": nada da extração entra no estado (nem "venda" pelo "comprar").
-        return Decision(Action.OUT_OF_SCOPE, previous)
+    lateral = _decide_lateral(extraction, previous)
+    if lateral is not None:
+        return lateral
     merged = merge_extraction(previous, extraction)
-    if extraction.intent is IntentKind.GUARANTEE:
-        return _decide_guarantee(extraction, merged, enabled)
-    reason = HANDOFF_INTENTS.get(extraction.intent)
-    if reason is not None:
-        code = resolve_reference(merged, extraction.refers_to)
-        return Decision(Action.HANDOFF, merged, reason=reason, property_code=code)
+    if _reference_not_found(extraction, merged):
+        # "Quero visitar a quarta opção" com três na tela: não mexe em nada e diz que não achou.
+        return Decision(Action.UNKNOWN_REFERENCE, previous)
+    handoff = _decide_handoff(extraction, merged, enabled)
+    if handoff is not None:
+        return handoff
     requested = merged.slots.modality
     if requested is not None and requested not in enabled:
         # Volta à modalidade anterior (ou nenhuma): o próximo pedido decide de novo.
@@ -186,6 +189,56 @@ def decide(
             Action.UNSUPPORTED_MODALITY, _with_attempts(restored, 0), requested_modality=requested
         )
     return _decide_request(extraction, _default_modality(merged, enabled), previous, today)
+
+
+def _decide_handoff(
+    extraction: Extraction, merged: ConversationState, enabled: Sequence[Modality]
+) -> Decision | None:
+    """Garantia (depende da modalidade) e gatilhos de passagem, com o imóvel em foco."""
+    if extraction.intent is IntentKind.GUARANTEE:
+        return _decide_guarantee(extraction, merged, enabled)
+    reason = HANDOFF_INTENTS.get(extraction.intent)
+    if reason is None:
+        return None
+    code = focus(merged, extraction.refers_to)
+    return Decision(Action.HANDOFF, with_focus(merged, code), reason=reason, property_code=code)
+
+
+PROPERTY_INTENTS: Final = frozenset({
+    IntentKind.CHOOSE, IntentKind.VISIT, IntentKind.PROPOSAL, IntentKind.ASK_ATTRIBUTE,
+    IntentKind.GUARANTEE,
+})  # fmt: skip
+"""Intenções sobre um imóvel: a referência citada precisa existir na conversa."""
+INFO_TOPIC: Final = "informação"
+
+
+def _reference_not_found(extraction: Extraction, state: ConversationState) -> bool:
+    refers_to = extraction.refers_to
+    return (
+        extraction.intent in PROPERTY_INTENTS
+        and refers_to is not None
+        and resolve_reference(state, refers_to) is None
+    )
+
+
+def _decide_lateral(extraction: Extraction, previous: ConversationState) -> Decision | None:
+    """Perguntas laterais não mexem no pedido, na lista apresentada nem no imóvel em foco (D056):
+    - fora do escopo imobiliário: resposta fixa, sem corretor;
+    - comercial quente (anunciar, administrar, investir): corretor, com o imóvel em foco se houver;
+    - institucional fria (horário, endereço, região): resposta curta, sem corretor."""
+    match extraction.intent:
+        case IntentKind.OUT_OF_SCOPE:
+            return Decision(Action.OUT_OF_SCOPE, previous)
+        case IntentKind.COMMERCIAL:
+            code = focus(previous, extraction.refers_to)
+            return Decision(
+                Action.HANDOFF, with_focus(previous, code), reason=HandoffReason.COMMERCIAL,
+                property_code=code,
+            )  # fmt: skip
+        case IntentKind.INFO:
+            topic = extraction.attribute_asked or INFO_TOPIC
+            return Decision(Action.ANSWER_INFO, previous, attribute=topic)
+    return None
 
 
 GUARANTEE_TOPIC: Final = "caução"
@@ -199,8 +252,11 @@ def _decide_guarantee(
     state = _default_modality(merged, enabled)
     modality = state.slots.modality
     if modality is Modality.LOCACAO_ANUAL or Modality.TEMPORADA not in enabled:
-        code = resolve_reference(state, extraction.refers_to)
-        return Decision(Action.HANDOFF, state, reason=HandoffReason.GUARANTEE, property_code=code)
+        code = focus(state, extraction.refers_to)
+        return Decision(
+            Action.HANDOFF, with_focus(state, code), reason=HandoffReason.GUARANTEE,
+            property_code=code,
+        )  # fmt: skip
     return Decision(Action.ANSWER_RULE, _with_attempts(state, 0), attribute=GUARANTEE_TOPIC)
 
 
@@ -215,7 +271,7 @@ def _decide_request(
                 Action.ASK, merged, missing=tuple(missing_for_search(merged)), past_dates=True
             )
     if extraction.intent is IntentKind.ASK_ATTRIBUTE:
-        unknown = resolve_reference(merged, extraction.refers_to) is None
+        unknown = focus(merged, extraction.refers_to) is None
         by_price = extraction.slots_update.sort_order is not None
         if not unknown or (merged.slots.modality is not None and not by_price):
             return _decide_attribute(extraction, merged)

@@ -20,7 +20,7 @@ from app.core.crypto import Keyring
 from app.core.rls import tenant_session
 from app.demo import seed_listing_demo
 from app.domain.simulation import PERSONAS
-from app.models import AuditLog, Handoff, Property, SearchResult, Tenant
+from app.models import AuditLog, Conversation, Handoff, Property, SearchResult, Tenant
 from tests.integration.panel_client import PanelClient, panel_client
 from tests.integration.test_live_simulator import Worker, _enter, _operator, _state
 from tests.integration.test_pipeline import Sessions, keyring, redis  # noqa: F401 - fixtures
@@ -261,3 +261,50 @@ async def test_cheapest_rent_out_of_scope_and_clean_payload(
     facts = {f["label"]: f["value"] for f in state["facts"]}
     assert facts["Modalidade"] == "A definir"  # "comprar" não virou venda
     assert worker.gateway.sent == []
+
+
+async def test_session_memory_resume_after_lateral_questions(
+    panel: PanelClient, app_sessions: Sessions, ops_sessions: Sessions, redis: Redis,
+    keyring: Keyring,
+) -> None:  # fmt: skip
+    """D056 no simulador: busca → FGTS (corretor) → sorvete (trava) → visita "no primeiro"
+    resolve a opção 1 da lista vigente; o imóvel em foco aparece no bloco 1 e na linha do tempo."""
+    tenant_id = await _listing_tenant(app_sessions, ops_sessions)
+    worker = Worker(app_sessions, redis, keyring)
+    _enter(panel, await _operator(app_sessions), tenant_id)
+    assert panel.post("/operador/simulador/resetar", {"phone": CLIENT_1.phone}).status_code == 200
+
+    _say(panel, CLIENT_1.phone, "quero comprar casa")
+    await worker.drain()
+    first = _state(panel, CLIENT_1.phone)["search"]["properties"][0]["code"]
+    for text in ("aceita FGTS?", "quero comprar sorvete de chocolate"):
+        _say(panel, CLIENT_1.phone, text)
+        await worker.drain()
+    state = _state(panel, CLIENT_1.phone)
+    assert state["search"]["properties"][0]["code"] == first  # lista vigente intacta
+    _say(panel, CLIENT_1.phone, "quero agendar visita no primeiro")
+    await worker.drain()
+    state = _state(panel, CLIENT_1.phone)
+    reasons = [h["reason"] for h in state["handoffs"]]
+    assert reasons == ["quer agendar visita", "quer fazer proposta ou financiamento"]
+    assert f"escolheu {first}" in state["handoffs"][0]["summary"]
+    facts = {f["label"]: f["value"] for f in state["facts"]}
+    assert facts["Imóvel em foco"] == first
+    assert any(f"Imóvel em foco: {first}" in d for e in state["timeline"] for d in e["details"])
+    async with tenant_session(app_sessions, tenant_id) as session:
+        conversation = await session.scalar(
+            select(Conversation).order_by(Conversation.created_at.desc())
+        )
+    assert conversation is not None
+    assert conversation.state_json["active_listing_code"] == first
+    assert conversation.state_json["presented_listings"][0] == first
+
+    _say(panel, CLIENT_1.phone, "quero agendar visita no AP0895-NOWX")
+    await worker.drain()
+    state = _state(panel, CLIENT_1.phone)
+    assert state["messages"][-1]["text"].startswith("Não localizei essa referência")
+    assert len(state["handoffs"]) == 2  # nenhuma passagem nova
+    raw = panel.get("/operador/simulador/estado", params={"phone": CLIENT_1.phone}).text
+    assert (
+        "undefined" not in raw and "Simulador WhatsApp" not in panel.get("/operador/simulador").text
+    )

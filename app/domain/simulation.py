@@ -214,6 +214,8 @@ INTENT_LABELS: Final = {
     "visit": "Quer agendar visita",
     "proposal": "Proposta, permuta ou financiamento",
     "guarantee": "Garantia (caução, fiador, seguro-fiança)",
+    "commercial_inquiry": "Anunciar, administrar ou investir (comercial)",
+    "info": "Pergunta sobre a imobiliária ou a região",
     "negotiate": "Quer negociar valor",
     "complaint": "Reclamação",
     "payment": "Pagamento",
@@ -233,6 +235,8 @@ ACTION_LABELS: Final = {
     "unsupported_modality": "Informar o que a imobiliária atende",
     "answer_rule": "Responder com a regra da imobiliária",
     "out_of_scope": "Informar o escopo do atendimento",
+    "answer_info": "Responder sobre a imobiliária",
+    "unknown_reference": "Avisar que não achou o imóvel citado",
 }
 MISSING_LABELS: Final = {
     "check_in": "data de entrada",
@@ -282,6 +286,12 @@ def neighborhood_label(value: Any) -> str:
     if not value:
         return "—"
     return f"Todos ({value})" if is_generic_place(str(value)) else str(value)
+
+
+def focus_facts(state: dict[str, Any]) -> list[Fact]:
+    """Imóvel em foco da conversa (D056), quando houver."""
+    code = state.get("active_listing_code")
+    return [Fact("Imóvel em foco", str(code))] if code else []
 
 
 def with_refused_modality(facts: list[Fact], decision: dict[str, Any]) -> list[Fact]:
@@ -352,6 +362,10 @@ _FIXED_EXPLANATIONS: Final = {
     "acknowledge": "Pedido já completo: agradece e aguarda o cliente.",
     "answer_rule": "Garantia na temporada: responde com a regra aprovada (aba Regras), sem "
     "passar ao corretor.",
+    "answer_info": "Pergunta institucional (horário, endereço, região): responde curto com a regra "
+    "da imobiliária, sem passar ao corretor e sem mexer no pedido.",
+    "unknown_reference": "O imóvel citado não está na conversa atual (lista vigente nem os 6 "
+    "recentes): avisa e oferece refazer a busca ou chamar o corretor, sem mudar nada.",
     "out_of_scope": "Assunto fora do escopo imobiliário: informa o que a imobiliária atende, sem "
     "passar ao corretor e sem anotar nada no pedido.",
     "unsupported_modality": "Pediu uma modalidade que a imobiliária não atende: informa as que ela "

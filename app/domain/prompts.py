@@ -78,12 +78,17 @@ exigências.
 mar?").
 - choose: escolheu um imóvel e quer seguir com ele.
 - visit: quer agendar uma visita ao imóvel ou ver o imóvel pessoalmente.
-- proposal: quer fazer proposta ou contraproposta de compra ou aluguel, permuta ou financiamento \
-(inclusive simulação e uso de FGTS).
+- proposal: quer fazer proposta ou contraproposta de compra ou aluguel, permuta, financiamento \
+(inclusive simulação e uso de FGTS) ou tratar da documentação.
 - guarantee: pergunta ou trata de garantia: caução, fiador, seguro-fiança, depósito.
 - negotiate: pede desconto, outro preço, ou diz que alguém já combinou valor ou reserva.
 - complaint: reclamação. payment: pagamento, Pix, sinal, boleto. cancel: cancelamento.
-- human: pede para falar com corretor ou pessoa, ou quer vender/anunciar o próprio imóvel.
+- human: pede para falar com corretor ou pessoa.
+- commercial_inquiry: quer anunciar, vender ou pôr para alugar um imóvel próprio, administração \
+de aluguel, investimento ou rentabilidade (ex.: "se eu comprar com vocês, posso alugar depois \
+com vocês?", "vocês administram aluguel?").
+- info: pergunta sobre a imobiliária ou a região, não sobre um imóvel: horário, endereço, onde \
+fica; attribute_asked = o assunto (ex.: "horário").
 - smalltalk: só cumprimento ou agradecimento.
 - out_of_scope: assunto que não é imóvel (emprego, comida, produto, receita, tempo...). Nesse \
 caso modality é indefinido, mesmo que a mensagem diga "comprar" ou "alugar".
@@ -111,7 +116,7 @@ por ser comum, por aparecer nos valores permitidos ou no estado atual (o estado 
 pedidos anteriores). "Quero uma casa de 4 quartos" e "vocês aceitam caução?" → []. No máximo 3 \
 itens, sem repetir.
 - refers_to: código do imóvel (ex.: CASA12) ou a posição na última lista oferecida ("1", "2" ou \
-"3").
+"3"). "Esse", "esse aí" ou "nesse" sem número nem código → null (o sistema sabe o imóvel em foco).
 - attribute_asked: o item perguntado, em poucas palavras (ex.: "vista para o mar", "condomínio").
 - Preencha só o que a última mensagem do cliente informa ou muda; o resto vem null (ou lista \
 vazia, ou indefinido em modality).

@@ -264,6 +264,38 @@ def answer_rule(rules: Mapping[str, str], topic: str | None) -> str | None:
     return None
 
 
+# --- Perguntas laterais (D056) ---------------------------------------------------------
+
+COMMERCIAL_HANDOFF: Final = (
+    "Trabalhamos com isso, sim! Um corretor vai continuar a conversa com você por aqui."
+)
+UNKNOWN_REFERENCE: Final = (
+    "Não localizei essa referência na conversa atual; quer que eu refaça a busca ou fale com "
+    "um corretor?"
+)
+INFO_FALLBACK: Final = (
+    "Essa informação eu confirmo com a equipe. Enquanto isso, posso seguir com a busca ou "
+    "agendar uma visita."
+)
+INFO_TOPICS: Final = {
+    "horário": ("horario", "atendimento", "funcionamento", "plantao", "abre", "fecha"),
+    "endereço": ("endereco", "localizacao", "onde fica", "escritorio", "loja", "sede"),
+}
+_BACK_TO_SEARCH: Final = "Se quiser, sigo com a busca ou agendo uma visita."
+
+
+def answer_info(rules: Mapping[str, str], topic: str | None) -> str | None:
+    """Horário, endereço: o texto aprovado da aba Regras; `None` sem regra (resposta curta)."""
+    folded = _fold(topic or "")
+    for words in INFO_TOPICS.values():
+        if not any(word in folded for word in words):
+            continue
+        for key, value in rules.items():
+            if any(word in _fold(key) for word in words):
+                return f"{key[:1].upper()}{key[1:]}: {value}. {_BACK_TO_SEARCH}"
+    return None
+
+
 # --- Perguntas e respostas fixas -------------------------------------------------
 
 QUESTIONS: Final = {

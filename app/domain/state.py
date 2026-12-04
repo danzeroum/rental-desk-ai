@@ -20,6 +20,7 @@ from app.domain.search import Attribute
 SEARCH_SLOTS: Final = ("check_in", "check_out", "guests")
 """Temporada. Venda e locação anual não pedem nada antes de buscar (D052)."""
 MAX_PENDING_QUESTIONS: Final = 10
+MAX_PRESENTED: Final = 6
 
 
 class Slots(BaseModel):
@@ -45,6 +46,12 @@ class ConversationState(BaseModel):
 
     slots: Slots = Field(default_factory=Slots)
     last_offered: list[str] = Field(default_factory=list, max_length=3)
+    """Lista ativa: a busca vigente, nas posições 1..N ("o primeiro", "a segunda opção")."""
+    presented_listings: list[str] = Field(default_factory=list, max_length=MAX_PRESENTED)
+    """Janela de até 6 códigos das últimas 2 buscas (busca vigente primeiro), para retomar um
+    imóvel citado pelo código depois de perguntas no meio da conversa (D056)."""
+    active_listing_code: str | None = None
+    """Imóvel em foco: o último citado (por posição ou código); "esse aí" aponta para ele."""
     pending_questions: list[str] = Field(default_factory=list, max_length=MAX_PENDING_QUESTIONS)
     clarification_attempts: int = Field(default=0, ge=0)
     language: str = "pt"
@@ -130,14 +137,44 @@ def stay_from(state: ConversationState) -> Stay | None:
 
 
 def record_offer(state: ConversationState, codes: list[str]) -> ConversationState:
-    return state.model_copy(update={"last_offered": list(codes[:3])})
+    """Nova busca: posições 1..N passam a ser os novos resultados; a janela guarda até 6 códigos
+    (os novos primeiro). O imóvel em foco fica só se ainda estiver na janela."""
+    offered = list(codes[:3])
+    window = list(dict.fromkeys([*offered, *state.presented_listings]))[:MAX_PRESENTED]
+    active = state.active_listing_code if state.active_listing_code in window else None
+    return state.model_copy(
+        update={
+            "last_offered": offered,
+            "presented_listings": window,
+            "active_listing_code": active,
+        }
+    )
 
 
 def resolve_reference(state: ConversationState, refers_to: str | None) -> str | None:
-    """Ordinal ("2") ou código → código entre as últimas casas oferecidas."""
+    """Posição ("2") → só na lista ativa (busca vigente). Código → na lista ativa ou na janela
+    dos 6 recentes. Fora disso: `None` (quem chama responde sem mexer no estado)."""
     if refers_to is None:
         return None
     if refers_to.isdigit():
         index = int(refers_to) - 1
         return state.last_offered[index] if 0 <= index < len(state.last_offered) else None
-    return refers_to if refers_to in state.last_offered else None
+    known = [*state.last_offered, *state.presented_listings]
+    return refers_to if refers_to in known else None
+
+
+def focus(state: ConversationState, refers_to: str | None) -> str | None:
+    """Imóvel de que o cliente fala: o citado; sem citação, o que está em foco ("esse aí"); sem
+    foco, a única opção oferecida."""
+    if refers_to is not None:
+        return resolve_reference(state, refers_to)
+    if state.active_listing_code is not None:
+        return state.active_listing_code
+    return state.last_offered[0] if len(state.last_offered) == 1 else None
+
+
+def with_focus(state: ConversationState, code: str | None) -> ConversationState:
+    """Atualiza o imóvel em foco (nada muda sem código resolvido)."""
+    if code is None or code == state.active_listing_code:
+        return state
+    return state.model_copy(update={"active_listing_code": code})

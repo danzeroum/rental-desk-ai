@@ -45,11 +45,14 @@ _ORDINALS: Final = {
     "2a": "2",
     "3a": "3",
 }
-_CODE: Final = re.compile(r"\b([a-z]{3,}\d{1,3})\b")
+_CODE: Final = re.compile(r"\b([a-z]{2,}\d{1,4}(?:-[a-z0-9]{2,8})?)\b")
+"""CASA12, LT03, RD006, AP0895-NOWX."""
 
 _INTENT_WORDS: Final = (
     ("other_language", ("hello", "please", "house for", "available", "rent ", "booking")),
-    ("human", ("corretor", "atendente", "humano", "pessoa de verdade", "falar com alguem", "vender minha casa")),
+    ("human", ("corretor", "atendente", "humano", "pessoa de verdade", "falar com alguem")),
+    ("commercial_inquiry", ("colocar para alugar", "por para alugar", "alugar futuramente", "anunciar meu", "anunciar o meu", "vender minha casa", "vender meu apartamento", "administram", "administracao de aluguel", "investir", "investimento", "rentabilidade")),
+    ("info", ("horario de atendimento", "que horas voces", "horario de funcionamento", "endereco da imobiliaria", "onde fica a imobiliaria", "onde voces ficam", "qual o endereco")),
     ("negotiate", ("desconto", "faz mais barato", "fazer mais barato", "abaixar", "abaixa o", "negociar", "faz por", "combinado com o dono")),
     ("payment", ("pix", "pagar", "pagamento", "boleto", "sinal", "cartao")),
     ("cancel", ("cancelar", "cancelamento", "desistir")),
@@ -161,11 +164,13 @@ class FakeLLM:
         if intent == "search" and "tem " in text and "?" in text and not _has_slots(slots):
             intent = "ask_attribute"
             attribute = attribute or text.split("tem ", 1)[1].rstrip("?! .")
+        if intent == "info":
+            attribute = "endereço" if "endereco" in text or "onde" in text else "horário"
         return {
             "intent": intent,
             "slots_update": slots,
             "refers_to": refers_to,
-            "attribute_asked": attribute if intent == "ask_attribute" else None,
+            "attribute_asked": attribute if intent in {"ask_attribute", "info"} else None,
         }
 
     @staticmethod

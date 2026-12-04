@@ -75,6 +75,31 @@ class TurnContext:
     """Modalidades ativas da imobiliária (D052); sem configuração, só temporada."""
 
 
+INTENT_CATEGORIES: Final = {
+    "search": "search", "ask_attribute": "search", "smalltalk": "search",
+    "commercial_inquiry": "commercial_inquiry", "guarantee": "guarantee",
+    "visit": "visit_or_proposal", "proposal": "visit_or_proposal", "choose": "visit_or_proposal",
+    "negotiate": "visit_or_proposal", "info": "institutional", "out_of_scope": "out_of_scope",
+}  # fmt: skip
+"""Categorias da telemetria leve (D056): quentes, frias, busca e o resto em "other"."""
+
+
+def turn_telemetry(previous: ConversationState, result: TurnResult) -> dict[str, Any]:
+    """Um registro por volta, só com categorias (sem texto do cliente nem dado pessoal), para
+    medir nos logs onde estão as passagens e quantas vezes o cliente retoma um imóvel."""
+    intent = (result.extraction or {}).get("intent")
+    modality = result.state.slots.modality
+    return {
+        "intent_category": INTENT_CATEGORIES.get(str(intent), "other")
+        if intent
+        else ("llm_unavailable" if result.llm_unavailable else "invalid_extraction"),
+        "modality_resolved": str(modality) if modality else None,
+        "handoff_triggered": result.handoff is not None,
+        "had_active_listing": previous.active_listing_code is not None,
+        "action": str(result.decision.action) if result.decision else None,
+    }
+
+
 @dataclass(frozen=True)
 class HandoffPlan:
     reason: str
@@ -110,6 +135,7 @@ class ConversationEngine:
         calls: list[dict[str, Any]] = []
         result = await self._body(ctx, calls)
         result.llm_calls = calls
+        log.info("turno_processado", **turn_telemetry(ctx.state, result))
         if ctx.first_response:
             intro = render.intro(ctx.assistant_name, ctx.tenant_name, ctx.privacy_url)
             result.text = f"{intro}\n\n{result.text}"
@@ -159,6 +185,8 @@ class ConversationEngine:
                     text = render.OTHER_LANGUAGE
                 elif ctx.brokers_back:
                     text = notices.HANDOFF_OUT_OF_HOURS.format(when=ctx.brokers_back)
+                elif reason is HandoffReason.COMMERCIAL:
+                    text = render.COMMERCIAL_HANDOFF
                 else:
                     text = render.HANDOFF
                 plan = self._handoff_plan(state, reason, decision.property_code)
@@ -169,12 +197,11 @@ class ConversationEngine:
                 | Action.ASK_REFERENCE
                 | Action.ACKNOWLEDGE
                 | Action.OUT_OF_SCOPE
+                | Action.UNKNOWN_REFERENCE
             ):
                 return TurnResult(self._fixed_text(ctx, decision), state)
-            case Action.ANSWER_ATTRIBUTE:
-                return self._answer_attribute(ctx, decision)
-            case Action.ANSWER_RULE:
-                return self._answer_rule(ctx, decision)
+            case Action.ANSWER_ATTRIBUTE | Action.ANSWER_RULE | Action.ANSWER_INFO:
+                return self._answer(ctx, decision)
             case Action.SEARCH if state.slots.modality in LISTING_MODALITIES:
                 return await self._search_listings(ctx, state, calls)
             case Action.SEARCH:
@@ -192,6 +219,8 @@ class ConversationEngine:
                 return render.NEED_REFERENCE
             case Action.OUT_OF_SCOPE:
                 return render.out_of_scope(ctx.modalities)
+            case Action.UNKNOWN_REFERENCE:
+                return render.UNKNOWN_REFERENCE
             case Action.ACKNOWLEDGE:
                 return render.LISTING_ACKNOWLEDGE if listing else render.ACKNOWLEDGE
         return cls._question(ctx, decision)
@@ -244,6 +273,21 @@ class ConversationEngine:
         return TurnResult(
             text, state, search_query=query_json, listing=outcome, validator=validator
         )
+
+    def _answer(self, ctx: TurnContext, decision: Decision) -> TurnResult:
+        """Respostas com dado cadastrado: atributo do imóvel, regra (caução) ou institucional."""
+        if decision.action is Action.ANSWER_RULE:
+            return self._answer_rule(ctx, decision)
+        if decision.action is Action.ANSWER_INFO:
+            return self._answer_info(ctx, decision)
+        return self._answer_attribute(ctx, decision)
+
+    @staticmethod
+    def _answer_info(ctx: TurnContext, decision: Decision) -> TurnResult:
+        """Pergunta institucional (horário, endereço): regra aprovada ou resposta curta; nunca
+        corretor, e o pedido e o imóvel em foco ficam como estavam."""
+        answer = render.answer_info(ctx.catalog.rules if ctx.catalog else {}, decision.attribute)
+        return TurnResult(answer or render.INFO_FALLBACK, decision.state)
 
     @staticmethod
     def _answer_rule(ctx: TurnContext, decision: Decision) -> TurnResult:
@@ -360,6 +404,7 @@ class ConversationEngine:
                 "pedido": state.slots.model_dump(mode="json"),
                 "casas_oferecidas": state.last_offered,
                 "casa_escolhida": code,
+                "active_listing_code": state.active_listing_code,
                 "pendencias": state.pending_questions,
             },
         )

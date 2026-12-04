@@ -265,6 +265,7 @@ class ResponsePipeline:
             "validator": result.validator,
             "handoff": result.handoff.reason if result.handoff else None,
             "llm_unavailable": result.llm_unavailable,
+            "active_listing_code": result.state.active_listing_code,  # imóvel em foco (D056)
             "llm_calls": result.llm_calls,
             # Fallback de recusa acionado: qual modelo recusou e qual respondeu (pedido do time).
             "llm_refusal_fallback": [

@@ -79,6 +79,7 @@ REASON_LABELS: Final = {
     "visit": "quer agendar visita",
     "proposal": "quer fazer proposta ou financiamento",
     "guarantee": "garantia do aluguel (caução, fiador ou seguro-fiança)",
+    "commercial_inquiry": "quer anunciar, administrar ou investir (captação)",
     "negotiate": "quer negociar valor",
     "complaint": "reclamação",
     "payment": "pagamento",
@@ -161,6 +162,8 @@ def summary_text(summary: dict[str, Any]) -> str:
         parts.append(f"até {brl(order['budget_max_cents'])}")
     if summary.get("casa_escolhida"):
         parts.append(f"escolheu {summary['casa_escolhida']}")
+    elif summary.get("active_listing_code"):
+        parts.append(f"imóvel em foco {summary['active_listing_code']}")
     elif summary.get("casas_oferecidas"):
         parts.append("ofertas: " + ", ".join(summary["casas_oferecidas"]))
     if summary.get("pendencias"):
