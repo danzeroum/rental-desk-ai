@@ -6,6 +6,12 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Venda e locação anual com valor informado: tolerância de até 10% e ordem do mais próximo ao
+  valor para baixo (D053). Caução/fiador/seguro-fiança só passam ao corretor na locação anual; na
+  temporada a resposta vem da aba Regras.
+- `python -m app.cli convert-demo-listings --slug <demo> [--mode hybrid|sale|annual] [--dry-run]`:
+  converte o catálogo legado (só temporada) de uma imobiliária de demonstração em venda/locação
+  anual com valores estimados, numa versão nova e aprovada da planilha.
 - **Modalidades por imobiliária** (D052): temporada, locação anual e venda. Imobiliária de venda e
   locação anual não pede datas nem hóspedes; mostra valor de venda ou aluguel com condomínio e IPTU
   do cadastro. Pergunta a modalidade quando há mais de uma; recusa com educação a que não atende.

@@ -134,6 +134,20 @@ Cada imóvel precisa da coluna `modalidades` na planilha (vazio = temporada) e d
 modalidade: `valor_venda` para venda, `aluguel_mensal` para locação anual (condomínio e IPTU por
 mês são opcionais). Gere o modelo atualizado em Painel → Planilha ou com `make template`.
 
+### Catálogo de demonstração só de temporada → venda/locação anual
+
+Só em imobiliária de demonstração (`is_demo`); os valores são estimados a partir das diárias:
+
+```
+docker compose --project-directory . -f deploy/docker-compose.yml --env-file .env \
+  exec -T app python -m app.cli convert-demo-listings --slug <slug> --dry-run
+```
+
+Sem `--dry-run`, grava uma versão nova da planilha (aparece em Painel → Planilha como aprovada).
+`--mode sale` ou `--mode annual` põem todos os imóveis numa modalidade só. Rodar de novo não muda
+nada. Para voltar ao catálogo anterior, reenvie a planilha antiga em Painel → Planilha ou restaure
+o backup feito antes (`make backup` primeiro, sempre).
+
 ## Simulador WhatsApp: demonstração comercial ao vivo
 
 Operador → **Simulador WhatsApp** (`/operador/simulador`):

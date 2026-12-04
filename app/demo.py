@@ -20,13 +20,23 @@ from app.adapters.link_checker import FakeLinkChecker
 from app.core.crypto import Keyring
 from app.core.rls import global_session, tenant_session
 from app.domain.modality import Modality
+from app.importer.convert import Conversion, Mode, convert_catalog
 from app.importer.listing_sample import LISTING_TENANT_NAME, build_listing_sample
-from app.importer.model import WorkbookData
+from app.importer.model import BlockData, RateData, WorkbookData
 from app.importer.sample import DEMO_TENANT_NAME, build_sample
 from app.importer.service import approve_snapshot, prepare_import, save_draft
 from app.importer.workbook import build_workbook
-from app.models import AppUser, Tenant, TenantRoute, WhatsAppAccount
-from app.models.enums import TenantStatus
+from app.models import (
+    AppUser,
+    DataSnapshot,
+    Property,
+    Rate,
+    Tenant,
+    TenantMember,
+    TenantRoute,
+    WhatsAppAccount,
+)
+from app.models.enums import MemberRole, TenantStatus
 from app.onboarding import SLUG_CHANNEL, create_tenant, slugify
 from app.workers.channel import seal_token
 
@@ -124,14 +134,16 @@ async def seed_listing_demo(
 
 async def load_catalog(
     app: async_sessionmaker[AsyncSession], tenant_id: uuid.UUID, gestor_email: str,
-    workbook: WorkbookData, *, now: datetime, file_name: str,
+    workbook: WorkbookData, *, now: datetime, file_name: str, activate: bool = True,
 ) -> int:  # fmt: skip
-    """Valida, aprova a planilha fictícia e deixa a imobiliária ativa; devolve a versão."""
+    """Valida e aprova a planilha (como uma importação); com `activate`, deixa a imobiliária
+    atendendo. Devolve a versão."""
     report = await prepare_import(
         build_workbook(workbook), today=now.date(), link_checker=FakeLinkChecker()
     )
-    if not report.ok:  # pragma: no cover - as amostras são validadas nos testes
-        raise DemoError("a planilha de demonstração não passou na validação")
+    if not report.ok:
+        problems = "; ".join(i.describe() for i in report.errors[:3])
+        raise DemoError(f"a planilha convertida não passou na validação: {problems}")
     async with global_session(app) as session:
         gestor_id = await session.scalar(select(AppUser.id).where(AppUser.email == gestor_email))
     if gestor_id is None:  # pragma: no cover - criado junto com a imobiliária
@@ -144,9 +156,10 @@ async def load_catalog(
         snapshot = await approve_snapshot(
             session, tenant_id=tenant_id, snapshot_id=draft.id, user_id=gestor_id, now=now
         )
-        await session.execute(
-            update(Tenant).where(Tenant.id == tenant_id).values(status=TenantStatus.ACTIVE)
-        )
+        if activate:
+            await session.execute(
+                update(Tenant).where(Tenant.id == tenant_id).values(status=TenantStatus.ACTIVE)
+            )
     return snapshot.version
 
 
@@ -168,3 +181,111 @@ async def connect_number(
         session.add(TenantRoute(channel=WHATSAPP_CHANNEL, external_id=pnid, tenant_id=tenant_id))
     else:
         account.access_token_enc = sealed
+
+
+# --- Conversão do catálogo de demonstração (D053) ------------------------------------------
+
+
+@dataclass(frozen=True)
+class ConversionResult:
+    slug: str
+    total: int
+    changed: list[Conversion]
+    snapshot_version: int | None
+    """Versão aprovada com os imóveis convertidos; `None` no ensaio ou sem nada a mudar."""
+
+
+async def _demo_catalog(
+    session: AsyncSession, tenant_id: uuid.UUID
+) -> tuple[Tenant, DataSnapshot, WorkbookData]:
+    tenant = await session.get(Tenant, tenant_id)
+    if tenant is None:
+        raise DemoError("imobiliária não encontrada")
+    if not tenant.is_demo:
+        raise DemoError(
+            f"{tenant.slug} não é imobiliária de demonstração (is_demo = falso): a conversão "
+            "inventa preços e nunca roda em catálogo de cliente real"
+        )
+    snapshot = (
+        await session.get(DataSnapshot, tenant.active_snapshot_id)
+        if tenant.active_snapshot_id
+        else None
+    )
+    if snapshot is None:
+        raise DemoError(f"{tenant.slug} não tem planilha aprovada para converter")
+    props = await session.scalars(select(Property).where(Property.snapshot_id == snapshot.id))
+    rates = await session.scalars(select(Rate).where(Rate.snapshot_id == snapshot.id))
+    data = WorkbookData(
+        properties=[p.to_data() for p in props],
+        rates=[
+            RateData(
+                r.property_code,
+                r.start_date,
+                r.end_date,
+                r.daily_cents,
+                r.min_nights,
+                r.package_name,
+                r.package_cents,
+                r.package_closed,
+                r.cleaning_fee_cents,
+            )
+            for r in rates
+        ],
+        blocks=[
+            BlockData(
+                b["codigo"], date.fromisoformat(b["start_date"]), date.fromisoformat(b["end_date"])
+            )
+            for b in snapshot.blocks or []
+        ],
+        rules=dict(snapshot.rules or {}),
+    )
+    return tenant, snapshot, data
+
+
+async def _approver(session: AsyncSession) -> uuid.UUID:
+    gestor = await session.scalar(
+        select(TenantMember.user_id).where(TenantMember.role == MemberRole.GESTOR).limit(1)
+    )
+    if gestor is None:
+        raise DemoError("a imobiliária não tem gestor para registrar a aprovação da nova versão")
+    return gestor
+
+
+async def convert_demo_listings(
+    app: async_sessionmaker[AsyncSession],
+    slug: str,
+    *,
+    mode: Mode,
+    now: datetime,
+    dry_run: bool = False,
+) -> ConversionResult:
+    """Imóveis só de temporada viram venda/locação anual com valores estimados, numa versão
+    nova da planilha (validada, aprovada e na trilha), como uma importação. Idempotente."""
+    tenant_id = await existing_tenant(app, slug)
+    if tenant_id is None:
+        raise DemoError(f"imobiliária {slug!r} não encontrada")
+    async with tenant_session(app, tenant_id) as session:
+        _, _, data = await _demo_catalog(session, tenant_id)
+        approver = await _approver(session)
+    conversions = convert_catalog(data.properties, data.rates, mode)
+    changed = [c for c in conversions if c.changed]
+    if dry_run or not changed:
+        return ConversionResult(slug, len(conversions), changed, None)
+    converted = WorkbookData(
+        properties=[c.after for c in conversions], rates=data.rates, blocks=data.blocks,
+        rules=data.rules,
+    )  # fmt: skip
+    gestor_email = await _email(app, approver)
+    version = await load_catalog(
+        app, tenant_id, gestor_email, converted, now=now, file_name=f"conversao-{mode}.xlsx",
+        activate=False,
+    )  # fmt: skip
+    return ConversionResult(slug, len(conversions), changed, version)
+
+
+async def _email(app: async_sessionmaker[AsyncSession], user_id: uuid.UUID) -> str:
+    async with global_session(app) as session:
+        email = await session.scalar(select(AppUser.email).where(AppUser.id == user_id))
+    if email is None:  # pragma: no cover - membro sempre tem usuário
+        raise DemoError("gestor não encontrado")
+    return email

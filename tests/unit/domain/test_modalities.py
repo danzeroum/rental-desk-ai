@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 
 import pytest
 
 from app.adapters.fake_llm import FakeLLM
 from app.domain import render
-from app.domain.catalog import PropertyType, parse_property_type
+from app.domain.catalog import PropertyData, PropertyType, parse_property_type
 from app.domain.decision import LISTING_CRITERIA, Action, HandoffReason, decide
 from app.domain.extraction import Extraction, IntentKind, SlotsUpdate, parse_extraction
 from app.domain.listing import ListingQuery, monthly_total_cents, search_listings
@@ -250,5 +251,94 @@ async def test_engine_sale_and_rent_flows_end_to_end() -> None:
 )
 async def test_sale_and_rent_triggers_hand_off_instead_of_generic_reply(text: str) -> None:
     _, result = await _turns(["quero comprar casa", text], BOTH)
-    assert result.handoff is not None and result.handoff.reason in {"proposal", "visit"}
+    assert result.handoff is not None and result.handoff.reason in {
+        "proposal",
+        "visit",
+        "guarantee",
+    }
     assert result.text.startswith("Vou passar sua conversa para um corretor")
+
+
+# --- Valor informado com tolerância de 10% (D053) -----------------------------------------
+
+
+def _apartments(*prices_reais: int) -> list[PropertyData]:
+    return [
+        replace(LISTINGS[2], code=f"AP{i:02d}", modalities=(Modality.VENDA,),
+                sale_price_cents=price * 100)
+        for i, price in enumerate(prices_reais, start=1)
+    ]  # fmt: skip
+
+
+def test_budget_orders_closest_below_first_then_up_to_ten_percent_above() -> None:
+    catalog = _apartments(300_000, 690_000, 780_000, 750_000, 850_000, 900_000)
+    outcome = search_listings(ListingQuery(Modality.VENDA, budget_max_cents=80_000_000), catalog)
+    prices = [o.price_cents // 100 for o in outcome.offers]
+    assert prices == [780_000, 750_000, 690_000]  # do mais próximo de 800 mil para baixo
+    assert not outcome.over_budget and not any(o.within_margin for o in outcome.offers)
+    few = _apartments(300_000, 850_000, 870_000, 881_000)
+    tolerant = search_listings(ListingQuery(Modality.VENDA, budget_max_cents=80_000_000), few)
+    assert [(o.price_cents // 100, o.within_margin) for o in tolerant.offers] == [
+        (300_000, False), (850_000, True), (870_000, True),
+    ]  # fmt: skip  # 881 mil passa dos 10%
+    text = render.render_listings(tolerant)
+    assert text.count("Até 10% acima do valor informado.") == 2
+    assert "Acima do valor informado." not in text
+
+
+def test_nothing_within_ten_percent_falls_back_to_closest_above() -> None:
+    outcome = search_listings(
+        ListingQuery(Modality.VENDA, budget_max_cents=50_000_000), _apartments(560_000, 900_000)
+    )
+    assert outcome.over_budget and [o.price_cents // 100 for o in outcome.offers] == [
+        560_000, 900_000,
+    ]  # fmt: skip
+    assert "Acima do valor informado." in render.render_listings(outcome)
+
+
+def test_budget_ties_break_by_bedrooms_then_code() -> None:
+    a, b = _apartments(700_000, 700_000)
+    two, four = replace(a, bedrooms=4), replace(b, bedrooms=2)
+    outcome = search_listings(
+        ListingQuery(Modality.VENDA, bedrooms_min=2, budget_max_cents=80_000_000), [two, four]
+    )
+    assert [o.property.bedrooms for o in outcome.offers] == [2, 4]
+
+
+# --- Caução por modalidade (D053) ----------------------------------------------------------
+
+
+def test_guarantee_is_a_rule_in_season_and_a_handoff_in_annual_rent() -> None:
+    season = decide(ext(IntentKind.GUARANTEE), ConversationState(), today=TODAY)
+    assert season.action is Action.ANSWER_RULE and season.reason is None
+    mixed = decide(ext(IntentKind.GUARANTEE), ConversationState(), today=TODAY,
+                   enabled=(Modality.TEMPORADA, Modality.LOCACAO_ANUAL))  # fmt: skip
+    assert mixed.action is Action.ANSWER_RULE  # modalidade ainda indefinida e há temporada
+    annual = decide(ext(IntentKind.GUARANTEE, modality="locacao_anual"), ConversationState(),
+                    today=TODAY, enabled=(Modality.TEMPORADA, Modality.LOCACAO_ANUAL))  # fmt: skip
+    assert annual.action is Action.HANDOFF and annual.reason is HandoffReason.GUARANTEE
+    no_season = decide(ext(IntentKind.GUARANTEE), ConversationState(), today=TODAY, enabled=BOTH)
+    assert no_season.action is Action.HANDOFF
+
+
+async def test_guarantee_question_end_to_end_by_tenant() -> None:
+    engine = ConversationEngine(FakeLLM())
+    season = build_sample(2026)
+    catalog = Catalog("0" * 64, season.properties, season.rates, season.blocks, season.rules)
+
+    def ctx(modalities: tuple[Modality, ...], rules: Catalog) -> TurnContext:
+        return TurnContext(
+            today=TODAY, tenant_name="X", assistant_name="Lia", tone="formal",
+            privacy_url="https://x/p", first_response=False, state=ConversationState(),
+            history=[], new_text="Tem caução?", catalog=rules, data_fresh=True,
+            modalities=modalities,
+        )  # fmt: skip
+
+    answered = await engine.run(ctx(DEFAULT_MODALITIES, catalog))
+    assert answered.handoff is None
+    assert answered.text == "Caução: R$ 1.000, devolvida após a vistoria"
+    unknown = await engine.run(ctx(DEFAULT_MODALITIES, replace(catalog, rules={})))
+    assert unknown.handoff is None and unknown.text == render.ATTRIBUTE_UNKNOWN
+    assert unknown.state.pending_questions == ["regra: caução"]
+    (rent,) = await _turns(["Tem caução? Aceitam fiador?"], (Modality.LOCACAO_ANUAL,))
+    assert rent.handoff is not None and rent.handoff.reason == "guarantee"

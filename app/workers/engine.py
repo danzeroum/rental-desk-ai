@@ -8,7 +8,7 @@ gravação. O conjunto de ouro chama o motor direto.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Final
@@ -44,6 +44,8 @@ class Catalog:
     properties: Sequence[PropertyData]
     rates: Sequence[RateData]
     blocks: Sequence[BlockData]
+    rules: Mapping[str, str] = field(default_factory=dict)
+    """Aba Regras da versão aprovada (texto da imobiliária, ex.: caução)."""
 
     @property
     def codes(self) -> frozenset[str]:
@@ -162,6 +164,8 @@ class ConversationEngine:
                 return TurnResult(self._fixed_text(ctx, decision), state)
             case Action.ANSWER_ATTRIBUTE:
                 return self._answer_attribute(ctx, decision)
+            case Action.ANSWER_RULE:
+                return self._answer_rule(ctx, decision)
             case Action.SEARCH if state.slots.modality in LISTING_MODALITIES:
                 return await self._search_listings(ctx, state, calls)
             case Action.SEARCH:
@@ -227,6 +231,17 @@ class ConversationEngine:
         return TurnResult(
             text, state, search_query=query_json, listing=outcome, validator=validator
         )
+
+    @staticmethod
+    def _answer_rule(ctx: TurnContext, decision: Decision) -> TurnResult:
+        """Regra aprovada (ex.: caução da temporada); sem regra, anota para o corretor."""
+        answer = render.answer_rule(ctx.catalog.rules if ctx.catalog else {}, decision.attribute)
+        if answer is not None:
+            return TurnResult(answer, decision.state)
+        pending = f"regra: {decision.attribute}"
+        questions = list(dict.fromkeys([*decision.state.pending_questions, pending]))[-10:]
+        state = decision.state.model_copy(update={"pending_questions": questions})
+        return TurnResult(render.ATTRIBUTE_UNKNOWN, state)
 
     def _answer_attribute(self, ctx: TurnContext, decision: Decision) -> TurnResult:
         prop = ctx.catalog.property(decision.property_code or "") if ctx.catalog else None

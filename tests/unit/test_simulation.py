@@ -99,7 +99,11 @@ def test_scenarios_follow_tenant_modalities() -> None:
 
 def test_listing_price_and_criteria() -> None:
     sale = {"price_cents": 85_000_000, "condo_fee_cents": None, "iptu_cents": 18_000}
-    assert sim.listing_price("venda", sale) == "R$ 850.000,00"
+    assert sim.listing_price("venda", sale) == "R$ 850.000,00 · IPTU R$ 180,00/mês"
+    margin = {**sale, "condo_fee_cents": 90_000, "within_margin": True}
+    assert sim.listing_price("venda", margin) == (
+        "R$ 850.000,00 · cond. R$ 900,00/mês · IPTU R$ 180,00/mês · até 10% acima do valor"
+    )
     rent = {"price_cents": 450_000, "condo_fee_cents": 90_000, "iptu_cents": 15_000}
     assert sim.listing_price("locacao_anual", rent) == (
         "R$ 4.500,00/mês + cond. R$ 900,00 + IPTU R$ 150,00"

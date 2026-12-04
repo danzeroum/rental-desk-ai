@@ -38,6 +38,9 @@ _ORDINALS: Final = {
     "primeira": "1",
     "segunda": "2",
     "terceira": "3",
+    "primeiro": "1",
+    "segundo": "2",
+    "terceiro": "3",
     "1a": "1",
     "2a": "2",
     "3a": "3",
@@ -51,8 +54,9 @@ _INTENT_WORDS: Final = (
     ("payment", ("pix", "pagar", "pagamento", "boleto", "sinal", "cartao")),
     ("cancel", ("cancelar", "cancelamento", "desistir")),
     ("complaint", ("reclamacao", "reclamar", "pessimo", "absurdo", "horrivel")),
+    ("guarantee", ("caucao", "fiador", "seguro fianca", "seguro-fianca")),
     ("visit", ("agendar uma visita", "agendar visita", "marcar uma visita", "marcar visita", "visitar o imovel", "ver pessoalmente")),
-    ("proposal", ("proposta", "permuta", "financiamento", "financiar", "fgts", "fiador", "seguro fianca", "seguro-fianca")),
+    ("proposal", ("proposta", "permuta", "financiamento", "financiar", "fgts")),
     ("out_of_scope", ("emprego", "vaga de trabalho", "vender minha casa", "receita de", "previsao do tempo")),
     ("choose", ("quero a ", "fico com", "vou querer", "gostei da", "pode reservar", "quero essa", "vamos de")),
 )  # fmt: skip
@@ -76,6 +80,8 @@ _MODALITY_WORDS: Final = (
 )  # fmt: skip
 _TYPES: Final = (("apartamento", "apartamento"), ("apto", "apartamento"), ("casa", "casa"),
                  ("sobrado", "casa"), ("terreno", "terreno"), ("sala comercial", "comercial"))  # fmt: skip
+_NEIGHBORHOODS: Final = ("maitinga", "indaia", "riviera", "vista linda", "centro", "boraceia")
+"""Bairros de Bertioga dos casos de teste (o LLM real entende qualquer bairro)."""
 _BEDROOMS: Final = re.compile(r"(\d{1,2})\s*(?:ou \d{1,2}\s*)?(?:quartos|dormitorios|dorms?)\b")
 
 
@@ -220,7 +226,9 @@ class FakeLLM:
             "check_out": check_out.isoformat() if check_out else None,
             "guests": guests,
             "budget_max_brl": budget,
-            "neighborhood": None,
+            "neighborhood": next(
+                (n.title() for n in _NEIGHBORHOODS if re.search(rf"\b{n}\b", text)), None
+            ),
             "required": required,
             "modality": next(
                 (m for m, words in _MODALITY_WORDS if any(w in text for w in words)), "indefinido"

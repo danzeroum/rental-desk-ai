@@ -117,6 +117,7 @@ async def load_catalog(session: AsyncSession, tenant: Tenant) -> Catalog | None:
         properties=[p.to_data() for p in properties],
         rates=[RateData(**{f: getattr(r, f) for f in _RATE_FIELDS}) for r in rates],
         blocks=[BlockData(b.property_code, b.start_date, b.end_date) for b in blocks],
+        rules=dict(snapshot.rules or {}),
     )
 
 
@@ -126,7 +127,8 @@ def listing_results(result: TurnResult) -> list[dict[str, Any]]:
         return []
     return [
         {"code": o.property.code, "price_cents": o.price_cents,
-         "condo_fee_cents": o.property.condo_fee_cents, "iptu_cents": o.property.iptu_cents}
+         "condo_fee_cents": o.property.condo_fee_cents, "iptu_cents": o.property.iptu_cents,
+         **({"within_margin": True} if o.within_margin else {})}
         for o in result.listing.offers
     ]  # fmt: skip
 

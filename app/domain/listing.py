@@ -5,9 +5,11 @@ total; locação anual: aluguel por mês), mais condomínio e IPTU quando inform
 
 Filtros obrigatórios: imóvel oferecido na modalidade, com preço cadastrado; tipo, bairro e
 quartos mínimos quando o cliente disse; atributos exigidos = Sim (vazio não conta).
-Orçamento: preço ≤ orçamento; se nada passar, os até 3 mais próximos acima, marcados
-"acima do orçamento informado" (mesma regra da temporada).
-Ordem: quartos mais próximos do pedido (quando pedido); menor preço; código.
+Com valor informado (D053): entram os imóveis até o valor e os até 10% acima. Ordem: primeiro os
+dentro do teto, do mais próximo ao valor para baixo; depois os da tolerância, do menor excesso ao
+maior; desempate por quartos mais próximos do pedido e código. Nada nem com +10%: os até 3 mais
+baratos acima, marcados "acima do valor informado".
+Sem valor: quartos mais próximos do pedido (quando pedido); menor preço; código.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from app.domain.catalog import PropertyData, PropertyType
 from app.domain.modality import Modality
 from app.domain.search import MAX_OFFERS, Attribute, attribute_value
 
+MARGIN_PERCENT: Final = 10
 _SPLIT: Final = re.compile(r"\s*(?:,|;|/|\bou\b|\be\b)\s*")
 
 
@@ -41,6 +44,8 @@ class ListingOffer:
     modality: Modality
     price_cents: int
     over_budget: bool
+    within_margin: bool = False
+    """Acima do valor informado, mas dentro da tolerância de 10% (aviso discreto no cartão)."""
 
 
 def monthly_total_cents(offer: ListingOffer) -> int | None:
@@ -100,21 +105,47 @@ def search_listings(
         for prop in properties
         if _matches(prop, query, terms)
     ]
-    over_budget = False
-    if query.budget_max_cents is not None:
-        within = [(p, price) for p, price in candidates if price <= query.budget_max_cents]
-        if within or not candidates:
-            candidates = within
-        else:
-            over_budget = True
-            candidates = sorted(candidates, key=lambda c: (c[1], c[0].code))[:limit]
+    if query.budget_max_cents is None:
+        ranked = sorted(candidates, key=lambda c: _no_budget_rank(c, query.bedrooms_min))[:limit]
+        offers = tuple(ListingOffer(p, query.modality, price, False) for p, price in ranked)
+        return ListingOutcome(query.modality, offers, over_budget=False)
+    return _with_budget(query, candidates, query.budget_max_cents, limit)
+
+
+def _bedroom_gap(prop: PropertyData, wanted: int | None) -> int:
+    return (prop.bedrooms or 0) - wanted if wanted is not None else 0
+
+
+def _no_budget_rank(item: tuple[PropertyData, int], wanted: int | None) -> tuple[int, int, str]:
+    """Sem valor informado: quartos mais próximos do pedido, menor preço, código."""
+    prop, price = item
+    return _bedroom_gap(prop, wanted), price, prop.code
+
+
+def margin_ceiling(budget_cents: int) -> int:
+    """Teto com a tolerância: até 10% acima do valor informado (D053)."""
+    return budget_cents + budget_cents * MARGIN_PERCENT // 100
+
+
+def _with_budget(
+    query: ListingQuery, candidates: list[tuple[PropertyData, int]], budget: int, limit: int
+) -> ListingOutcome:
+    """Dentro do teto, do mais próximo ao valor para baixo; depois a faixa de até +10%, do menor
+    excesso ao maior. Nada nem com +10%: os mais baratos acima, marcados (regra da temporada)."""
     wanted = query.bedrooms_min
+    ceiling = margin_ceiling(budget)
 
-    def rank(item: tuple[PropertyData, int]) -> tuple[int, int, str]:
+    def rank(item: tuple[PropertyData, int]) -> tuple[int, int, int, str]:
         prop, price = item
-        extra = (prop.bedrooms or 0) - wanted if wanted is not None else 0
-        return extra, price, prop.code
+        return (price > budget, abs(budget - price), _bedroom_gap(prop, wanted), prop.code)
 
-    ranked = sorted(candidates, key=rank)[:limit]
-    offers = tuple(ListingOffer(p, query.modality, price, over_budget) for p, price in ranked)
-    return ListingOutcome(query.modality, offers, over_budget)
+    fitting = sorted(((p, price) for p, price in candidates if price <= ceiling), key=rank)
+    if fitting:
+        offers = tuple(
+            ListingOffer(p, query.modality, price, over_budget=False, within_margin=price > budget)
+            for p, price in fitting[:limit]
+        )
+        return ListingOutcome(query.modality, offers, over_budget=False)
+    closest = sorted(candidates, key=lambda c: (c[1], c[0].code))[:limit]
+    offers = tuple(ListingOffer(p, query.modality, price, True) for p, price in closest)
+    return ListingOutcome(query.modality, offers, over_budget=bool(offers))

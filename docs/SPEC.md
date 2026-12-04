@@ -226,8 +226,8 @@ RLS: `SET LOCAL app.current_tenant_id` no início de cada transação; política
   - cliente pede uma modalidade que a imobiliária não atende: resposta fixa com as que ela atende, sem passagem;
   - várias modalidades e o cliente não disse: pergunta **só** a modalidade (nunca datas ou hóspedes antes disso);
   - **temporada**: o fluxo da seção 3 (entrada, saída, hóspedes, tarifas, bloqueios);
-  - **venda** e **locação anual**: buscam na hora, sem datas nem hóspedes, filtrando por modalidade, tipo, bairro, quartos mínimos, atributos (incl. `mobiliado` e `garagem`) e valor máximo (venda: preço; locação: aluguel por mês). Cartão Jinja com valor de venda ou aluguel por mês, condomínio e IPTU por mês e total mensal estimado (locação), sempre com o aviso legal. Mesma regra de orçamento e ranking por quartos mais próximos, menor preço e código.
-- Passagem também em `visit` (agendar visita) e `proposal` (proposta, permuta, financiamento, garantia).
+  - **venda** e **locação anual**: buscam na hora, sem datas nem hóspedes, filtrando por modalidade, tipo, bairro, quartos mínimos, atributos (incl. `mobiliado` e `garagem`) e valor máximo (venda: preço; locação: aluguel por mês). Cartão Jinja com valor de venda ou aluguel por mês, condomínio e IPTU por mês e total mensal estimado (locação), sempre com o aviso legal. Com valor informado: até o valor e até 10% acima, do mais próximo ao valor para baixo e depois a faixa de tolerância (marcada no cartão); sem valor: quartos mais próximos, menor preço e código (D053).
+- Passagem também em `visit` (agendar visita) e `proposal` (proposta, permuta, financiamento). Garantia (`guarantee`: caução, fiador, seguro-fiança) passa ao corretor só na locação anual (ou sem temporada na imobiliária); na temporada é respondida com a aba Regras (D053).
 
 ---
 

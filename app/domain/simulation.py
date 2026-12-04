@@ -212,6 +212,7 @@ INTENT_LABELS: Final = {
     "choose": "Escolheu um imóvel",
     "visit": "Quer agendar visita",
     "proposal": "Proposta, permuta ou financiamento",
+    "guarantee": "Garantia (caução, fiador, seguro-fiança)",
     "negotiate": "Quer negociar valor",
     "complaint": "Reclamação",
     "payment": "Pagamento",
@@ -229,6 +230,7 @@ ACTION_LABELS: Final = {
     "acknowledge": "Agradecer e aguardar",
     "handoff": "Passar ao corretor",
     "unsupported_modality": "Informar o que a imobiliária atende",
+    "answer_rule": "Responder com a regra da imobiliária",
 }
 MISSING_LABELS: Final = {
     "check_in": "data de entrada",
@@ -326,6 +328,8 @@ _FIXED_EXPLANATIONS: Final = {
     "answer_attribute": "Responde com o dado cadastrado do imóvel (ou anota para o corretor).",
     "ask_reference": "Não ficou claro de qual imóvel o cliente fala: pergunta qual.",
     "acknowledge": "Pedido já completo: agradece e aguarda o cliente.",
+    "answer_rule": "Garantia na temporada: responde com a regra aprovada (aba Regras), sem "
+    "passar ao corretor.",
     "unsupported_modality": "Pediu uma modalidade que a imobiliária não atende: informa as que ela "
     "atende, sem passar ao corretor.",
 }
@@ -468,16 +472,18 @@ def search_criteria(query: dict[str, Any]) -> str:
 
 
 def listing_price(modality: Any, result: dict[str, Any]) -> str:
-    """Preço do cadastro como o cliente viu: venda total; locação por mês + encargos."""
+    """Preço do cadastro como o cliente viu: venda total ou aluguel por mês, mais encargos."""
     price = brl(int(result.get("price_cents") or 0))
-    if modality != Modality.LOCACAO_ANUAL:
-        return price
-    extras = [
-        f"{name} {brl(int(result[key]))}"
+    margin = " · até 10% acima do valor" if result.get("within_margin") else ""
+    fees = [
+        f"{name} {brl(int(result[key]))}/mês"
         for key, name in (("condo_fee_cents", "cond."), ("iptu_cents", "IPTU"))
         if result.get(key) is not None
     ]
-    return f"{price}/mês" + (" + " + " + ".join(extras) if extras else "")
+    if modality != Modality.LOCACAO_ANUAL:
+        return " · ".join([price, *fees]) + margin
+    extras = [f.removesuffix("/mês") for f in fees]
+    return f"{price}/mês" + (" + " + " + ".join(extras) if extras else "") + margin
 
 
 ASSUMED_VIA: Final = {

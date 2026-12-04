@@ -41,6 +41,7 @@ class Action(StrEnum):
     ACKNOWLEDGE = "acknowledge"  # cumprimento/agradecimento com o pedido já completo
     HANDOFF = "handoff"
     UNSUPPORTED_MODALITY = "unsupported_modality"  # pediu o que a imobiliária não faz
+    ANSWER_RULE = "answer_rule"  # regra aprovada da imobiliária (aba Regras), ex.: caução
 
 
 class HandoffReason(StrEnum):
@@ -52,6 +53,7 @@ class HandoffReason(StrEnum):
     CHOOSE = "choose"
     VISIT = "visit"
     PROPOSAL = "proposal"
+    GUARANTEE = "guarantee"
     OUT_OF_SCOPE = "out_of_scope"
     OTHER_LANGUAGE = "other_language"
     CLARIFICATION = "clarification_attempts"
@@ -167,6 +169,8 @@ def decide(
     if extraction is None:
         return _failed_clarification(previous, tuple(missing_for_search(previous)))
     merged = merge_extraction(previous, extraction)
+    if extraction.intent is IntentKind.GUARANTEE:
+        return _decide_guarantee(extraction, merged, enabled)
     reason = HANDOFF_INTENTS.get(extraction.intent)
     if reason is not None:
         code = resolve_reference(merged, extraction.refers_to)
@@ -179,6 +183,22 @@ def decide(
             Action.UNSUPPORTED_MODALITY, _with_attempts(restored, 0), requested_modality=requested
         )
     return _decide_request(extraction, _default_modality(merged, enabled), previous, today)
+
+
+GUARANTEE_TOPIC: Final = "caução"
+
+
+def _decide_guarantee(
+    extraction: Extraction, merged: ConversationState, enabled: Sequence[Modality]
+) -> Decision:
+    """Caução, fiador, seguro-fiança: na locação anual é negociação de contrato (corretor); na
+    temporada é regra da casa, respondida com a aba Regras, sem passagem (D053)."""
+    state = _default_modality(merged, enabled)
+    modality = state.slots.modality
+    if modality is Modality.LOCACAO_ANUAL or Modality.TEMPORADA not in enabled:
+        code = resolve_reference(state, extraction.refers_to)
+        return Decision(Action.HANDOFF, state, reason=HandoffReason.GUARANTEE, property_code=code)
+    return Decision(Action.ANSWER_RULE, _with_attempts(state, 0), attribute=GUARANTEE_TOPIC)
 
 
 def _decide_request(

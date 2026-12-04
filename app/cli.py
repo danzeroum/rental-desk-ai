@@ -6,6 +6,7 @@
     python -m app.cli seed-demo [--phone-number-id 1234]   # token em DEMO_WHATSAPP_TOKEN
     python -m app.cli create-demo-link --label "visita à Imobiliária X"
     python -m app.cli set-modalities --slug demo-rodrigues --modalities locacao_anual,venda
+    python -m app.cli convert-demo-listings --slug demo-rodrigues [--mode hybrid] [--dry-run]
 
 `create-tenant` e `seed-demo` precisam de `DATABASE_OPS_URL` (só no contêiner do scheduler):
 inserir imobiliária é tarefa global do operador, fora do caminho de requisição.
@@ -39,8 +40,16 @@ from app.core.erasure_ledger import parse as parse_ledger
 from app.core.logging import configure_logging
 from app.core.redis import create_redis
 from app.core.rls import global_session, scoped_session_factory, tenant_session
-from app.demo import DemoError, existing_tenant, seed_demo, seed_listing_demo
+from app.demo import (
+    DemoError,
+    convert_demo_listings,
+    existing_tenant,
+    seed_demo,
+    seed_listing_demo,
+)
 from app.domain.modality import InvalidModalityError, labels, parse_list
+from app.domain.render import brl
+from app.importer.convert import Mode
 from app.main import build_queue
 from app.models import AppUser, Tenant
 from app.onboarding import OnboardingError, create_tenant
@@ -146,6 +155,13 @@ def _parser() -> argparse.ArgumentParser:
     modal.add_argument(
         "--modalities", required=True, help="separadas por vírgula: temporada,locacao_anual,venda"
     )
+    convert = commands.add_parser(
+        "convert-demo-listings",
+        help="demonstração: imóveis só de temporada viram venda/locação anual (valores estimados)",
+    )
+    convert.add_argument("--slug", required=True, help="imobiliária is_demo, ex.: demo-rodrigues")
+    convert.add_argument("--mode", choices=[m.value for m in Mode], default=Mode.HYBRID.value)
+    convert.add_argument("--dry-run", action="store_true", help="só mostra o que mudaria")
     totp = commands.add_parser("reset-totp", help="apaga o autenticador de um usuário")
     totp.add_argument("--email", required=True)
     return parser
@@ -228,7 +244,40 @@ async def set_modalities(service: AuthService, slug: str, raw: str) -> str:
     return f"Modalidades de {slug}: {', '.join(labels(chosen))}."
 
 
+def _money(cents: int | None) -> str:
+    return brl(cents) if cents is not None else "—"
+
+
+async def convert_listings(
+    service: AuthService, slug: str, mode: str, *, dry_run: bool, now: datetime | None = None
+) -> str:
+    try:
+        result = await convert_demo_listings(
+            service.db, slug.strip().lower(), mode=Mode(mode), now=now or datetime.now(UTC),
+            dry_run=dry_run,
+        )  # fmt: skip
+    except DemoError as exc:
+        raise CliError(str(exc)) from exc
+    if not result.changed:
+        return f"{slug}: nada a converter ({result.total} imóveis já têm venda ou locação anual)."
+    head = (
+        f"{slug}: {len(result.changed)} de {result.total} imóveis "
+        + ("seriam convertidos (ensaio, nada gravado)." if dry_run else
+           f"convertidos: planilha versão {result.snapshot_version} aprovada.")
+    )  # fmt: skip
+    examples = [
+        f"  {c.after.code} · {c.after.title} · {', '.join(labels(c.after.modalities))} · "
+        f"{c.after.property_type} · venda {_money(c.after.sale_price_cents)} · aluguel "
+        f"{_money(c.after.monthly_rent_cents)}/mês · cond. {_money(c.after.condo_fee_cents)} · "
+        f"IPTU {_money(c.after.iptu_cents)}/mês"
+        for c in result.changed[:3]
+    ]
+    return "\n".join([head, "Exemplos:", *examples])
+
+
 async def _admin(service: AuthService, args: argparse.Namespace) -> str:
+    if args.command == "convert-demo-listings":
+        return await convert_listings(service, args.slug, args.mode, dry_run=args.dry_run)
     if args.command == "set-modalities":
         return await set_modalities(service, args.slug, args.modalities)
     link = await create_operator(service, args.email, args.name)
@@ -260,7 +309,7 @@ async def _run(args: argparse.Namespace) -> str:
                 f"Livro de eliminações reaplicado: {count} titular(es) apagado(s) de novo"
                 f" ({added} exclusão(ões) vieram da outra cópia)."
             )
-        if args.command in {"set-modalities", "create-operator"}:
+        if args.command in {"set-modalities", "create-operator", "convert-demo-listings"}:
             return await _admin(service, args)
         await reset_totp(service, args.email)
         return "Autenticador apagado; no próximo login a pessoa cadastra um novo."

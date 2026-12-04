@@ -72,6 +72,10 @@ async def test_simulator_sale_and_rent_without_dates(
     tenant_id = await _listing_tenant(app_sessions, ops_sessions)
     worker = Worker(app_sessions, redis, keyring)
     _enter(panel, await _operator(app_sessions), tenant_id)
+    for persona in PERSONAS:  # a demo é reaproveitada entre execuções: começa do zero
+        assert (
+            panel.post("/operador/simulador/resetar", {"phone": persona.phone}).status_code == 200
+        )
     page = panel.get("/operador/simulador").text
     assert "Busca compra" in page and "Busca locação anual" in page
     assert "Agendar visita / proposta" in page and "Busca feriado" not in page
@@ -96,7 +100,8 @@ async def test_simulator_sale_and_rent_without_dates(
     assert {f["label"]: f["value"] for f in state["facts"]}["Modalidade"] == "Venda"
     cards = state["search"]["properties"]
     assert [c["code"] for c in cards] == ["LT02", "LT06"]
-    assert cards[0]["price"] == "R$ 1.250.000,00" and cards[0]["max_guests"] is None
+    assert cards[0]["price"] == "R$ 1.250.000,00 · cond. R$ 650,00/mês · IPTU R$ 320,00/mês"
+    assert cards[0]["max_guests"] is None
     assert state["search"]["criteria"].startswith("Venda · Casa · 4+ quartos")
     async with tenant_session(app_sessions, tenant_id) as session:
         stored = await session.scalar(select(SearchResult).order_by(SearchResult.created_at.desc()))
@@ -119,8 +124,9 @@ async def test_simulator_sale_and_rent_without_dates(
     state = _state(panel, CLIENT_2.phone)
     assert "Aluguel: R$ 4.500,00 por mês" in state["messages"][-1]["text"]
     prices = [c["price"] for c in state["search"]["properties"]]
-    assert prices == ["R$ 2.100,00/mês + cond. R$ 450,00 + IPTU R$ 60,00",
-                      "R$ 4.500,00/mês + cond. R$ 900,00 + IPTU R$ 150,00"]  # fmt: skip
+    # Com valor: do mais próximo de R$ 5.000 para baixo (D053).
+    assert prices == ["R$ 4.500,00/mês + cond. R$ 900,00 + IPTU R$ 150,00",
+                      "R$ 2.100,00/mês + cond. R$ 450,00 + IPTU R$ 60,00"]  # fmt: skip
 
     # 5. Temporada numa imobiliária que não faz: recusa educada, sem passagem.
     _say(panel, CLIENT_3.phone, "Quero casa para o Réveillon para 6 pessoas")
@@ -133,6 +139,15 @@ async def test_simulator_sale_and_rent_without_dates(
     assert worker.gateway.sent == []
 
 
+async def _settings_changes(app: Sessions, tenant_id: uuid.UUID) -> int:
+    async with tenant_session(app, tenant_id) as session:
+        count = await session.scalar(
+            select(func.count()).select_from(AuditLog)
+            .where(AuditLog.event_type == "settings_changed")
+        )  # fmt: skip
+    return int(count or 0)
+
+
 async def test_settings_change_modalities_and_keep_at_least_one(
     panel: PanelClient, app_sessions: Sessions, ops_sessions: Sessions
 ) -> None:
@@ -141,6 +156,7 @@ async def test_settings_change_modalities_and_keep_at_least_one(
     page = panel.get("/painel/configuracoes").text
     assert 'name="modalidades" value="venda" checked' in page
     assert 'name="modalidades" value="temporada" >' in page
+    before = await _settings_changes(app_sessions, tenant_id)
     empty = panel.post("/painel/configuracoes/modalidades", {})
     assert empty.status_code == 400 and "ao menos uma modalidade" in empty.text
     saved = panel.http.post(
@@ -151,12 +167,8 @@ async def test_settings_change_modalities_and_keep_at_least_one(
     assert saved.status_code == 303
     async with tenant_session(app_sessions, tenant_id) as session:
         tenant = await session.get(Tenant, tenant_id)
-        changes = await session.scalar(
-            select(func.count()).select_from(AuditLog)
-            .where(AuditLog.event_type == "settings_changed")
-        )  # fmt: skip
     assert tenant is not None and tenant.modalities == ["temporada", "venda"]
-    assert changes == 1
+    assert await _settings_changes(app_sessions, tenant_id) == before + 1
     page = panel.get("/operador/simulador").text
     assert "Pedido sem modalidade" in page and "Busca feriado" in page and "Busca compra" in page
     panel.post("/painel/configuracoes/modalidades", {"modalidades": "venda"})

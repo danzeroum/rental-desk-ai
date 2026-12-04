@@ -33,7 +33,8 @@ class IntentKind(StrEnum):
     ASK_ATTRIBUTE = "ask_attribute"
     CHOOSE = "choose"
     VISIT = "visit"  # quer agendar visita ao imóvel
-    PROPOSAL = "proposal"  # proposta, permuta, financiamento, garantia de locação
+    PROPOSAL = "proposal"  # proposta, permuta, financiamento
+    GUARANTEE = "guarantee"  # caução, fiador, seguro-fiança: depende da modalidade (D053)
     NEGOTIATE = "negotiate"
     COMPLAINT = "complaint"
     PAYMENT = "payment"

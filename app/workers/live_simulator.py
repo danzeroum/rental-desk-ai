@@ -419,7 +419,7 @@ def _card(result: dict[str, Any], prop: Property | None, query: dict[str, Any]) 
         title=prop.title if prop else "(imóvel fora da versão atual)",
         neighborhood=(prop.neighborhood or "—") if prop else "—",
         bedrooms=prop.bedrooms if prop else None,
-        max_guests=prop.max_guests if prop else None,
+        max_guests=prop.max_guests if prop and modality not in LISTING_MODALITIES else None,
         price=price,
         nightly=nightly,
     )

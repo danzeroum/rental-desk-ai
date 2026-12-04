@@ -23,6 +23,24 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Ajustes de modalidades e conversor de catálogo demo — concluído em 04/12/2026
+
+### Entregue
+- Busca de venda/locação com tolerância de +10% e ordem por aderência ao valor; caução por
+  modalidade (regra na temporada, corretor na locação anual); `convert-demo-listings`. D053.
+
+### Verificado
+- `tests/unit/domain/test_modalities.py`, `tests/unit/importer/test_convert.py`,
+  `tests/integration/test_convert_demo.py` (ensaio, conversão, idempotência, recusa de imobiliária
+  real e os 4 cenários do simulador no catálogo convertido); o comando real
+  (`python -m app.cli convert-demo-listings`) e os 4 cenários no Chromium headless contra app +
+  worker reais (FakeLLM).
+
+### Depende de humano
+- [ ] Rodar `convert-demo-listings` na `demo-rodrigues` (VPS) e repetir os 4 cenários com o qwen2.5:7b.
+
+---
+
 ## Modalidades (temporada, locação anual, venda) — concluído em 04/12/2026
 
 ### Entregue

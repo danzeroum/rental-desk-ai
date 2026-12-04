@@ -752,6 +752,34 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   novas (`modalidades`, `valor_venda`, `aluguel_mensal`, `condominio_mensal`, `iptu_mensal`,
   `tipo`); sem isso os imóveis dela continuam só de temporada e a busca de venda não acha nada.
 
+## D053 · Valor com tolerância de 10%, caução por modalidade e conversão de catálogo demo
+
+- **Venda e locação anual com valor informado:** entram os imóveis até o valor e os até 10% acima
+  (`margin_ceiling`). Ordem: primeiro os dentro do teto, do mais próximo ao valor para baixo
+  (R$ 780 mil antes de R$ 300 mil para quem pediu R$ 800 mil); depois os da tolerância, do menor
+  excesso ao maior; desempate por quartos mais próximos e código. Os da tolerância levam no cartão
+  "Até 10% acima do valor informado." Nada nem com +10%: os até 3 mais baratos acima, marcados
+  "Acima do valor informado." (regra anterior). Sem valor informado: ordem anterior (quartos,
+  menor preço, código). Temporada não muda.
+- **Caução, fiador, seguro-fiança:** intenção própria (`guarantee`), separada de `proposal`. Passa
+  ao corretor (motivo "garantia do aluguel") só quando a modalidade efetiva é locação anual ou a
+  imobiliária não atende temporada. Na temporada (ou modalidade ainda indefinida numa imobiliária
+  que faz temporada), responde com o texto aprovado da aba **Regras** ("Caução: …"); sem regra,
+  "vou confirmar com o corretor" e pendência no resumo, sem passagem. As regras da versão aprovada
+  passam a ir para o motor (`Catalog.rules`).
+- **`convert-demo-listings`:** só em imobiliária `is_demo` (recusa as demais: os valores são
+  estimados). Imóveis só de temporada ganham venda/locação anual com valores derivados da mediana
+  da diária (sem tarifa: R$ 300 + R$ 150 por quarto, −20% para apartamento): aluguel = diária × 18
+  a 22 (R$ 2.800 a R$ 12.000, em centenas), venda = aluguel × 180 a 220 (R$ 450 mil a R$ 3,5 mi,
+  em milhares), condomínio ~0,11% da venda por mês (apartamento ou "condomínio" no título/bairro),
+  IPTU 0,4% da venda ao ano ÷ 12, tipo pelo título. Determinístico pelo hash do código (`hybrid`:
+  ~60% venda, ~25% locação, ~15% as duas; `sale` e `annual` fixos). Não edita a versão aprovada no
+  lugar: grava uma **versão nova** da planilha (validada como importação, aprovada pelo gestor da
+  imobiliária, na trilha), mantendo tarifas, bloqueios e regras. Rodar de novo não muda nada.
+  `--dry-run` mostra quantos e três exemplos. A situação da imobiliária não é alterada.
+  Alternativa descartada: `UPDATE` direto em `property` (quebraria o hash e a imutabilidade das
+  versões).
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

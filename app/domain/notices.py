@@ -78,6 +78,7 @@ REASON_LABELS: Final = {
     "choose": "escolheu uma casa",
     "visit": "quer agendar visita",
     "proposal": "quer fazer proposta ou financiamento",
+    "guarantee": "garantia do aluguel (caução, fiador ou seguro-fiança)",
     "negotiate": "quer negociar valor",
     "complaint": "reclamação",
     "payment": "pagamento",

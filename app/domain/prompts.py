@@ -74,8 +74,9 @@ exigências.
 - ask_attribute: pergunta algo sobre um imóvel já oferecido (ex.: "a segunda tem churrasqueira?").
 - choose: escolheu um imóvel e quer seguir com ele.
 - visit: quer agendar uma visita ao imóvel ou ver o imóvel pessoalmente.
-- proposal: quer fazer proposta ou contraproposta de compra ou aluguel, permuta, financiamento \
-(inclusive simulação e uso de FGTS) ou tratar garantia de aluguel (fiador, seguro-fiança, caução).
+- proposal: quer fazer proposta ou contraproposta de compra ou aluguel, permuta ou financiamento \
+(inclusive simulação e uso de FGTS).
+- guarantee: pergunta ou trata de garantia: caução, fiador, seguro-fiança, depósito.
 - negotiate: pede desconto, outro preço, ou diz que alguém já combinou valor ou reserva.
 - complaint: reclamação. payment: pagamento, Pix, sinal, boleto. cancel: cancelamento.
 - human: pede para falar com corretor ou pessoa.

@@ -7,7 +7,7 @@ Puro: os templates vivem neste módulo, sem leitura de arquivo.
 from __future__ import annotations
 
 import unicodedata
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Any, Final
@@ -122,6 +122,8 @@ Total mensal estimado: {{ total | brl }}
 {% endif %}
 {% if o.over_budget %}
 Acima do valor informado.
+{% elif o.within_margin %}
+Até 10% acima do valor informado.
 {% endif %}
 {% if p.photos_url %}
 Fotos: {{ p.photos_url }}
@@ -199,6 +201,20 @@ LISTING_ACKNOWLEDGE: Final = (
     "Fico à disposição! Se algum imóvel interessar, me diga qual, ou peça uma visita. Se quiser "
     "outras opções, é só mudar o bairro, os quartos ou o valor."
 )
+
+
+# --- Regras aprovadas da imobiliária (aba Regras) ------------------------------------
+
+RULE_TOPICS: Final = {"caução": ("caucao", "garantia", "deposito", "fiador", "seguro")}
+
+
+def answer_rule(rules: Mapping[str, str], topic: str | None) -> str | None:
+    """Texto aprovado pela imobiliária para o assunto; `None` sem regra (vira pendência)."""
+    words = RULE_TOPICS.get(topic or "", ())
+    for key, value in rules.items():
+        if any(word in _fold(key) for word in words):
+            return f"{key[:1].upper()}{key[1:]}: {value}"
+    return None
 
 
 # --- Perguntas e respostas fixas -------------------------------------------------
