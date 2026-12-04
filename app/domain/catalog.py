@@ -24,6 +24,13 @@ class PropertyType(StrEnum):
     COMERCIAL = "comercial"
 
 
+class SortOrder(StrEnum):
+    """ "Mais barato" / "mais caro" (D055)."""
+
+    PRICE_ASC = "price_asc"
+    PRICE_DESC = "price_desc"
+
+
 TYPE_LABELS: Final = {
     PropertyType.CASA: "Casa",
     PropertyType.APARTAMENTO: "Apartamento",

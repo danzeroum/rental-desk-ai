@@ -16,7 +16,7 @@ from datetime import date
 from typing import Any, Final
 
 from app.core.masking import mask_pii
-from app.domain.catalog import PropertyType
+from app.domain.catalog import PropertyType, SortOrder
 from app.domain.extraction import MODALITY_VALUES, IntentKind
 from app.domain.search import Attribute
 from app.domain.state import ConversationState
@@ -50,10 +50,13 @@ EXTRACTION_SCHEMA: Final[dict[str, Any]] = {
                     {"type": "string", "enum": [t.value for t in PropertyType]}
                 ),
                 "bedrooms_min": _nullable({"type": "integer"}),
+                "sort_order": _nullable(
+                    {"type": "string", "enum": [o.value for o in SortOrder]}
+                ),
             },
             "required": [
                 "check_in", "check_out", "guests", "budget_max_brl", "neighborhood", "required",
-                "modality", "property_type", "bedrooms_min",
+                "modality", "property_type", "bedrooms_min", "sort_order",
             ],
             "additionalProperties": False,
         },
@@ -80,9 +83,10 @@ mar?").
 - guarantee: pergunta ou trata de garantia: caução, fiador, seguro-fiança, depósito.
 - negotiate: pede desconto, outro preço, ou diz que alguém já combinou valor ou reserva.
 - complaint: reclamação. payment: pagamento, Pix, sinal, boleto. cancel: cancelamento.
-- human: pede para falar com corretor ou pessoa.
+- human: pede para falar com corretor ou pessoa, ou quer vender/anunciar o próprio imóvel.
 - smalltalk: só cumprimento ou agradecimento.
-- out_of_scope: assunto que não é imóvel (emprego, receita, tempo...).
+- out_of_scope: assunto que não é imóvel (emprego, comida, produto, receita, tempo...). Nesse \
+caso modality é indefinido, mesmo que a mensagem diga "comprar" ou "alugar".
 - other_language: a mensagem não está em português.
 
 Campos:
@@ -98,6 +102,9 @@ na temporada é o valor total da estadia; na locação anual, o aluguel por mês
 do imóvel ("900 mil" = 900000).
 - property_type: casa, apartamento, terreno ou comercial, se o cliente disse; senão null.
 - bedrooms_min: número mínimo de quartos pedido ("2 ou 3 quartos" = 2); senão null.
+- sort_order: price_asc quando pede o mais barato ou o menor valor ("qual o aluguel mais barato \
+de casa?" é busca, intent search); price_desc quando pede o mais caro ou o maior valor; senão \
+null.
 - required: é [] (lista vazia) por padrão. Inclua um item só se a última mensagem do cliente \
 pedir aquela característica com todas as letras (ex.: "com piscina" → piscina). Nunca inclua item \
 por ser comum, por aparecer nos valores permitidos ou no estado atual (o estado já guarda os \

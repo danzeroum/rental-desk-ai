@@ -220,7 +220,7 @@ INTENT_LABELS: Final = {
     "cancel": "Cancelamento",
     "human": "Pediu um corretor",
     "smalltalk": "Conversa (cumprimento, agradecimento)",
-    "out_of_scope": "Assunto fora de imóveis",
+    "out_of_scope": "Assunto fora do escopo imobiliário",
     "other_language": "Mensagem em outro idioma",
 }
 ACTION_LABELS: Final = {
@@ -232,6 +232,7 @@ ACTION_LABELS: Final = {
     "handoff": "Passar ao corretor",
     "unsupported_modality": "Informar o que a imobiliária atende",
     "answer_rule": "Responder com a regra da imobiliária",
+    "out_of_scope": "Informar o escopo do atendimento",
 }
 MISSING_LABELS: Final = {
     "check_in": "data de entrada",
@@ -240,6 +241,7 @@ MISSING_LABELS: Final = {
     "modality": "modalidade",
     "listing_criteria": "o que o cliente procura (tipo, bairro, quartos ou valor)",
 }
+SORT_LABELS: Final = {"price_asc": "mais barato primeiro", "price_desc": "mais caro primeiro"}
 HANDOFF_STATUS_LABELS: Final = {"open": "Aguardando", "assumed": "Assumida", "closed": "Encerrada"}
 HUMAN_WARNING: Final = (
     "Um corretor assumiu esta conversa: o assistente não responde mais este cliente. "
@@ -335,6 +337,8 @@ def slot_facts(slots: dict[str, Any]) -> list[Fact]:
         facts += _listing_facts(slots, modality)
     if slots.get("pets") is not None:
         facts.append(Fact("Leva pet", "sim" if slots["pets"] else "não"))
+    if slots.get("sort_order") in SORT_LABELS:
+        facts.append(Fact("Ordem", SORT_LABELS[slots["sort_order"]]))
     return facts
 
 
@@ -348,6 +352,8 @@ _FIXED_EXPLANATIONS: Final = {
     "acknowledge": "Pedido já completo: agradece e aguarda o cliente.",
     "answer_rule": "Garantia na temporada: responde com a regra aprovada (aba Regras), sem "
     "passar ao corretor.",
+    "out_of_scope": "Assunto fora do escopo imobiliário: informa o que a imobiliária atende, sem "
+    "passar ao corretor e sem anotar nada no pedido.",
     "unsupported_modality": "Pediu uma modalidade que a imobiliária não atende: informa as que ela "
     "atende, sem passar ao corretor.",
 }
@@ -442,6 +448,8 @@ def extraction_summary(extraction: dict[str, Any] | None) -> list[str]:
     """O que a IA extraiu da última mensagem (JSON já validado pelo esquema), em frases curtas."""
     if not extraction:
         return ["A IA não devolveu uma extração válida: recusada pelo esquema (RF03)."]
+    if extraction.get("intent") == "out_of_scope":
+        return [f"Intenção: {INTENT_LABELS['out_of_scope']}", "Nada anotado no pedido."]
     lines = [f"Intenção: {INTENT_LABELS.get(str(extraction.get('intent')), '—')}"]
     update = extraction.get("slots_update") or {}
     pieces = _listing_pieces(update)
@@ -483,6 +491,8 @@ def search_criteria(query: dict[str, Any]) -> str:
         parts.append(plural(int(query["guests"]), "hóspede", "hóspedes"))
     if query.get("required"):
         parts.append(", ".join(ATTRIBUTE_LABELS.get(a, a) for a in query["required"]))
+    if query.get("sort_order") in SORT_LABELS:
+        parts.append(SORT_LABELS[query["sort_order"]])
     if query.get("budget_max_cents"):
         monthly = "/mês" if modality == Modality.LOCACAO_ANUAL else ""
         parts.append(f"até {brl(int(query['budget_max_cents']))}{monthly}")

@@ -6,6 +6,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Corrigido
+- D055: "qual o mais barato/mais caro" busca ordenado por preço (sem pedir código nem passar ao
+  corretor); assunto fora do escopo imobiliário tem resposta fixa, sem corretor e sem mexer no
+  pedido; a tela da demonstração se recarrega sozinha quando o JS do servidor muda.
 - Demonstração ao vivo (D054): título comercial; arquivos estáticos com versão no endereço (fim do
   `Total undefined` por JS antigo em cache); preço e capacidade como rótulos prontos; "Bertioga"
   não filtra bairro; exigências só quando o cliente as cita; a frase da IA respeita o tipo do

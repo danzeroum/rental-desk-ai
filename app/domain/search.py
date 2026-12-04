@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Final
 
-from app.domain.catalog import BlockData, PropertyData, RateData
+from app.domain.catalog import BlockData, PropertyData, RateData, SortOrder
 from app.domain.modality import Modality
 from app.domain.pricing import Quote, Stay, quote
 
@@ -62,6 +62,8 @@ class SearchQuery:
     guests: int
     required: frozenset[Attribute] = field(default_factory=frozenset)
     budget_max_cents: int | None = None
+    sort_order: SortOrder | None = None
+    """"Mais barato/mais caro": ordena só pelo total da estadia (D055)."""
 
 
 @dataclass(frozen=True)
@@ -103,6 +105,14 @@ def _rank_key(prop: PropertyData, q: Quote, guests: int) -> tuple[bool, int, int
     return (bool(q.flags), (prop.max_guests or guests) - guests, q.total_cents, prop.code)
 
 
+def _sort_key(prop: PropertyData, q: Quote, query: SearchQuery) -> tuple[object, ...]:
+    if query.sort_order is SortOrder.PRICE_ASC:
+        return (q.total_cents, prop.code)
+    if query.sort_order is SortOrder.PRICE_DESC:
+        return (-q.total_cents, prop.code)
+    return _rank_key(prop, q, query.guests)
+
+
 def search(
     query: SearchQuery,
     properties: Sequence[PropertyData],
@@ -135,7 +145,7 @@ def search(
             over_budget = True
             candidates = sorted(candidates, key=lambda c: (c[1].total_cents, c[0].code))[:limit]
 
-    ranked = sorted(candidates, key=lambda c: _rank_key(c[0], c[1], query.guests))[:limit]
+    ranked = sorted(candidates, key=lambda c: _sort_key(c[0], c[1], query))[:limit]
     offers = tuple(
         Offer(prop, q, over_budget=over_budget, availability_confirmed=data_fresh)
         for prop, q in ranked

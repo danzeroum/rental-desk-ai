@@ -42,6 +42,7 @@ class Action(StrEnum):
     HANDOFF = "handoff"
     UNSUPPORTED_MODALITY = "unsupported_modality"  # pediu o que a imobiliária não faz
     ANSWER_RULE = "answer_rule"  # regra aprovada da imobiliária (aba Regras), ex.: caução
+    OUT_OF_SCOPE = "out_of_scope"  # assunto que não é imóvel: resposta fixa, sem corretor (D055)
 
 
 class HandoffReason(StrEnum):
@@ -70,7 +71,6 @@ HANDOFF_INTENTS: Final = {
     IntentKind.CHOOSE: HandoffReason.CHOOSE,
     IntentKind.VISIT: HandoffReason.VISIT,
     IntentKind.PROPOSAL: HandoffReason.PROPOSAL,
-    IntentKind.OUT_OF_SCOPE: HandoffReason.OUT_OF_SCOPE,
     IntentKind.OTHER_LANGUAGE: HandoffReason.OTHER_LANGUAGE,
 }
 
@@ -130,7 +130,7 @@ def _has_criteria(state: ConversationState) -> bool:
     if slots.modality not in LISTING_MODALITIES:
         return True
     return any((slots.property_type, slots.neighborhood, slots.bedrooms_min,
-                slots.budget_max_cents, slots.required))  # fmt: skip
+                slots.budget_max_cents, slots.required, slots.sort_order))  # fmt: skip
 
 
 def _decide_search(
@@ -168,6 +168,9 @@ def decide(
     previous = _default_modality(previous, enabled)
     if extraction is None:
         return _failed_clarification(previous, tuple(missing_for_search(previous)))
+    if extraction.intent is IntentKind.OUT_OF_SCOPE:
+        # "Quero comprar sorvete": nada da extração entra no estado (nem "venda" pelo "comprar").
+        return Decision(Action.OUT_OF_SCOPE, previous)
     merged = merge_extraction(previous, extraction)
     if extraction.intent is IntentKind.GUARANTEE:
         return _decide_guarantee(extraction, merged, enabled)
@@ -213,7 +216,9 @@ def _decide_request(
             )
     if extraction.intent is IntentKind.ASK_ATTRIBUTE:
         unknown = resolve_reference(merged, extraction.refers_to) is None
-        if merged.slots.modality is not None or not unknown:
+        by_price = extraction.slots_update.sort_order is not None
+        if not unknown or (merged.slots.modality is not None and not by_price):
             return _decide_attribute(extraction, merged)
-        # "Vocês têm apartamento com piscina?" sem saber se é compra, aluguel ou temporada.
+        # "Vocês têm apartamento com piscina?" sem saber a modalidade, ou "qual o mais barato?"
+        # sem citar imóvel: é busca (ordenada por preço), não pergunta sobre um imóvel.
     return _decide_search(extraction, merged, previous)

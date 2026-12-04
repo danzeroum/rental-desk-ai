@@ -805,6 +805,28 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Modalidade recusada no resumo:** a decisão gravada na trilha leva `requested_modality`; o
   resumo mostra "Temporada (não atendida)" em vez de "A definir".
 
+## D055 · "Mais barato/mais caro", fora do escopo sem corretor e versão do JS na tela
+
+- **"Qual o aluguel mais barato de casa?"** é busca, não pergunta sobre um imóvel: a extração ganha
+  `sort_order` (`price_asc`/`price_desc`), e o código só o aceita se a mensagem tiver as palavras
+  ("mais barato", "menor valor", "mais em conta", "mais caro", "maior valor"…) ou falar de preço
+  (`ground_sort`). Pergunta sem imóvel citado e com ordem por preço vai para a busca (venda,
+  locação anual e temporada); sem modalidade numa imobiliária com várias, pergunta a modalidade e
+  guarda a ordem para a busca seguinte. A ordem fica no estado até o cliente pedir outra.
+  Com ordem: só o preço ordena (o teto do valor +10%, se houver, continua filtrando).
+- **Ordem sem valor e sem "mais barato/caro" (confirmada):** quartos mais próximos do pedido
+  (quando pedido), depois menor preço, depois código. Com valor: D053.
+- **Fora do escopo imobiliário** ("quero comprar sorvete") deixa de passar ao corretor (muda o
+  guardrail 6 do SPEC): resposta fixa com o que a imobiliária atende, e nada da extração entra no
+  pedido (o "comprar" não vira venda). Quem quer vender/anunciar o próprio imóvel é `human`
+  (corretor), não fora do escopo. Motivo antigo renomeado: "assunto fora do escopo imobiliário".
+- **`Total undefined` na VPS:** nada no código atual gera esse texto; ele é o JS do primeiro
+  simulador. Com o título antigo na mesma tela, a explicação é uma aba aberta antes do deploy (ou o
+  contêiner `app` não recriado). A página guarda a versão do JS que carregou (`data-versao`) e o
+  `/estado` devolve a do servidor (`asset`): se diferem, a aba recarrega sozinha, uma vez.
+  Vale para as próximas atualizações; uma aba com o JS antigo de antes desta versão ainda precisa
+  ser recarregada à mão uma vez.
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

@@ -23,6 +23,15 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Consolidação pós-testes com o qwen2.5:7b — concluído em 04/12/2026
+
+- D055: busca "mais barato/mais caro", fora do escopo sem corretor, recarga automática da tela
+  quando o JS muda; testes em `tests/unit/domain/test_price_order_and_scope.py` e
+  `tests/integration/test_modalities.py`; recarga validada no Chromium headless (aba aberta antes
+  de um deploy simulado se atualizou sozinha).
+
+---
+
 ## Polimento pós-testes reais (demonstração ao vivo) — concluído em 04/12/2026
 
 - Seis correções da D054, com testes em `tests/unit/domain/test_polish.py` e nos testes de

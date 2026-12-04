@@ -7,6 +7,7 @@
 
   var BASE = "/operador/simulador";
   var csrf = raiz.getAttribute("data-csrf");
+  var versao = raiz.getAttribute("data-versao");
   var el = function (id) { return document.getElementById(id); };
   var persona = el("persona");
   var conversa = el("conversa"), lista = el("mensagens"), digitando = el("digitando"), vazio = el("vazio");
@@ -216,7 +217,18 @@
     });
   }
 
+  // Aba aberta antes de uma atualização: o servidor já serve outro JS. Recarrega uma vez só
+  // (sem laço, se o navegador insistir no arquivo antigo).
+  function versaoNova(estado) {
+    if (!estado.asset || !versao || estado.asset === versao) return false;
+    if (sessionStorage.getItem("rd-sim-recarregou") === estado.asset) return false;
+    sessionStorage.setItem("rd-sim-recarregou", estado.asset);
+    location.reload();
+    return true;
+  }
+
   function desenhar(estado) {
+    if (versaoNova(estado)) return;
     ultimoEstado = estado;
     var aviso = el("aviso");
     aviso.textContent = estado.warning || "";

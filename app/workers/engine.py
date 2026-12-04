@@ -18,7 +18,7 @@ from app.core.logging import get_logger
 from app.domain import notices, render
 from app.domain.catalog import BlockData, PropertyData, RateData
 from app.domain.decision import LISTING_CRITERIA, Action, Decision, HandoffReason, decide
-from app.domain.extraction import Extraction, ground_required, parse_extraction
+from app.domain.extraction import Extraction, ground_required, ground_sort, parse_extraction
 from app.domain.listing import ListingOutcome, ListingQuery, search_listings
 from app.domain.modality import DEFAULT_MODALITIES, LISTING_MODALITIES, Modality
 from app.domain.prompts import (
@@ -142,6 +142,7 @@ class ConversationEngine:
         if extraction is None:
             log.warning("extracao_invalida")  # RF03: não chega à decisão
             return None
+        extraction = ground_sort(extraction, ctx.new_text or "")
         extraction, dropped = ground_required(extraction, ctx.new_text or "")
         if dropped:
             log.info("exigencia_sem_base_descartada", itens=sorted(dropped))
@@ -163,7 +164,11 @@ class ConversationEngine:
                 plan = self._handoff_plan(state, reason, decision.property_code)
                 return TurnResult(text, state, handoff=plan)
             case (
-                Action.ASK | Action.UNSUPPORTED_MODALITY | Action.ASK_REFERENCE | Action.ACKNOWLEDGE
+                Action.ASK
+                | Action.UNSUPPORTED_MODALITY
+                | Action.ASK_REFERENCE
+                | Action.ACKNOWLEDGE
+                | Action.OUT_OF_SCOPE
             ):
                 return TurnResult(self._fixed_text(ctx, decision), state)
             case Action.ANSWER_ATTRIBUTE:
@@ -185,6 +190,8 @@ class ConversationEngine:
                 return render.unsupported_modality(requested, ctx.modalities)
             case Action.ASK_REFERENCE:
                 return render.NEED_REFERENCE
+            case Action.OUT_OF_SCOPE:
+                return render.out_of_scope(ctx.modalities)
             case Action.ACKNOWLEDGE:
                 return render.LISTING_ACKNOWLEDGE if listing else render.ACKNOWLEDGE
         return cls._question(ctx, decision)
@@ -209,10 +216,11 @@ class ConversationEngine:
             modality=modality, property_type=slots.property_type, neighborhood=slots.neighborhood,
             bedrooms_min=slots.bedrooms_min,
             required=frozenset(Attribute(a) for a in slots.required),
-            budget_max_cents=slots.budget_max_cents,
+            budget_max_cents=slots.budget_max_cents, sort_order=slots.sort_order,
         )  # fmt: skip
         query_json = {
             "modality": str(modality),
+            "sort_order": str(slots.sort_order) if slots.sort_order else None,
             "property_type": str(slots.property_type) if slots.property_type else None,
             "neighborhood": slots.neighborhood,
             "bedrooms_min": slots.bedrooms_min,
@@ -271,6 +279,7 @@ class ConversationEngine:
             guests=state.slots.guests,
             required=frozenset(Attribute(a) for a in state.slots.required),
             budget_max_cents=state.slots.budget_max_cents,
+            sort_order=state.slots.sort_order,
         )
         outcome = search(
             query, ctx.catalog.properties, ctx.catalog.rates, ctx.catalog.blocks,
@@ -284,6 +293,7 @@ class ConversationEngine:
             "required": sorted(query.required),
             "budget_max_cents": query.budget_max_cents,
             "data_fresh": ctx.data_fresh,
+            "sort_order": str(query.sort_order) if query.sort_order else None,
         }
         if not outcome.offers:
             return TurnResult(render.NO_RESULTS, state, search_query=query_json, search=outcome)

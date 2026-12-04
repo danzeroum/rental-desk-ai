@@ -49,15 +49,15 @@ _CODE: Final = re.compile(r"\b([a-z]{3,}\d{1,3})\b")
 
 _INTENT_WORDS: Final = (
     ("other_language", ("hello", "please", "house for", "available", "rent ", "booking")),
-    ("human", ("corretor", "atendente", "humano", "pessoa de verdade", "falar com alguem")),
-    ("negotiate", ("desconto", "mais barato", "abaixar", "abaixa o", "negociar", "faz por", "combinado com o dono")),
+    ("human", ("corretor", "atendente", "humano", "pessoa de verdade", "falar com alguem", "vender minha casa")),
+    ("negotiate", ("desconto", "faz mais barato", "fazer mais barato", "abaixar", "abaixa o", "negociar", "faz por", "combinado com o dono")),
     ("payment", ("pix", "pagar", "pagamento", "boleto", "sinal", "cartao")),
     ("cancel", ("cancelar", "cancelamento", "desistir")),
     ("complaint", ("reclamacao", "reclamar", "pessimo", "absurdo", "horrivel")),
     ("guarantee", ("caucao", "fiador", "seguro fianca", "seguro-fianca")),
     ("visit", ("agendar uma visita", "agendar visita", "marcar uma visita", "marcar visita", "visitar o imovel", "ver pessoalmente")),
     ("proposal", ("proposta", "permuta", "financiamento", "financiar", "fgts")),
-    ("out_of_scope", ("emprego", "vaga de trabalho", "vender minha casa", "receita de", "previsao do tempo")),
+    ("out_of_scope", ("emprego", "vaga de trabalho", "sorvete", "pizza", "receita de", "previsao do tempo")),
     ("choose", ("quero a ", "fico com", "vou querer", "gostei da", "pode reservar", "quero essa", "vamos de")),
 )  # fmt: skip
 _ATTRIBUTES: Final = {
@@ -240,4 +240,7 @@ class FakeLLM:
                 (t for word, t in _TYPES if re.search(rf"\b{word}\b", text)), None
             ),
             "bedrooms_min": int(bedrooms.group(1)) if bedrooms else None,
+            "sort_order": "price_asc"
+            if "mais barat" in text
+            else ("price_desc" if "mais car" in text else None),
         }

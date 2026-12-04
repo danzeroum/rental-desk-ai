@@ -23,7 +23,7 @@
     <thead><tr><th>Código</th><th>Casa</th><th>Bairro</th><th>Pessoas</th><th>Diária</th></tr></thead>
     <tbody>
     {% for p in properties %}
-    <tr><td>{{ p.code }}</td><td>{{ p.title }}</td><td>{{ p.neighborhood or "—" }}</td><td>{{ p.max_guests }}</td>
+    <tr><td>{{ p.code }}</td><td>{{ p.title }}</td><td>{{ p.neighborhood or "—" }}</td><td>{{ p.max_guests or "—" }}</td>
         <td>{{ ranges.get(p.code, "sem tarifa") }}</td></tr>
     {% endfor %}
     </tbody>

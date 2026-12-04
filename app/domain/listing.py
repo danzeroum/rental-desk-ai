@@ -16,11 +16,11 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Final
 
-from app.domain.catalog import PropertyData, PropertyType
+from app.domain.catalog import PropertyData, PropertyType, SortOrder
 from app.domain.modality import Modality
 from app.domain.search import MAX_OFFERS, Attribute, attribute_value
 
@@ -36,6 +36,8 @@ class ListingQuery:
     bedrooms_min: int | None = None
     required: frozenset[Attribute] = field(default_factory=frozenset)
     budget_max_cents: int | None = None
+    sort_order: SortOrder | None = None
+    """"Mais barato/mais caro": só o preço ordena (o teto do valor, se houver, continua)."""
 
 
 @dataclass(frozen=True)
@@ -127,7 +129,8 @@ def search_listings(
         if _matches(prop, query, terms)
     ]
     if query.budget_max_cents is None:
-        ranked = sorted(candidates, key=lambda c: _no_budget_rank(c, query.bedrooms_min))[:limit]
+        rank = _price_rank(query.sort_order) or _bedrooms_then_price(query.bedrooms_min)
+        ranked = sorted(candidates, key=rank)[:limit]
         offers = tuple(ListingOffer(p, query.modality, price, False) for p, price in ranked)
         return ListingOutcome(query.modality, offers, over_budget=False)
     return _with_budget(query, candidates, query.budget_max_cents, limit)
@@ -135,6 +138,23 @@ def search_listings(
 
 def _bedroom_gap(prop: PropertyData, wanted: int | None) -> int:
     return (prop.bedrooms or 0) - wanted if wanted is not None else 0
+
+
+Candidate = tuple[PropertyData, int]
+RankKey = Callable[[Candidate], tuple[object, ...]]
+
+
+def _bedrooms_then_price(wanted: int | None) -> RankKey:
+    return lambda c: _no_budget_rank(c, wanted)
+
+
+def _price_rank(order: SortOrder | None) -> RankKey | None:
+    """Pedido de "mais barato" (menor preço primeiro) ou "mais caro" (maior primeiro)."""
+    if order is SortOrder.PRICE_ASC:
+        return lambda c: (c[1], c[0].code)
+    if order is SortOrder.PRICE_DESC:
+        return lambda c: (-c[1], c[0].code)
+    return None
 
 
 def _no_budget_rank(item: tuple[PropertyData, int], wanted: int | None) -> tuple[int, int, str]:
@@ -160,7 +180,10 @@ def _with_budget(
         prop, price = item
         return (price > budget, abs(budget - price), _bedroom_gap(prop, wanted), prop.code)
 
-    fitting = sorted(((p, price) for p, price in candidates if price <= ceiling), key=rank)
+    by_price = _price_rank(query.sort_order)
+    fitting = sorted(
+        ((p, price) for p, price in candidates if price <= ceiling), key=by_price or rank
+    )
     if fitting:
         offers = tuple(
             ListingOffer(p, query.modality, price, over_budget=False, within_margin=price > budget)

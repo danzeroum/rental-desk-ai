@@ -190,6 +190,21 @@ def unsupported_modality(requested: Modality, enabled: Sequence[Modality]) -> st
     )
 
 
+_SCOPE_WORDS: Final = {
+    Modality.TEMPORADA: "aluguel por temporada", Modality.LOCACAO_ANUAL: "locação anual",
+    Modality.VENDA: "compra de imóveis",
+}  # fmt: skip
+
+
+def out_of_scope(enabled: Sequence[Modality]) -> str:
+    """Assunto que não é imóvel: diz o que atendemos, sem passar ao corretor (D055)."""
+    works = join_options([_SCOPE_WORDS[m] for m in enabled], "e")
+    return (
+        f"Por aqui eu atendo só assuntos de imóveis: {works}. "
+        "Se quiser, me conte o que procura que eu te ajudo."
+    )
+
+
 LISTING_QUESTION: Final = (
     "Que imóvel você procura? Me diga o tipo (casa ou apartamento), o bairro, o número de "
     "quartos ou a faixa de valor."

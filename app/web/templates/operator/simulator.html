@@ -8,7 +8,7 @@
 {% block main_class %}sim-pagina{% endblock %}
 {% block content %}
 {% set initials = (tenant.name.split() | map("first") | join)[:2] | upper %}
-<div class="sim" id="simulador" data-csrf="{{ csrf }}">
+<div class="sim" id="simulador" data-csrf="{{ csrf }}" data-versao="{{ static_url('simulador.js') }}">
   <div class="sim-barra">
     <div>
       <h1>Atendimento WhatsApp ao Vivo · {{ tenant.name }}</h1>

@@ -32,7 +32,12 @@ def extraction(**slots: object) -> Extraction:
 
 def test_initial_json_from_spec_round_trips() -> None:
     state = load_state(INITIAL_JSON)
-    new_slots = {"modality": None, "property_type": None, "bedrooms_min": None}  # D052
+    new_slots = {
+        "modality": None,
+        "property_type": None,
+        "bedrooms_min": None,  # D052
+        "sort_order": None,
+    }  # D055
     slots: dict[str, object] = {**INITIAL_JSON["slots"], **new_slots}  # type: ignore[dict-item]
     assert state.to_json() == {**INITIAL_JSON, "slots": slots}
 

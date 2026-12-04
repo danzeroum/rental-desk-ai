@@ -15,7 +15,7 @@ from typing import Annotated, Any, Final
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from app.domain.catalog import PropertyType
+from app.domain.catalog import PropertyType, SortOrder
 from app.domain.modality import UNDEFINED, Modality
 from app.domain.search import Attribute
 
@@ -59,12 +59,19 @@ class SlotsUpdate(BaseModel):
     """`indefinido` (ou ausente) vira `None`: quem resolve é a decisão, pelo tenant."""
     property_type: PropertyType | None = None
     bedrooms_min: Annotated[int, Field(ge=1, le=MAX_BEDROOMS)] | None = None
+    sort_order: SortOrder | None = None
+    """Mais barato (`price_asc`) ou mais caro (`price_desc`) primeiro (D055)."""
 
     @field_validator("modality", mode="before")
     @classmethod
     def _known_modality(cls, value: Any) -> Any:
         """ "indefinido" ou valor fora da lista vira "não informado", sem anular o resto."""
         return value if value in {m.value for m in Modality} else None
+
+    @field_validator("sort_order", mode="before")
+    @classmethod
+    def _known_sort(cls, value: Any) -> Any:
+        return value if value in {s.value for s in SortOrder} else None
 
     @field_validator("property_type", mode="before")
     @classmethod
@@ -152,3 +159,48 @@ def ground_required(extraction: Extraction, text: str) -> tuple[Extraction, list
         return extraction, []
     update = extraction.slots_update.model_copy(update={"required": kept})
     return extraction.model_copy(update={"slots_update": update}), dropped
+
+
+# --- "Mais barato" / "mais caro" só com base no texto do cliente (D055) ----------------------
+
+_CHEAP_CUES: Final = (
+    "mais barat",
+    "menor valor",
+    "menor preco",
+    "mais em conta",
+    "mais economic",
+    "menor aluguel",
+    "valor mais baixo",
+    "preco mais baixo",
+)
+_EXPENSIVE_CUES: Final = (
+    "mais car",
+    "maior valor",
+    "maior preco",
+    "mais luxuos",
+    "valor mais alto",
+    "preco mais alto",
+)
+_PRICE_WORDS: Final = ("barat", "car", "valor", "preco", "conta", "economic", "luxo")
+
+
+def sort_from_text(text: str) -> SortOrder | None:
+    folded = _fold_text(text)
+    if any(cue in folded for cue in _CHEAP_CUES):
+        return SortOrder.PRICE_ASC
+    if any(cue in folded for cue in _EXPENSIVE_CUES):
+        return SortOrder.PRICE_DESC
+    return None
+
+
+def ground_sort(extraction: Extraction, text: str) -> Extraction:
+    """A ordem por preço vem das palavras do cliente ("mais barato", "menor valor"); a da IA só
+    vale se a mensagem fala de preço (o modelo pequeno inventa campos)."""
+    cue = sort_from_text(text)
+    suggested = extraction.slots_update.sort_order
+    if cue is None and suggested is not None and any(w in _fold_text(text) for w in _PRICE_WORDS):
+        cue = suggested
+    if cue == suggested:
+        return extraction
+    update = extraction.slots_update.model_copy(update={"sort_order": cue})
+    return extraction.model_copy(update={"slots_update": update})

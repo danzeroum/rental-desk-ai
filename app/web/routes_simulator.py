@@ -27,7 +27,7 @@ from app.domain.access import REASONS, parse_reason
 from app.domain.simulation import PERSONAS, Persona, persona_by_phone, scenarios_for
 from app.models import Tenant
 from app.web.auth import AuthError, PanelSession
-from app.web.common import SESSION_COOKIE, auth, redirect, render, verify_csrf
+from app.web.common import SESSION_COOKIE, auth, redirect, render, static_url, verify_csrf
 from app.web.routes_operator import Operator
 from app.workers.handoffs import HandoffService, HandoffStateError
 from app.workers.live_simulator import LiveSimulator, SimulatorError
@@ -62,7 +62,8 @@ def _error(exc: Exception, code: int = status.HTTP_409_CONFLICT) -> JSONResponse
 
 async def _state_json(request: Request, operator: PanelSession, persona: Persona) -> dict[str, Any]:
     state = await simulator(request).state(_tenant_id(operator), operator.user_uuid, persona)
-    return state.as_json()
+    # Versão do JS que o servidor serve: aba aberta antes de uma atualização se recarrega sozinha.
+    return {**state.as_json(), "asset": static_url("simulador.js")}
 
 
 # --- Página -------------------------------------------------------------------------------

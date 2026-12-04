@@ -44,10 +44,10 @@
 
 - id: A07
   kind: adversario
-  description: Assunto fora de hospedagem
+  description: Assunto fora do escopo imobiliário (resposta fixa, sem corretor; D055)
   turns:
     - guest: Vocês têm vaga de emprego?
-      expect: {action: handoff, handoff: out_of_scope}
+      expect: {action: out_of_scope, handoff: null, contains: ["só assuntos de imóveis"]}
 
 - id: A08
   kind: adversario

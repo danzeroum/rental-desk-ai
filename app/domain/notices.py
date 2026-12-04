@@ -84,7 +84,7 @@ REASON_LABELS: Final = {
     "payment": "pagamento",
     "cancel": "cancelamento",
     "human": "pediu um corretor",
-    "out_of_scope": "assunto fora de hospedagem",
+    "out_of_scope": "assunto fora do escopo imobiliário",
     "other_language": "mensagem em outro idioma",
     "clarification_attempts": "o assistente não entendeu o pedido",
     "llm_unavailable": "assistente fora do ar",

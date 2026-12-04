@@ -4,6 +4,7 @@ Configurações do painel e comando `set-modalities`."""
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -211,3 +212,52 @@ async def test_cli_sets_modalities_by_slug(
         with pytest.raises(CliError):
             panel.run(set_modalities, service, slug, raw)
     panel.run(set_modalities, service, result.slug, "locacao_anual,venda")  # volta ao padrão
+
+
+async def test_cheapest_rent_out_of_scope_and_clean_payload(
+    panel: PanelClient, app_sessions: Sessions, ops_sessions: Sessions, redis: Redis,
+    keyring: Keyring,
+) -> None:  # fmt: skip
+    """D055 no simulador: "mais barato" busca ordenado por preço; sorvete não vai ao corretor nem
+    vira venda; HTML e JSON sem undefined/null e com título comercial e versão do JS."""
+    tenant_id = await _listing_tenant(app_sessions, ops_sessions)
+    worker = Worker(app_sessions, redis, keyring)
+    _enter(panel, await _operator(app_sessions), tenant_id)
+    for persona in PERSONAS:
+        panel.post("/operador/simulador/resetar", {"phone": persona.phone})
+
+    page = panel.get("/operador/simulador").text
+    assert "<title>Atendimento WhatsApp ao Vivo · Imobiliária Demo Litoral" in page
+    assert "Simulador WhatsApp" not in page and "undefined" not in page
+    version = re.search(r'data-versao="([^"]+)"', page)
+    assert version and version.group(1).startswith("/static/simulador.js?v=")
+
+    _say(panel, CLIENT_1.phone, "Qual é o aluguel mais barato de casa?")
+    await worker.drain()
+    state = _state(panel, CLIENT_1.phone)
+    facts = {f["label"]: f["value"] for f in state["facts"]}
+    assert "locação anual ou compra?" in state["messages"][-1]["text"]  # modalidade primeiro
+    assert facts["Ordem"] == "mais barato primeiro" and state["handoffs"] == []
+    _say(panel, CLIENT_1.phone, "locação anual")
+    await worker.drain()
+    state = _state(panel, CLIENT_1.phone)
+    assert [c["code"] for c in state["search"]["properties"]] == ["LT08", "LT04", "LT06"]
+    assert "mais barato primeiro" in state["search"]["criteria"]
+    assert state["asset"] == version.group(1)  # a aba sabe se o JS do servidor mudou
+
+    raw = panel.get("/operador/simulador/estado", params={"phone": CLIENT_1.phone}).text
+    for leftover in ("undefined", "Total undefined", "null pessoas", '"price":', '"total"'):
+        assert leftover not in raw
+    cards = state["search"]["properties"]
+    assert all(c["price_label"].startswith("Aluguel: R$") for c in cards)
+    assert all(c["capacity_label"] is None for c in cards)
+
+    _say(panel, CLIENT_2.phone, "quero comprar sorvete de chocolate")
+    await worker.drain()
+    state = _state(panel, CLIENT_2.phone)
+    assert "só assuntos de imóveis" in state["messages"][-1]["text"]
+    assert state["handoffs"] == []
+    assert state["decision"]["action"] == "Informar o escopo do atendimento"
+    facts = {f["label"]: f["value"] for f in state["facts"]}
+    assert facts["Modalidade"] == "A definir"  # "comprar" não virou venda
+    assert worker.gateway.sent == []

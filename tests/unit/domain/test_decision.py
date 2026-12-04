@@ -37,13 +37,19 @@ def ext(
         (IntentKind.CANCEL, HandoffReason.CANCEL),
         (IntentKind.HUMAN, HandoffReason.HUMAN),
         (IntentKind.CHOOSE, HandoffReason.CHOOSE),
-        (IntentKind.OUT_OF_SCOPE, HandoffReason.OUT_OF_SCOPE),
         (IntentKind.OTHER_LANGUAGE, HandoffReason.OTHER_LANGUAGE),
     ],
 )
 def test_handoff_triggers(intent: IntentKind, reason: HandoffReason) -> None:
     decision = decide(ext(intent), ConversationState(), today=TODAY)
     assert (decision.action, decision.reason) == (Action.HANDOFF, reason)
+
+
+def test_out_of_scope_is_a_fixed_reply_without_handoff() -> None:
+    """D055: assunto que não é imóvel não vai ao corretor e não muda o pedido."""
+    decision = decide(ext(IntentKind.OUT_OF_SCOPE), ConversationState(), today=TODAY)
+    assert decision.action is Action.OUT_OF_SCOPE and decision.reason is None
+    assert decision.state.slots.check_in is None
 
 
 def test_choose_keeps_the_chosen_house() -> None:

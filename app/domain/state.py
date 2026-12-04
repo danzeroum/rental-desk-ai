@@ -11,7 +11,7 @@ from typing import Any, Final
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from app.domain.catalog import PropertyType
+from app.domain.catalog import PropertyType, SortOrder
 from app.domain.extraction import Extraction
 from app.domain.modality import LISTING_MODALITIES, Modality
 from app.domain.pricing import InvalidStayError, Stay
@@ -36,6 +36,8 @@ class Slots(BaseModel):
     """Resolvida pelo código (decisão): pedida pelo cliente ou a única da imobiliária."""
     property_type: PropertyType | None = None
     bedrooms_min: int | None = Field(default=None, ge=1)
+    sort_order: SortOrder | None = None
+    """"Mais barato/mais caro": a busca ordena só pelo preço (D055)."""
 
 
 class ConversationState(BaseModel):
@@ -95,6 +97,7 @@ def merge_extraction(state: ConversationState, extraction: Extraction) -> Conver
             "modality": modality,
             "property_type": update.property_type or slots.property_type,
             "bedrooms_min": update.bedrooms_min or slots.bedrooms_min,
+            "sort_order": update.sort_order or slots.sort_order,
         }
     )
     return state.model_copy(update={"slots": new_slots})
