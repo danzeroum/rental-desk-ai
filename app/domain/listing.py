@@ -25,7 +25,7 @@ from app.domain.modality import Modality
 from app.domain.search import MAX_OFFERS, Attribute, attribute_value
 
 MARGIN_PERCENT: Final = 10
-_SPLIT: Final = re.compile(r"\s*(?:,|;|/|\bou\b|\be\b)\s*")
+_SPLIT: Final = re.compile(r"\s*(?:,|;|/|\bou\b|\be\b|\bem\b)\s*")
 
 
 @dataclass(frozen=True)
@@ -70,11 +70,32 @@ def _fold(text: str) -> str:
     return " ".join("".join(c for c in decomposed if not unicodedata.combining(c)).split())
 
 
+GENERIC_PLACES: Final = frozenset({
+    "bertioga", "litoral", "litoral norte", "litoral sul", "litoral paulista", "praia",
+    "sao paulo", "sp", "estado de sao paulo", "regiao", "cidade", "qualquer bairro",
+    "qualquer lugar", "todos os bairros",
+})  # fmt: skip
+"""Município, região ou "qualquer": não é bairro, então não filtra (D054). O catálogo guarda o
+bairro (Maitinga, Indaiá...); filtrar por "Bertioga" não acharia nada."""
+_PLACE_PREFIX: Final = re.compile(r"^(?:bairro|municipio de|cidade de|regiao de|praia de|em)\s+")
+
+
+def _term(part: str) -> str:
+    return _PLACE_PREFIX.sub("", _fold(part)).strip()
+
+
 def neighborhood_terms(text: str | None) -> list[str]:
-    """ "Maitinga, Indaiá ou Riviera" → ["maitinga", "indaia", "riviera"]."""
+    """Ex.: "Maitinga, Indaiá ou Riviera" → ["maitinga", "indaia", "riviera"]. Município e
+    região ("Bertioga", "litoral") saem: buscar em Bertioga é buscar em todos os bairros."""
     if not text:
         return []
-    return [t for t in (_fold(p) for p in _SPLIT.split(_fold(text))) if len(t) >= 2]  # noqa: PLR2004
+    terms = (_term(p) for p in _SPLIT.split(_fold(text)))
+    return [t for t in terms if len(t) >= 2 and t not in GENERIC_PLACES]  # noqa: PLR2004
+
+
+def is_generic_place(text: str | None) -> bool:
+    """Informou lugar, mas nenhum bairro (ex.: só "Bertioga")."""
+    return bool(text and text.strip()) and not neighborhood_terms(text)
 
 
 def _in_neighborhood(prop: PropertyData, terms: list[str]) -> bool:

@@ -23,6 +23,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Final
 
 from app.domain.catalog import TYPE_LABELS, PropertyType
+from app.domain.listing import is_generic_place
 from app.domain.modality import LABELS as MODALITY_LABELS
 from app.domain.modality import LISTING_MODALITIES, Modality
 from app.domain.notices import reason_label
@@ -274,10 +275,27 @@ def _type_label(value: Any) -> str:
         return "—"
 
 
+def neighborhood_label(value: Any) -> str:
+    """ "Bertioga" não é bairro: a busca vale para todos (D054)."""
+    if not value:
+        return "—"
+    return f"Todos ({value})" if is_generic_place(str(value)) else str(value)
+
+
+def with_refused_modality(facts: list[Fact], decision: dict[str, Any]) -> list[Fact]:
+    """Última resposta recusou a modalidade: o resumo mostra o que o cliente pediu, como a linha
+    do tempo, em vez de "A definir"."""
+    requested = decision.get("requested_modality")
+    if decision.get("action") != "unsupported_modality" or not requested:
+        return facts
+    label = f"{modality_label(requested)} (não atendida)"
+    return [Fact(f.label, label) if f.label == "Modalidade" else f for f in facts]
+
+
 def _listing_facts(slots: dict[str, Any], modality: str | None) -> list[Fact]:
     facts = [
         Fact("Tipo", _type_label(slots.get("property_type"))),
-        Fact("Bairro", str(slots.get("neighborhood") or "—")),
+        Fact("Bairro", neighborhood_label(slots.get("neighborhood"))),
         Fact("Quartos (mín.)", str(slots.get("bedrooms_min") or "—")),
     ]
     if slots.get("budget_max_cents"):
@@ -458,7 +476,7 @@ def search_criteria(query: dict[str, Any]) -> str:
         if query.get("property_type"):
             parts.append(_type_label(query["property_type"]))
         if query.get("neighborhood"):
-            parts.append(str(query["neighborhood"]))
+            parts.append(neighborhood_label(query["neighborhood"]))
         if query.get("bedrooms_min"):
             parts.append(f"{query['bedrooms_min']}+ quartos")
     if query.get("guests"):
@@ -471,19 +489,36 @@ def search_criteria(query: dict[str, Any]) -> str:
     return " · ".join(parts)
 
 
-def listing_price(modality: Any, result: dict[str, Any]) -> str:
-    """Preço do cadastro como o cliente viu: venda total ou aluguel por mês, mais encargos."""
-    price = brl(int(result.get("price_cents") or 0))
-    margin = " · até 10% acima do valor" if result.get("within_margin") else ""
-    fees = [
-        f"{name} {brl(int(result[key]))}/mês"
-        for key, name in (("condo_fee_cents", "cond."), ("iptu_cents", "IPTU"))
+def _fee_parts(result: dict[str, Any]) -> list[str]:
+    return [
+        f"{name} {brl(int(result[key]))}" + suffix
+        for key, name, suffix in (("condo_fee_cents", "Cond.", ""), ("iptu_cents", "IPTU", "/mês"))
         if result.get(key) is not None
     ]
-    if modality != Modality.LOCACAO_ANUAL:
-        return " · ".join([price, *fees]) + margin
-    extras = [f.removesuffix("/mês") for f in fees]
-    return f"{price}/mês" + (" + " + " + ".join(extras) if extras else "") + margin
+
+
+def price_label(modality: Any, result: dict[str, Any], query: dict[str, Any]) -> str:
+    """Preço do cartão do bloco 2 como o cliente viu, sempre preenchido (nunca nulo):
+    venda "Venda: R$ … · Cond. R$ … · IPTU R$ …/mês"; locação "Aluguel: R$ …/mês · …";
+    temporada "Total: R$ … (N diárias)"."""
+    margin = " · até 10% acima do valor" if result.get("within_margin") else ""
+    price = brl(int(result.get("price_cents") or 0))
+    if modality == Modality.VENDA:
+        return " · ".join([f"Venda: {price}", *_fee_parts(result)]) + margin
+    if modality == Modality.LOCACAO_ANUAL:
+        return " · ".join([f"Aluguel: {price}/mês", *_fee_parts(result)]) + margin
+    total = f"Total: {brl(int(result.get('total_cents') or 0))}"
+    start, end = _date(query.get("check_in")), _date(query.get("check_out"))
+    if start and end and end > start:
+        total += f" ({plural((end - start).days, 'diária', 'diárias')})"
+    return total
+
+
+def capacity_label(modality: Any, max_guests: int | None) -> str | None:
+    """ "até N pessoas" só na temporada; venda e locação anual não falam em hóspedes."""
+    if modality in LISTING_MODALITIES or not max_guests:
+        return None
+    return f"até {plural(max_guests, 'pessoa', 'pessoas')}"
 
 
 ASSUMED_VIA: Final = {

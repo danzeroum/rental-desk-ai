@@ -8,6 +8,7 @@ recusados aqui, campo a campo, sem derrubar o resto da extração.
 from __future__ import annotations
 
 import re
+import unicodedata
 from datetime import date
 from enum import StrEnum
 from typing import Annotated, Any, Final
@@ -116,3 +117,38 @@ def parse_extraction(raw: str | bytes | dict[str, Any]) -> Extraction | None:
         return Extraction.model_validate_json(raw)
     except ValidationError:
         return None
+
+
+# --- Exigências só com base no texto do cliente (D054) -------------------------------------
+
+ATTRIBUTE_CUES: Final[dict[Attribute, tuple[str, ...]]] = {
+    Attribute.PISCINA: ("piscina",),
+    Attribute.PET: ("pet", "cachorr", "cao", "caes", "cadela", "gato", "animal", "animais",
+                    "bicho"),
+    Attribute.AR_QUARTOS: ("ar condicionado", "ar-condicionado", "ar nos quartos", "climatizad",
+                           "split"),
+    Attribute.WIFI: ("wifi", "wi-fi", "internet"),
+    Attribute.CHURRASQUEIRA: ("churrasq",),
+    Attribute.FESTA: ("festa", "evento", "aniversario", "comemora"),
+    Attribute.MOBILIADO: ("mobiliad", "mobilia", "moveis"),
+    Attribute.GARAGEM: ("garagem", "vaga", "estacionamento"),
+}  # fmt: skip
+"""Palavras que precisam aparecer no texto para a exigência valer."""
+
+
+def _fold_text(text: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def ground_required(extraction: Extraction, text: str) -> tuple[Extraction, list[Attribute]]:
+    """Tira de `required` o que o cliente não citou nesta mensagem (o modelo pequeno às vezes
+    copia itens do esquema). Devolve a extração e o que foi descartado."""
+    folded = _fold_text(text)
+    wanted = extraction.slots_update.required
+    kept = [a for a in wanted if any(cue in folded for cue in ATTRIBUTE_CUES[a])]
+    dropped = [a for a in wanted if a not in kept]
+    if not dropped:
+        return extraction, []
+    update = extraction.slots_update.model_copy(update={"required": kept})
+    return extraction.model_copy(update={"slots_update": update}), dropped

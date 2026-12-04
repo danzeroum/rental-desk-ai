@@ -148,9 +148,9 @@ Sem `--dry-run`, grava uma versão nova da planilha (aparece em Painel → Plani
 nada. Para voltar ao catálogo anterior, reenvie a planilha antiga em Painel → Planilha ou restaure
 o backup feito antes (`make backup` primeiro, sempre).
 
-## Simulador WhatsApp: demonstração comercial ao vivo
+## Demonstração ao Vivo (atendimento WhatsApp simulado)
 
-Operador → **Simulador WhatsApp** (`/operador/simulador`):
+Operador → **Demonstração ao Vivo** (`/operador/simulador`):
 
 1. Escolha a imobiliária de demonstração (ex.: Demo Rodrigues) e o motivo ("Demonstração comercial");
    o acesso fica na trilha da imobiliária. Só aparecem imobiliárias `is_demo`, com número de teste ou

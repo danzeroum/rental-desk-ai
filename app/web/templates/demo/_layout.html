@@ -6,9 +6,9 @@
   <meta name="robots" content="noindex, nofollow">
   <title>{% block title %}Demonstração{% endblock %} · Rental Desk</title>
   <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
-  <link rel="stylesheet" href="/static/demo.css">
-  <script src="/static/htmx-2.0.4.min.js" defer></script>
-  <script src="/static/demo.js" defer></script>
+  <link rel="stylesheet" href="{{ static_url('demo.css') }}">
+  <script src="{{ static_url('htmx-2.0.4.min.js') }}" defer></script>
+  <script src="{{ static_url('demo.js') }}" defer></script>
 </head>
 <body class="demo" hx-headers='{"x-csrf-token": "{{ csrf }}"}'>
   <header class="demo-topo">

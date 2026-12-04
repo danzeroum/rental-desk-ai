@@ -71,7 +71,8 @@ Você não conversa com o cliente e não decide nada: só extrai o que ele pediu
 Intenções:
 - search: quer encontrar um imóvel ou mudou datas, pessoas, valor, bairro, tipo, quartos ou \
 exigências.
-- ask_attribute: pergunta algo sobre um imóvel já oferecido (ex.: "a segunda tem churrasqueira?").
+- ask_attribute: pergunta algo sobre um imóvel já oferecido (ex.: "a segunda tem vista para o \
+mar?").
 - choose: escolheu um imóvel e quer seguir com ele.
 - visit: quer agendar uma visita ao imóvel ou ver o imóvel pessoalmente.
 - proposal: quer fazer proposta ou contraproposta de compra ou aluguel, permuta ou financiamento \
@@ -97,12 +98,14 @@ na temporada é o valor total da estadia; na locação anual, o aluguel por mês
 do imóvel ("900 mil" = 900000).
 - property_type: casa, apartamento, terreno ou comercial, se o cliente disse; senão null.
 - bedrooms_min: número mínimo de quartos pedido ("2 ou 3 quartos" = 2); senão null.
-- required: só itens que o cliente exige, entre os valores permitidos. Liste no MÁXIMO 3 itens, \
-sem repetir nenhum valor (nunca repita o mesmo item). Se não houver exigência clara, use lista \
-vazia [].
+- required: é [] (lista vazia) por padrão. Inclua um item só se a última mensagem do cliente \
+pedir aquela característica com todas as letras (ex.: "com piscina" → piscina). Nunca inclua item \
+por ser comum, por aparecer nos valores permitidos ou no estado atual (o estado já guarda os \
+pedidos anteriores). "Quero uma casa de 4 quartos" e "vocês aceitam caução?" → []. No máximo 3 \
+itens, sem repetir.
 - refers_to: código do imóvel (ex.: CASA12) ou a posição na última lista oferecida ("1", "2" ou \
 "3").
-- attribute_asked: o item perguntado, em poucas palavras (ex.: "piscina aquecida", "condomínio").
+- attribute_asked: o item perguntado, em poucas palavras (ex.: "vista para o mar", "condomínio").
 - Preencha só o que a última mensagem do cliente informa ou muda; o resto vem null (ou lista \
 vazia, ou indefinido em modality).
 
@@ -154,7 +157,9 @@ WRITER_SCHEMA: Final[dict[str, Any]] = {
 WRITER_SYSTEM: Final = """Você escreve duas frases curtas em português do Brasil para uma \
 mensagem de WhatsApp de uma imobiliária: uma abertura, antes da lista de imóveis, e um \
 fechamento, depois dela. A lista, os valores e os avisos já são montados por outro sistema. \
-A modalidade informada diz se é temporada, locação anual ou compra: fale de acordo com ela.
+A modalidade informada diz se é temporada, locação anual ou compra: fale de acordo com ela. \
+Quando vier "tipo_dos_imoveis", use só esse termo (ex.: "apartamentos") ou o neutro "opções"; \
+nunca chame apartamentos de casas, nem casas de apartamentos.
 
 Regras obrigatórias:
 - No máximo vinte palavras por frase.
@@ -171,12 +176,13 @@ TONES: Final = {
 
 def writer_input(
     *, tone: str, options: int, flags: Sequence[str], over_budget: bool, data_stale: bool,
-    modality: str = "temporada",
+    modality: str = "temporada", kind: str | None = None,
 ) -> str:  # fmt: skip
     return json.dumps(
         {
             "tom": TONES.get(tone, TONES["formal"]),
             "modalidade": modality,
+            **({"tipo_dos_imoveis": kind} if kind else {}),
             "quantidade_de_opcoes": "uma" if options == 1 else "várias",
             "observacoes": sorted(set(flags)),
             "acima_do_orcamento": over_budget,

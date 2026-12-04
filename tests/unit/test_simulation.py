@@ -97,17 +97,28 @@ def test_scenarios_follow_tenant_modalities() -> None:
     assert all_three[0] == "ambigua" and "feriado" in all_three and "visita" in all_three
 
 
-def test_listing_price_and_criteria() -> None:
-    sale = {"price_cents": 85_000_000, "condo_fee_cents": None, "iptu_cents": 18_000}
-    assert sim.listing_price("venda", sale) == "R$ 850.000,00 · IPTU R$ 180,00/mês"
-    margin = {**sale, "condo_fee_cents": 90_000, "within_margin": True}
-    assert sim.listing_price("venda", margin) == (
-        "R$ 850.000,00 · cond. R$ 900,00/mês · IPTU R$ 180,00/mês · até 10% acima do valor"
+def test_price_and_capacity_labels_and_criteria() -> None:
+    sale = {"price_cents": 198_000_000, "condo_fee_cents": 218_000, "iptu_cents": 66_000}
+    assert sim.price_label("venda", sale, {}) == (
+        "Venda: R$ 1.980.000,00 · Cond. R$ 2.180,00 · IPTU R$ 660,00/mês"
     )
-    rent = {"price_cents": 450_000, "condo_fee_cents": 90_000, "iptu_cents": 15_000}
-    assert sim.listing_price("locacao_anual", rent) == (
-        "R$ 4.500,00/mês + cond. R$ 900,00 + IPTU R$ 150,00"
+    margin = {"price_cents": 85_000_000, "iptu_cents": 18_000, "within_margin": True}
+    assert sim.price_label("venda", margin, {}) == (
+        "Venda: R$ 850.000,00 · IPTU R$ 180,00/mês · até 10% acima do valor"
     )
+    rent = {"price_cents": 380_000, "condo_fee_cents": None, "iptu_cents": 26_000}
+    assert sim.price_label("locacao_anual", rent, {}) == (
+        "Aluguel: R$ 3.800,00/mês · IPTU R$ 260,00/mês"
+    )
+    season = {"total_cents": 480_000}
+    stay = {"check_in": "2026-12-20", "check_out": "2026-12-24"}
+    assert sim.price_label("temporada", season, stay) == "Total: R$ 4.800,00 (4 diárias)"
+    assert sim.price_label("temporada", {}, {}) == "Total: R$ 0,00"  # nunca nulo
+    assert sim.capacity_label("temporada", 6) == "até 6 pessoas"
+    assert sim.capacity_label("temporada", 1) == "até 1 pessoa"
+    assert sim.capacity_label("venda", 6) is None
+    assert sim.capacity_label("locacao_anual", 6) is None
+    assert sim.capacity_label("temporada", None) is None
     criteria = sim.search_criteria({"modality": "locacao_anual", "property_type": "apartamento",
                                     "bedrooms_min": 2, "required": ["pet"],
                                     "budget_max_cents": 500_000})  # fmt: skip

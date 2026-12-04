@@ -23,6 +23,15 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Polimento pós-testes reais (demonstração ao vivo) — concluído em 04/12/2026
+
+- Seis correções da D054, com testes em `tests/unit/domain/test_polish.py` e nos testes de
+  integração do simulador; validado no Chromium headless (título, Bertioga, rótulos sem
+  null/undefined, modalidade recusada, sem erro de console).
+- **Depende de humano:** repetir na VPS com o qwen2.5:7b depois do deploy.
+
+---
+
 ## Ajustes de modalidades e conversor de catálogo demo — concluído em 04/12/2026
 
 ### Entregue

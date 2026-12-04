@@ -80,8 +80,11 @@ _MODALITY_WORDS: Final = (
 )  # fmt: skip
 _TYPES: Final = (("apartamento", "apartamento"), ("apto", "apartamento"), ("casa", "casa"),
                  ("sobrado", "casa"), ("terreno", "terreno"), ("sala comercial", "comercial"))  # fmt: skip
-_NEIGHBORHOODS: Final = ("maitinga", "indaia", "riviera", "vista linda", "centro", "boraceia")
-"""Bairros de Bertioga dos casos de teste (o LLM real entende qualquer bairro)."""
+_NEIGHBORHOODS: Final = (
+    "maitinga", "indaia", "riviera", "vista linda", "centro", "boraceia", "bertioga",
+)  # fmt: skip
+"""Bairros de Bertioga dos casos de teste; "bertioga" imita o modelo real, que anota a cidade
+como bairro (a busca ignora nome de município, D054)."""
 _BEDROOMS: Final = re.compile(r"(\d{1,2})\s*(?:ou \d{1,2}\s*)?(?:quartos|dormitorios|dorms?)\b")
 
 

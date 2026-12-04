@@ -1,4 +1,4 @@
-// Simulador WhatsApp (área do operador): envio, polling do estado e desenho das duas colunas.
+// Demonstração ao Vivo / simulador WhatsApp (área do operador): envio, polling do estado e desenho das duas colunas.
 // Todo texto entra por textContent (nada de innerHTML com dado do servidor).
 (function () {
   "use strict";
@@ -172,10 +172,11 @@
       var card = novo("div", "imovel");
       card.appendChild(novo("span", "codigo", p.code));
       card.appendChild(novo("strong", null, p.title));
-      card.appendChild(novo("p", null, p.neighborhood +
-        (p.bedrooms ? " · " + p.bedrooms + " quarto(s)" : "") +
-        (p.max_guests ? " · até " + p.max_guests + " pessoas" : "")));
-      card.appendChild(novo("p", "valor", p.price));
+      // Só partes preenchidas: nada de "null" ou "undefined" na tela.
+      var detalhes = [p.neighborhood, p.bedrooms ? p.bedrooms + " quarto(s)" : "", p.capacity_label]
+        .filter(function (parte) { return parte; });
+      card.appendChild(novo("p", null, detalhes.join(" · ")));
+      if (p.price_label) card.appendChild(novo("p", "valor", p.price_label));
       if (p.nightly) card.appendChild(novo("p", "dica", p.nightly));
       caixa.appendChild(card);
     });

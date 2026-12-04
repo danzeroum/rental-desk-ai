@@ -176,14 +176,24 @@ async def test_simulator_four_scenarios_on_converted_catalog(
     assert eligible, "o catálogo convertido precisa ter apartamentos à venda perto de 800 mil"
     cards = state["search"]["properties"]
     assert [c["code"][:2] for c in cards] == ["RD"] * len(eligible)
-    shown = [int(c["price"].split(" ·")[0].removeprefix("R$ ").replace(".", "").split(",")[0])
+    shown = [int(c["price_label"].split(" ·")[0].removeprefix("Venda: R$ ").replace(".", "")
+                 .split(",")[0])
              for c in cards]  # fmt: skip
     assert [p * 100 for p in shown] == eligible
-    assert all("cond. R$" in c["price"] and "IPTU R$" in c["price"] for c in cards)
+    assert all("Cond. R$" in c["price_label"] and "IPTU R$" in c["price_label"] for c in cards)
     text = state["messages"][-1]["text"]
     assert text.count("Valor de venda: R$") == len(eligible)
     assert "Condomínio: R$" in text and "IPTU: R$" in text and "datas" not in text
     assert state["search"]["criteria"].startswith("Venda · Apartamento · Maitinga")
+
+    # 2b. "em Bertioga" é a cidade, não um bairro: busca em todos os bairros.
+    _say(panel, CLIENT_1.phone, "Quero comprar uma casa de 4 quartos em Bertioga")
+    await worker.drain()
+    state = _state(panel, CLIENT_1.phone)
+    assert state["search"]["properties"], "Bertioga não pode zerar a busca"
+    assert {c["neighborhood"] for c in state["search"]["properties"]} == {"Indaiá"}
+    assert {f["label"]: f["value"] for f in state["facts"]}["Bairro"] == "Todos (Bertioga)"
+    assert "Venda · Casa · Todos (Bertioga) · 4+ quartos" in state["search"]["criteria"]
 
     # 3. Locação anual com piscina e churrasqueira: aluguel mensal, sem datas.
     _say(panel, CLIENT_3.phone, "Procuro casa para alugar por ano com piscina e churrasqueira")
@@ -191,7 +201,7 @@ async def test_simulator_four_scenarios_on_converted_catalog(
     state = _state(panel, CLIENT_3.phone)
     text = state["messages"][-1]["text"]
     assert "Aluguel: R$" in text and "por mês" in text and "Para quais datas" not in text
-    assert all("/mês" in c["price"] for c in state["search"]["properties"])
+    assert all(c["price_label"].startswith("Aluguel: R$") for c in state["search"]["properties"])
     assert {f["label"]: f["value"] for f in state["facts"]}["Modalidade"] == "Locação anual"
 
     # 4. Visita e financiamento com FGTS: passagem ao corretor no painel direito.

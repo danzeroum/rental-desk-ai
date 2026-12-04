@@ -255,6 +255,11 @@ class ResponsePipeline:
                 "action": str(decision.action) if decision else None,
                 "reason": str(decision.reason) if decision and decision.reason else None,
                 "missing": list(decision.missing) if decision else [],
+                **(
+                    {"requested_modality": str(decision.requested_modality)}
+                    if decision and decision.requested_modality
+                    else {}
+                ),
             },
             "search": search,
             "validator": result.validator,

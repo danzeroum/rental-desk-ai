@@ -6,6 +6,7 @@ Puro: os templates vivem neste módulo, sem leitura de arquivo.
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -14,7 +15,7 @@ from typing import Any, Final
 
 from jinja2 import Environment, StrictUndefined, select_autoescape
 
-from app.domain.catalog import TYPE_LABELS, PropertyData
+from app.domain.catalog import TYPE_LABELS, PropertyData, PropertyType
 from app.domain.listing import ListingOffer, ListingOutcome, monthly_total_cents
 from app.domain.modality import CLIENT_WORDS, LABELS, Modality, join_options
 from app.domain.pricing import Flag
@@ -201,6 +202,37 @@ LISTING_ACKNOWLEDGE: Final = (
     "Fico à disposição! Se algum imóvel interessar, me diga qual, ou peça uma visita. Se quiser "
     "outras opções, é só mudar o bairro, os quartos ou o valor."
 )
+
+
+# --- Tipo dos imóveis na frase da IA (D054) -------------------------------------------
+
+KIND_TERMS: Final = {
+    PropertyType.CASA: "casas", PropertyType.APARTAMENTO: "apartamentos",
+    PropertyType.TERRENO: "terrenos", PropertyType.COMERCIAL: "imóveis comerciais",
+}  # fmt: skip
+_OTHER_KIND_WORDS: Final = {
+    "casas": re.compile(r"\b(apartamentos?|aptos?|coberturas?|terrenos?)\b"),
+    "apartamentos": re.compile(r"\b(casas?|sobrados?|chal[eé]s?|terrenos?)\b"),
+    "terrenos": re.compile(r"\b(casas?|apartamentos?|sobrados?)\b"),
+    "imóveis comerciais": re.compile(r"\b(casas?|apartamentos?)\b"),
+}
+
+
+def kind_term(properties: Sequence[PropertyData]) -> str | None:
+    """Termo para a frase da IA: o tipo comum dos imóveis oferecidos; misturados → "imóveis";
+    sem tipo cadastrado (temporada antiga) → `None` (sem restrição)."""
+    kinds = {p.property_type for p in properties if p.property_type is not None}
+    if not kinds or len(kinds) < len({p.property_type for p in properties}):
+        return None  # algum sem tipo: não restringe a frase
+    return KIND_TERMS[kinds.pop()] if len(kinds) == 1 else "imóveis"
+
+
+def wrong_kind(phrase: str, kind: str | None) -> list[str]:
+    """Frase que chama apartamento de casa (e vice-versa) é recusada como as demais."""
+    pattern = _OTHER_KIND_WORDS.get(kind or "")
+    if kind == "imóveis":
+        pattern = re.compile(r"\b(casas?|apartamentos?|sobrados?|terrenos?)\b")
+    return ["tipo_de_imovel_errado"] if pattern and pattern.search(phrase.lower()) else []
 
 
 # --- Regras aprovadas da imobiliária (aba Regras) ------------------------------------

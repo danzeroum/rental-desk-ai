@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Painel{% endblock %} · Rental Desk</title>
   <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
-  <link rel="stylesheet" href="/static/painel.css">
-  <script src="/static/htmx-2.0.4.min.js" defer></script>
+  <link rel="stylesheet" href="{{ static_url('painel.css') }}">
+  <script src="{{ static_url('htmx-2.0.4.min.js') }}" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body hx-headers='{"x-csrf-token": "{{ csrf }}"}'>

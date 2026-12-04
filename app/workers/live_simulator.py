@@ -27,7 +27,6 @@ from app.core.rls import tenant_session
 from app.domain import simulation as sim
 from app.domain.modality import DEFAULT_MODALITIES, LISTING_MODALITIES, Modality, labels, normalize
 from app.domain.notices import reason_label, summary_text
-from app.domain.render import brl
 from app.domain.trace import EVENT_LABELS, summarize
 from app.models import (
     AuditLog,
@@ -113,9 +112,10 @@ class PropertyCard:
     title: str
     neighborhood: str
     bedrooms: int | None
-    max_guests: int | None
-    price: str
-    """Temporada: "Total R$ …"; venda: valor; locação anual: "R$ …/mês + cond. + IPTU"."""
+    price_label: str
+    """Sempre preenchido: "Venda: R$ …", "Aluguel: R$ …/mês …" ou "Total: R$ … (N diárias)"."""
+    capacity_label: str | None
+    """"até N pessoas" só na temporada; `None` em venda e locação anual."""
     nightly: str | None
 
 
@@ -313,6 +313,7 @@ class LiveSimulator:
             state.intent = await self._intent(session, conversation.id)
             events = await self._events(session, conversation.id)
             state.decision = _decision(events)
+            state.facts = sim.with_refused_modality(state.facts, _last_decision(events))
             state.timeline = [
                 _timeline_entry(e) for e in events if e.event_type not in TIMELINE_SKIP
             ]
@@ -408,21 +409,24 @@ class LiveSimulator:
 def _card(result: dict[str, Any], prop: Property | None, query: dict[str, Any]) -> PropertyCard:
     """Cartão do bloco 2 no formato de preço da modalidade buscada."""
     modality = query.get("modality") or "temporada"
-    if modality in LISTING_MODALITIES:
-        price, nightly = sim.listing_price(modality, result), None
-    else:
+    nightly = None
+    if modality not in LISTING_MODALITIES:
         total = int(result.get("total_cents") or 0)
-        price = f"Total {brl(total)}"
         nightly = sim.nightly_reference(total, query.get("check_in"), query.get("check_out"))
     return PropertyCard(
         code=str(result["code"]),
         title=prop.title if prop else "(imóvel fora da versão atual)",
         neighborhood=(prop.neighborhood or "—") if prop else "—",
         bedrooms=prop.bedrooms if prop else None,
-        max_guests=prop.max_guests if prop and modality not in LISTING_MODALITIES else None,
-        price=price,
+        price_label=sim.price_label(modality, result, query),
+        capacity_label=sim.capacity_label(modality, prop.max_guests if prop else None),
         nightly=nightly,
     )
+
+
+def _last_decision(events: list[AuditLog]) -> dict[str, Any]:
+    last = next((e for e in reversed(events) if e.event_type == "response_sent"), None)
+    return dict((last.payload or {}).get("decision") or {}) if last else {}
 
 
 def _decision(events: list[AuditLog]) -> DecisionView | None:

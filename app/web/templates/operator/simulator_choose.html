@@ -1,12 +1,11 @@
 {% extends "base.html" %}
 {% from "operator/_reason.html" import reason_fields %}
-{% block title %}Simulador WhatsApp{% endblock %}
+{% block title %}Demonstração ao Vivo{% endblock %}
 {% block nav %}{% include "operator/_nav.html" %}{% endblock %}
 {% block content %}
-<h1>Simulador WhatsApp</h1>
-<p class="dica">Apresente o produto ao vivo: de um lado, a conversa do cliente no WhatsApp; do outro, tudo o que
-  o assistente anotou e decidiu. As mensagens passam pelo atendimento de verdade (IA, catálogo e regras),
-  com telefones de teste. Nenhuma resposta é enviada ao WhatsApp.</p>
+<h1>Demonstração ao Vivo</h1>
+<p class="dica">Demonstração interativa do assistente comercial com consulta real ao catálogo e passagem ao corretor. De um lado, a conversa do cliente no WhatsApp; do outro, o que o assistente anotou e
+  decidiu. Os clientes são telefones de teste: nenhuma resposta é enviada ao WhatsApp.</p>
 {% if problem %}<p class="aviso alerta" role="alert">{{ problem }}</p>{% endif %}
 <h2>Escolha a imobiliária da demonstração</h2>
 {% if not eligible %}

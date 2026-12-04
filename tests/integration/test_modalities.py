@@ -100,8 +100,12 @@ async def test_simulator_sale_and_rent_without_dates(
     assert {f["label"]: f["value"] for f in state["facts"]}["Modalidade"] == "Venda"
     cards = state["search"]["properties"]
     assert [c["code"] for c in cards] == ["LT02", "LT06"]
-    assert cards[0]["price"] == "R$ 1.250.000,00 · cond. R$ 650,00/mês · IPTU R$ 320,00/mês"
-    assert cards[0]["max_guests"] is None
+    assert cards[0]["price_label"] == (
+        "Venda: R$ 1.250.000,00 · Cond. R$ 650,00 · IPTU R$ 320,00/mês"
+    )
+    assert all(c["capacity_label"] is None for c in cards)
+    raw = panel.get("/operador/simulador/estado", params={"phone": CLIENT_1.phone}).text
+    assert "undefined" not in raw and "null pessoas" not in raw
     assert state["search"]["criteria"].startswith("Venda · Casa · 4+ quartos")
     async with tenant_session(app_sessions, tenant_id) as session:
         stored = await session.scalar(select(SearchResult).order_by(SearchResult.created_at.desc()))
@@ -123,12 +127,24 @@ async def test_simulator_sale_and_rent_without_dates(
     await worker.drain()
     state = _state(panel, CLIENT_2.phone)
     assert "Aluguel: R$ 4.500,00 por mês" in state["messages"][-1]["text"]
-    prices = [c["price"] for c in state["search"]["properties"]]
+    prices = [c["price_label"] for c in state["search"]["properties"]]
     # Com valor: do mais próximo de R$ 5.000 para baixo (D053).
-    assert prices == ["R$ 4.500,00/mês + cond. R$ 900,00 + IPTU R$ 150,00",
-                      "R$ 2.100,00/mês + cond. R$ 450,00 + IPTU R$ 60,00"]  # fmt: skip
+    assert prices == ["Aluguel: R$ 4.500,00/mês · Cond. R$ 900,00 · IPTU R$ 150,00/mês",
+                      "Aluguel: R$ 2.100,00/mês · Cond. R$ 450,00 · IPTU R$ 60,00/mês"]  # fmt: skip
+    assert all(c["capacity_label"] is None for c in state["search"]["properties"])
 
-    # 5. Temporada numa imobiliária que não faz: recusa educada, sem passagem.
+    assert worker.gateway.sent == []
+
+
+async def test_refused_season_is_shown_as_requested(
+    panel: PanelClient, app_sessions: Sessions, ops_sessions: Sessions, redis: Redis,
+    keyring: Keyring,
+) -> None:  # fmt: skip
+    tenant_id = await _listing_tenant(app_sessions, ops_sessions)
+    worker = Worker(app_sessions, redis, keyring)
+    _enter(panel, await _operator(app_sessions), tenant_id)
+    assert panel.post("/operador/simulador/resetar", {"phone": CLIENT_3.phone}).status_code == 200
+    # Temporada numa imobiliária que não faz: recusa educada, sem passagem.
     _say(panel, CLIENT_3.phone, "Quero casa para o Réveillon para 6 pessoas")
     await worker.drain()
     state = _state(panel, CLIENT_3.phone)
@@ -136,6 +152,9 @@ async def test_simulator_sale_and_rent_without_dates(
     assert state["handoffs"] == [] and state["decision"]["action"] == (
         "Informar o que a imobiliária atende"
     )
+    # O resumo mostra o que o cliente pediu, como a linha do tempo (não "A definir").
+    facts = {f["label"]: f["value"] for f in state["facts"]}
+    assert facts["Modalidade"] == "Temporada (não atendida)"
     assert worker.gateway.sent == []
 
 

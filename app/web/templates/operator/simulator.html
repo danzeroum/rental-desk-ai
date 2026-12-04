@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Simulador WhatsApp · {{ tenant.name }}{% endblock %}
+{% block title %}Atendimento WhatsApp ao Vivo · {{ tenant.name }}{% endblock %}
 {% block head %}
-  <link rel="stylesheet" href="/static/simulador.css">
-  <script src="/static/simulador.js" defer></script>
+  <link rel="stylesheet" href="{{ static_url('simulador.css') }}">
+  <script src="{{ static_url('simulador.js') }}" defer></script>
 {% endblock %}
 {% block nav %}{% include "operator/_nav.html" %}{% endblock %}
 {% block main_class %}sim-pagina{% endblock %}
@@ -11,8 +11,8 @@
 <div class="sim" id="simulador" data-csrf="{{ csrf }}">
   <div class="sim-barra">
     <div>
-      <h1>Simulador WhatsApp <span class="dica">· {{ tenant.name }}</span></h1>
-      <p class="dica">Atendimento real (IA, catálogo e regras) com telefones de teste. Nada é enviado ao WhatsApp.</p>
+      <h1>Atendimento WhatsApp ao Vivo · {{ tenant.name }}</h1>
+      <p class="dica">Demonstração interativa do assistente comercial com consulta real ao catálogo e passagem ao corretor.</p>
       <p class="badges" aria-label="O que a imobiliária atende"><span class="dica">Atende:</span>
         {% for label in tenant.modality_labels %}<span class="badge">{{ label }}</span>{% endfor %}
         <a class="dica" href="/painel/configuracoes">ajustar</a></p>

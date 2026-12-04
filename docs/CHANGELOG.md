@@ -5,6 +5,12 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Corrigido
+- Demonstração ao vivo (D054): título comercial; arquivos estáticos com versão no endereço (fim do
+  `Total undefined` por JS antigo em cache); preço e capacidade como rótulos prontos; "Bertioga"
+  não filtra bairro; exigências só quando o cliente as cita; a frase da IA respeita o tipo do
+  imóvel; modalidade recusada aparece no resumo.
+
 ### Adicionado
 - Venda e locação anual com valor informado: tolerância de até 10% e ordem do mais próximo ao
   valor para baixo (D053). Caução/fiador/seguro-fiança só passam ao corretor na locação anual; na

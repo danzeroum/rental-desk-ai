@@ -780,6 +780,31 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   Alternativa descartada: `UPDATE` direto em `property` (quebraria o hash e a imutabilidade das
   versões).
 
+## D054 · Ajustes depois dos testes reais com o qwen2.5:7b (demonstração ao vivo)
+
+- **Tela comercial:** "Atendimento WhatsApp ao Vivo · <imobiliária>", subtítulo executivo; no
+  menu, "Demonstração ao Vivo" (e o kit de links do operador vira "Links de demonstração", para
+  não confundir). O aviso técnico fica só no rodapé dos balões.
+- **`Total undefined` / `até null pessoas`:** o JS atual já não imprimia isso; era o JS da versão
+  anterior guardado no cache do navegador (estáticos com `max-age` de 24 h). Os links de
+  `/static/` passam a levar `?v=<hash do conteúdo>` (`static_url`), então cada atualização troca o
+  endereço. Além disso, o estado do simulador manda `price_label` (sempre preenchido, no formato
+  da modalidade) e `capacity_label` (só temporada), e o JS só desenha partes preenchidas.
+- **Cidade no bairro:** "Bertioga", "município de Bertioga", "litoral", "qualquer bairro" etc.
+  (`GENERIC_PLACES`) não filtram; "Maitinga em Bertioga" vira só "maitinga". Lista fechada, de
+  propósito: um termo que não existe no catálogo (ex.: "Guarujá") continua filtrando e dá zero, em
+  vez de mostrar imóveis de outra cidade como se fossem de lá. Para outra cidade, acrescente o nome
+  à lista.
+- **Exigências copiadas pelo modelo:** o prompt diz que `required` é `[]` por padrão e tira os
+  exemplos com piscina/churrasqueira; e o código só aceita uma exigência se uma palavra dela
+  aparecer na mensagem do cliente (`ground_required`, ex.: piscina; pet/cachorro/gato;
+  garagem/vaga). O que for descartado vai para o log (`exigencia_sem_base_descartada`).
+- **Tipo do imóvel na frase da IA:** a redação recebe `tipo_dos_imoveis` (casas, apartamentos,
+  terrenos, imóveis) e uma frase que chama apartamento de casa (ou o contrário) é recusada pelo
+  código, como as do validador; na segunda recusa vale a frase fixa e neutra.
+- **Modalidade recusada no resumo:** a decisão gravada na trilha leva `requested_modality`; o
+  resumo mostra "Temporada (não atendida)" em vez de "A definir".
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

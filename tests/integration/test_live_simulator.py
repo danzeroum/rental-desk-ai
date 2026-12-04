@@ -148,7 +148,8 @@ async def test_operator_menu_and_tenant_choice(
 ) -> None:
     tenant_id = await _eligible_tenant(app_sessions, ops_sessions, keyring)
     panel.login(await _operator(app_sessions))
-    assert "Simulador WhatsApp" in panel.get("/operador").text
+    menu = panel.get("/operador").text
+    assert "Demonstração ao Vivo" in menu and "Simulador WhatsApp" not in menu
     choose = panel.get("/operador/simulador")
     assert choose.status_code == 200 and "Escolha a imobiliária da demonstração" in choose.text
     assert str(tenant_id) in choose.text
@@ -159,6 +160,12 @@ async def test_operator_menu_and_tenant_choice(
     )
     page = panel.get("/operador/simulador")
     assert page.status_code == 200 and "O que o assistente anotou" in page.text
+    assert "<h1>Atendimento WhatsApp ao Vivo · Imobiliária Demo Riviera</h1>" in page.text
+    assert "Demonstração interativa do assistente comercial com consulta real ao catálogo" in (
+        page.text
+    )
+    assert "<title>Atendimento WhatsApp ao Vivo · Imobiliária Demo Riviera" in page.text
+    assert "/static/simulador.js?v=" in page.text and "Nada é enviado ao WhatsApp" not in page.text
     assert "+55 00 99999-0001" in page.text and "Busca feriado (catálogo)" in page.text
     assert "/static/simulador.js" in page.text
     async with tenant_session(app_sessions, tenant_id) as session:
@@ -199,8 +206,9 @@ async def test_send_runs_real_pipeline_and_stores_simulated_reply(
     assert state["search"]["criteria"].startswith("10/12/2026 a 15/12/2026 · 6 hóspedes")
     cards = state["search"]["properties"]
     assert cards and all(c["code"].startswith("CASA") for c in cards)
-    assert all(c["price"].startswith("Total R$") for c in cards)
-    assert all(c["max_guests"] >= 6 and c["title"] for c in cards)
+    assert all(c["price_label"].startswith("Total: R$") for c in cards)
+    assert all(c["price_label"].endswith("(5 diárias)") for c in cards)
+    assert all(c["capacity_label"].startswith("até ") and c["title"] for c in cards)
     titles = [e["title"] for e in state["timeline"]]
     assert titles[:2] == ["Mensagem do cliente recebida", "Resposta gravada (simulada, sem envio)"]
     assert state["handoffs"] == []

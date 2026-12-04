@@ -18,7 +18,7 @@ from app.core.logging import get_logger
 from app.domain import notices, render
 from app.domain.catalog import BlockData, PropertyData, RateData
 from app.domain.decision import LISTING_CRITERIA, Action, Decision, HandoffReason, decide
-from app.domain.extraction import Extraction, parse_extraction
+from app.domain.extraction import Extraction, ground_required, parse_extraction
 from app.domain.listing import ListingOutcome, ListingQuery, search_listings
 from app.domain.modality import DEFAULT_MODALITIES, LISTING_MODALITIES, Modality
 from app.domain.prompts import (
@@ -141,6 +141,10 @@ class ConversationEngine:
         extraction = parse_extraction(parsed) if parsed is not None else None
         if extraction is None:
             log.warning("extracao_invalida")  # RF03: não chega à decisão
+            return None
+        extraction, dropped = ground_required(extraction, ctx.new_text or "")
+        if dropped:
+            log.info("exigencia_sem_base_descartada", itens=sorted(dropped))
         return extraction
 
     async def _act(
@@ -226,6 +230,7 @@ class ConversationEngine:
         opening, closing, validator = await self._phrases(
             ctx, calls, options=len(outcome.offers), flags=flags,
             over_budget=outcome.over_budget, data_stale=False, modality=modality,
+            kind=render.kind_term([o.property for o in outcome.offers]),
         )  # fmt: skip
         text = f"{opening}\n\n{render.render_listings(outcome)}\n\n{closing}"
         return TurnResult(
@@ -289,19 +294,20 @@ class ConversationEngine:
             flags=[str(f) for o in outcome.offers for f in o.quote.flags],
             over_budget=outcome.over_budget, data_stale=outcome.data_stale,
             modality=Modality.TEMPORADA,
+            kind=render.kind_term([o.property for o in outcome.offers]),
         )  # fmt: skip
         text = f"{opening}\n\n{cards}\n\n{closing}"
         return TurnResult(text, state, search_query=query_json, search=outcome, validator=validator)
 
     async def _phrases(
         self, ctx: TurnContext, calls: list[dict[str, Any]], *, options: int, flags: list[str],
-        over_budget: bool, data_stale: bool, modality: Modality,
+        over_budget: bool, data_stale: bool, modality: Modality, kind: str | None = None,
     ) -> tuple[str, str, dict[str, Any]]:  # fmt: skip
         """Duas frases do LLM; validador recusa → tenta mais uma vez → frase fixa (SPEC 3.10)."""
         codes = ctx.catalog.codes if ctx.catalog else frozenset()
         prompt = writer_input(
             tone=ctx.tone, options=options, flags=flags, over_budget=over_budget,
-            data_stale=data_stale, modality=str(modality),
+            data_stale=data_stale, modality=str(modality), kind=kind,
         )  # fmt: skip
         rejections: list[list[str]] = []
         for _ in range(MAX_WRITER_ATTEMPTS):
@@ -319,7 +325,7 @@ class ConversationEngine:
                 str(r)
                 for phrase in (opening, closing)
                 for r in validate_phrase(phrase, property_codes=codes).reasons
-            ]
+            ] + [r for phrase in (opening, closing) for r in render.wrong_kind(phrase, kind)]
             if not reasons:
                 return (
                     opening.strip(),

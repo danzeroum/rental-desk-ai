@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Final
 from urllib.parse import urlsplit
@@ -31,6 +33,20 @@ def local_time(moment: datetime | None, fmt: str = "%d/%m/%Y %H:%M") -> str:
 
 
 templates.env.filters["local"] = local_time
+
+
+@lru_cache(maxsize=64)
+def static_url(name: str) -> str:
+    """`/static/<nome>?v=<hash do conteúdo>`: cada versão nova do arquivo tem outro endereço, então
+    o navegador não usa o JS/CSS antigo guardado no cache de 24 h depois de uma atualização."""
+    path = (WEB_DIR / "static" / name).resolve()
+    if not path.is_relative_to((WEB_DIR / "static").resolve()) or not path.is_file():
+        raise ValueError(f"arquivo estático inexistente: {name}")
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+    return f"/static/{name}?v={digest}"
+
+
+templates.env.globals["static_url"] = static_url
 
 SECURITY_HEADERS: Final = {
     "Content-Security-Policy": (
