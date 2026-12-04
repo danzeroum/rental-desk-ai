@@ -18,9 +18,10 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 from app.core.logging import bind_context, clear_context, get_logger
 from app.workers.ingest import NOTICE_JOB
 from app.workers.processor import ConversationProcessor
-from app.workers.queue import RETRY_LOCKED_SECONDS, Job, WorkQueue
+from app.workers.queue import LOCK_TTL_MS, RETRY_LOCKED_SECONDS, Job, WorkQueue
 
 RECLAIM_EVERY_SECONDS: Final = 30.0
+LOCK_RENEW_SECONDS: Final = LOCK_TTL_MS / 1000 / 3
 MAX_BACKOFF_SECONDS: Final = 10.0
 UNAVAILABLE: Final = (RedisError, OSError, OperationalError, InterfaceError)
 CONVERSATION_JOB: Final = "conversation"
@@ -101,7 +102,17 @@ class Worker:
             # Outro lote desta conversa está em andamento; tenta de novo em instantes.
             await self.queue.schedule(job.key, delay=RETRY_LOCKED_SECONDS)
             return
+        keeper = asyncio.create_task(self._keep_lock(job.key, token))
         try:
             await self.processor.process(job.tenant_id, job.conversation_id)
         finally:
+            keeper.cancel()
             await self.queue.unlock(job.key, token)
+
+    async def _keep_lock(self, key: str, token: str) -> None:
+        """Renova a trava da conversa enquanto a IA pensa (D057): com a IA local um turno passa
+        de 200 s, e a trava de 120 s expirava no meio, abrindo a porta para um segundo worker."""
+        while True:
+            await asyncio.sleep(LOCK_RENEW_SECONDS)
+            if not await self.queue.extend(key, token):
+                return

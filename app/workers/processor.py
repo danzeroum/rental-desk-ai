@@ -14,11 +14,11 @@ from __future__ import annotations
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
-from typing import Protocol
+from typing import Final, Protocol
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.transcriber import Transcriber, TranscriptionError
@@ -37,6 +37,9 @@ from app.workers.responder import RecipientUnavailableError, send_reply
 log = get_logger(__name__)
 
 Clock = Callable[[], datetime]
+CLAIM_STALE_AFTER: Final = timedelta(minutes=20)
+"""Reserva mais velha que isso é de um worker que caiu: pode ser retomada. Maior que o pior
+turno (extração + duas frases com a IA local no limite de 300 s cada)."""
 
 
 def utcnow() -> datetime:
@@ -52,6 +55,7 @@ class SkipReason(StrEnum):
     OPT_OUT_NOW = "opt_out_now"  # "PARAR": confirma uma vez e passa a não responder
     MUTED = "muted"
     SILENCED = "silenced"
+    DUPLICATE = "duplicate"  # outro worker já reservou estas mensagens (reentrega da fila)
 
 
 @dataclass(frozen=True)
@@ -103,12 +107,22 @@ class ProcessOutcome:
     messages: int = 0
 
 
+def _claimable(message: Message, now: datetime) -> bool:
+    started = message.processing_started_at
+    return started is None or started < now - CLAIM_STALE_AFTER
+
+
+def _log_duplicate(count: int) -> None:
+    log.warning("mensagem_duplicada_ignorada", duplicate_prevented=True, messages=count)
+
+
 @dataclass
 class _Pending:
     contact_id: uuid.UUID
     skip: SkipReason | None
     messages: list[Message]
     contact_phone: str | None = None
+    held: int = 0  # mensagens pendentes já reservadas por outro worker (reentrega, D057)
 
 
 class ConversationProcessor:
@@ -142,8 +156,24 @@ class ConversationProcessor:
             # não há a quem responder, e repetir o trabalho só o levaria à fila morta.
             log.info("conversa_apagada_antes_do_processamento")
             return ProcessOutcome(handled=False, skipped=SkipReason.NOTHING_PENDING)
+        if not pending.messages and pending.held:
+            _log_duplicate(pending.held)
+            return ProcessOutcome(handled=False, skipped=SkipReason.DUPLICATE)
         if not pending.messages:
             return ProcessOutcome(handled=False, skipped=SkipReason.NOTHING_PENDING)
+        pending.messages = await self._claim(tenant_id, pending.messages)
+        if not pending.messages:
+            return ProcessOutcome(handled=False, skipped=SkipReason.DUPLICATE)
+        try:
+            return await self._process_claimed(tenant_id, conversation_id, pending)
+        except BaseException:
+            # Falhou no meio (IA, banco): libera a reserva para a retomada da fila responder.
+            await self._release(tenant_id, pending.messages)
+            raise
+
+    async def _process_claimed(
+        self, tenant_id: uuid.UUID, conversation_id: uuid.UUID, pending: _Pending
+    ) -> ProcessOutcome:
         # PARAR vem antes de tudo (vale também para corretor e gestor): depois dele, nada
         # automático sai para o número até o próprio titular escrever VOLTAR.
         if await self._opt_out(tenant_id, conversation_id, pending):
@@ -177,19 +207,18 @@ class ConversationProcessor:
             if tenant is None or conversation is None:
                 raise LookupError("conversa não encontrada")
             contact = await session.get(Contact, conversation.contact_id)
-            messages = list(
-                (
-                    await session.execute(
-                        select(Message)
-                        .where(
-                            Message.conversation_id == conversation_id,
-                            Message.direction == Direction.INBOUND,
-                            Message.processed_at.is_(None),
-                        )
-                        .order_by(Message.created_at)
+            pending = list(
+                await session.scalars(
+                    select(Message)
+                    .where(
+                        Message.conversation_id == conversation_id,
+                        Message.direction == Direction.INBOUND,
+                        Message.processed_at.is_(None),
                     )
-                ).scalars()
+                    .order_by(Message.created_at)
+                )
             )
+        messages = [m for m in pending if _claimable(m, now)]
         skip: SkipReason | None = None
         if tenant.paused_at is not None:
             skip = SkipReason.TENANT_PAUSED
@@ -200,7 +229,41 @@ class ConversationProcessor:
         elif conversation.muted_until is not None and conversation.muted_until > now:
             skip = SkipReason.MUTED
         phone = contact.phone_e164 if contact else None
-        return _Pending(conversation.contact_id, skip, messages, phone)
+        return _Pending(
+            conversation.contact_id, skip, messages, phone, len(pending) - len(messages)
+        )
+
+    async def _claim(self, tenant_id: uuid.UUID, messages: list[Message]) -> list[Message]:
+        """Reserva atômica (D057): só quem marcar `processing_started_at` responde. Uma reentrega
+        da fila enquanto a IA ainda pensa não acha nada a reservar e não responde de novo."""
+        now = self.clock()
+        async with tenant_session(self.sessions, tenant_id) as session:
+            claimed = set(
+                await session.scalars(
+                    update(Message)
+                    .where(
+                        Message.id.in_([m.id for m in messages]),
+                        Message.processed_at.is_(None),
+                        or_(
+                            Message.processing_started_at.is_(None),
+                            Message.processing_started_at < now - CLAIM_STALE_AFTER,
+                        ),
+                    )
+                    .values(processing_started_at=now)
+                    .returning(Message.id)
+                )
+            )
+        if len(claimed) < len(messages):
+            _log_duplicate(len(messages) - len(claimed))
+        return [m for m in messages if m.id in claimed]
+
+    async def _release(self, tenant_id: uuid.UUID, messages: list[Message]) -> None:
+        async with tenant_session(self.sessions, tenant_id) as session:
+            await session.execute(
+                update(Message)
+                .where(Message.id.in_([m.id for m in messages]), Message.processed_at.is_(None))
+                .values(processing_started_at=None)
+            )
 
     async def _member_command(
         self, tenant_id: uuid.UUID, conversation_id: uuid.UUID, pending: _Pending

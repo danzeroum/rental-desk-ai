@@ -28,6 +28,9 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 - D056; testes em `tests/unit/domain/test_session_memory.py` e
   `tests/integration/test_modalities.py` (retomada depois de FGTS e de assunto fora do escopo,
   captação com e sem imóvel em foco, referência fora da janela, telemetria no log).
+- **Idempotência do turno (D057):** reserva da mensagem no banco + renovação da trava; testes em
+  `tests/integration/test_turn_idempotency.py` (dois workers com IA lenta → 1 resposta e 1
+  passagem; reserva vencida retomada; falha libera a reserva). Requer `make migrate` (0013).
 - **Depende de humano:** revisar a branch e decidir o merge; repetir na VPS com o qwen2.5:7b.
 
 ---

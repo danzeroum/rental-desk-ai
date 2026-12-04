@@ -129,6 +129,8 @@ class Message(TenantScoped, Base):
     origin: Mapped[str] = mapped_column(String(20), server_default=MessageOrigin.GUEST.value)
     processed_at: Mapped[datetime | None]
     """Entrada já tratada pelo pipeline (lote do debounce)."""
+    processing_started_at: Mapped[datetime | None]
+    """Reserva do worker que está respondendo (idempotência do turno, D057)."""
     delivery_status: Mapped[str | None] = mapped_column(String(12))
     """Saída: último status informado pela Meta (sent, delivered, read, failed), ou `simulated`
     (resposta a telefone do simulador, nunca enviada à Meta)."""

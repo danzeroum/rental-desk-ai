@@ -850,6 +850,24 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   `handoff_triggered`, `had_active_listing` e `action` — sem texto do cliente. Na VPS:
   `make logs | grep turno_processado`.
 
+## D057 · Idempotência do turno: reserva da mensagem no banco e renovação da trava
+
+- **Problema real (VPS, 04/12/2026):** a primeira resposta do qwen2.5:7b levou 212 s. A trava da
+  conversa no Redis vence em 120 s e a fila devolve o trabalho a outro laço depois de 60 s sem
+  confirmação; o segundo laço achou as mesmas mensagens ainda sem `processed_at` e respondeu de
+  novo — duas respostas e duas passagens ao corretor.
+- **Escolha:** reserva atômica por mensagem no Postgres (`message.processing_started_at`, migração
+  0013): `UPDATE … WHERE processed_at IS NULL AND (processing_started_at IS NULL OR vencida)
+  RETURNING id`. Só quem reservou responde; os outros saem com `skipped=duplicate` e o log
+  `mensagem_duplicada_ignorada` (`duplicate_prevented=true`). Falha no meio (IA, banco) libera a
+  reserva para a retomada responder; worker que morreu sem liberar perde a reserva em 20 min
+  (`CLAIM_STALE_AFTER`, acima do pior tempo da IA local). A gravação segue sob RLS do tenant.
+- **Trava renovada:** enquanto o turno roda, o worker renova a trava do Redis a cada 40 s
+  (só o dono do token renova), para a trava não vencer no meio de uma resposta lenta.
+- **Alternativas descartadas:** só aumentar TTL e tempo de retomada (volta a falhar com IA mais
+  lenta e atrasa a recuperação de worker morto); chave única no `audit_log`/`outbound` (a IA já teria
+  sido chamada duas vezes e o corretor notificado antes do conflito).
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

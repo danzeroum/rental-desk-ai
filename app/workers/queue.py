@@ -76,6 +76,11 @@ end
 return 0
 """
 
+_EXTEND = """
+if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('PEXPIRE', KEYS[1], ARGV[2]) end
+return 0
+"""
+
 _UNLOCK = """
 if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
 return 0
@@ -128,6 +133,7 @@ class WorkQueue:
         self._pump = redis.register_script(_PUMP)
         self._rate = redis.register_script(_RATE)
         self._unlock = redis.register_script(_UNLOCK)
+        self._extend = redis.register_script(_EXTEND)
 
     async def ensure_groups(self) -> None:
         for stream in (STREAM_PRIORITY, STREAM_NORMAL):
@@ -231,6 +237,11 @@ class WorkQueue:
         token = uuid.uuid4().hex
         acquired = await self.redis.set(f"{PREFIX}:lock:{key}", token, nx=True, px=LOCK_TTL_MS)
         return token if acquired else None
+
+    async def extend(self, key: str, token: str) -> bool:
+        """Renova a trava enquanto o turno roda (IA lenta): só quem a tem consegue."""
+        renewed = await self._extend(keys=[f"{PREFIX}:lock:{key}"], args=[token, str(LOCK_TTL_MS)])
+        return bool(renewed)
 
     async def unlock(self, key: str, token: str) -> None:
         await self._unlock(keys=[f"{PREFIX}:lock:{key}"], args=[token])
