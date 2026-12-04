@@ -1,11 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Links da demonstração{% endblock %}
-{% block nav %}
-  <a href="/operador">Saúde</a>
-  <a href="/operador/rastreio">Rastreio</a>
-  <a href="/operador/demo">Demonstração</a>
-  <a href="/painel/escolher">Minhas imobiliárias</a>
-{% endblock %}
+{% block nav %}{% include "operator/_nav.html" %}{% endblock %}
 {% block content %}
 <h1>Links da demonstração para vendas</h1>
 <p class="dica">Quem tem o link conversa com a Imobiliária Maré Alta e a Pousada Recanto da Enseada (fictícias),

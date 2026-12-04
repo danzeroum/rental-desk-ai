@@ -29,6 +29,7 @@ from app.core.rls import tenant_session
 from app.domain import notices
 from app.domain.hours import BusinessHours, InvalidHoursError
 from app.domain.rotation import Broker, next_in_cycle, pick_for_new
+from app.domain.simulation import is_simulated_phone
 from app.models import Contact, Conversation, Handoff, Tenant
 from app.models.enums import ConversationStatus, HandoffOutcome, HandoffStatus, MemberRole
 from app.workers.brokers import (
@@ -98,12 +99,19 @@ class HandoffService:
     # --- Nova passagem (RF10) --------------------------------------------------------
 
     async def dispatch_new(self, tenant_id: uuid.UUID, handoff_id: uuid.UUID) -> None:
-        """Dentro do horário: avisa o corretor da vez e copia o gestor. Fora: entra na fila."""
+        """Dentro do horário: avisa o corretor da vez e copia o gestor. Fora: entra na fila.
+
+        Passagem de conversa do simulador do operador não avisa ninguém pelo WhatsApp nem entra
+        no escalonamento (sem `clock_started_at`): fica aberta no painel para assumir na tela.
+        """
         now = self.clock()
         async with tenant_session(self.sessions, tenant_id) as session:
             tenant, handoff = await self._load(session, tenant_id, handoff_id)
             if handoff.clock_started_at is not None:
                 return  # já despachada (idempotente)
+            if await self._is_simulated(session, handoff):
+                log.info("passagem_simulada_sem_aviso", handoff_id=str(handoff_id))
+                return
             hours = hours_of(tenant)
             handoff.clock_started_at = hours.next_opening(now)
             open_now = hours.is_open(now)
@@ -397,6 +405,15 @@ class HandoffService:
                 payload={"user_id": str(user_id), "at": now.isoformat()},
             )  # fmt: skip
         log.info("assistente_pausado" if paused else "assistente_retomado")
+
+    @staticmethod
+    async def _is_simulated(session: AsyncSession, handoff: Handoff) -> bool:
+        phone = await session.scalar(
+            select(Contact.phone_e164)
+            .join(Conversation, Conversation.contact_id == Contact.id)
+            .where(Conversation.id == handoff.conversation_id)
+        )
+        return is_simulated_phone(phone)
 
     @staticmethod
     async def _load(

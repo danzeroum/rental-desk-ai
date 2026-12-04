@@ -24,6 +24,7 @@ from app.web import (
     routes_results,
     routes_settings,
     routes_shadow,
+    routes_simulator,
     routes_sync,
     routes_trace,
 )
@@ -102,5 +103,6 @@ def install_panel(app: FastAPI) -> None:
         routes_public,
         routes_demo,
         routes_trace,
+        routes_simulator,
     ):
         app.include_router(module.router)

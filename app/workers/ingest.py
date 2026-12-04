@@ -241,6 +241,52 @@ async def _store_status(
     return True
 
 
+async def _ingest_inbound(
+    msg: InboundMessage,
+    result: IngestResult,
+    *,
+    tenant_id: uuid.UUID,
+    sessions: async_sessionmaker[AsyncSession],
+    queue: WorkQueue,
+    now: datetime,
+) -> None:
+    """Grava uma mensagem de entrada e agenda o processamento (debounce e limite anti-abuso)."""
+    stored = await _store_inbound(sessions, tenant_id, msg, now)
+    if stored is None:
+        result.duplicates += 1
+        return
+    contact_id, conversation_id, is_new = stored
+    result.stored += 1
+    key = conversation_key(tenant_id, conversation_id)
+    decision = await queue.register_inbound(tenant_id, contact_id, msg.external_id)
+    if decision is RateDecision.OK:
+        await queue.schedule(key, priority=is_new)
+        result.scheduled += 1
+    elif decision is RateDecision.JUST_SILENCED:
+        await queue.enqueue(NOTICE_JOB, key, priority=True)
+        result.silenced += 1
+        log.warning("limite_anti_abuso_atingido", conversation_id=str(conversation_id))
+    else:
+        result.silenced += 1
+
+
+async def ingest_for_tenant(
+    msg: InboundMessage,
+    *,
+    tenant_id: uuid.UUID,
+    sessions: async_sessionmaker[AsyncSession],
+    queue: WorkQueue,
+    now: datetime,
+) -> IngestResult:
+    """Mesmo caminho do webhook, para uma imobiliária já conhecida (simulador do operador):
+    dispensa a rota pelo `phone_number_id`, então funciona também sem número conectado."""
+    bind_context(tenant_id=str(tenant_id))
+    result = IngestResult()
+    await _ingest_inbound(msg, result, tenant_id=tenant_id, sessions=sessions, queue=queue, now=now)
+    log.info("mensagem_simulada_recebida", stored=result.stored, scheduled=result.scheduled)
+    return result
+
+
 async def ingest_batch(
     batch: WebhookBatch,
     *,
@@ -264,23 +310,9 @@ async def ingest_batch(
             log.warning("webhook_numero_desconhecido", phone_number_id=msg.phone_number_id)
             continue
         bind_context(tenant_id=str(tenant_id))
-        stored = await _store_inbound(sessions, tenant_id, msg, now)
-        if stored is None:
-            result.duplicates += 1
-            continue
-        contact_id, conversation_id, is_new = stored
-        result.stored += 1
-        key = conversation_key(tenant_id, conversation_id)
-        decision = await queue.register_inbound(tenant_id, contact_id, msg.external_id)
-        if decision is RateDecision.OK:
-            await queue.schedule(key, priority=is_new)
-            result.scheduled += 1
-        elif decision is RateDecision.JUST_SILENCED:
-            await queue.enqueue(NOTICE_JOB, key, priority=True)
-            result.silenced += 1
-            log.warning("limite_anti_abuso_atingido", conversation_id=str(conversation_id))
-        else:
-            result.silenced += 1
+        await _ingest_inbound(
+            msg, result, tenant_id=tenant_id, sessions=sessions, queue=queue, now=now
+        )
 
     for status in batch.statuses:
         tenant_id = await route(status.phone_number_id)

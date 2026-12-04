@@ -1,12 +1,7 @@
 {% extends "base.html" %}
 {% from "operator/_reason.html" import reason_fields %}
 {% block title %}Rastreio{% endblock %}
-{% block nav %}
-  <a href="/operador">Saúde</a>
-  <a href="/operador/rastreio">Rastreio</a>
-  <a href="/operador/demo">Demonstração</a>
-  <a href="/painel/escolher">Minhas imobiliárias</a>
-{% endblock %}
+{% block nav %}{% include "operator/_nav.html" %}{% endblock %}
 {% block content %}
 <h1>Rastreio</h1>
 <p class="dica">Tudo o que aconteceu numa imobiliária, na trilha imutável (cada evento leva o hash do anterior:

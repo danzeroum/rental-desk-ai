@@ -121,6 +121,22 @@ Operador → **Rastreio** (`/operador/rastreio`):
 
 Toda consulta e exportação fica registrada na própria trilha, com quem consultou e quando.
 
+## Simulador WhatsApp: demonstração comercial ao vivo
+
+Operador → **Simulador WhatsApp** (`/operador/simulador`):
+
+1. Escolha a imobiliária de demonstração (ex.: Demo Rodrigues) e o motivo ("Demonstração comercial");
+   o acesso fica na trilha da imobiliária. Só aparecem imobiliárias `is_demo`, com número de teste ou
+   sem número conectado.
+2. À esquerda, o "WhatsApp" do cliente; à direita, o que o assistente anotou (pedido, decisão,
+   linha do tempo, imóveis consultados, passagens). Use os cenários prontos abaixo do celular.
+3. Clientes de teste: `+55 00 99999-0001` a `-0003` (DDD 00 não existe). As respostas ficam
+   gravadas como "simulada" e **nunca** vão para a Meta; passagens não avisam corretor no WhatsApp.
+4. "Resetar conversa" apaga só a conversa daquele cliente de teste (catálogo, tarifas e número ficam).
+
+Se o celular fica em "digitando…" por mais de 90 s, a tela avisa: confira `make logs` (worker e
+Ollama). Para a imobiliária responder, ela precisa estar **atendendo** (não em sombra ou pausada).
+
 ## Comandos do dia a dia
 
 | Comando | O que faz |

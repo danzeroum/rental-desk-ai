@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Simulador WhatsApp · {{ tenant.name }}{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="/static/simulador.css">
+  <script src="/static/simulador.js" defer></script>
+{% endblock %}
+{% block nav %}{% include "operator/_nav.html" %}{% endblock %}
+{% block main_class %}sim-pagina{% endblock %}
+{% block content %}
+{% set initials = (tenant.name.split() | map("first") | join)[:2] | upper %}
+<div class="sim" id="simulador" data-csrf="{{ csrf }}">
+  <div class="sim-barra">
+    <div>
+      <h1>Simulador WhatsApp <span class="dica">· {{ tenant.name }}</span></h1>
+      <p class="dica">Atendimento real (IA, catálogo e regras) com telefones de teste. Nada é enviado ao WhatsApp.</p>
+    </div>
+    <div class="sim-controles">
+      <label class="sim-persona">
+        <span class="dica">Cliente de teste</span>
+        <select id="persona">
+          {% for p in personas %}<option value="{{ p.phone }}">{{ p.label }} · {{ p.display }}</option>{% endfor %}
+        </select>
+      </label>
+      <div class="sim-reset" id="reset">
+        <button type="button" class="secundario" data-reset="pedir">Resetar conversa</button>
+        <span class="sim-confirmar" hidden>
+          <span>Apagar a conversa deste cliente de teste?</span>
+          <button type="button" class="perigo" data-reset="confirmar">Apagar e recomeçar</button>
+          <button type="button" class="link" data-reset="cancelar">Cancelar</button>
+        </span>
+      </div>
+    </div>
+  </div>
+  <p class="aviso alerta" id="aviso" role="status" {% if not tenant.warning %}hidden{% endif %}>{{ tenant.warning or "" }}</p>
+  <p class="aviso erro" id="erro" role="alert" hidden></p>
+
+  <div class="sim-grade">
+    <section class="sim-esq" aria-label="Conversa do cliente no WhatsApp">
+      <div class="aparelho">
+        <header class="wa-topo">
+          <span class="wa-avatar" aria-hidden="true">{{ initials }}</span>
+          <span class="wa-quem">
+            <strong>{{ tenant.name }} <span class="wa-verificado" title="Conta comercial verificada" aria-label="conta comercial verificada">✓</span></strong>
+            <small id="status" aria-live="polite">online</small>
+          </span>
+        </header>
+        <div class="wa-conversa" id="conversa">
+          <div class="wa-data"><span>Hoje</span></div>
+          <ol class="wa-mensagens" id="mensagens" aria-live="polite"></ol>
+          <div class="wa-balao wa-dele wa-digitando" id="digitando" hidden aria-label="digitando">
+            <span></span><span></span><span></span>
+          </div>
+          <p class="wa-vazio" id="vazio">Escreva como um cliente escreveria, ou use um cenário pronto abaixo.</p>
+        </div>
+        <form class="wa-escrever" id="envio">
+          <label class="oculto" for="texto">Mensagem</label>
+          <textarea id="texto" name="text" rows="1" maxlength="1000" placeholder="Mensagem" autocomplete="off"></textarea>
+          <button class="wa-enviar" aria-label="Enviar">➤</button>
+        </form>
+      </div>
+      <div class="cenarios" aria-label="Cenários de demonstração rápida">
+        <span class="dica">Cenários de demo rápida</span>
+        {% for s in scenarios %}
+        <button type="button" class="chip" data-cenario="{{ s.text }}" title="{{ s.text }}">{{ s.title }}</button>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="sim-dir" aria-label="O que o assistente anotou">
+      <div class="sim-titulo">
+        <h2>O que o assistente anotou</h2>
+        <span class="processando" id="processando" hidden><span class="pulso"></span> Processando atendimento…</span>
+      </div>
+
+      <article class="cartao bloco">
+        <h3><span class="num">1</span> Pedido e decisão</h3>
+        <div class="sim-colunas">
+          <div>
+            <h4>O que o cliente pediu</h4>
+            <dl class="fatos" id="fatos"></dl>
+            <p class="rotulo">Exigências</p>
+            <p class="badges" id="exigencias"><span class="dica">nenhuma anotada</span></p>
+            <p class="rotulo">Intenção detectada</p>
+            <p id="intencao"><span class="dica">aguardando a primeira mensagem</span></p>
+          </div>
+          <div>
+            <h4>Decisão e proteções</h4>
+            <div id="decisao"><p class="dica">A decisão aparece aqui depois da primeira resposta.</p></div>
+          </div>
+        </div>
+        <details class="linha-tempo" open>
+          <summary>Linha do tempo do atendimento</summary>
+          <ol id="linha"></ol>
+        </details>
+      </article>
+
+      <article class="cartao bloco">
+        <h3><span class="num">2</span> Imóveis consultados</h3>
+        <p class="dica" id="busca-criterios">Nenhuma busca no catálogo ainda.</p>
+        <div class="imoveis" id="imoveis"></div>
+      </article>
+
+      <article class="cartao bloco">
+        <h3><span class="num">3</span> Passagens ao corretor</h3>
+        <div id="passagens"><p class="dica">Nenhuma passagem aberta nesta conversa.</p></div>
+        <p class="dica">Nas conversas de teste o corretor não recebe aviso no WhatsApp; a passagem também aparece em
+          <a href="/painel/passagens">Passagens</a>.</p>
+      </article>
+    </section>
+  </div>
+</div>
+{% endblock %}

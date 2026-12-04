@@ -1,10 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Conversa · Rastreio{% endblock %}
-{% block nav %}
-  <a href="/operador">Saúde</a>
-  <a href="/operador/rastreio">Rastreio</a>
-  <a href="/operador/demo">Demonstração</a>
-{% endblock %}
+{% block nav %}{% include "operator/_nav.html" %}{% endblock %}
 {% block content %}
 <p><a href="/operador/rastreio?imobiliaria={{ filters.tenant_id }}&motivo={{ filters.reason.code if filters.reason else "" }}">← Voltar ao rastreio</a></p>
 <h1>Conversa com {{ phone }}</h1>

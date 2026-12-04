@@ -15,8 +15,8 @@ from app.adapters.google_sheet import (
 from app.adapters.http_fetch import FakeFetcher, Fetcher, HttpFetcher
 from app.adapters.link_checker import FakeLinkChecker, HttpLinkChecker, LinkChecker
 from app.adapters.llm import AnthropicLLMClient, LLMClient
-from app.adapters.ollama_llm import OllamaLLMClient
 from app.adapters.mailer import FakeMailer, Mailer, SmtpMailer
+from app.adapters.ollama_llm import OllamaLLMClient
 from app.adapters.transcriber import FakeTranscriber, OpenAICompatibleTranscriber, Transcriber
 from app.adapters.whatsapp import CloudApiGateway, FakeWhatsAppGateway, WhatsAppGateway
 from app.core.config import (

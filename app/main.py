@@ -31,6 +31,7 @@ from app.web.panel import install_panel
 from app.workers.calendars import CalendarService
 from app.workers.engine import ConversationEngine
 from app.workers.handoffs import HandoffService
+from app.workers.live_simulator import LiveSimulator
 from app.workers.queue import WorkQueue
 from app.workers.sales_demo_chat import SalesDemoChat
 from app.workers.sheets import SheetSyncService
@@ -71,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             keyring=app.state.keyring,
             mailer=app.state.mailer,
         )
+        app.state.live_simulator = LiveSimulator(sessions=app.state.sessions, queue=app.state.queue)
         app.state.sales_demo = SalesDemoChat(
             sessions=app.state.sessions, redis=app.state.redis, queue=app.state.queue
         )

@@ -40,6 +40,7 @@ async def test_results_and_duty(
     tenant_id, pnid = await setup_tenant(app_sessions, ops_sessions, keyring)
     world = World(app_sessions, redis, keyring, FakeLLM())
     world.pipeline.clock = world.processor.clock = lambda: datetime.now(UTC)
+    world.now = datetime.now(UTC)  # a conversa precisa cair na janela de 7 dias de hoje
     await world.say(pnid, "Casa para 4 de 10/12 a 15/12")
     _, gestor = await _member(app_sessions, tenant_id, MemberRole.GESTOR)
     corretor_id, corretor = await _member(app_sessions, tenant_id, MemberRole.CORRETOR)

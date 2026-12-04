@@ -665,6 +665,54 @@ Anotações para depois da Versão 1.0 (o produto segue focado em temporada; nad
   publicado como versão nova para todas (ainda não há tela para isso). As cláusulas com cada
   provedor ficam com o advogado (`docs/lancamento.md`).
 
+## D051 · Simulador WhatsApp do operador (demonstração comercial ao vivo)
+
+Contexto: apresentar o produto a donos de imobiliária sem terminal: de um lado a conversa no
+WhatsApp, do outro o que o assistente anotou e decidiu, com a IA real (Ollama/qwen2.5:7b na VPS) e o
+catálogo da imobiliária de demonstração (ex.: Demo Rodrigues).
+
+- **Rota `/operador/simulador`, só operador** (senha + autenticador). A imobiliária é a da sessão: a
+  própria tela faz o acesso de suporte, com motivo obrigatório gravado na trilha (novo motivo
+  "Demonstração comercial", Risco-004). Item "Simulador WhatsApp" no menu do operador e no topo do
+  painel quando quem está logado é operador.
+- **Quais imobiliárias:** `is_demo`, ou com todos os números marcados `is_test_number`, ou sem número
+  conectado. Imobiliária real com número oficial fica de fora: conversas de teste entrariam nos
+  relatórios, na saúde e nos resultados dela.
+- **Pipeline real, sem assinar webhook.** O pedido falava em assinar o corpo com
+  `WHATSAPP_APP_SECRET` e postar no webhook. Optamos por chamar a mesma função que o webhook chama
+  depois de conferir a assinatura (`ingest_for_tenant`, extraída de `ingest_batch`): mesmo
+  gravação, trilha, limite anti-abuso, debounce, worker, IA, decisão, cartões e validador. O segredo
+  nem é lido, e não depende de rota pelo `phone_number_id` (funciona sem número conectado).
+  Alternativa descartada: POST assinado para o próprio webhook (mesmo resultado, mais uma volta de
+  rede e o segredo em mais um ponto do código).
+- **Saída simulada por telefone, não por conta.** As personas usam a faixa fictícia
+  `+55 00 99999-0001..0003` (DDD 00 não existe, a mesma faixa `+55 009…` do kit de vendas). Toda
+  resposta a um número dessa faixa (`send_reply`, ponto único de envio ao hóspede) é gravada com
+  `delivery_status = 'simulated'` (migração 0011) e `external_id` `wamid.sim.…`, **sem** gateway,
+  sem Graph API e sem exigir número conectado. O pedido sugeria decidir pela conta
+  (`is_test_number`); isso desligaria o envio real do `make seed-demo PNID=…`, que usa o número de
+  teste da Meta para mandar mensagem de verdade ao celular do vendedor. Pelo telefone, nenhuma
+  conversa real muda de comportamento, e o simulador só aceita as três personas (não há como
+  escrever, por ele, para um número real).
+- **Passagens de conversa simulada** não avisam corretor nem gestor pelo WhatsApp e não entram no
+  escalonamento (sem `clock_started_at`); ficam abertas no painel e o botão "Assumir como corretor"
+  usa o mesmo `HandoffService.assume` do painel (`assumed_via = 'panel'`).
+- **Estado ao vivo por polling JSON** (2 s com "digitando…", 10 s parado), lido só do banco com RLS:
+  mensagens, estado da conversa, última intenção, eventos da trilha, busca e passagens. Os rótulos
+  em português ficam em `app/domain/simulation.py` (puro, testado). "Digitando" = há mensagem do
+  cliente ainda não tratada; depois de 90 s a tela avisa que o worker pode estar parado.
+- **Resetar conversa** apaga o contato daquele telefone de teste (conversas, mensagens, intenções,
+  buscas e passagens em cascata). Catálogo, tarifas, número e rotas não são tocados. A trilha é
+  imutável: os eventos ficam e o recomeço é registrado (`simulator_reset`). Recusado enquanto há
+  resposta em andamento (até 3 min). Nas imobiliárias `is_demo` a limpeza diária das 3h também apaga
+  essas conversas.
+- **Conversa apagada com trabalho na fila** (recomeço, exclusão de titular): o processador passa a
+  ignorar em vez de levantar erro (antes o trabalho ia para a fila morta após 3 tentativas).
+- **Tela sem dependência nova:** CSS e JS próprios em `app/web/static/simulador.*` (a CSP proíbe
+  script inline); todo texto do servidor entra por `textContent`.
+- **Limitação:** o cenário "Pressão Réveillon" só vira passagem se a IA classificar a mensagem como
+  negociação; a regra de passagem (decisão no código) não foi alterada para a demonstração.
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

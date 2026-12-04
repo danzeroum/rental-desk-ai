@@ -18,6 +18,7 @@ REASONS: Final = {
     "implantacao": "Implantação ou configuração",
     "incidente": "Incidente ou falha",
     "auditoria": "Auditoria interna",
+    "demonstracao": "Demonstração comercial (simulador)",
 }
 MAX_DETAIL: Final = 120
 ACCESS_EVENTS: Final = ("support_access", "trace_viewed", "trace_exported")

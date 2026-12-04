@@ -17,7 +17,29 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | M10 · Implantação guiada, plantão/rodízio, resultados, relatório WhatsApp | ✅ concluído | danzeroum/rental-desk-ai#1 | 0.11.0 |
 | M11 · Páginas de produto, segurança, ouro 100 casos, v1.0.0 | ✅ concluído (tag pendente de itens humanos) | danzeroum/rental-desk-ai#1 | 1.0.0rc1 |
 | Kit de demonstração para vendas (entre a rc e a v1.0.0) | ✅ concluído | PR próprio, após o merge do #1 | entra na próxima versão |
+| Simulador WhatsApp do operador (demonstração comercial ao vivo) | ✅ concluído | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
+
+---
+
+## Simulador WhatsApp do operador — concluído em 04/12/2026
+
+### Entregue
+- `/operador/simulador`: tela dividida com o celular (WhatsApp realista, personas `+55 00 99999-000x`,
+  cenários de demo rápida, resetar conversa) e o painel "O que o assistente anotou" (pedido, decisão e
+  proteções, linha do tempo, imóveis consultados, passagens com "Assumir como corretor").
+- `POST /enviar`, `GET /estado`, `POST /resetar`, `POST /assumir` e `POST /entrar` (acesso de suporte
+  com motivo). Mensagens entram pelo pipeline real (`ingest_for_tenant`).
+- Saída para telefone do simulador gravada como `simulated` sem chamar a Meta (migração 0011);
+  passagem simulada sem aviso no WhatsApp nem escalonamento. Decisões em D051.
+
+### Verificado
+- `tests/unit/test_simulation.py` (regras puras) e `tests/integration/test_live_simulator.py`
+  (acesso, pipeline real, saída simulada sem gateway, estado, passagem, reset, imobiliária real
+  recusada, sem número conectado).
+
+### Depende de humano
+- [ ] Aplicar na VPS (`make migrate`) e conferir a demo com o Ollama (`qwen2.5:7b`) na Demo Rodrigues.
 
 ---
 

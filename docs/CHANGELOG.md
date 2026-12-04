@@ -5,6 +5,11 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Adicionado
+- **Simulador WhatsApp do operador** (`/operador/simulador`, D051): demonstração comercial ao vivo em
+  tela dividida, com o pipeline real (IA, catálogo, regras) e telefones de teste. Respostas a esses
+  telefones ficam gravadas como `simulated` e nunca vão à Meta (migração 0011).
+
 ### Segurança
 - Revisão LGPD de 24/11/2026, itens P2:
   - Risco-004: entrar numa imobiliária como suporte e consultar o rastreio exigem **motivo**

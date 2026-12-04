@@ -1,12 +1,7 @@
 {% extends "base.html" %}
 {% from "operator/_reason.html" import reason_fields %}
 {% block title %}Operador{% endblock %}
-{% block nav %}
-  <a href="/operador">Saúde</a>
-  <a href="/operador/rastreio">Rastreio</a>
-  <a href="/operador/demo">Demonstração</a>
-  <a href="/painel/escolher">Minhas imobiliárias</a>
-{% endblock %}
+{% block nav %}{% include "operator/_nav.html" %}{% endblock %}
 {% block content %}
 <h1>Saúde das imobiliárias</h1>
 <p class="dica">Conferido em {{ checked }}. Erros primeiro.

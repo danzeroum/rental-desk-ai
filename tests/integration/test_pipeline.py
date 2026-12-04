@@ -115,14 +115,16 @@ class World:
             keyring=keyring, handler=self.pipeline, clock=lambda: NOW,
         )  # fmt: skip
         self.counter = 0
+        self.now = NOW
+        """Hora da ingestão (testes que dependem do relógio real a trocam)."""
 
     async def say(self, pnid: str, text: str) -> Any:
         self.counter += 1
         msg = InboundMessage(
             phone_number_id=pnid, external_id=f"wamid.p{uuid.uuid4().hex}", wa_id=GUEST,
-            kind=MessageKind.TEXT, timestamp=NOW, text=text, profile_name="Ana Souza",
+            kind=MessageKind.TEXT, timestamp=self.now, text=text, profile_name="Ana Souza",
         )  # fmt: skip
-        await ingest_batch(Batch(messages=[msg]), sessions=self.app, queue=self.queue, now=NOW)
+        await ingest_batch(Batch(messages=[msg]), sessions=self.app, queue=self.queue, now=self.now)
         tenant_id, conversation_id = await self.conversation()
         return await self.processor.process(tenant_id, conversation_id)
 

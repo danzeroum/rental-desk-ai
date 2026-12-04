@@ -135,7 +135,13 @@ class ConversationProcessor:
 
     async def process(self, tenant_id: uuid.UUID, conversation_id: uuid.UUID) -> ProcessOutcome:
         bind_context(tenant_id=str(tenant_id), conversation_id=str(conversation_id))
-        pending = await self._load(tenant_id, conversation_id)
+        try:
+            pending = await self._load(tenant_id, conversation_id)
+        except LookupError:
+            # Apagada entre o agendamento e agora (exclusão do titular, simulador recomeçado):
+            # não há a quem responder, e repetir o trabalho só o levaria à fila morta.
+            log.info("conversa_apagada_antes_do_processamento")
+            return ProcessOutcome(handled=False, skipped=SkipReason.NOTHING_PENDING)
         if not pending.messages:
             return ProcessOutcome(handled=False, skipped=SkipReason.NOTHING_PENDING)
         # PARAR vem antes de tudo (vale também para corretor e gestor): depois dele, nada

@@ -69,6 +69,7 @@ EVENT_LABELS: Final = {
     "sheet_blocks_synced": "Bloqueios sincronizados da planilha Google",
     "sheet_sync_failing": "Planilha Google com falhas",
     "simulator_used": "Simulador usado",
+    "simulator_reset": "Simulador comercial: conversa de teste apagada",
     "retention_applied": "Retenção aplicada (nome e telefone retirados)",
 }
 GROUPS: Final = {
@@ -94,6 +95,7 @@ GROUP_LABELS: Final = {
 # atendimento; sempre no CSV de "todos", que é a prova completa.
 DELIVERY_LABELS: Final = {
     "sent": "enviada", "delivered": "entregue", "read": "lida", "failed": "NÃO ENTREGUE",
+    "simulated": "simulada (não enviada ao WhatsApp)",
 }  # fmt: skip
 _DIGITS: Final = re.compile(r"\D")
 

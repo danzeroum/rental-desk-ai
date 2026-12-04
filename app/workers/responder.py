@@ -14,6 +14,7 @@ from app.core.audit import append_audit
 from app.core.crypto import Keyring
 from app.core.logging import get_logger
 from app.core.rls import tenant_session
+from app.domain.simulation import SIMULATED_STATUS, is_simulated_phone, simulated_external_id
 from app.models import Contact, Conversation, Message
 from app.models.enums import Direction, MessageKind, MessageOrigin
 from app.workers.channel import channel_for
@@ -43,6 +44,9 @@ async def send_reply(
 
     `audit_text` substitui o texto no `audit_log` (imutável) quando a mensagem leva dado
     pessoal que precisa poder ser apagado a pedido do titular (ex.: telefone do hóspede).
+
+    Telefone do simulador do operador (`+55 00 99999-0xxx`): nada vai ao gateway nem à Meta,
+    nem é preciso número conectado; a mensagem é gravada com status `simulated`.
     """
     async with tenant_session(sessions, tenant_id) as session:
         row = (
@@ -54,8 +58,12 @@ async def send_reply(
         ).one()
         if row.phone_e164 is None or row.opted_out_at is not None:
             raise RecipientUnavailableError("contato indisponível para mensagens")
-        channel = await channel_for(session, tenant_id, keyring)
-    external_id = await gateway.send_text(channel, row.phone_e164.removeprefix("+"), text)
+        simulated = is_simulated_phone(row.phone_e164)
+        channel = None if simulated else await channel_for(session, tenant_id, keyring)
+    if channel is None:
+        external_id = simulated_external_id()
+    else:
+        external_id = await gateway.send_text(channel, row.phone_e164.removeprefix("+"), text)
     async with tenant_session(sessions, tenant_id) as session:
         session.add(
             Message(
@@ -66,6 +74,8 @@ async def send_reply(
                 external_id=external_id,
                 body=text,
                 origin=MessageOrigin.ASSISTANT,
+                delivery_status=SIMULATED_STATUS if simulated else None,
+                delivery_status_at=now if simulated else None,
             )
         )
         await session.execute(
@@ -86,7 +96,11 @@ async def send_reply(
                 **audit_payload,
                 "text": text if audit_text is None else audit_text,
                 "external_id": external_id,
+                **({"simulated": True} if simulated else {}),
             },
         )
-    log.info("resposta_enviada", event_type=event_type, conversation_id=str(conversation_id))
+    log.info(
+        "resposta_simulada" if simulated else "resposta_enviada",
+        event_type=event_type, conversation_id=str(conversation_id),
+    )  # fmt: skip
     return external_id

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "operator/_reason.html" import reason_fields %}
+{% block title %}Simulador WhatsApp{% endblock %}
+{% block nav %}{% include "operator/_nav.html" %}{% endblock %}
+{% block content %}
+<h1>Simulador WhatsApp</h1>
+<p class="dica">Apresente o produto ao vivo: de um lado, a conversa do cliente no WhatsApp; do outro, tudo o que
+  o assistente anotou e decidiu. As mensagens passam pelo atendimento de verdade (IA, catálogo e regras),
+  com telefones de teste. Nenhuma resposta é enviada ao WhatsApp.</p>
+{% if problem %}<p class="aviso alerta" role="alert">{{ problem }}</p>{% endif %}
+<h2>Escolha a imobiliária da demonstração</h2>
+{% if not eligible %}
+<p class="cartao">Nenhuma imobiliária pode receber conversas de teste agora. O simulador abre em imobiliárias de
+  demonstração (<code>make seed-demo</code>), com número de teste ou ainda sem número conectado.</p>
+{% else %}
+<div class="grade">
+  {% for tenant, info in eligible %}
+  <form method="post" action="/operador/simulador/entrar" class="cartao acesso-suporte">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="tenant_id" value="{{ tenant.id }}">
+    <strong>{{ tenant.name }}</strong>
+    <span class="dica">{% if tenant.is_demo %}demonstração{% else %}número de teste ou sem número{% endif %}</span>
+    {% if info.warning %}<span class="selo alerta">{{ info.warning }}</span>{% endif %}
+    {{ reason_fields(reasons, default_reason, compact=True) }}
+    <button>Abrir simulador</button>
+  </form>
+  {% endfor %}
+</div>
+{% endif %}
+{% if excluded %}<p class="dica">{{ excluded }} imobiliária(s) com número oficial atendendo clientes reais ficam de fora:
+  conversas de teste entrariam nos relatórios delas.</p>{% endif %}
+<p class="dica">Entrar registra um acesso de suporte na trilha da imobiliária, com o motivo escolhido.</p>
+{% endblock %}

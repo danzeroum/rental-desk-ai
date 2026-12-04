@@ -84,7 +84,8 @@ class Message(TenantScoped, Base):
         CheckConstraint(check_in("kind", values(MessageKind)), name="kind"),
         CheckConstraint(check_in("origin", values(MessageOrigin)), name="origin"),
         CheckConstraint(
-            "delivery_status IS NULL OR delivery_status IN ('sent', 'delivered', 'read', 'failed')",
+            "delivery_status IS NULL OR delivery_status IN "
+            "('sent', 'delivered', 'read', 'failed', 'simulated')",
             name="delivery_status",
         ),
         Index(
@@ -129,7 +130,8 @@ class Message(TenantScoped, Base):
     processed_at: Mapped[datetime | None]
     """Entrada já tratada pelo pipeline (lote do debounce)."""
     delivery_status: Mapped[str | None] = mapped_column(String(12))
-    """Saída: último status informado pela Meta (sent, delivered, read, failed)."""
+    """Saída: último status informado pela Meta (sent, delivered, read, failed), ou `simulated`
+    (resposta a telefone do simulador, nunca enviada à Meta)."""
     delivery_status_at: Mapped[datetime | None]
     delivery_error_code: Mapped[int | None]
     delivery_error: Mapped[str | None] = mapped_column(String(200))
