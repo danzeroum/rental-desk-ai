@@ -713,6 +713,45 @@ catálogo da imobiliária de demonstração (ex.: Demo Rodrigues).
 - **Limitação:** o cenário "Pressão Réveillon" só vira passagem se a IA classificar a mensagem como
   negociação; a regra de passagem (decisão no código) não foi alterada para a demonstração.
 
+## D052 · Modalidades: temporada, locação anual e venda por imobiliária
+
+Contexto: imobiliárias reais (ex.: a Rodrigues Imóveis, tenant `demo-rodrigues`) vendem e alugam
+por ano e não fazem temporada; o produto assumia só temporada e sempre pedia datas e hóspedes.
+
+- **Configuração:** `tenant.modalities` (array, padrão `{temporada}`; CHECK de valores e ao menos
+  uma) e `property.modalities` (padrão `{temporada}`). Migração 0012, reversível; imobiliárias e
+  imóveis existentes ficam exatamente como estavam. O app ganhou `GRANT UPDATE (modalities)` (as
+  colunas de `tenant` são liberadas uma a uma desde a 0001). Ajuste em **Configurações → O que a
+  imobiliária atende** (gestor ou suporte) e por `python -m app.cli set-modalities`.
+- **Matriz no código (`decision.py`), nunca na IA:** uma modalidade → assume; pedida e não atendida
+  → texto fixo com as que a imobiliária atende (sem passagem: não é assunto para corretor); várias
+  e indefinida → pergunta só a modalidade, mesmo em "vocês têm apartamento com piscina?";
+  temporada → fluxo original; venda/locação anual → busca na hora. "Oi" numa imobiliária de
+  venda/locação pergunta o que o cliente procura em vez de listar qualquer imóvel. Ao trocar de
+  modalidade sem novo valor, o orçamento anterior cai (estadia ≠ preço de compra).
+- **Catálogo:** colunas novas no imóvel (`property_type`, `sale_price_cents`,
+  `monthly_rent_cents`, `condo_fee_cents`, `iptu_cents`, `furnished`); `max_guests` passa a ser
+  obrigatória só para temporada (CHECK), venda exige preço e locação exige aluguel (CHECK e
+  validação da planilha). Preço sem cadastro nunca é oferecido. Tarifas e bloqueios continuam só
+  da temporada. Alternativa descartada: guardar venda/aluguel como tarifa (`rate`) com datas
+  fictícias — misturaria regras de estadia com preço de imóvel.
+- **IPTU por mês:** a planilha pede `iptu_mensal` (o anual dividido por 12), como em anúncio de
+  locação, para somar no total mensal. Quem só tem o anual divide antes de importar.
+- **Tipo de imóvel:** lista fechada (casa, apartamento, terreno, comercial) com sinônimos na
+  planilha (sobrado, apto, sala, lote...). Tipo desconhecido é erro de importação.
+- **Bairro:** o pedido "Maitinga, Indaiá ou Riviera" vira termos; basta um aparecer no bairro do
+  imóvel (sem acento e sem caixa). Imóvel sem bairro não entra numa busca com bairro.
+- **Novas intenções:** `visit` e `proposal` passam ao corretor (motivos "quer agendar visita" e
+  "quer fazer proposta ou financiamento"). Buscar "comprar imóvel" deixou de ser `out_of_scope`.
+- **Prompts:** a extração ganhou `modality`, `property_type` e `bedrooms_min`; a redação recebe a
+  modalidade (nunca preços). O validador das frases é o mesmo.
+- **Simulador:** bloco 1 mostra a modalidade e esconde entrada/saída/hóspedes fora da temporada;
+  bloco 2 mostra o preço da modalidade; os cenários seguem as modalidades da imobiliária.
+- **Demo:** `make seed-demo` cria também a "Imobiliária Demo Litoral" (fictícia, venda + locação
+  anual). **Depende de você:** o catálogo real da Rodrigues precisa ser reimportado com as colunas
+  novas (`modalidades`, `valor_venda`, `aluguel_mensal`, `condominio_mensal`, `iptu_mensal`,
+  `tipo`); sem isso os imóveis dela continuam só de temporada e a busca de venda não acha nada.
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

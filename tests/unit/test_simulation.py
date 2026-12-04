@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from app.domain import simulation as sim
+from app.domain.modality import Modality
 
 NOW = datetime(2026, 12, 4, 15, 0, tzinfo=UTC)
 
@@ -55,19 +56,65 @@ def test_typing_and_busy_limits() -> None:
 
 
 def test_slot_facts_and_required() -> None:
-    slots = {"check_in": "2026-12-20", "check_out": "2026-12-24", "guests": 4,
-             "neighborhood": "Maitinga", "budget_max_cents": 500000, "pets": True,
+    slots = {"modality": "temporada", "check_in": "2026-12-20", "check_out": "2026-12-24",
+             "guests": 4, "neighborhood": "Maitinga", "budget_max_cents": 500000, "pets": True,
              "required": ["piscina", "ar_quartos"]}  # fmt: skip
     facts = {f.label: f.value for f in sim.slot_facts(slots)}
     assert facts == {
-        "Entrada": "20/12/2026", "Saída": "24/12/2026", "Noites": "4", "Hóspedes": "4",
-        "Bairro": "Maitinga", "Orçamento máximo": "R$ 5.000,00", "Leva pet": "sim",
+        "Modalidade": "Temporada", "Entrada": "20/12/2026", "Saída": "24/12/2026",
+        "Noites": "4", "Hóspedes": "4", "Bairro": "Maitinga", "Orçamento máximo": "R$ 5.000,00",
+        "Leva pet": "sim",
     }  # fmt: skip
     assert sim.required_labels(slots) == ["piscina", "ar nos quartos"]
-    empty = {f.label: f.value for f in sim.slot_facts({})}
-    assert empty == {"Entrada": "—", "Saída": "—", "Hóspedes": "—", "Bairro": "—"}
-    same_day = sim.slot_facts({"check_in": "2026-12-20", "check_out": "2026-12-20"})
+    same_day = sim.slot_facts(
+        {"modality": "temporada", "check_in": "2026-12-20", "check_out": "2026-12-20"}
+    )
     assert "Noites" not in {f.label for f in same_day}  # check-in = check-out
+
+
+def test_slot_facts_without_dates_for_sale_rent_and_undefined() -> None:
+    undefined = {f.label: f.value for f in sim.slot_facts({})}
+    assert undefined == {"Modalidade": "A definir", "Tipo": "—", "Bairro": "—",
+                         "Quartos (mín.)": "—"}  # fmt: skip
+    sale = {"modality": "venda", "property_type": "casa", "neighborhood": "Maitinga",
+            "bedrooms_min": 3, "budget_max_cents": 90_000_000, "guests": 3}  # fmt: skip
+    facts = {f.label: f.value for f in sim.slot_facts(sale)}
+    assert facts == {"Modalidade": "Venda", "Tipo": "Casa", "Bairro": "Maitinga",
+                     "Quartos (mín.)": "3", "Valor máximo": "R$ 900.000,00"}  # fmt: skip
+    rent = {"modality": "locacao_anual", "budget_max_cents": 500_000}
+    labels = {f.label: f.value for f in sim.slot_facts(rent)}
+    assert labels["Modalidade"] == "Locação anual"
+    assert labels["Aluguel máximo"] == "R$ 5.000,00/mês" and "Entrada" not in labels
+
+
+def test_scenarios_follow_tenant_modalities() -> None:
+    season = [s.key for s in sim.scenarios_for((Modality.TEMPORADA,))]
+    assert season == ["feriado", "sem-datas", "reveillon"]
+    both = [s.key for s in sim.scenarios_for((Modality.LOCACAO_ANUAL, Modality.VENDA))]
+    assert both == ["ambigua", "anual", "compra", "visita"]
+    assert [s.key for s in sim.scenarios_for((Modality.VENDA,))] == ["compra", "visita"]
+    all_three = [s.key for s in sim.scenarios_for(tuple(Modality))]
+    assert all_three[0] == "ambigua" and "feriado" in all_three and "visita" in all_three
+
+
+def test_listing_price_and_criteria() -> None:
+    sale = {"price_cents": 85_000_000, "condo_fee_cents": None, "iptu_cents": 18_000}
+    assert sim.listing_price("venda", sale) == "R$ 850.000,00"
+    rent = {"price_cents": 450_000, "condo_fee_cents": 90_000, "iptu_cents": 15_000}
+    assert sim.listing_price("locacao_anual", rent) == (
+        "R$ 4.500,00/mês + cond. R$ 900,00 + IPTU R$ 150,00"
+    )
+    criteria = sim.search_criteria({"modality": "locacao_anual", "property_type": "apartamento",
+                                    "bedrooms_min": 2, "required": ["pet"],
+                                    "budget_max_cents": 500_000})  # fmt: skip
+    assert criteria == "Locação anual · Apartamento · 2+ quartos · aceita pet · até R$ 5.000,00/mês"
+    assert "sem pedir datas" in sim.decision_explanation(
+        {"decision": {"action": "search"}, "search": {"modality": "venda", "results": [{}]}}
+    )
+    asked = sim.decision_explanation({"decision": {"action": "ask", "missing": ["modality"]}})
+    assert "sem pedir datas" in asked
+    refused = sim.decision_explanation({"decision": {"action": "unsupported_modality"}})
+    assert "não atende" in refused
 
 
 def test_decision_explanations() -> None:
@@ -113,7 +160,7 @@ def test_extraction_summary_and_search_criteria() -> None:
                          "required": ["churrasqueira", "pet"]},
     })  # fmt: skip
     assert lines == [
-        "Intenção: Procura hospedagem",
+        "Intenção: Procura imóvel",
         "Anotado: entrada 20/12/2026; saída 24/12/2026; 4 hóspedes; bairro Indaiá; "
         "até R$ 3.000,00; exige churrasqueira, aceita pet",
         "Refere-se a: CASA1",

@@ -19,6 +19,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.adapters.link_checker import FakeLinkChecker
 from app.core.crypto import Keyring
 from app.core.rls import global_session, tenant_session
+from app.domain.modality import Modality
+from app.importer.listing_sample import LISTING_TENANT_NAME, build_listing_sample
 from app.importer.model import WorkbookData
 from app.importer.sample import DEMO_TENANT_NAME, build_sample
 from app.importer.service import approve_snapshot, prepare_import, save_draft
@@ -88,6 +90,36 @@ async def seed_demo(
         async with tenant_session(app, tenant_id) as session:
             await connect_number(session, keyring, tenant_id, phone_number_id, access_token)
     return DemoResult(tenant_id, slug, created, snapshot_version, bool(phone_number_id))
+
+
+LISTING_GESTOR_EMAIL = "gestor-demo-litoral@rentaldesk.invalid"
+LISTING_MODALITIES_DEMO = [Modality.LOCACAO_ANUAL.value, Modality.VENDA.value]
+
+
+async def seed_listing_demo(
+    ops: async_sessionmaker[AsyncSession],
+    app: async_sessionmaker[AsyncSession],
+    *,
+    now: datetime,
+) -> DemoResult:
+    """ "Imobiliária Demo Litoral": só venda e locação anual, catálogo fictício (D052)."""
+    slug = slugify(LISTING_TENANT_NAME)
+    tenant_id, created = await existing_tenant(app, slug), False
+    if tenant_id is None:
+        new = await create_tenant(
+            ops, app, name=LISTING_TENANT_NAME, gestor_email=LISTING_GESTOR_EMAIL,
+            gestor_name="Gestor da demonstração", is_demo=True,
+        )  # fmt: skip
+        tenant_id, slug, created = new.tenant_id, new.slug, True
+    version = await load_catalog(
+        app, tenant_id, LISTING_GESTOR_EMAIL, build_listing_sample(), now=now,
+        file_name="demo-litoral.xlsx",
+    )  # fmt: skip
+    async with tenant_session(app, tenant_id) as session:
+        await session.execute(
+            update(Tenant).where(Tenant.id == tenant_id).values(modalities=LISTING_MODALITIES_DEMO)
+        )
+    return DemoResult(tenant_id, slug, created, version, phone_connected=False)
 
 
 async def load_catalog(

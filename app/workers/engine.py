@@ -17,8 +17,10 @@ from app.adapters.llm import LLMClient, LLMUnavailableError, loads_object
 from app.core.logging import get_logger
 from app.domain import notices, render
 from app.domain.catalog import BlockData, PropertyData, RateData
-from app.domain.decision import Action, Decision, HandoffReason, decide
+from app.domain.decision import LISTING_CRITERIA, Action, Decision, HandoffReason, decide
 from app.domain.extraction import Extraction, parse_extraction
+from app.domain.listing import ListingOutcome, ListingQuery, search_listings
+from app.domain.modality import DEFAULT_MODALITIES, LISTING_MODALITIES, Modality
 from app.domain.prompts import (
     EXTRACTION_SCHEMA,
     EXTRACTION_SYSTEM,
@@ -67,6 +69,8 @@ class TurnContext:
     audio_not_understood: bool = False
     brokers_back: str | None = None
     """Fora do horário dos corretores: quando voltam (ex.: "amanhã a partir das 9h")."""
+    modalities: tuple[Modality, ...] = DEFAULT_MODALITIES
+    """Modalidades ativas da imobiliária (D052); sem configuração, só temporada."""
 
 
 @dataclass(frozen=True)
@@ -83,6 +87,8 @@ class TurnResult:
     extraction: dict[str, Any] | None = None
     search_query: dict[str, Any] | None = None
     search: SearchOutcome | None = None
+    listing: ListingOutcome | None = None
+    """Venda ou locação anual: imóveis do cadastro, sem datas (D052)."""
     handoff: HandoffPlan | None = None
     validator: dict[str, Any] = field(default_factory=dict)
     llm_unavailable: bool = False
@@ -115,7 +121,7 @@ class ConversationEngine:
         except LLMUnavailableError:
             plan = self._handoff_plan(ctx.state, HandoffReason.LLM_UNAVAILABLE, None)
             return TurnResult(render.CONTINGENCY, ctx.state, handoff=plan, llm_unavailable=True)
-        decision = decide(extraction, ctx.state, today=ctx.today)
+        decision = decide(extraction, ctx.state, today=ctx.today, enabled=ctx.modalities)
         result = await self._act(ctx, decision, calls)
         result.decision = decision
         result.extraction = extraction.model_dump(mode="json") if extraction else None
@@ -150,19 +156,77 @@ class ConversationEngine:
                     text = render.HANDOFF
                 plan = self._handoff_plan(state, reason, decision.property_code)
                 return TurnResult(text, state, handoff=plan)
-            case Action.ASK:
-                text = render.question_for(decision.missing or ("check_in", "check_out", "guests"))
-                if decision.past_dates:
-                    text = render.PAST_DATES
-                return TurnResult(text, state)
-            case Action.ASK_REFERENCE:
-                return TurnResult(render.NEED_REFERENCE, state)
-            case Action.ACKNOWLEDGE:
-                return TurnResult(render.ACKNOWLEDGE, state)
+            case (
+                Action.ASK | Action.UNSUPPORTED_MODALITY | Action.ASK_REFERENCE | Action.ACKNOWLEDGE
+            ):
+                return TurnResult(self._fixed_text(ctx, decision), state)
             case Action.ANSWER_ATTRIBUTE:
                 return self._answer_attribute(ctx, decision)
+            case Action.SEARCH if state.slots.modality in LISTING_MODALITIES:
+                return await self._search_listings(ctx, state, calls)
             case Action.SEARCH:
                 return await self._search(ctx, state, calls)
+
+    @classmethod
+    def _fixed_text(cls, ctx: TurnContext, decision: Decision) -> str:
+        """Respostas só de template: perguntas, recusa de modalidade, referência, agradecimento."""
+        listing = decision.state.slots.modality in LISTING_MODALITIES
+        match decision.action:
+            case Action.UNSUPPORTED_MODALITY:
+                requested = decision.requested_modality or Modality.TEMPORADA
+                return render.unsupported_modality(requested, ctx.modalities)
+            case Action.ASK_REFERENCE:
+                return render.NEED_REFERENCE
+            case Action.ACKNOWLEDGE:
+                return render.LISTING_ACKNOWLEDGE if listing else render.ACKNOWLEDGE
+        return cls._question(ctx, decision)
+
+    @staticmethod
+    def _question(ctx: TurnContext, decision: Decision) -> str:
+        if decision.past_dates:
+            return render.PAST_DATES
+        if "modality" in decision.missing:
+            return render.ask_modality(ctx.modalities)
+        if LISTING_CRITERIA in decision.missing:
+            return render.LISTING_QUESTION
+        return render.question_for(decision.missing or ("check_in", "check_out", "guests"))
+
+    async def _search_listings(
+        self, ctx: TurnContext, state: ConversationState, calls: list[dict[str, Any]]
+    ) -> TurnResult:
+        """Venda e locação anual: busca na hora, com os preços cadastrados (D052)."""
+        modality = state.slots.modality or Modality.VENDA
+        slots = state.slots
+        query = ListingQuery(
+            modality=modality, property_type=slots.property_type, neighborhood=slots.neighborhood,
+            bedrooms_min=slots.bedrooms_min,
+            required=frozenset(Attribute(a) for a in slots.required),
+            budget_max_cents=slots.budget_max_cents,
+        )  # fmt: skip
+        query_json = {
+            "modality": str(modality),
+            "property_type": str(slots.property_type) if slots.property_type else None,
+            "neighborhood": slots.neighborhood,
+            "bedrooms_min": slots.bedrooms_min,
+            "required": sorted(query.required),
+            "budget_max_cents": slots.budget_max_cents,
+        }
+        properties = ctx.catalog.properties if ctx.catalog else ()
+        outcome = search_listings(query, properties)
+        if not outcome.offers:
+            return TurnResult(
+                render.LISTING_NO_RESULTS, state, search_query=query_json, listing=outcome
+            )
+        state = record_offer(state, [o.property.code for o in outcome.offers])
+        flags = ["acima_do_orcamento"] if outcome.over_budget else []
+        opening, closing, validator = await self._phrases(
+            ctx, calls, options=len(outcome.offers), flags=flags,
+            over_budget=outcome.over_budget, data_stale=False, modality=modality,
+        )  # fmt: skip
+        text = f"{opening}\n\n{render.render_listings(outcome)}\n\n{closing}"
+        return TurnResult(
+            text, state, search_query=query_json, listing=outcome, validator=validator
+        )
 
     def _answer_attribute(self, ctx: TurnContext, decision: Decision) -> TurnResult:
         prop = ctx.catalog.property(decision.property_code or "") if ctx.catalog else None
@@ -193,6 +257,7 @@ class ConversationEngine:
             data_fresh=ctx.data_fresh,
         )  # fmt: skip
         query_json = {
+            "modality": str(Modality.TEMPORADA),
             "check_in": stay.check_in.isoformat(),
             "check_out": stay.check_out.isoformat(),
             "guests": query.guests,
@@ -204,19 +269,24 @@ class ConversationEngine:
             return TurnResult(render.NO_RESULTS, state, search_query=query_json, search=outcome)
         state = record_offer(state, [o.property.code for o in outcome.offers])
         cards = render.render_offers(outcome, stay.check_in, stay.check_out)
-        opening, closing, validator = await self._phrases(ctx, outcome, calls)
+        opening, closing, validator = await self._phrases(
+            ctx, calls, options=len(outcome.offers),
+            flags=[str(f) for o in outcome.offers for f in o.quote.flags],
+            over_budget=outcome.over_budget, data_stale=outcome.data_stale,
+            modality=Modality.TEMPORADA,
+        )  # fmt: skip
         text = f"{opening}\n\n{cards}\n\n{closing}"
         return TurnResult(text, state, search_query=query_json, search=outcome, validator=validator)
 
     async def _phrases(
-        self, ctx: TurnContext, outcome: SearchOutcome, calls: list[dict[str, Any]]
-    ) -> tuple[str, str, dict[str, Any]]:
+        self, ctx: TurnContext, calls: list[dict[str, Any]], *, options: int, flags: list[str],
+        over_budget: bool, data_stale: bool, modality: Modality,
+    ) -> tuple[str, str, dict[str, Any]]:  # fmt: skip
         """Duas frases do LLM; validador recusa → tenta mais uma vez → frase fixa (SPEC 3.10)."""
         codes = ctx.catalog.codes if ctx.catalog else frozenset()
-        flags = [str(f) for o in outcome.offers for f in o.quote.flags]
         prompt = writer_input(
-            tone=ctx.tone, options=len(outcome.offers), flags=flags,
-            over_budget=outcome.over_budget, data_stale=outcome.data_stale,
+            tone=ctx.tone, options=options, flags=flags, over_budget=over_budget,
+            data_stale=data_stale, modality=str(modality),
         )  # fmt: skip
         rejections: list[list[str]] = []
         for _ in range(MAX_WRITER_ATTEMPTS):

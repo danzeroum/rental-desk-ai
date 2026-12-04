@@ -76,6 +76,8 @@ TEMPLATES: Final = (
 
 REASON_LABELS: Final = {
     "choose": "escolheu uma casa",
+    "visit": "quer agendar visita",
+    "proposal": "quer fazer proposta ou financiamento",
     "negotiate": "quer negociar valor",
     "complaint": "reclamação",
     "payment": "pagamento",
@@ -127,6 +129,9 @@ def reminder_count_text(count: int) -> str:
     return "1 bloqueio a partir de hoje" if count == 1 else f"{count} bloqueios a partir de hoje"
 
 
+LISTING_WORDS: Final = {"venda": "compra", "locacao_anual": "locação anual"}
+
+
 def reason_label(reason: str) -> str:
     return REASON_LABELS.get(reason, reason)
 
@@ -135,6 +140,15 @@ def summary_text(summary: dict[str, Any]) -> str:
     """Resumo em uma linha (parâmetro de template não aceita quebra de linha)."""
     order = summary.get("pedido") or {}
     parts: list[str] = []
+    modality = order.get("modality")
+    if modality in LISTING_WORDS:  # temporada mantém o resumo de sempre
+        parts.append(LISTING_WORDS[modality])
+    if order.get("property_type"):
+        parts.append(str(order["property_type"]))
+    if order.get("bedrooms_min"):
+        parts.append(f"{order['bedrooms_min']}+ quartos")
+    if order.get("neighborhood") and modality in LISTING_WORDS:
+        parts.append(str(order["neighborhood"]))
     if order.get("guests"):
         parts.append(f"{order['guests']} pessoas")
     if order.get("check_in") and order.get("check_out"):

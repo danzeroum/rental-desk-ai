@@ -22,8 +22,9 @@ from app.core.config import TIMEZONE
 from app.core.crypto import Keyring
 from app.core.logging import get_logger
 from app.core.rls import tenant_session
-from app.domain.catalog import BlockData, PropertyData, RateData
+from app.domain.catalog import BlockData, RateData
 from app.domain.extraction import SCHEMA_VERSION
+from app.domain.modality import normalize
 from app.domain.prompts import HistoryItem
 from app.domain.search import is_data_stale
 from app.domain.state import ConversationState, load_state
@@ -56,7 +57,6 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
-_PROPERTY_FIELDS: Final = tuple(PropertyData.__dataclass_fields__)
 _RATE_FIELDS: Final = tuple(RateData.__dataclass_fields__)
 
 
@@ -96,6 +96,7 @@ async def build_turn_context(
         data_fresh=not is_data_stale(tenant.availability_updated_at, now),
         audio_not_understood=audio_not_understood,
         brokers_back=None if hours.is_open(now) else hours.describe_next_opening(now),
+        modalities=normalize(tenant.modalities or ()),
     )
 
 
@@ -113,12 +114,33 @@ async def load_catalog(session: AsyncSession, tenant: Tenant) -> Catalog | None:
     blocks = (await session.execute(select(Block))).scalars()
     return Catalog(
         snapshot_hash=snapshot.content_hash,
-        properties=[
-            PropertyData(**{f: getattr(p, f) for f in _PROPERTY_FIELDS}) for p in properties
-        ],
+        properties=[p.to_data() for p in properties],
         rates=[RateData(**{f: getattr(r, f) for f in _RATE_FIELDS}) for r in rates],
         blocks=[BlockData(b.property_code, b.start_date, b.end_date) for b in blocks],
     )
+
+
+def listing_results(result: TurnResult) -> list[dict[str, Any]]:
+    """Venda/locação anual: o preço mostrado e os encargos, como estavam no cadastro."""
+    if result.listing is None:
+        return []
+    return [
+        {"code": o.property.code, "price_cents": o.price_cents,
+         "condo_fee_cents": o.property.condo_fee_cents, "iptu_cents": o.property.iptu_cents}
+        for o in result.listing.offers
+    ]  # fmt: skip
+
+
+def search_rows(result: TurnResult) -> list[dict[str, Any]] | None:
+    """Linhas de `search_result` (temporada: total da estadia; demais: preço do cadastro)."""
+    if result.search is not None:
+        return [
+            {"code": o.property.code, "total_cents": o.quote.total_cents}
+            for o in result.search.offers
+        ]
+    if result.listing is not None:
+        return listing_results(result)
+    return None
 
 
 @dataclass(frozen=True)
@@ -217,6 +239,13 @@ class ResponsePipeline:
                     for o in result.search.offers
                 ],
             }
+        if result.listing is not None:
+            search = {
+                "query": result.search_query,
+                "modality": str(result.listing.modality),
+                "over_budget": result.listing.over_budget,
+                "results": listing_results(result),
+            }
         decision = result.decision
         return {
             "extraction": result.extraction,
@@ -273,17 +302,15 @@ class ResponsePipeline:
                         payload=result.extraction,
                     )
                 )
-            if result.search is not None and loaded.snapshot_id is not None:
+            stored = search_rows(result)
+            if stored is not None and loaded.snapshot_id is not None:
                 session.add(
                     SearchResult(
                         tenant_id=batch.tenant_id,
                         conversation_id=batch.conversation_id,
                         snapshot_id=loaded.snapshot_id,
                         query=result.search_query or {},
-                        results=[
-                            {"code": o.property.code, "total_cents": o.quote.total_cents}
-                            for o in result.search.offers
-                        ],
+                        results=stored,
                     )
                 )
             if result.handoff is None or not create_handoff:

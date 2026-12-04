@@ -13,6 +13,9 @@
     <div>
       <h1>Simulador WhatsApp <span class="dica">· {{ tenant.name }}</span></h1>
       <p class="dica">Atendimento real (IA, catálogo e regras) com telefones de teste. Nada é enviado ao WhatsApp.</p>
+      <p class="badges" aria-label="O que a imobiliária atende"><span class="dica">Atende:</span>
+        {% for label in tenant.modality_labels %}<span class="badge">{{ label }}</span>{% endfor %}
+        <a class="dica" href="/painel/configuracoes">ajustar</a></p>
     </div>
     <div class="sim-controles">
       <label class="sim-persona">

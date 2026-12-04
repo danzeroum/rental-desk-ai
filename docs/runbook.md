@@ -121,6 +121,19 @@ Operador → **Rastreio** (`/operador/rastreio`):
 
 Toda consulta e exportação fica registrada na própria trilha, com quem consultou e quando.
 
+## Modalidades: temporada, locação anual e venda
+
+Painel → **Configurações → O que a imobiliária atende** (gestor ou suporte), ou no servidor:
+
+```
+docker compose --project-directory . -f deploy/docker-compose.yml --env-file .env \
+  exec -T app python -m app.cli set-modalities --slug <slug> --modalities locacao_anual,venda
+```
+
+Cada imóvel precisa da coluna `modalidades` na planilha (vazio = temporada) e do preço da
+modalidade: `valor_venda` para venda, `aluguel_mensal` para locação anual (condomínio e IPTU por
+mês são opcionais). Gere o modelo atualizado em Painel → Planilha ou com `make template`.
+
 ## Simulador WhatsApp: demonstração comercial ao vivo
 
 Operador → **Simulador WhatsApp** (`/operador/simulador`):

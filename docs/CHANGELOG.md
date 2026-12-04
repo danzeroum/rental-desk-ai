@@ -6,6 +6,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- **Modalidades por imobiliária** (D052): temporada, locação anual e venda. Imobiliária de venda e
+  locação anual não pede datas nem hóspedes; mostra valor de venda ou aluguel com condomínio e IPTU
+  do cadastro. Pergunta a modalidade quando há mais de uma; recusa com educação a que não atende.
+  Migração 0012 (existentes continuam só temporada) e colunas novas na planilha modelo.
 - **Simulador WhatsApp do operador** (`/operador/simulador`, D051): demonstração comercial ao vivo em
   tela dividida, com o pipeline real (IA, catálogo, regras) e telefones de teste. Respostas a esses
   telefones ficam gravadas como `simulated` e nunca vão à Meta (migração 0011).

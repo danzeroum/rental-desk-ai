@@ -26,6 +26,19 @@
   </table></div>
   <button>Salvar</button>
 </form>
+<form method="post" action="/painel/configuracoes/modalidades" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2>O que a imobiliária atende</h2>
+  <p class="dica">O assistente só oferece o que estiver marcado. Com uma modalidade só, ele não pergunta;
+    com mais de uma, pergunta ao cliente se ele quer comprar, alugar por ano ou por temporada. Cada imóvel
+    da planilha diz em quais modalidades entra (coluna <code>modalidades</code>).</p>
+  <div class="acoes">
+  {% for value, label, active in modalities %}
+    <label class="opcao"><input type="checkbox" name="modalidades" value="{{ value }}" {% if active %}checked{% endif %}> {{ label }}</label>
+  {% endfor %}
+  </div>
+  <button>Salvar modalidades</button>
+</form>
 <section class="cartao">
   <h2>Equipe</h2>
   <div class="tabela"><table>

@@ -5,6 +5,7 @@
     python -m app.cli create-tenant --name "Imobiliária Sol" --gestor-email gestor@sol.com
     python -m app.cli seed-demo [--phone-number-id 1234]   # token em DEMO_WHATSAPP_TOKEN
     python -m app.cli create-demo-link --label "visita à Imobiliária X"
+    python -m app.cli set-modalities --slug demo-rodrigues --modalities locacao_anual,venda
 
 `create-tenant` e `seed-demo` precisam de `DATABASE_OPS_URL` (só no contêiner do scheduler):
 inserir imobiliária é tarefa global do operador, fora do caminho de requisição.
@@ -25,21 +26,23 @@ from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.adapters.factory import build_keyring, build_mailer
+from app.core.audit import append_audit
 from app.core.config import Settings, get_settings
 from app.core.db import async_url, create_engine
 from app.core.erasure_ledger import ErasureLedger
 from app.core.erasure_ledger import parse as parse_ledger
 from app.core.logging import configure_logging
 from app.core.redis import create_redis
-from app.core.rls import global_session, scoped_session_factory
-from app.demo import DemoError, seed_demo
+from app.core.rls import global_session, scoped_session_factory, tenant_session
+from app.demo import DemoError, existing_tenant, seed_demo, seed_listing_demo
+from app.domain.modality import InvalidModalityError, labels, parse_list
 from app.main import build_queue
-from app.models import AppUser
+from app.models import AppUser, Tenant
 from app.onboarding import OnboardingError, create_tenant
 from app.sales_demo import seed_sales_demos
 from app.web.auth import AuthService
@@ -136,6 +139,13 @@ def _parser() -> argparse.ArgumentParser:
         "--merge-stdin", action="store_true",
         help="junta antes a cópia do livro recebida pela entrada padrão (ex.: a do backup)",
     )  # fmt: skip
+    modal = commands.add_parser(
+        "set-modalities", help="temporada, locação anual e/ou venda de uma imobiliária (D052)"
+    )
+    modal.add_argument("--slug", required=True, help="ex.: demo-rodrigues")
+    modal.add_argument(
+        "--modalities", required=True, help="separadas por vírgula: temporada,locacao_anual,venda"
+    )
     totp = commands.add_parser("reset-totp", help="apaga o autenticador de um usuário")
     totp.add_argument("--email", required=True)
     return parser
@@ -178,6 +188,7 @@ async def _seed_demo(service: AuthService, phone_number_id: str | None) -> str:
             access_token=os.environ.get("DEMO_WHATSAPP_TOKEN") or None,
         )  # fmt: skip
         sales = await seed_sales_demos(ops, service.db, service.keyring, now=datetime.now(UTC))
+        listing = await seed_listing_demo(ops, service.db, now=datetime.now(UTC))
     except DemoError as exc:
         raise CliError(str(exc)) from exc
     finally:
@@ -187,9 +198,41 @@ async def _seed_demo(service: AuthService, phone_number_id: str | None) -> str:
     lines = [
         f"Demo {verb}{phone}: planilha versão {result.snapshot_version} aprovada ({result.slug}).",
         *(f"Kit de vendas: {s.name} pronta (planilha versão {s.snapshot_version})." for s in sales),
+        f"Venda e locação anual: {listing.slug} pronta "
+        f"(planilha versão {listing.snapshot_version}).",
         "Links do kit de vendas: crie e revogue em /operador/demo.",
     ]
     return "\n".join(lines)
+
+
+async def set_modalities(service: AuthService, slug: str, raw: str) -> str:
+    """Mesmo efeito do painel (Configurações), registrado na trilha da imobiliária."""
+    try:
+        chosen = parse_list(raw)
+    except InvalidModalityError as exc:
+        raise CliError(f"{exc}; use temporada, locacao_anual e/ou venda") from exc
+    if not chosen:
+        raise CliError("informe ao menos uma modalidade: temporada, locacao_anual ou venda")
+    tenant_id = await existing_tenant(service.db, slug.strip().lower())
+    if tenant_id is None:
+        raise CliError(f"imobiliária {slug!r} não encontrada")
+    values = [m.value for m in chosen]
+    async with tenant_session(service.db, tenant_id) as session:
+        await session.execute(
+            update(Tenant).where(Tenant.id == tenant_id).values(modalities=values)
+        )
+        await append_audit(
+            session, tenant_id=tenant_id, event_type="settings_changed",
+            payload={"modalities": values, "via": "cli"},
+        )  # fmt: skip
+    return f"Modalidades de {slug}: {', '.join(labels(chosen))}."
+
+
+async def _admin(service: AuthService, args: argparse.Namespace) -> str:
+    if args.command == "set-modalities":
+        return await set_modalities(service, args.slug, args.modalities)
+    link = await create_operator(service, args.email, args.name)
+    return f"Operador pronto. Convite (vale 72 h):\n{link}"
 
 
 async def _run(args: argparse.Namespace) -> str:
@@ -217,9 +260,8 @@ async def _run(args: argparse.Namespace) -> str:
                 f"Livro de eliminações reaplicado: {count} titular(es) apagado(s) de novo"
                 f" ({added} exclusão(ões) vieram da outra cópia)."
             )
-        if args.command == "create-operator":
-            link = await create_operator(service, args.email, args.name)
-            return f"Operador pronto. Convite (vale 72 h):\n{link}"
+        if args.command in {"set-modalities", "create-operator"}:
+            return await _admin(service, args)
         await reset_totp(service, args.email)
         return "Autenticador apagado; no próximo login a pessoa cadastra um novo."
 

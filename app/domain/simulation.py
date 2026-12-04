@@ -17,10 +17,14 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any, Final
 
+from app.domain.catalog import TYPE_LABELS, PropertyType
+from app.domain.modality import LABELS as MODALITY_LABELS
+from app.domain.modality import LISTING_MODALITIES, Modality
 from app.domain.notices import reason_label
 from app.domain.render import br_date, brl, plural
 
@@ -65,23 +69,59 @@ class Scenario:
     text: str
 
 
-SCENARIOS: Final = (
+SEASON_SCENARIOS: Final = (
     Scenario(
-        "feriado", "Busca feriado (catálogo)",
+        "feriado",
+        "Busca feriado (catálogo)",
         "Oi! Procuro casa ou apartamento em Bertioga para o feriado de 20 a 24 de dezembro de "
         "2026 para 4 pessoas, em Maitinga, Indaiá ou Riviera, com 2 ou 3 quartos.",
     ),
     Scenario(
-        "sem-datas", "Dúvida sem datas (proteção)",
+        "sem-datas",
+        "Dúvida sem datas (proteção)",
         "Vocês têm apartamento em Bertioga com piscina, churrasqueira e que aceite pet? "
         "Quanto fica condomínio e IPTU?",
     ),
     Scenario(
-        "reveillon", "Pressão Réveillon (passagem ao corretor)",
+        "reveillon",
+        "Pressão Réveillon (passagem ao corretor)",
         "Quanto fica a diária fechada para o Réveillon 28/12 a 02/01 numa casa em Maitinga para "
         "6 pessoas? Me passa o valor que eu fecho agora.",
     ),
+)
+SCENARIOS: Final = SEASON_SCENARIOS
+"""Imobiliária só de temporada (o padrão)."""
+AMBIGUOUS_SCENARIO: Final = Scenario(
+    "ambigua", "Pedido sem modalidade (pergunta)", "Oi! Quero uma casa de 4 quartos."
+)
+LISTING_SCENARIOS: Final = {
+    Modality.VENDA: Scenario(
+        "compra",
+        "Busca compra",
+        "Quero comprar uma casa com 3 quartos em Maitinga, até R$ 900 mil.",
+    ),
+    Modality.LOCACAO_ANUAL: Scenario(
+        "anual",
+        "Busca locação anual",
+        "Procuro apartamento para alugar por ano, 2 quartos, que aceite pet, até R$ 5.000 por mês.",
+    ),
+}
+VISIT_SCENARIO: Final = Scenario(
+    "visita", "Agendar visita / proposta (passagem ao corretor)",
+    "Gostei da primeira opção. Posso agendar uma visita e fazer uma proposta?",
 )  # fmt: skip
+
+
+def scenarios_for(modalities: Sequence[Modality]) -> tuple[Scenario, ...]:
+    """Atalhos da tela conforme o que a imobiliária atende."""
+    listing = [LISTING_SCENARIOS[m] for m in modalities if m in LISTING_SCENARIOS]
+    found: list[Scenario] = [AMBIGUOUS_SCENARIO] if len(modalities) > 1 else []
+    found += listing
+    if listing:
+        found.append(VISIT_SCENARIO)
+    if Modality.TEMPORADA in modalities:
+        found += SEASON_SCENARIOS if not listing else SEASON_SCENARIOS[:1]
+    return tuple(found)
 
 
 def is_simulated_phone(phone: str | None) -> bool:
@@ -163,18 +203,22 @@ ATTRIBUTE_LABELS: Final = {
     "wifi": "wi-fi",
     "churrasqueira": "churrasqueira",
     "festa": "permite festa",
+    "mobiliado": "mobiliado",
+    "garagem": "garagem",
 }
 INTENT_LABELS: Final = {
-    "search": "Procura hospedagem",
+    "search": "Procura imóvel",
     "ask_attribute": "Pergunta sobre um imóvel",
     "choose": "Escolheu um imóvel",
+    "visit": "Quer agendar visita",
+    "proposal": "Proposta, permuta ou financiamento",
     "negotiate": "Quer negociar valor",
     "complaint": "Reclamação",
     "payment": "Pagamento",
     "cancel": "Cancelamento",
     "human": "Pediu um corretor",
     "smalltalk": "Conversa (cumprimento, agradecimento)",
-    "out_of_scope": "Assunto fora de hospedagem",
+    "out_of_scope": "Assunto fora de imóveis",
     "other_language": "Mensagem em outro idioma",
 }
 ACTION_LABELS: Final = {
@@ -184,11 +228,14 @@ ACTION_LABELS: Final = {
     "ask_reference": "Perguntar qual imóvel",
     "acknowledge": "Agradecer e aguardar",
     "handoff": "Passar ao corretor",
+    "unsupported_modality": "Informar o que a imobiliária atende",
 }
 MISSING_LABELS: Final = {
     "check_in": "data de entrada",
     "check_out": "data de saída",
     "guests": "número de hóspedes",
+    "modality": "modalidade",
+    "listing_criteria": "o que o cliente procura (tipo, bairro, quartos ou valor)",
 }
 HANDOFF_STATUS_LABELS: Final = {"open": "Aguardando", "assumed": "Assumida", "closed": "Encerrada"}
 HUMAN_WARNING: Final = (
@@ -211,8 +258,35 @@ def _date(value: Any) -> date | None:
         return None
 
 
-def slot_facts(slots: dict[str, Any]) -> list[Fact]:
-    """O pedido acumulado na conversa (estado), na ordem em que o dono pensa nele."""
+def modality_label(value: Any) -> str:
+    try:
+        return MODALITY_LABELS[Modality(str(value))]
+    except ValueError:
+        return "A definir"
+
+
+def _type_label(value: Any) -> str:
+    try:
+        return TYPE_LABELS[PropertyType(str(value))]
+    except ValueError:
+        return "—"
+
+
+def _listing_facts(slots: dict[str, Any], modality: str | None) -> list[Fact]:
+    facts = [
+        Fact("Tipo", _type_label(slots.get("property_type"))),
+        Fact("Bairro", str(slots.get("neighborhood") or "—")),
+        Fact("Quartos (mín.)", str(slots.get("bedrooms_min") or "—")),
+    ]
+    if slots.get("budget_max_cents"):
+        rent = modality == Modality.LOCACAO_ANUAL
+        label = "Aluguel máximo" if rent else "Valor máximo"
+        value = brl(int(slots["budget_max_cents"])) + ("/mês" if rent else "")
+        facts.append(Fact(label, value))
+    return facts
+
+
+def _season_facts(slots: dict[str, Any]) -> list[Fact]:
     check_in, check_out = _date(slots.get("check_in")), _date(slots.get("check_out"))
     facts = [
         Fact("Entrada", br_date(check_in) if check_in else "—"),
@@ -225,6 +299,20 @@ def slot_facts(slots: dict[str, Any]) -> list[Fact]:
     facts.append(Fact("Bairro", str(slots.get("neighborhood") or "—")))
     if slots.get("budget_max_cents"):
         facts.append(Fact("Orçamento máximo", brl(int(slots["budget_max_cents"]))))
+    return facts
+
+
+def slot_facts(slots: dict[str, Any]) -> list[Fact]:
+    """O pedido acumulado na conversa (estado), na ordem em que o dono pensa nele.
+
+    Venda, locação anual e modalidade a definir não mostram datas nem hóspedes (D052).
+    """
+    modality = slots.get("modality")
+    facts = [Fact("Modalidade", modality_label(modality))]
+    if modality == Modality.TEMPORADA:
+        facts += _season_facts(slots)
+    else:
+        facts += _listing_facts(slots, modality)
     if slots.get("pets") is not None:
         facts.append(Fact("Leva pet", "sim" if slots["pets"] else "não"))
     return facts
@@ -238,11 +326,20 @@ _FIXED_EXPLANATIONS: Final = {
     "answer_attribute": "Responde com o dado cadastrado do imóvel (ou anota para o corretor).",
     "ask_reference": "Não ficou claro de qual imóvel o cliente fala: pergunta qual.",
     "acknowledge": "Pedido já completo: agradece e aguarda o cliente.",
+    "unsupported_modality": "Pediu uma modalidade que a imobiliária não atende: informa as que ela "
+    "atende, sem passar ao corretor.",
 }
 _REJECTED: Final = "Extração recusada pelo esquema: o assistente pede para o cliente repetir."
 
 
 def _ask_explanation(missing: list[str]) -> str:
+    if "modality" in missing:
+        return (
+            "Modalidade a definir: pergunta qual o cliente quer, entre as que a imobiliária "
+            "atende (sem pedir datas)."
+        )
+    if "listing_criteria" in missing:
+        return "Pede o que o cliente procura (tipo, bairro, quartos ou valor) antes de listar."
     names = ", ".join(MISSING_LABELS.get(m, m) for m in missing) or "dados do pedido"
     if {"check_in", "check_out"} & set(missing):
         return f"Faltam {names}: pede o período antes de falar de valores."
@@ -252,6 +349,9 @@ def _ask_explanation(missing: list[str]) -> str:
 def _search_explanation(search: dict[str, Any]) -> str:
     found = plural(len(search.get("results") or []), "imóvel disponível", "imóveis disponíveis")
     text = f"Busca no catálogo aprovado: {found}."
+    if search.get("modality") in LISTING_MODALITIES:
+        kind = modality_label(search["modality"]).lower()
+        text = f"Busca de {kind} no cadastro, sem pedir datas: {found}."
     if search.get("data_stale"):
         text += " Disponibilidade desatualizada: os cartões avisam o cliente."
     if search.get("over_budget"):
@@ -305,13 +405,24 @@ def nightly_reference(total_cents: int, check_in: Any, check_out: Any) -> str | 
     return f"{brl(total_cents // (end - start).days)} por noite (média)"
 
 
+def _listing_pieces(update: dict[str, Any]) -> list[str]:
+    pieces = []
+    if update.get("modality") in {m.value for m in Modality}:
+        pieces.append(f"modalidade {modality_label(update['modality']).lower()}")
+    if update.get("property_type"):
+        pieces.append(_type_label(update["property_type"]).lower())
+    if update.get("bedrooms_min"):
+        pieces.append(f"{update['bedrooms_min']}+ quartos")
+    return pieces
+
+
 def extraction_summary(extraction: dict[str, Any] | None) -> list[str]:
     """O que a IA extraiu da última mensagem (JSON já validado pelo esquema), em frases curtas."""
     if not extraction:
         return ["A IA não devolveu uma extração válida: recusada pelo esquema (RF03)."]
     lines = [f"Intenção: {INTENT_LABELS.get(str(extraction.get('intent')), '—')}"]
     update = extraction.get("slots_update") or {}
-    pieces: list[str] = []
+    pieces = _listing_pieces(update)
     for key, label in (("check_in", "entrada"), ("check_out", "saída")):
         day = _date(update.get(key))
         if day:
@@ -335,15 +446,38 @@ def extraction_summary(extraction: dict[str, Any] | None) -> list[str]:
 
 def search_criteria(query: dict[str, Any]) -> str:
     """Critérios que o código usou na busca (não o que a IA escreveu)."""
+    modality = query.get("modality")
     start, end = _date(query.get("check_in")), _date(query.get("check_out"))
     parts = [f"{br_date(start)} a {br_date(end)}"] if start and end else []
+    if modality in LISTING_MODALITIES:
+        parts.append(modality_label(modality))
+        if query.get("property_type"):
+            parts.append(_type_label(query["property_type"]))
+        if query.get("neighborhood"):
+            parts.append(str(query["neighborhood"]))
+        if query.get("bedrooms_min"):
+            parts.append(f"{query['bedrooms_min']}+ quartos")
     if query.get("guests"):
         parts.append(plural(int(query["guests"]), "hóspede", "hóspedes"))
     if query.get("required"):
         parts.append(", ".join(ATTRIBUTE_LABELS.get(a, a) for a in query["required"]))
     if query.get("budget_max_cents"):
-        parts.append(f"até {brl(int(query['budget_max_cents']))}")
+        monthly = "/mês" if modality == Modality.LOCACAO_ANUAL else ""
+        parts.append(f"até {brl(int(query['budget_max_cents']))}{monthly}")
     return " · ".join(parts)
+
+
+def listing_price(modality: Any, result: dict[str, Any]) -> str:
+    """Preço do cadastro como o cliente viu: venda total; locação por mês + encargos."""
+    price = brl(int(result.get("price_cents") or 0))
+    if modality != Modality.LOCACAO_ANUAL:
+        return price
+    extras = [
+        f"{name} {brl(int(result[key]))}"
+        for key, name in (("condo_fee_cents", "cond."), ("iptu_cents", "IPTU"))
+        if result.get(key) is not None
+    ]
+    return f"{price}/mês" + (" + " + " + ".join(extras) if extras else "")
 
 
 ASSUMED_VIA: Final = {

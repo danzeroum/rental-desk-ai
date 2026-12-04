@@ -32,7 +32,7 @@ _GUESTS: Final = re.compile(
 _PARTY: Final = re.compile(r"(\d{1,2})\s+adultos?\s+e\s+(\d{1,2})\s+crian")
 """Como o prompt pede ao LLM real: guests = adultos + crianças."""
 _BUDGET: Final = re.compile(
-    r"(?:ate|orcamento de|no maximo|max)\s*r?\$?\s*(\d+(?:[.,]\d{3})*)\s*(mil)?"
+    r"(?:ate|orcamento de|no maximo|max)\s*r?\$?\s*(\d+(?:[.,]\d{3})*)\s*(mil|milhao|milhoes)?"
 )
 _ORDINALS: Final = {
     "primeira": "1",
@@ -51,13 +51,16 @@ _INTENT_WORDS: Final = (
     ("payment", ("pix", "pagar", "pagamento", "boleto", "sinal", "cartao")),
     ("cancel", ("cancelar", "cancelamento", "desistir")),
     ("complaint", ("reclamacao", "reclamar", "pessimo", "absurdo", "horrivel")),
-    ("out_of_scope", ("emprego", "vaga de trabalho", "comprar um imovel", "vender minha casa", "receita de", "previsao do tempo")),
+    ("visit", ("agendar uma visita", "agendar visita", "marcar uma visita", "marcar visita", "visitar o imovel", "ver pessoalmente")),
+    ("proposal", ("proposta", "permuta", "financiamento", "financiar", "fgts", "fiador", "seguro fianca", "seguro-fianca")),
+    ("out_of_scope", ("emprego", "vaga de trabalho", "vender minha casa", "receita de", "previsao do tempo")),
     ("choose", ("quero a ", "fico com", "vou querer", "gostei da", "pode reservar", "quero essa", "vamos de")),
 )  # fmt: skip
 _ATTRIBUTES: Final = {
     "piscina": "piscina", "pet": "pet", "cachorro": "pet", "cachorra": "pet", "gato": "pet",
     "churrasqueira": "churrasqueira", "wifi": "wifi", "wi-fi": "wifi", "internet": "wifi",
     "ar condicionado": "ar_quartos", "ar-condicionado": "ar_quartos", "festa": "festa",
+    "mobiliad": "mobiliado", "garagem": "garagem",
 }  # fmt: skip
 _QUESTION_ATTRIBUTES: Final = {
     "quartos": "quartos", "suite": "suites", "banheiro": "banheiros", "vaga": "vagas",
@@ -65,11 +68,27 @@ _QUESTION_ATTRIBUTES: Final = {
 }  # fmt: skip
 """Só em pergunta sobre uma casa (não viram filtro de busca)."""
 _GREETINGS: Final = ("oi", "ola", "bom dia", "boa tarde", "boa noite", "obrigad", "valeu")
+_MODALITY_WORDS: Final = (
+    ("venda", ("comprar", "compra de", "a venda", "investimento", "financiamento", "adquirir")),
+    ("locacao_anual", ("alugar por ano", "aluguel anual", "locacao anual", "por mes", "/mes",
+                       "aluguel mensal", "para morar", "contrato de 12", "contrato de 30")),
+    ("temporada", ("temporada", "feriado", "fim de semana", "reveillon", "ferias", "diaria")),
+)  # fmt: skip
+_TYPES: Final = (("apartamento", "apartamento"), ("apto", "apartamento"), ("casa", "casa"),
+                 ("sobrado", "casa"), ("terreno", "terreno"), ("sala comercial", "comercial"))  # fmt: skip
+_BEDROOMS: Final = re.compile(r"(\d{1,2})\s*(?:ou \d{1,2}\s*)?(?:quartos|dormitorios|dorms?)\b")
 
 
 def _fold(text: str) -> str:
     decomposed = unicodedata.normalize("NFKD", text.lower())
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def _has_slots(slots: dict[str, Any]) -> bool:
+    """Algo além de "modalidade indefinida" foi informado."""
+    return any(v for k, v in slots.items() if k != "modality") or slots.get("modality") not in {
+        None, "indefinido",
+    }  # fmt: skip
 
 
 def _next_date(day: int, month: int, year: str | None, today: date) -> date | None:
@@ -130,7 +149,7 @@ class FakeLLM:
         attribute = next((v for k, v in known.items() if k in text), None) if "?" in text else None
         if intent == "search" and attribute and refers_to is not None:
             intent = "ask_attribute"
-        if intent == "search" and "tem " in text and "?" in text and not any(slots.values()):
+        if intent == "search" and "tem " in text and "?" in text and not _has_slots(slots):
             intent = "ask_attribute"
             attribute = attribute or text.split("tem ", 1)[1].rstrip("?! .")
         return {
@@ -145,7 +164,7 @@ class FakeLLM:
         for intent, words in _INTENT_WORDS:
             if any(word in f" {text} " for word in words):
                 return intent
-        has_slots = any(v for v in slots.values())
+        has_slots = _has_slots(slots)
         if (
             not has_slots
             and any(text.strip(" !.?").startswith(g) for g in _GREETINGS)
@@ -190,10 +209,12 @@ class FakeLLM:
         budget = None
         if match := _BUDGET.search(text):
             number = int(match.group(1).replace(".", "").replace(",", ""))
-            budget = number * 1000 if match.group(2) else number
+            scale = {"mil": 1000, "milhao": 1_000_000, "milhoes": 1_000_000}
+            budget = number * scale.get(match.group(2) or "", 1)
         required = list(
             dict.fromkeys(v for k, v in _ATTRIBUTES.items() if k in text and "?" not in text)
         )
+        bedrooms = _BEDROOMS.search(text)
         return {
             "check_in": check_in.isoformat() if check_in else None,
             "check_out": check_out.isoformat() if check_out else None,
@@ -201,4 +222,11 @@ class FakeLLM:
             "budget_max_brl": budget,
             "neighborhood": None,
             "required": required,
+            "modality": next(
+                (m for m, words in _MODALITY_WORDS if any(w in text for w in words)), "indefinido"
+            ),
+            "property_type": next(
+                (t for word, t in _TYPES if re.search(rf"\b{word}\b", text)), None
+            ),
+            "bedrooms_min": int(bedrooms.group(1)) if bedrooms else None,
         }

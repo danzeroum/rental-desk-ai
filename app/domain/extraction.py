@@ -14,11 +14,16 @@ from typing import Annotated, Any, Final
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from app.domain.catalog import PropertyType
+from app.domain.modality import UNDEFINED, Modality
 from app.domain.search import Attribute
 
 SCHEMA_VERSION: Final = 1
 MAX_GUESTS: Final = 100
-MAX_BUDGET_BRL: Final = 10_000_000
+MAX_BUDGET_BRL: Final = 100_000_000
+"""Venda: até R$ 100 milhões; temporada e locação seguem bem abaixo."""
+MAX_BEDROOMS: Final = 50
+MODALITY_VALUES: Final = (*(m.value for m in Modality), UNDEFINED)
 _ORDINAL: Final = re.compile(r"^[1-3]$")
 _CODE: Final = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,19}$")
 
@@ -27,6 +32,8 @@ class IntentKind(StrEnum):
     SEARCH = "search"
     ASK_ATTRIBUTE = "ask_attribute"
     CHOOSE = "choose"
+    VISIT = "visit"  # quer agendar visita ao imóvel
+    PROPOSAL = "proposal"  # proposta, permuta, financiamento, garantia de locação
     NEGOTIATE = "negotiate"
     COMPLAINT = "complaint"
     PAYMENT = "payment"
@@ -46,8 +53,25 @@ class SlotsUpdate(BaseModel):
     budget_max_brl: Annotated[int, Field(ge=1, le=MAX_BUDGET_BRL)] | None = None
     neighborhood: Annotated[str, Field(max_length=120)] | None = None
     required: list[Attribute] = Field(default_factory=list, max_length=len(Attribute))
+    modality: Modality | None = None
+    """`indefinido` (ou ausente) vira `None`: quem resolve é a decisão, pelo tenant."""
+    property_type: PropertyType | None = None
+    bedrooms_min: Annotated[int, Field(ge=1, le=MAX_BEDROOMS)] | None = None
 
-    @field_validator("check_in", "check_out", "guests", "budget_max_brl", mode="wrap")
+    @field_validator("modality", mode="before")
+    @classmethod
+    def _known_modality(cls, value: Any) -> Any:
+        """ "indefinido" ou valor fora da lista vira "não informado", sem anular o resto."""
+        return value if value in {m.value for m in Modality} else None
+
+    @field_validator("property_type", mode="before")
+    @classmethod
+    def _known_type(cls, value: Any) -> Any:
+        return value if value in {t.value for t in PropertyType} else None
+
+    @field_validator(
+        "check_in", "check_out", "guests", "budget_max_brl", "bedrooms_min", mode="wrap"
+    )
     @classmethod
     def _drop_impossible(cls, value: Any, handler: Any) -> Any:
         """Um campo impossível vira "não informado" (e depois pergunta), sem anular o resto."""

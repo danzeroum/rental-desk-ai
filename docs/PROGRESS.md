@@ -18,7 +18,30 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | M11 · Páginas de produto, segurança, ouro 100 casos, v1.0.0 | ✅ concluído (tag pendente de itens humanos) | danzeroum/rental-desk-ai#1 | 1.0.0rc1 |
 | Kit de demonstração para vendas (entre a rc e a v1.0.0) | ✅ concluído | PR próprio, após o merge do #1 | entra na próxima versão |
 | Simulador WhatsApp do operador (demonstração comercial ao vivo) | ✅ concluído | PR próprio | entra na próxima versão |
+| Modalidades: temporada, locação anual e venda | ✅ concluído | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
+
+---
+
+## Modalidades (temporada, locação anual, venda) — concluído em 04/12/2026
+
+### Entregue
+- Modalidades por imobiliária e por imóvel (migração 0012), matriz de decisão no código, busca de
+  venda e locação anual sem datas, cartões com valor de venda ou aluguel + condomínio + IPTU,
+  intenções `visit`/`proposal` com passagem. Decisões em D052; SPEC, seção 6, ganhou o adendo.
+- Planilha: colunas `modalidades`, `tipo`, `valor_venda`, `aluguel_mensal`, `condominio_mensal`,
+  `iptu_mensal`, `mobiliado`; Tarifas só para temporada.
+- Painel (Configurações) e `python -m app.cli set-modalities`; demo fictícia "Imobiliária Demo
+  Litoral"; simulador do operador com modalidade, preço e cenários por modalidade.
+
+### Verificado
+- `tests/unit/domain/test_modalities.py`, `tests/unit/importer/test_modalities_import.py`,
+  `tests/integration/test_modalities.py`; conjunto de ouro (temporada) sem mudança; migração 0012
+  descida e subida no Postgres de teste.
+
+### Depende de humano
+- [ ] Reimportar o catálogo da Rodrigues com as colunas novas e rodar `set-modalities` na VPS.
+- [ ] `make golden-live` com o modelo real para conferir a extração da modalidade.
 
 ---
 

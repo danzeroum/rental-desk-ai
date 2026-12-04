@@ -20,7 +20,7 @@ from app.adapters.link_checker import LinkChecker
 from app.core.audit import append_audit
 from app.core.logging import get_logger
 from app.importer.analyze import analyze_workbook
-from app.importer.model import ImportReport, Issue, PropertyData, RateData, Severity, WorkbookData
+from app.importer.model import ImportReport, Issue, RateData, Severity, WorkbookData
 from app.importer.schema import IMOVEIS
 from app.models import Block, DataSnapshot, Property, Rate, Tenant
 from app.models.enums import BlockSource, SnapshotSource, SnapshotStatus
@@ -228,10 +228,7 @@ async def active_catalog_hash(session: AsyncSession, snapshot: DataSnapshot) -> 
     ).scalars()
     rates = (await session.execute(select(Rate).where(Rate.snapshot_id == snapshot.id))).scalars()
     data = WorkbookData(
-        properties=[
-            PropertyData(**{f.name: getattr(p, f.name) for f in fields(PropertyData)})
-            for p in props
-        ],
+        properties=[p.to_data() for p in props],
         rates=[RateData(**{f.name: getattr(r, f.name) for f in fields(RateData)}) for r in rates],
         rules=dict(snapshot.rules or {}),
     )

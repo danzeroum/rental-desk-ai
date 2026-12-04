@@ -16,11 +16,16 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAt, TenantScoped, Timestamped, UuidPk, check_in
 from app.models.enums import MemberRole, TenantStatus, Tone, values
+
+MODALITIES_CHECK = (
+    "cardinality(modalities) >= 1 AND "
+    "modalities <@ ARRAY['temporada', 'locacao_anual', 'venda']::varchar[]"
+)
 
 
 class Tenant(Timestamped, Base):
@@ -31,6 +36,7 @@ class Tenant(Timestamped, Base):
         CheckConstraint(check_in("status", values(TenantStatus)), name="status"),
         CheckConstraint(check_in("tone", values(Tone)), name="tone"),
         CheckConstraint("slug ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'", name="slug_format"),
+        CheckConstraint(MODALITIES_CHECK, name="modalities"),
     )
 
     id: Mapped[UuidPk]
@@ -51,6 +57,10 @@ class Tenant(Timestamped, Base):
     )
     availability_updated_at: Mapped[datetime | None]
     """RF13: última confirmação das datas (lembrete, painel, iCal). Mais de 24 h = vencido."""
+    modalities: Mapped[list[str]] = mapped_column(
+        ARRAY(String(20)), server_default=text("'{temporada}'")
+    )
+    """Modalidades atendidas (D052): temporada, locacao_anual, venda. Padrão: só temporada."""
 
 
 class TenantRoute(Base):

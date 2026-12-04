@@ -2,24 +2,35 @@
 
 perguntar o que falta | buscar | responder atributo | passar para humano.
 A IA só fornece a extração; quem decide é este código.
+
+Modalidades (D052), pelas modalidades ativas da imobiliária (`enabled`):
+- uma só: vale ela quando o cliente não disser outra;
+- o cliente pede uma que a imobiliária não atende: resposta fixa com as que ela atende;
+- várias e o cliente não disse: pergunta só a modalidade (nada de datas ou hóspedes);
+- temporada pede entrada, saída e hóspedes; venda e locação anual buscam na hora.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 from typing import Final
 
 from app.domain.extraction import Extraction, IntentKind
+from app.domain.modality import DEFAULT_MODALITIES, LISTING_MODALITIES, Modality
 from app.domain.state import (
     ConversationState,
     merge_extraction,
     missing_for_search,
     resolve_reference,
+    with_modality,
 )
 
 MAX_CLARIFICATION_ATTEMPTS: Final = 2
+LISTING_CRITERIA: Final = "listing_criteria"
+"""Pergunta aberta (tipo, bairro, quartos, valor) para venda e locação anual."""
 
 
 class Action(StrEnum):
@@ -29,6 +40,7 @@ class Action(StrEnum):
     ASK_REFERENCE = "ask_reference"
     ACKNOWLEDGE = "acknowledge"  # cumprimento/agradecimento com o pedido já completo
     HANDOFF = "handoff"
+    UNSUPPORTED_MODALITY = "unsupported_modality"  # pediu o que a imobiliária não faz
 
 
 class HandoffReason(StrEnum):
@@ -38,6 +50,8 @@ class HandoffReason(StrEnum):
     CANCEL = "cancel"
     HUMAN = "human"
     CHOOSE = "choose"
+    VISIT = "visit"
+    PROPOSAL = "proposal"
     OUT_OF_SCOPE = "out_of_scope"
     OTHER_LANGUAGE = "other_language"
     CLARIFICATION = "clarification_attempts"
@@ -52,6 +66,8 @@ HANDOFF_INTENTS: Final = {
     IntentKind.CANCEL: HandoffReason.CANCEL,
     IntentKind.HUMAN: HandoffReason.HUMAN,
     IntentKind.CHOOSE: HandoffReason.CHOOSE,
+    IntentKind.VISIT: HandoffReason.VISIT,
+    IntentKind.PROPOSAL: HandoffReason.PROPOSAL,
     IntentKind.OUT_OF_SCOPE: HandoffReason.OUT_OF_SCOPE,
     IntentKind.OTHER_LANGUAGE: HandoffReason.OTHER_LANGUAGE,
 }
@@ -66,6 +82,8 @@ class Decision:
     property_code: str | None = None
     attribute: str | None = None
     past_dates: bool = False
+    requested_modality: Modality | None = None
+    """UNSUPPORTED_MODALITY: o que o cliente pediu (a resposta lista as que a imobiliária faz)."""
 
 
 def _with_attempts(state: ConversationState, attempts: int) -> ConversationState:
@@ -105,12 +123,23 @@ def _decide_attribute(extraction: Extraction, merged: ConversationState) -> Deci
     return Decision(Action.ASK_REFERENCE, failed.state, attribute=extraction.attribute_asked)
 
 
+def _has_criteria(state: ConversationState) -> bool:
+    slots = state.slots
+    if slots.modality not in LISTING_MODALITIES:
+        return True
+    return any((slots.property_type, slots.neighborhood, slots.bedrooms_min,
+                slots.budget_max_cents, slots.required))  # fmt: skip
+
+
 def _decide_search(
     extraction: Extraction, merged: ConversationState, previous: ConversationState
 ) -> Decision:
     missing = tuple(missing_for_search(merged))
     if not missing and extraction.intent is IntentKind.SMALLTALK and merged.last_offered:
         return Decision(Action.ACKNOWLEDGE, _with_attempts(merged, 0))
+    if not missing and extraction.intent is IntentKind.SMALLTALK and not _has_criteria(merged):
+        # "Oi" numa imobiliária de venda: pergunta o que procura em vez de listar qualquer um.
+        return Decision(Action.ASK, _with_attempts(merged, 0), missing=(LISTING_CRITERIA,))
     if not missing:
         return Decision(Action.SEARCH, _with_attempts(merged, 0))
     progressed = merged.slots != previous.slots
@@ -119,8 +148,22 @@ def _decide_search(
     return _failed_clarification(merged, missing)
 
 
-def decide(extraction: Extraction | None, previous: ConversationState, *, today: date) -> Decision:
+def _default_modality(state: ConversationState, enabled: Sequence[Modality]) -> ConversationState:
+    """Imobiliária de uma modalidade só: vale ela enquanto o cliente não pedir outra."""
+    if state.slots.modality is None and len(enabled) == 1:
+        return with_modality(state, enabled[0])
+    return state
+
+
+def decide(
+    extraction: Extraction | None,
+    previous: ConversationState,
+    *,
+    today: date,
+    enabled: Sequence[Modality] = DEFAULT_MODALITIES,
+) -> Decision:
     """`extraction=None`: a saída do LLM não passou no esquema (RF03)."""
+    previous = _default_modality(previous, enabled)
     if extraction is None:
         return _failed_clarification(previous, tuple(missing_for_search(previous)))
     merged = merge_extraction(previous, extraction)
@@ -128,11 +171,29 @@ def decide(extraction: Extraction | None, previous: ConversationState, *, today:
     if reason is not None:
         code = resolve_reference(merged, extraction.refers_to)
         return Decision(Action.HANDOFF, merged, reason=reason, property_code=code)
-    merged, past = _drop_past_dates(merged, today)
-    if past:
+    requested = merged.slots.modality
+    if requested is not None and requested not in enabled:
+        # Volta à modalidade anterior (ou nenhuma): o próximo pedido decide de novo.
+        restored = _default_modality(with_modality(merged, previous.slots.modality), enabled)
         return Decision(
-            Action.ASK, merged, missing=tuple(missing_for_search(merged)), past_dates=True
+            Action.UNSUPPORTED_MODALITY, _with_attempts(restored, 0), requested_modality=requested
         )
+    return _decide_request(extraction, _default_modality(merged, enabled), previous, today)
+
+
+def _decide_request(
+    extraction: Extraction, merged: ConversationState, previous: ConversationState, today: date
+) -> Decision:
+    """Modalidade já resolvida (ou a perguntar): datas, atributo ou busca."""
+    if merged.slots.modality is Modality.TEMPORADA:
+        merged, past = _drop_past_dates(merged, today)
+        if past:
+            return Decision(
+                Action.ASK, merged, missing=tuple(missing_for_search(merged)), past_dates=True
+            )
     if extraction.intent is IntentKind.ASK_ATTRIBUTE:
-        return _decide_attribute(extraction, merged)
+        unknown = resolve_reference(merged, extraction.refers_to) is None
+        if merged.slots.modality is not None or not unknown:
+            return _decide_attribute(extraction, merged)
+        # "Vocês têm apartamento com piscina?" sem saber se é compra, aluguel ou temporada.
     return _decide_search(extraction, merged, previous)

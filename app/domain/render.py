@@ -7,14 +7,16 @@ Puro: os templates vivem neste módulo, sem leitura de arquivo.
 from __future__ import annotations
 
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
-from typing import Final
+from typing import Any, Final
 
 from jinja2 import Environment, StrictUndefined, select_autoescape
 
-from app.domain.catalog import PropertyData
+from app.domain.catalog import TYPE_LABELS, PropertyData
+from app.domain.listing import ListingOffer, ListingOutcome, monthly_total_cents
+from app.domain.modality import CLIENT_WORDS, LABELS, Modality, join_options
 from app.domain.pricing import Flag
 from app.domain.search import Offer, SearchOutcome
 
@@ -102,6 +104,103 @@ def render_offers(outcome: SearchOutcome, check_in: date, check_out: date) -> st
     return "\n\n".join([*header, *blocks, LEGAL_NOTICE])
 
 
+# --- Venda e locação anual (D052) ----------------------------------------------------
+
+_LISTING_CARD = _env.from_string(
+    """*{{ p.title }}* ({{ p.code }})
+{{ details }}
+{% if venda %}
+Valor de venda: {{ o.price_cents | brl }}
+{% else %}
+Aluguel: {{ o.price_cents | brl }} por mês
+{% endif %}
+{% if fees %}
+{{ fees }}
+{% endif %}
+{% if total %}
+Total mensal estimado: {{ total | brl }}
+{% endif %}
+{% if o.over_budget %}
+Acima do valor informado.
+{% endif %}
+{% if p.photos_url %}
+Fotos: {{ p.photos_url }}
+{% endif %}"""
+)
+
+
+def _listing_details(prop: PropertyData) -> str:
+    parts = [TYPE_LABELS[prop.property_type]] if prop.property_type else []
+    if prop.bedrooms:
+        parts.append(plural(prop.bedrooms, "quarto", "quartos"))
+    if prop.parking_spots:
+        parts.append(plural(prop.parking_spots, "vaga", "vagas"))
+    if prop.neighborhood:
+        parts.append(prop.neighborhood)
+    return " · ".join(parts)
+
+
+def _fees(prop: PropertyData) -> str:
+    parts = []
+    if prop.condo_fee_cents is not None:
+        parts.append(f"Condomínio: {brl(prop.condo_fee_cents)} por mês")
+    if prop.iptu_cents is not None:
+        parts.append(f"IPTU: {brl(prop.iptu_cents)} por mês")
+    return " · ".join(parts)
+
+
+def render_listing_card(offer: ListingOffer) -> str:
+    prop = offer.property
+    return _LISTING_CARD.render(
+        p=prop, o=offer, venda=offer.modality is Modality.VENDA, details=_listing_details(prop),
+        fees=_fees(prop), total=monthly_total_cents(offer),
+    ).strip()  # fmt: skip
+
+
+def render_listings(outcome: ListingOutcome) -> str:
+    """Cards numerados de venda ou locação anual + aviso legal, sempre."""
+    blocks = [
+        f"{index}) {render_listing_card(offer)}"
+        for index, offer in enumerate(outcome.offers, start=1)
+    ]
+    header = []
+    if outcome.over_budget:
+        header.append(
+            "Não encontrei imóveis dentro do valor informado; estes são os mais próximos:"
+        )
+    return "\n\n".join([*header, *blocks, LEGAL_NOTICE])
+
+
+def ask_modality(enabled: Sequence[Modality]) -> str:
+    options = join_options([CLIENT_WORDS[m] for m in enabled])
+    return f"Para eu te ajudar melhor: você procura imóvel para {options}?"
+
+
+def unsupported_modality(requested: Modality, enabled: Sequence[Modality]) -> str:
+    """Pediu o que a imobiliária não faz: diz o que ela faz, sem passar ao corretor."""
+    wanted = {Modality.TEMPORADA: "aluguel por temporada", Modality.LOCACAO_ANUAL: "locação anual",
+              Modality.VENDA: "venda de imóveis"}[requested]  # fmt: skip
+    works = join_options([LABELS[m].lower() for m in enabled], "e")
+    return (
+        f"Aqui nós não trabalhamos com {wanted}: atendemos {works}. "
+        "Se quiser, me conte o que procura dentro disso que eu te mostro as opções."
+    )
+
+
+LISTING_QUESTION: Final = (
+    "Que imóvel você procura? Me diga o tipo (casa ou apartamento), o bairro, o número de "
+    "quartos ou a faixa de valor."
+)
+LISTING_NO_RESULTS: Final = (
+    "Não encontrei imóveis na nossa base para esse pedido. Se quiser, mude o bairro, o número "
+    "de quartos, o tipo ou o valor, ou peça para falar com um corretor."
+)
+LISTING_ACKNOWLEDGE: Final = (
+    "Fico à disposição! Se algum imóvel interessar, me diga qual, ou peça uma visita. Se quiser "
+    "outras opções, é só mudar o bairro, os quartos ou o valor."
+)
+
+
 # --- Perguntas e respostas fixas -------------------------------------------------
 
 QUESTIONS: Final = {
@@ -168,7 +267,7 @@ def intro(assistant_name: str, tenant_name: str, privacy_url: str) -> str:
 class AttributeSpec:
     field: str
     label: str
-    kind: str  # "bool" | "count" | "meters" | "text"
+    kind: str  # "bool" | "count" | "meters" | "money" | "monthly"
 
 
 ATTRIBUTES: Final[dict[str, AttributeSpec]] = {
@@ -192,6 +291,13 @@ ATTRIBUTES: Final[dict[str, AttributeSpec]] = {
     "praia": AttributeSpec("beach_distance_m", "distância até a praia", "meters"),
     "distancia da praia": AttributeSpec("beach_distance_m", "distância até a praia", "meters"),
     "capacidade": AttributeSpec("max_guests", "capacidade", "count"),
+    "mobiliado": AttributeSpec("furnished", "mobiliado", "bool"),
+    "mobilia": AttributeSpec("furnished", "mobiliado", "bool"),
+    "condominio": AttributeSpec("condo_fee_cents", "condomínio", "monthly"),
+    "iptu": AttributeSpec("iptu_cents", "IPTU", "monthly"),
+    "aluguel": AttributeSpec("monthly_rent_cents", "aluguel", "monthly"),
+    "valor de venda": AttributeSpec("sale_price_cents", "valor de venda", "money"),
+    "preco de venda": AttributeSpec("sale_price_cents", "valor de venda", "money"),
 }
 
 
@@ -208,6 +314,21 @@ def attribute_spec(asked: str | None) -> AttributeSpec | None:
     return _FOLDED.get(_fold(asked)) if asked else None
 
 
+def _count_answer(subject: str, spec: AttributeSpec, value: object) -> str:
+    if spec.field == "max_guests":
+        return f"{subject} recebe até {value} pessoas."
+    return f"{subject} tem {value} {spec.label}."
+
+
+_ANSWERS: Final[dict[str, Callable[[str, AttributeSpec, Any], str]]] = {
+    "bool": lambda subject, spec, v: f"{subject}: {spec.label}, {'sim' if v else 'não'}.",
+    "count": _count_answer,
+    "meters": lambda subject, _spec, v: f"{subject} fica a {v} metros da praia.",
+    "money": lambda subject, spec, v: f"{subject}: {spec.label} {brl(v)}.",
+    "monthly": lambda subject, spec, v: f"{subject}: {spec.label} {brl(v)} por mês.",
+}
+
+
 def answer_attribute(prop: PropertyData, asked: str | None) -> str | None:
     """Resposta montada só com o dado da planilha; `None` quando o dado não existe (RF09)."""
     spec = attribute_spec(asked)
@@ -217,15 +338,4 @@ def answer_attribute(prop: PropertyData, asked: str | None) -> str | None:
     if value is None:
         return None
     subject = f"{prop.title} ({prop.code})"  # sem artigo: o título pode ser "Sobrado", "Chalé"…
-    match spec.kind:
-        case "bool":
-            return f"{subject}: {spec.label}, {'sim' if value else 'não'}."
-        case "count":
-            return (
-                f"{subject} tem {value} {spec.label}."
-                if spec.field != "max_guests"
-                else (f"{subject} recebe até {value} pessoas.")
-            )
-        case "meters":
-            return f"{subject} fica a {value} metros da praia."
-    return None  # pragma: no cover
+    return _ANSWERS[spec.kind](subject, spec, value)

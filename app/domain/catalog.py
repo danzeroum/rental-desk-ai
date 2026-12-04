@@ -6,8 +6,48 @@ Dinheiro em centavos.
 
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import dataclass
 from datetime import date
+from enum import StrEnum
+from typing import Final
+
+from app.domain.modality import DEFAULT_MODALITIES, Modality
+
+
+class PropertyType(StrEnum):
+    """Tipo do imóvel (planilha `tipo`, extração `property_type`)."""
+
+    CASA = "casa"
+    APARTAMENTO = "apartamento"
+    TERRENO = "terreno"
+    COMERCIAL = "comercial"
+
+
+TYPE_LABELS: Final = {
+    PropertyType.CASA: "Casa",
+    PropertyType.APARTAMENTO: "Apartamento",
+    PropertyType.TERRENO: "Terreno",
+    PropertyType.COMERCIAL: "Comercial",
+}
+_TYPE_ALIASES: Final = {
+    "casa": PropertyType.CASA, "sobrado": PropertyType.CASA, "chale": PropertyType.CASA,
+    "casa de condominio": PropertyType.CASA, "apartamento": PropertyType.APARTAMENTO,
+    "apto": PropertyType.APARTAMENTO, "ap": PropertyType.APARTAMENTO,
+    "cobertura": PropertyType.APARTAMENTO, "kitnet": PropertyType.APARTAMENTO,
+    "flat": PropertyType.APARTAMENTO, "studio": PropertyType.APARTAMENTO,
+    "terreno": PropertyType.TERRENO, "lote": PropertyType.TERRENO,
+    "comercial": PropertyType.COMERCIAL, "sala": PropertyType.COMERCIAL,
+    "sala comercial": PropertyType.COMERCIAL, "loja": PropertyType.COMERCIAL,
+    "galpao": PropertyType.COMERCIAL, "ponto comercial": PropertyType.COMERCIAL,
+}  # fmt: skip
+
+
+def parse_property_type(text: str) -> PropertyType | None:
+    """ "Sobrado", "Apto", "Sala comercial"… → tipo; `None` se não reconhecido."""
+    decomposed = unicodedata.normalize("NFKD", text.strip().lower())
+    folded = " ".join("".join(c for c in decomposed if not unicodedata.combining(c)).split())
+    return _TYPE_ALIASES.get(folded)
 
 
 @dataclass(frozen=True)
@@ -16,7 +56,8 @@ class PropertyData:
     title: str
     neighborhood: str | None
     photos_url: str | None
-    max_guests: int
+    max_guests: int | None
+    """Obrigatório para temporada; venda e locação anual podem não ter."""
     bedrooms: int | None
     suites: int | None
     bathrooms: int | None
@@ -29,6 +70,26 @@ class PropertyData:
     has_barbecue: bool | None
     beach_distance_m: int | None
     public_notes: str | None
+    modalities: tuple[Modality, ...] = DEFAULT_MODALITIES
+    property_type: PropertyType | None = None
+    sale_price_cents: int | None = None
+    monthly_rent_cents: int | None = None
+    condo_fee_cents: int | None = None
+    """Condomínio por mês."""
+    iptu_cents: int | None = None
+    """IPTU por mês (o anual dividido por 12, como no anúncio de locação; D052)."""
+    furnished: bool | None = None
+
+    def offers(self, modality: Modality) -> bool:
+        return modality in self.modalities
+
+    def price_for(self, modality: Modality) -> int | None:
+        """Preço cadastrado da modalidade (venda: total; locação anual: por mês)."""
+        if modality is Modality.VENDA:
+            return self.sale_price_cents
+        if modality is Modality.LOCACAO_ANUAL:
+            return self.monthly_rent_cents
+        return None
 
 
 @dataclass(frozen=True)

@@ -50,7 +50,10 @@ def _attr(name: str, label: str) -> Column:
 IMOVEIS: Final = Sheet(
     name="Imoveis",
     max_rows=1000,
-    help="Uma linha por casa. O código liga esta aba às outras.",
+    help=(
+        "Uma linha por imóvel. O código liga esta aba às outras. A coluna modalidades diz se o "
+        "imóvel é de temporada, locação anual ou venda (vazio = temporada)."
+    ),
     columns=(
         Column(
             "codigo",
@@ -68,7 +71,13 @@ IMOVEIS: Final = Sheet(
             "Link público das fotos (começa com https://).",
             max_length=500,
         ),
-        Column("capacidade_max", Kind.INT, True, "Número máximo de hóspedes.", min_value=1),
+        Column(
+            "capacidade_max",
+            Kind.INT,
+            False,
+            "Número máximo de hóspedes. Obrigatório para temporada.",
+            min_value=1,
+        ),
         Column("quartos", Kind.INT, False, "Número de quartos."),
         Column("suites", Kind.INT, False, "Quantos dos quartos são suítes."),
         Column("banheiros", Kind.INT, False, "Número de banheiros."),
@@ -87,6 +96,31 @@ IMOVEIS: Final = Sheet(
             "Informações que podem ser passadas ao hóspede.",
             max_length=500,
         ),
+        Column(
+            "modalidades",
+            Kind.TEXT,
+            False,
+            "Temporada, Locação anual e/ou Venda, separadas por vírgula. Vazio = Temporada.",
+            max_length=60,
+        ),
+        Column("tipo", Kind.TEXT, False, "Casa, Apartamento, Terreno ou Comercial.", max_length=40),
+        Column(
+            "valor_venda", Kind.MONEY, False, "Preço de venda em reais. Obrigatório para Venda."
+        ),
+        Column(
+            "aluguel_mensal",
+            Kind.MONEY,
+            False,
+            "Aluguel por mês, em reais. Obrigatório para Locação anual.",
+        ),
+        Column("condominio_mensal", Kind.MONEY, False, "Condomínio por mês, em reais."),
+        Column(
+            "iptu_mensal",
+            Kind.MONEY,
+            False,
+            "IPTU por mês, em reais (se a prefeitura cobra por ano, divida por 12).",
+        ),
+        _attr("mobiliado", "É mobiliado"),
     ),
 )
 

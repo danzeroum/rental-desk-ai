@@ -13,6 +13,8 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Final
 
+from app.domain.catalog import PropertyType, parse_property_type
+from app.domain.modality import DEFAULT_MODALITIES, InvalidModalityError, Modality, parse_list
 from app.importer.cells import (
     CellError,
     parse_bool,
@@ -138,6 +140,9 @@ def _properties(
             row._fail("codigo", f"código {code} repetido (já usado na linha {seen[code]})")
         elif code is not None:
             seen[code] = raw.number
+        modalities = _modalities(row, values)
+        kind = _property_type(row, values)
+        _check_modality_fields(row, values, modalities)
         if row.failed or code is None:
             continue
         prop = PropertyData(
@@ -145,7 +150,7 @@ def _properties(
             title=str(values["titulo_curto"]),
             neighborhood=_opt_str(values["bairro_ou_modulo"]),
             photos_url=_opt_str(values["link_fotos"]),
-            max_guests=int(str(values["capacidade_max"])),
+            max_guests=_opt_int(values["capacidade_max"]),
             bedrooms=_opt_int(values["quartos"]),
             suites=_opt_int(values["suites"]),
             bathrooms=_opt_int(values["banheiros"]),
@@ -158,12 +163,64 @@ def _properties(
             has_barbecue=_opt_bool(values["churrasqueira"]),
             beach_distance_m=_opt_int(values["distancia_praia_m"]),
             public_notes=_opt_str(values["observacoes_publicas"]),
+            modalities=modalities,
+            property_type=kind,
+            sale_price_cents=_opt_int(values["valor_venda"]),
+            monthly_rent_cents=_opt_int(values["aluguel_mensal"]),
+            condo_fee_cents=_opt_int(values["condominio_mensal"]),
+            iptu_cents=_opt_int(values["iptu_mensal"]),
+            furnished=_opt_bool(values["mobiliado"]),
         )
         found[code] = (prop, raw.number)
         _warn_capacity(prop, raw.number, issues)
     if not seen:
         issues.error(IMOVEIS.name, "nenhuma casa cadastrada: preencha ao menos uma linha")
     return found, set(seen)
+
+
+def _modalities(row: _Row, values: dict[str, object]) -> tuple[Modality, ...]:
+    text = _opt_str(values["modalidades"])
+    if text is None:
+        return DEFAULT_MODALITIES
+    try:
+        found = parse_list(text)
+    except InvalidModalityError:
+        found = ()
+    if not found:
+        row._fail("modalidades", "use Temporada, Locação anual ou Venda, separadas por vírgula")
+    return found  # vazio só com erro: a linha não vira imóvel
+    return found
+
+
+def _property_type(row: _Row, values: dict[str, object]) -> PropertyType | None:
+    text = _opt_str(values["tipo"])
+    if text is None:
+        return None
+    kind = parse_property_type(text)
+    if kind is None:
+        row._fail("tipo", "use Casa, Apartamento, Terreno ou Comercial")
+    return kind
+
+
+_REQUIRED_BY_MODALITY: Final = {
+    Modality.TEMPORADA: ("capacidade_max", "temporada precisa da capacidade máxima de hóspedes"),
+    Modality.VENDA: ("valor_venda", "venda precisa do valor de venda"),
+    Modality.LOCACAO_ANUAL: ("aluguel_mensal", "locação anual precisa do aluguel mensal"),
+}
+
+
+def _check_modality_fields(
+    row: _Row, values: dict[str, object], modalities: tuple[Modality, ...]
+) -> None:
+    """Cada modalidade do imóvel exige o próprio dado (o preço nunca é inventado)."""
+    for modality in modalities:
+        column, message = _REQUIRED_BY_MODALITY[modality]
+        if values[column] is None and column not in _failed_columns(row):
+            row._fail(column, message)
+
+
+def _failed_columns(row: _Row) -> set[str]:
+    return {i.column for i in row.issues.items if i.row == row.raw.number and i.column is not None}
 
 
 def _warn_capacity(prop: PropertyData, row: int, issues: _Issues) -> None:
@@ -174,7 +231,11 @@ def _warn_capacity(prop: PropertyData, row: int, issues: _Issues) -> None:
             row,
             "suites",
         )
-    if prop.bedrooms and prop.max_guests > MAX_GUESTS_PER_BEDROOM * prop.bedrooms:
+    if (
+        prop.bedrooms
+        and prop.max_guests is not None
+        and prop.max_guests > MAX_GUESTS_PER_BEDROOM * prop.bedrooms
+    ):
         issues.warning(
             IMOVEIS.name,
             f"{prop.code}: capacidade de {prop.max_guests} pessoas parece alta para "
@@ -340,8 +401,8 @@ def validate_workbook(raw: Mapping[str, list[RawRow]], *, today: date) -> Import
     rules = _rules(list(raw.get(REGRAS.name, [])), issues)
 
     future = {r.property_code for r, _ in rates if r.end_date > today}
-    for code, (_, row) in properties.items():
-        if code not in future:
+    for code, (prop, row) in properties.items():
+        if prop.offers(Modality.TEMPORADA) and code not in future:
             issues.warning(
                 IMOVEIS.name,
                 f"{code}: sem tarifa a partir de hoje; a casa não será oferecida",

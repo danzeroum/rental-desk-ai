@@ -19,6 +19,8 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
 
+from app.domain.catalog import TYPE_LABELS
+from app.domain.modality import LABELS
 from app.importer.model import Issue, RawRow, Severity, WorkbookData
 from app.importer.schema import (
     BLOQUEIOS,
@@ -36,7 +38,8 @@ from app.importer.schema import (
 MAX_FILE_BYTES: Final = 5 * 1024 * 1024
 MAX_UNCOMPRESSED_BYTES: Final = 100 * 1024 * 1024
 MAX_ZIP_ENTRIES: Final = 500
-REQUIRED_SHEETS: Final = (IMOVEIS.name, TARIFAS.name)
+REQUIRED_SHEETS: Final = (IMOVEIS.name,)
+"""Tarifas é só da temporada: quem só vende ou aluga por ano pode não ter a aba (D052)."""
 TEMPLATE_ROWS: Final = 1000
 XLSX_MIME: Final = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -177,6 +180,10 @@ def _fill(wb: Workbook, data: WorkbookData | None) -> None:
                 p.suites, p.bathrooms, p.parking_spots, _yes_no(p.has_pool),
                 _yes_no(p.accepts_pets), _yes_no(p.allows_parties), _yes_no(p.ac_in_bedrooms),
                 _yes_no(p.has_wifi), _yes_no(p.has_barbecue), p.beach_distance_m, p.public_notes,
+                ", ".join(LABELS[m] for m in p.modalities),
+                TYPE_LABELS[p.property_type] if p.property_type else None,
+                _reais(p.sale_price_cents), _reais(p.monthly_rent_cents),
+                _reais(p.condo_fee_cents), _reais(p.iptu_cents), _yes_no(p.furnished),
             ]
             for p in data.properties
     ])  # fmt: skip

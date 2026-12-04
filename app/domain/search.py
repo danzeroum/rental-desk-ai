@@ -17,6 +17,7 @@ from enum import StrEnum
 from typing import Final
 
 from app.domain.catalog import BlockData, PropertyData, RateData
+from app.domain.modality import Modality
 from app.domain.pricing import Quote, Stay, quote
 
 MAX_OFFERS: Final = 3
@@ -32,6 +33,8 @@ class Attribute(StrEnum):
     WIFI = "wifi"
     CHURRASQUEIRA = "churrasqueira"
     FESTA = "festa"
+    MOBILIADO = "mobiliado"
+    GARAGEM = "garagem"
 
 
 ATTRIBUTE_FIELDS: Final[dict[Attribute, str]] = {
@@ -41,10 +44,14 @@ ATTRIBUTE_FIELDS: Final[dict[Attribute, str]] = {
     Attribute.WIFI: "has_wifi",
     Attribute.CHURRASQUEIRA: "has_barbecue",
     Attribute.FESTA: "allows_parties",
+    Attribute.MOBILIADO: "furnished",
 }
 
 
 def attribute_value(prop: PropertyData, attribute: Attribute) -> bool | None:
+    """Sim/Não/desconhecido; garagem vem do número de vagas (0 = não, vazio = não sabemos)."""
+    if attribute is Attribute.GARAGEM:
+        return None if prop.parking_spots is None else prop.parking_spots > 0
     value: bool | None = getattr(prop, ATTRIBUTE_FIELDS[attribute])
     return value
 
@@ -79,7 +86,9 @@ def is_data_stale(updated_at: datetime | None, now: datetime) -> bool:
 
 
 def _matches(prop: PropertyData, query: SearchQuery) -> bool:
-    if prop.max_guests < query.guests:
+    if not prop.offers(Modality.TEMPORADA):
+        return False
+    if prop.max_guests is None or prop.max_guests < query.guests:
         return False
     return all(attribute_value(prop, a) is True for a in query.required)
 
@@ -91,7 +100,7 @@ def _is_blocked(code: str, stay: Stay, blocks: Sequence[BlockData]) -> bool:
 
 
 def _rank_key(prop: PropertyData, q: Quote, guests: int) -> tuple[bool, int, int, str]:
-    return (bool(q.flags), prop.max_guests - guests, q.total_cents, prop.code)
+    return (bool(q.flags), (prop.max_guests or guests) - guests, q.total_cents, prop.code)
 
 
 def search(

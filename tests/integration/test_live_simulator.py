@@ -193,13 +193,13 @@ async def test_send_runs_real_pipeline_and_stores_simulated_reply(
     facts = {f["label"]: f["value"] for f in state["facts"]}
     assert facts["Entrada"] == "10/12/2026" and facts["Saída"] == "15/12/2026"
     assert facts["Hóspedes"] == "6" and facts["Noites"] == "5"
-    assert state["intent"] == "Procura hospedagem"
+    assert state["intent"] == "Procura imóvel"
     assert state["decision"]["action"] == "Buscar no catálogo"
     assert "Busca no catálogo aprovado" in state["decision"]["explanation"]
     assert state["search"]["criteria"].startswith("10/12/2026 a 15/12/2026 · 6 hóspedes")
     cards = state["search"]["properties"]
     assert cards and all(c["code"].startswith("CASA") for c in cards)
-    assert all(c["total"].startswith("R$") for c in cards)
+    assert all(c["price"].startswith("Total R$") for c in cards)
     assert all(c["max_guests"] >= 6 and c["title"] for c in cards)
     titles = [e["title"] for e in state["timeline"]]
     assert titles[:2] == ["Mensagem do cliente recebida", "Resposta gravada (simulada, sem envio)"]

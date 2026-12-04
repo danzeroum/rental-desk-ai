@@ -1,0 +1,182 @@
+# ruff: noqa: F811 - as fixtures `redis` e `keyring` vêm de test_pipeline
+"""Modalidades (D052) ponta a ponta: demo de venda e locação anual, simulador do operador,
+Configurações do painel e comando `set-modalities`."""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Iterator
+from datetime import UTC, datetime
+from typing import Any
+
+import pytest
+from redis.asyncio import Redis
+from sqlalchemy import func, select
+
+from app.cli import CliError, set_modalities
+from app.core.config import Settings
+from app.core.crypto import Keyring
+from app.core.rls import tenant_session
+from app.demo import seed_listing_demo
+from app.domain.simulation import PERSONAS
+from app.models import AuditLog, Handoff, Property, SearchResult, Tenant
+from tests.integration.panel_client import PanelClient, panel_client
+from tests.integration.test_live_simulator import Worker, _enter, _operator, _state
+from tests.integration.test_pipeline import Sessions, keyring, redis  # noqa: F401 - fixtures
+
+pytestmark = pytest.mark.integration
+NOW = datetime(2026, 12, 4, 15, 0, tzinfo=UTC)
+CLIENT_1, CLIENT_2, CLIENT_3 = PERSONAS
+
+
+@pytest.fixture
+def panel(settings: Settings) -> Iterator[PanelClient]:
+    with panel_client(settings) as client:
+        yield client
+
+
+async def _listing_tenant(app: Sessions, ops: Sessions) -> uuid.UUID:
+    result = await seed_listing_demo(ops, app, now=NOW)
+    return result.tenant_id
+
+
+def _say(panel: PanelClient, phone: str, text: str) -> None:
+    sent = panel.post("/operador/simulador/enviar", {"phone": phone, "text": text})
+    assert sent.status_code == 200, sent.text
+
+
+async def test_listing_demo_seed_is_idempotent(
+    app_sessions: Sessions, ops_sessions: Sessions
+) -> None:
+    first = await seed_listing_demo(ops_sessions, app_sessions, now=NOW)
+    again = await seed_listing_demo(ops_sessions, app_sessions, now=NOW)
+    assert again.tenant_id == first.tenant_id and not again.created
+    async with tenant_session(app_sessions, first.tenant_id) as session:
+        tenant = await session.get(Tenant, first.tenant_id)
+        assert tenant is not None and tenant.modalities == ["locacao_anual", "venda"]
+        sale = await session.scalar(
+            select(Property).where(
+                Property.snapshot_id == tenant.active_snapshot_id, Property.code == "LT02"
+            )
+        )
+    assert sale is not None and sale.modalities == ["venda"] and sale.max_guests is None
+    assert (sale.sale_price_cents, sale.condo_fee_cents, sale.iptu_cents) == (
+        125_000_000, 65_000, 32_000,
+    )  # fmt: skip
+
+
+async def test_simulator_sale_and_rent_without_dates(
+    panel: PanelClient, app_sessions: Sessions, ops_sessions: Sessions, redis: Redis,
+    keyring: Keyring,
+) -> None:  # fmt: skip
+    tenant_id = await _listing_tenant(app_sessions, ops_sessions)
+    worker = Worker(app_sessions, redis, keyring)
+    _enter(panel, await _operator(app_sessions), tenant_id)
+    page = panel.get("/operador/simulador").text
+    assert "Busca compra" in page and "Busca locação anual" in page
+    assert "Agendar visita / proposta" in page and "Busca feriado" not in page
+    assert '<span class="badge">Locação anual</span>' in page
+
+    # 1. Pedido sem modalidade: pergunta só a modalidade (nada de datas ou hóspedes).
+    _say(panel, CLIENT_1.phone, "Oi! Quero uma casa de 4 quartos.")
+    await worker.drain()
+    state = _state(panel, CLIENT_1.phone)
+    reply = state["messages"][-1]["text"]
+    assert "locação anual ou compra?" in reply and "datas" not in reply
+    facts = {f["label"]: f["value"] for f in state["facts"]}
+    assert facts["Modalidade"] == "A definir" and facts["Quartos (mín.)"] == "4"
+    assert "Entrada" not in facts and "Hóspedes" not in facts
+    assert "Modalidade a definir" in state["decision"]["explanation"]
+
+    # 2. Compra: busca na hora, com o valor de venda do cadastro.
+    _say(panel, CLIENT_1.phone, "quero comprar")
+    await worker.drain()
+    state = _state(panel, CLIENT_1.phone)
+    assert "Valor de venda: R$ 1.250.000,00" in state["messages"][-1]["text"]
+    assert {f["label"]: f["value"] for f in state["facts"]}["Modalidade"] == "Venda"
+    cards = state["search"]["properties"]
+    assert [c["code"] for c in cards] == ["LT02", "LT06"]
+    assert cards[0]["price"] == "R$ 1.250.000,00" and cards[0]["max_guests"] is None
+    assert state["search"]["criteria"].startswith("Venda · Casa · 4+ quartos")
+    async with tenant_session(app_sessions, tenant_id) as session:
+        stored = await session.scalar(select(SearchResult).order_by(SearchResult.created_at.desc()))
+    assert stored is not None and stored.query["modality"] == "venda"
+    assert stored.results[0] == {"code": "LT02", "price_cents": 125_000_000,
+                                 "condo_fee_cents": 65_000, "iptu_cents": 32_000}  # fmt: skip
+
+    # 3. Visita: passagem ao corretor, com o imóvel escolhido.
+    _say(panel, CLIENT_1.phone, "Gostei da primeira opção. Posso agendar uma visita?")
+    await worker.drain()
+    (handoff,) = _state(panel, CLIENT_1.phone)["handoffs"]
+    assert handoff["reason"] == "quer agendar visita" and "compra" in handoff["summary"]
+    async with tenant_session(app_sessions, tenant_id) as session:
+        row = await session.scalar(select(Handoff))
+    assert row is not None and row.summary["casa_escolhida"] == "LT02"
+
+    # 4. Locação anual: aluguel por mês + condomínio + IPTU.
+    _say(panel, CLIENT_2.phone, "Procuro apartamento para alugar por ano, até R$ 5.000 por mês")
+    await worker.drain()
+    state = _state(panel, CLIENT_2.phone)
+    assert "Aluguel: R$ 4.500,00 por mês" in state["messages"][-1]["text"]
+    prices = [c["price"] for c in state["search"]["properties"]]
+    assert prices == ["R$ 2.100,00/mês + cond. R$ 450,00 + IPTU R$ 60,00",
+                      "R$ 4.500,00/mês + cond. R$ 900,00 + IPTU R$ 150,00"]  # fmt: skip
+
+    # 5. Temporada numa imobiliária que não faz: recusa educada, sem passagem.
+    _say(panel, CLIENT_3.phone, "Quero casa para o Réveillon para 6 pessoas")
+    await worker.drain()
+    state = _state(panel, CLIENT_3.phone)
+    assert "não trabalhamos com aluguel por temporada" in state["messages"][-1]["text"]
+    assert state["handoffs"] == [] and state["decision"]["action"] == (
+        "Informar o que a imobiliária atende"
+    )
+    assert worker.gateway.sent == []
+
+
+async def test_settings_change_modalities_and_keep_at_least_one(
+    panel: PanelClient, app_sessions: Sessions, ops_sessions: Sessions
+) -> None:
+    tenant_id = await _listing_tenant(app_sessions, ops_sessions)
+    _enter(panel, await _operator(app_sessions), tenant_id)
+    page = panel.get("/painel/configuracoes").text
+    assert 'name="modalidades" value="venda" checked' in page
+    assert 'name="modalidades" value="temporada" >' in page
+    empty = panel.post("/painel/configuracoes/modalidades", {})
+    assert empty.status_code == 400 and "ao menos uma modalidade" in empty.text
+    saved = panel.http.post(
+        "/painel/configuracoes/modalidades",
+        data={"csrf": panel.csrf(), "modalidades": ["venda", "temporada"]},
+        follow_redirects=False,
+    )
+    assert saved.status_code == 303
+    async with tenant_session(app_sessions, tenant_id) as session:
+        tenant = await session.get(Tenant, tenant_id)
+        changes = await session.scalar(
+            select(func.count()).select_from(AuditLog)
+            .where(AuditLog.event_type == "settings_changed")
+        )  # fmt: skip
+    assert tenant is not None and tenant.modalities == ["temporada", "venda"]
+    assert changes == 1
+    page = panel.get("/operador/simulador").text
+    assert "Pedido sem modalidade" in page and "Busca feriado" in page and "Busca compra" in page
+    panel.post("/painel/configuracoes/modalidades", {"modalidades": "venda"})
+    async with tenant_session(app_sessions, tenant_id) as session:
+        tenant = await session.get(Tenant, tenant_id)
+    assert tenant is not None and tenant.modalities == ["venda"]
+
+
+async def test_cli_sets_modalities_by_slug(
+    panel: PanelClient, app_sessions: Sessions, ops_sessions: Sessions
+) -> None:
+    result = await seed_listing_demo(ops_sessions, app_sessions, now=NOW)
+    service: Any = panel.app.state.auth
+    out = panel.run(set_modalities, service, result.slug, "venda,locacao_anual")
+    assert out == f"Modalidades de {result.slug}: Locação anual, Venda."
+    panel.run(set_modalities, service, result.slug, "temporada")
+    async with tenant_session(app_sessions, result.tenant_id) as session:
+        tenant = await session.get(Tenant, result.tenant_id)
+    assert tenant is not None and tenant.modalities == ["temporada"]
+    for slug, raw in ((result.slug, "aluguel"), (result.slug, " "), ("nao-existe", "venda")):
+        with pytest.raises(CliError):
+            panel.run(set_modalities, service, slug, raw)
+    panel.run(set_modalities, service, result.slug, "locacao_anual,venda")  # volta ao padrão

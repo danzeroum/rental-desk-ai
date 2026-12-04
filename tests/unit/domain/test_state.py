@@ -3,6 +3,7 @@
 from datetime import date
 
 from app.domain.extraction import Extraction, IntentKind, SlotsUpdate
+from app.domain.modality import Modality
 from app.domain.pricing import Stay
 from app.domain.search import Attribute
 from app.domain.state import (
@@ -13,6 +14,7 @@ from app.domain.state import (
     record_offer,
     resolve_reference,
     stay_from,
+    with_modality,
 )
 
 INITIAL_JSON = {
@@ -30,7 +32,9 @@ def extraction(**slots: object) -> Extraction:
 
 def test_initial_json_from_spec_round_trips() -> None:
     state = load_state(INITIAL_JSON)
-    assert state.to_json() == INITIAL_JSON
+    new_slots = {"modality": None, "property_type": None, "bedrooms_min": None}  # D052
+    slots: dict[str, object] = {**INITIAL_JSON["slots"], **new_slots}  # type: ignore[dict-item]
+    assert state.to_json() == {**INITIAL_JSON, "slots": slots}
 
 
 def test_missing_or_corrupt_json_becomes_initial_state() -> None:
@@ -82,9 +86,30 @@ def test_merge_does_not_mutate_input() -> None:
 
 
 def test_missing_for_search_in_order() -> None:
-    assert missing_for_search(ConversationState()) == ["check_in", "check_out", "guests"]
-    state = merge_extraction(ConversationState(), extraction(guests=4, check_out="2026-12-30"))
+    season = with_modality(ConversationState(), Modality.TEMPORADA)
+    assert missing_for_search(season) == ["check_in", "check_out", "guests"]
+    state = merge_extraction(season, extraction(guests=4, check_out="2026-12-30"))
     assert missing_for_search(state) == ["check_in"]
+
+
+def test_missing_depends_on_modality() -> None:
+    assert missing_for_search(ConversationState()) == ["modality"]  # nada de datas antes
+    for modality in (Modality.VENDA, Modality.LOCACAO_ANUAL):
+        assert missing_for_search(with_modality(ConversationState(), modality)) == []
+
+
+def test_modality_change_drops_budget_of_the_other_modality() -> None:
+    season = merge_extraction(
+        with_modality(ConversationState(), Modality.TEMPORADA), extraction(budget_max_brl=8000)
+    )
+    assert season.slots.budget_max_cents == 800_000
+    buying = merge_extraction(season, extraction(modality="venda", bedrooms_min=3))
+    assert buying.slots.modality is Modality.VENDA and buying.slots.budget_max_cents is None
+    assert buying.slots.bedrooms_min == 3
+    priced = merge_extraction(season, extraction(modality="venda", budget_max_brl=900_000))
+    assert priced.slots.budget_max_cents == 90_000_000
+    kept = merge_extraction(buying, extraction(property_type="casa"))
+    assert kept.slots.modality is Modality.VENDA and kept.slots.property_type == "casa"
 
 
 def test_stay_from_state() -> None:

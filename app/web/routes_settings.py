@@ -17,6 +17,7 @@ from sqlalchemy import select, update
 from app.core.audit import append_audit
 from app.core.rls import global_session
 from app.domain.hours import WEEKDAYS, BusinessHours, InvalidHoursError
+from app.domain.modality import LABELS, ORDER, normalize
 from app.domain.phones import InvalidPhoneError, to_e164
 from app.models import AppUser, Consent, Contact, Tenant, TenantMember
 from app.models.enums import ConsentPurpose, MemberRole, Tone
@@ -100,8 +101,10 @@ async def _settings_context(ctx: TenantContext) -> dict[str, Any]:
         active: dict[uuid.UUID, set[str]] = {}
         for consent in consents:
             active.setdefault(consent.user_id, set()).add(consent.purpose)
+    active_modalities = normalize(tenant.modalities or ())
     return {
         "tenant": tenant,
+        "modalities": [(m.value, LABELS[m], m in active_modalities) for m in ORDER],
         "hours": _hours_rows(hours_of(tenant)),
         "tones": [(Tone.FORMAL.value, "Formal"), (Tone.CASUAL.value, "Descontraído")],
         "members": [
@@ -158,6 +161,28 @@ async def save_settings(request: Request, ctx: ManagerCtx) -> Response:
             session, tenant_id=ctx.tenant_id, event_type="settings_changed",
             payload={"user_id": str(ctx.user_id), "assistant_name": name, "tone": str(tone),
                      "broker_hours": hours.to_json(), "contact_phone_set": phone is not None},
+        )  # fmt: skip
+    return redirect("/painel/configuracoes")
+
+
+@router.post("/configuracoes/modalidades")
+async def save_modalities(request: Request, ctx: ManagerCtx) -> Response:
+    """Temporada, locação anual e venda (D052): ao menos uma; vale na próxima mensagem."""
+    await verify_csrf(request)
+    chosen = [str(v) for v in (await request.form()).getlist("modalidades")]  # vários marcados
+    if not chosen or any(v not in {m.value for m in ORDER} for v in chosen):
+        return await _settings_error(
+            request, ctx, "Não salvei: marque ao menos uma modalidade (temporada, locação anual "
+            "ou venda).",
+        )  # fmt: skip
+    modalities = [m.value for m in normalize(chosen)]
+    async with ctx.db() as session:
+        await session.execute(
+            update(Tenant).where(Tenant.id == ctx.tenant_id).values(modalities=modalities)
+        )
+        await append_audit(
+            session, tenant_id=ctx.tenant_id, event_type="settings_changed",
+            payload={"user_id": str(ctx.user_id), "modalities": modalities},
         )  # fmt: skip
     return redirect("/painel/configuracoes")
 

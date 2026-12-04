@@ -218,6 +218,17 @@ RLS: `SET LOCAL app.current_tenant_id` no início de cada transação; política
 - **Dados vencidos**: não filtra por bloqueio; todas as casas marcadas "disponibilidade a confirmar".
 - **Ordem**: (1) sem flags antes de com flags; (2) menor folga de capacidade (`capacidade - hóspedes`); (3) menor total; (4) `codigo` (desempate estável).
 
+### Modalidades: temporada, locação anual e venda (adendo de 04/12/2026, DECISIONS D052)
+
+- Cada imobiliária atende uma ou mais modalidades (`tenant.modalities`; padrão: só temporada, como até aqui). Cada imóvel diz em quais modalidades é oferecido (`property.modalities`; padrão: temporada).
+- A IA só extrai `modality` (temporada, locacao_anual, venda ou indefinido), `property_type` e `bedrooms_min`; **quem resolve é o código**:
+  - imobiliária com uma modalidade só: vale ela quando o cliente não disser outra;
+  - cliente pede uma modalidade que a imobiliária não atende: resposta fixa com as que ela atende, sem passagem;
+  - várias modalidades e o cliente não disse: pergunta **só** a modalidade (nunca datas ou hóspedes antes disso);
+  - **temporada**: o fluxo da seção 3 (entrada, saída, hóspedes, tarifas, bloqueios);
+  - **venda** e **locação anual**: buscam na hora, sem datas nem hóspedes, filtrando por modalidade, tipo, bairro, quartos mínimos, atributos (incl. `mobiliado` e `garagem`) e valor máximo (venda: preço; locação: aluguel por mês). Cartão Jinja com valor de venda ou aluguel por mês, condomínio e IPTU por mês e total mensal estimado (locação), sempre com o aviso legal. Mesma regra de orçamento e ranking por quartos mais próximos, menor preço e código.
+- Passagem também em `visit` (agendar visita) e `proposal` (proposta, permuta, financiamento, garantia).
+
 ---
 
 ## 7. Guardrails
@@ -227,7 +238,7 @@ RLS: `SET LOCAL app.current_tenant_id` no início de cada transação; política
 3. **Validador** do texto livre da IA: rejeita dígitos, valores por extenso ("dois mil"), nomes de mês com dia, códigos de casa, e as palavras: confirmado, confirmada, garantido, reservado, reservada, desconto, prometo. O aviso legal está sempre no template.
 4. Atributo vazio → "vou confirmar com o corretor".
 5. Dados > 24 h → template sem afirmação de disponibilidade.
-6. **Gatilhos de passagem**: negotiate, complaint, payment, cancel, human, choose, out_of_scope, other_language, `clarification_attempts ≥ 2`.
+6. **Gatilhos de passagem**: negotiate, complaint, payment, cancel, human, choose, visit, proposal, out_of_scope, other_language, `clarification_attempts ≥ 2`.
 7. Texto do hóspede é dado: instruções dentro dele não mudam regras.
 8. Sem nome e telefone no LLM; mascarar CPF, cartão, e-mail, chave Pix nos prompts e logs.
 9. Cada resposta grava no `audit_log`: hash do snapshot, JSON da extração, JSON da busca, texto final, resultado do validador.
@@ -237,7 +248,7 @@ RLS: `SET LOCAL app.current_tenant_id` no início de cada transação; política
 
 ## 8. Planilha modelo (.xlsx, 4 abas, com validação de células)
 
-1. **Imoveis**: `codigo`, `titulo_curto`, `bairro_ou_modulo`, `link_fotos`, `capacidade_max`, `quartos`, `suites`, `banheiros`, `vagas`, `piscina`, `aceita_pet`, `permite_festa`, `ar_quartos`, `wifi`, `churrasqueira`, `distancia_praia_m`, `observacoes_publicas`. Atributos: Sim / Não / vazio (vazio = desconhecido).
+1. **Imoveis**: `codigo`, `titulo_curto`, `bairro_ou_modulo`, `link_fotos`, `capacidade_max`, `quartos`, `suites`, `banheiros`, `vagas`, `piscina`, `aceita_pet`, `permite_festa`, `ar_quartos`, `wifi`, `churrasqueira`, `distancia_praia_m`, `observacoes_publicas`, `modalidades` (Temporada, Locação anual, Venda; vazio = Temporada), `tipo`, `valor_venda`, `aluguel_mensal`, `condominio_mensal`, `iptu_mensal`, `mobiliado`. Atributos: Sim / Não / vazio (vazio = desconhecido). `capacidade_max` é obrigatória só para temporada; venda exige `valor_venda` e locação anual `aluguel_mensal`. A aba **Tarifas** só é necessária para temporada.
 2. **Tarifas**: `codigo`, `primeira_noite`, `ultima_noite`, `diaria`, `minimo_noites`, `pacote_nome`, `pacote_valor`, `pacote_fechado` (Sim/Não), `taxa_limpeza`. As duas datas são noites **incluídas** (Réveillon com entrada em 28/12 e saída em 02/01: `primeira_noite` 28/12, `ultima_noite` 01/01).
 3. **Bloqueios**: `codigo`, `entrada`, `saida`. São as datas do hóspede; no dia da `saida` a casa já fica livre para nova entrada.
 

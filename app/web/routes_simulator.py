@@ -24,7 +24,7 @@ from sqlalchemy import select
 
 from app.core.rls import global_session
 from app.domain.access import REASONS, parse_reason
-from app.domain.simulation import PERSONAS, SCENARIOS, Persona, persona_by_phone
+from app.domain.simulation import PERSONAS, Persona, persona_by_phone, scenarios_for
 from app.models import Tenant
 from app.web.auth import AuthError, PanelSession
 from app.web.common import SESSION_COOKIE, auth, redirect, render, verify_csrf
@@ -95,7 +95,7 @@ async def page(request: Request, operator: Operator) -> Response:
         return await _choose_page(request, operator, info.problem, status.HTTP_409_CONFLICT)
     return render(
         request, "operator/simulator.html",
-        {"tenant": info, "personas": PERSONAS, "scenarios": SCENARIOS},
+        {"tenant": info, "personas": PERSONAS, "scenarios": scenarios_for(info.modalities)},
     )  # fmt: skip
 
 

@@ -11,11 +11,14 @@ from typing import Any, Final
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from app.domain.catalog import PropertyType
 from app.domain.extraction import Extraction
+from app.domain.modality import LISTING_MODALITIES, Modality
 from app.domain.pricing import InvalidStayError, Stay
 from app.domain.search import Attribute
 
 SEARCH_SLOTS: Final = ("check_in", "check_out", "guests")
+"""Temporada. Venda e locação anual não pedem nada antes de buscar (D052)."""
 MAX_PENDING_QUESTIONS: Final = 10
 
 
@@ -29,6 +32,10 @@ class Slots(BaseModel):
     neighborhood: str | None = None
     required: list[Attribute] = Field(default_factory=list)
     pets: bool | None = None
+    modality: Modality | None = None
+    """Resolvida pelo código (decisão): pedida pelo cliente ou a única da imobiliária."""
+    property_type: PropertyType | None = None
+    bedrooms_min: int | None = Field(default=None, ge=1)
 
 
 class ConversationState(BaseModel):
@@ -70,27 +77,44 @@ def merge_extraction(state: ConversationState, extraction: Extraction) -> Conver
         # a saída deixa de valer e volta a ser perguntada.
         check_out = None
     required = _merge_required(slots.required, list(update.required))
+    modality = update.modality or slots.modality
+    budget = (
+        update.budget_max_brl * 100 if update.budget_max_brl is not None else slots.budget_max_cents
+    )
+    if update.budget_max_brl is None and slots.modality and modality != slots.modality:
+        budget = None  # orçamento de temporada (estadia) não vale para compra, e vice-versa
     new_slots = slots.model_copy(
         update={
             "check_in": check_in,
             "check_out": check_out,
             "guests": update.guests or slots.guests,
-            "budget_max_cents": (
-                update.budget_max_brl * 100
-                if update.budget_max_brl is not None
-                else slots.budget_max_cents
-            ),
+            "budget_max_cents": budget,
             "neighborhood": update.neighborhood or slots.neighborhood,
             "required": required,
             "pets": True if Attribute.PET in required else slots.pets,
+            "modality": modality,
+            "property_type": update.property_type or slots.property_type,
+            "bedrooms_min": update.bedrooms_min or slots.bedrooms_min,
         }
     )
     return state.model_copy(update={"slots": new_slots})
 
 
 def missing_for_search(state: ConversationState) -> list[str]:
-    """Campos que faltam para buscar, na ordem em que serão perguntados."""
+    """Campos que faltam para buscar, na ordem em que serão perguntados.
+
+    Sem modalidade resolvida, falta só ela (não se pede data a quem quer comprar).
+    """
+    modality = state.slots.modality
+    if modality is None:
+        return ["modality"]
+    if modality in LISTING_MODALITIES:
+        return []
     return [name for name in SEARCH_SLOTS if getattr(state.slots, name) is None]
+
+
+def with_modality(state: ConversationState, modality: Modality | None) -> ConversationState:
+    return state.model_copy(update={"slots": state.slots.model_copy(update={"modality": modality})})
 
 
 def stay_from(state: ConversationState) -> Stay | None:

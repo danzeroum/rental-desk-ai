@@ -173,8 +173,9 @@
       card.appendChild(novo("span", "codigo", p.code));
       card.appendChild(novo("strong", null, p.title));
       card.appendChild(novo("p", null, p.neighborhood +
-        (p.bedrooms ? " · " + p.bedrooms + " quarto(s)" : "") + " · até " + p.max_guests + " pessoas"));
-      card.appendChild(novo("p", "valor", "Total " + p.total));
+        (p.bedrooms ? " · " + p.bedrooms + " quarto(s)" : "") +
+        (p.max_guests ? " · até " + p.max_guests + " pessoas" : "")));
+      card.appendChild(novo("p", "valor", p.price));
       if (p.nightly) card.appendChild(novo("p", "dica", p.nightly));
       caixa.appendChild(card);
     });

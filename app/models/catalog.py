@@ -26,11 +26,14 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.domain.catalog import PropertyData, PropertyType
+from app.domain.modality import Modality
 from app.models.base import Base, CreatedAt, TenantScoped, UuidPk, check_in
 from app.models.enums import BlockSource, SnapshotSource, SnapshotStatus, values
+from app.models.tenant import MODALITIES_CHECK
 
 PROPERTY_CODE_CHECK = "code ~ '^[A-Z0-9][A-Z0-9_-]{0,19}$'"
 
@@ -78,7 +81,30 @@ class Property(TenantScoped, Base):
     __table_args__ = (
         UniqueConstraint("snapshot_id", "code"),
         CheckConstraint(PROPERTY_CODE_CHECK, name="code_format"),
-        CheckConstraint("max_guests > 0", name="max_guests_positive"),
+        CheckConstraint("max_guests IS NULL OR max_guests > 0", name="max_guests_positive"),
+        CheckConstraint(MODALITIES_CHECK, name="modalities"),
+        CheckConstraint(
+            "max_guests IS NOT NULL OR NOT ('temporada' = ANY(modalities))",
+            name="season_has_capacity",
+        ),
+        CheckConstraint(
+            "sale_price_cents IS NOT NULL OR NOT ('venda' = ANY(modalities))",
+            name="sale_has_price",
+        ),
+        CheckConstraint(
+            "monthly_rent_cents IS NOT NULL OR NOT ('locacao_anual' = ANY(modalities))",
+            name="rent_has_price",
+        ),
+        CheckConstraint(
+            "property_type IS NULL OR property_type IN "
+            "('casa', 'apartamento', 'terreno', 'comercial')",
+            name="property_type",
+        ),
+        CheckConstraint(
+            "coalesce(sale_price_cents, 0) >= 0 AND coalesce(monthly_rent_cents, 0) >= 0 AND "
+            "coalesce(condo_fee_cents, 0) >= 0 AND coalesce(iptu_cents, 0) >= 0",
+            name="money_non_negative",
+        ),
     )
 
     id: Mapped[UuidPk]
@@ -89,7 +115,7 @@ class Property(TenantScoped, Base):
     title: Mapped[str] = mapped_column(String(120))
     neighborhood: Mapped[str | None] = mapped_column(String(120))
     photos_url: Mapped[str | None] = mapped_column(Text)
-    max_guests: Mapped[int] = mapped_column(Integer)
+    max_guests: Mapped[int | None] = mapped_column(Integer)
     bedrooms: Mapped[int | None] = mapped_column(Integer)
     suites: Mapped[int | None] = mapped_column(Integer)
     bathrooms: Mapped[int | None] = mapped_column(Integer)
@@ -102,6 +128,35 @@ class Property(TenantScoped, Base):
     has_barbecue: Mapped[bool | None] = mapped_column(Boolean)
     beach_distance_m: Mapped[int | None] = mapped_column(Integer)
     public_notes: Mapped[str | None] = mapped_column(Text)
+    modalities: Mapped[list[str]] = mapped_column(
+        ARRAY(String(20)), server_default=text("'{temporada}'")
+    )
+    """Modalidades em que o imóvel é oferecido (D052). Padrão: só temporada."""
+    property_type: Mapped[str | None] = mapped_column(String(20))
+    sale_price_cents: Mapped[int | None] = mapped_column(BigInteger)
+    monthly_rent_cents: Mapped[int | None] = mapped_column(BigInteger)
+    condo_fee_cents: Mapped[int | None] = mapped_column(BigInteger)
+    """Condomínio por mês."""
+    iptu_cents: Mapped[int | None] = mapped_column(BigInteger)
+    """IPTU por mês."""
+    furnished: Mapped[bool | None] = mapped_column(Boolean)
+
+    def to_data(self) -> PropertyData:
+        """Linha do banco → dado puro do domínio (busca, cartões, hash do catálogo)."""
+        return PropertyData(
+            code=self.code, title=self.title, neighborhood=self.neighborhood,
+            photos_url=self.photos_url, max_guests=self.max_guests, bedrooms=self.bedrooms,
+            suites=self.suites, bathrooms=self.bathrooms, parking_spots=self.parking_spots,
+            has_pool=self.has_pool, accepts_pets=self.accepts_pets,
+            allows_parties=self.allows_parties, ac_in_bedrooms=self.ac_in_bedrooms,
+            has_wifi=self.has_wifi, has_barbecue=self.has_barbecue,
+            beach_distance_m=self.beach_distance_m, public_notes=self.public_notes,
+            modalities=tuple(Modality(m) for m in self.modalities or ["temporada"]),
+            property_type=PropertyType(self.property_type) if self.property_type else None,
+            sale_price_cents=self.sale_price_cents, monthly_rent_cents=self.monthly_rent_cents,
+            condo_fee_cents=self.condo_fee_cents, iptu_cents=self.iptu_cents,
+            furnished=self.furnished,
+        )  # fmt: skip
 
 
 class Rate(TenantScoped, Base):
