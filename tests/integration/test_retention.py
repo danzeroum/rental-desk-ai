@@ -128,3 +128,19 @@ async def test_runs_once_a_day_after_four_am(
     await run_retention(redis, ops_engine, app_sessions, now=morning, days=DAYS)
     assert await redis.exists("rd:retention:2026-11-24")
     assert await run_retention(redis, ops_engine, app_sessions, now=morning, days=DAYS) == 0
+
+
+async def test_telegram_chat_id_is_anonymized_too(
+    app_sessions: Sessions, ops_sessions: Sessions, redis: Redis, keyring: Keyring
+) -> None:
+    """D061: o id do chat do Telegram identifica a pessoa; sai junto com o nome."""
+    tenant_id, last = await _guest_with_history(app_sessions, ops_sessions, redis, keyring)
+    async with tenant_session(app_sessions, tenant_id) as session:
+        await session.execute(
+            update(Contact).values(channel="telegram", external_user_id="900000123")
+        )
+    later = last + timedelta(days=DAYS, minutes=1)
+    result = await anonymize_tenant(app_sessions, tenant_id, now=later, days=DAYS)
+    assert result.contacts == 1
+    contact = await _contact(app_sessions, tenant_id)
+    assert contact.external_user_id is None and contact.profile_name is None

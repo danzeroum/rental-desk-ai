@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import ColumnElement, and_, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.audit import append_audit
@@ -28,6 +28,7 @@ from app.core.logging import get_logger
 from app.core.rls import tenant_session
 from app.models import AuditLog, Contact, Conversation, Handoff, Intent, Message
 from app.models.enums import HandoffStatus
+from app.workers.channels import TELEGRAM, TELEGRAM_SUBJECT_PREFIX
 
 log = get_logger(__name__)
 ERASED_MARK = "[apagado a pedido]"
@@ -48,8 +49,16 @@ def _iso(value: datetime | None) -> str | None:
     return value.isoformat() if value else None
 
 
+def _subject(identifier: str) -> ColumnElement[bool]:
+    """Telefone E.164 (WhatsApp) ou `telegram:<chat id>` (D061)."""
+    if identifier.startswith(TELEGRAM_SUBJECT_PREFIX):
+        chat = identifier.removeprefix(TELEGRAM_SUBJECT_PREFIX)
+        return and_(Contact.channel == TELEGRAM, Contact.external_user_id == chat)
+    return Contact.phone_e164 == identifier
+
+
 async def find(session: AsyncSession, phone_e164: str) -> SubjectSummary | None:
-    contact = await session.scalar(select(Contact).where(Contact.phone_e164 == phone_e164))
+    contact = await session.scalar(select(Contact).where(_subject(phone_e164)))
     if contact is None:
         return None
     conversations = select(Conversation.id).where(Conversation.contact_id == contact.id)
@@ -85,7 +94,7 @@ async def find(session: AsyncSession, phone_e164: str) -> SubjectSummary | None:
 
 async def export(session: AsyncSession, phone_e164: str) -> dict[str, Any] | None:
     """Tudo o que existe sobre o número, em JSON legível (portabilidade, LGPD art. 18)."""
-    contact = await session.scalar(select(Contact).where(Contact.phone_e164 == phone_e164))
+    contact = await session.scalar(select(Contact).where(_subject(phone_e164)))
     if contact is None:
         return None
     conversations = list(
@@ -99,6 +108,8 @@ async def export(session: AsyncSession, phone_e164: str) -> dict[str, Any] | Non
     )
     result: dict[str, Any] = {
         "telefone": contact.phone_e164,
+        "canal": contact.channel,
+        "telegram_chat_id": contact.external_user_id,
         "nome_do_perfil": contact.profile_name,
         "primeiro_contato": _iso(contact.created_at),
         "sem_mensagens_automaticas_desde": _iso(contact.opted_out_at),
@@ -167,7 +178,8 @@ async def erase(
     if summary is None:
         return None
     await ledger.append(Erasure(now, tenant_id, summary.contact_id))
-    scrubbed = await _erase_contact(session, summary.contact_id, phone_e164)
+    phone = None if phone_e164.startswith(TELEGRAM_SUBJECT_PREFIX) else phone_e164
+    scrubbed = await _erase_contact(session, summary.contact_id, phone)
     await append_audit(
         session, tenant_id=tenant_id, event_type="subject_erased",
         payload={

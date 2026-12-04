@@ -23,6 +23,23 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Ajustes pós-homologação e canal Telegram — concluído em 04/12/2026
+
+- **Código do catálogo sem busca (D060):** "visita no RITA1087" como 1ª mensagem acha o imóvel no
+  catálogo aprovado do tenant, mostra o card e passa ao corretor; código inexistente ou de outra
+  imobiliária segue `unknown_reference`. Testes: `tests/unit/domain/test_catalog_citation.py`.
+- **Auditoria de isolamento:** `scripts/check_isolation.sh` / `.sql` (`make check-isolation`),
+  com contexto por imobiliária; teste em `tests/integration/test_check_isolation.py`.
+- **Canais por imobiliária + Telegram (D061):** migração 0015 (`tenant_channel`, canal em
+  `contact` e `tenant_route`), adaptador `app/adapters/telegram.py`, webhook
+  `/webhooks/telegram/{canal}`, envio pelo canal do contato, painel `/painel/canais`, direitos do
+  titular e retenção. Testes: `tests/unit/test_telegram_adapter.py`,
+  `tests/integration/test_telegram_channel.py`. Requer `make migrate` (0015).
+- **Depende de humano:** criar o bot no @BotFather e conectá-lo no painel da VPS (HTTPS
+  público); resposta do corretor ao cliente do Telegram pelo painel fica para o próximo passo.
+
+---
+
 ## Temperatura de intenção, memória de sessão e telemetria — concluído em 04/12/2026 (branch própria)
 
 - D056; testes em `tests/unit/domain/test_session_memory.py` e

@@ -15,7 +15,7 @@ help: ## Lista os comandos
 	@deploy/gen-env.sh .env
 
 # --- Sistema -----------------------------------------------------------------
-.PHONY: up down logs ps migrate operator tenant reset-totp seed-demo demo-link template backup restore restore-drill
+.PHONY: up down logs ps migrate operator tenant reset-totp seed-demo demo-link template backup restore restore-drill check-isolation
 up: .env ## Sobe tudo (gera .env com segredos na primeira vez)
 	$(COMPOSE) up -d --build --wait
 
@@ -65,6 +65,9 @@ restore: ## Restaura um backup e troca o banco (FILE=/backups/... | latest | rem
 	$(COMPOSE) exec -T backup sh -c 'cat /backups/erasures.jsonl 2>/dev/null || true' \
 	  | $(COMPOSE) run --rm -T scheduler python -m app.cli replay-erasures --merge-stdin
 	$(COMPOSE) up -d --wait
+
+check-isolation: ## Auditoria de isolamento entre imobiliárias (RLS) com o papel da aplicação
+	bash scripts/check_isolation.sh
 
 restore-drill: ## Exercício de restauração (RTO): restaura o último backup num banco à parte, confere e apaga
 	$(COMPOSE) exec -T backup restore-backup "$(or $(FILE),latest)"

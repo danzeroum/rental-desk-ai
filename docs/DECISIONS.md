@@ -918,6 +918,66 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Alternativa descartada:** tirar `info` do esquema quando há slots (o JSON da extração fica
   igual; a correção é do código, não do prompt).
 
+## D060 · Código do catálogo citado sem busca antes (visita/proposta direta)
+
+- **Problema (homologação, `rita-imoveis`):** "Quero agendar uma visita no RITA1087 amanhã às 10h"
+  como primeira mensagem caía em `unknown_reference`: a D058 só aceitava códigos já apresentados
+  na conversa.
+- **Escolha:** código citado (não posição) que não está na conversa é procurado no **catálogo
+  aprovado da própria imobiliária** (sem diferença de maiúsculas/espaços). Achou e o imóvel atende
+  uma modalidade ativa: entra na janela de recentes (a lista vigente não muda) e a decisão segue
+  normal — visita/proposta passam ao corretor com o imóvel, pergunta de atributo responde dele. A
+  resposta da passagem abre com um card de template (título, tipo, bairro e preço de cada
+  modalidade atendida, do cadastro; temporada sem número: "o valor depende das datas") + aviso
+  legal. Não achou, ou é de outra imobiliária (o catálogo carregado é só o do tenant, sob RLS):
+  `unknown_reference`, como antes.
+- **Alternativa descartada:** aceitar qualquer código e deixar o corretor conferir (passagem com
+  imóvel inexistente, o problema da D058).
+
+## D061 · Canais por imobiliária e Telegram (Bot API oficial)
+
+- **Por quê:** testar no celular e demonstrar presencialmente sem depender da aprovação do número
+  oficial do WhatsApp; preparar o produto para mais canais. A regra 6 (só API oficial) é do
+  WhatsApp; no Telegram usamos a Bot API oficial, e nada muda no WhatsApp.
+- **Modelo:** `tenant_channel` (RLS igual às demais tabelas): `channel` (`whatsapp`, `telegram`,
+  `web`), `enabled`, `external_account_id` (id do bot, único por canal entre todas as
+  imobiliárias), `bot_username`, `credentials_enc` (token) e `webhook_secret_enc`, ambos cifrados
+  com o `Keyring` (contexto com tenant e canal), `config_json` (`allowed_chat_ids`), última
+  entrada/saída. `tenant_route` ganhou o canal `telegram` (o `external_id` é o id do canal, sem
+  segredo). `contact` ganhou `channel`, `channel_id` e `external_user_id` (Telegram: `chat.id`).
+  Sem linha de WhatsApp em `tenant_channel`, o WhatsApp segue ativo: nada muda para quem já usa.
+- **Entrada:** `POST /webhooks/telegram/{canal}` → rota global → sob RLS do tenant, confere
+  `X-Telegram-Bot-Api-Secret-Token` com `hmac.compare_digest` → só `message` de chat privado de
+  humano (grupos, edições e bots são ignorados; `/start` vira "Olá"; voz vira "não consegui ouvir,
+  pode escrever?") → filtro do piloto → mesmo `ingest` do WhatsApp com
+  `external_id = telegram:{canal}:{chat}:{message_id}` (reenvio do Telegram não duplica, RF01) →
+  fila, debounce, reserva da D057, motor, catálogo, guardas, aviso de privacidade e passagem.
+  Ignorado responde 200 (o Telegram não reenvia); erro interno, 500 (reenvio deduplicado).
+- **Saída:** `send_reply` escolhe o canal pelo contato. Telegram: `sendMessage` com `parse_mode`
+  HTML — o texto é todo escapado e só os pares `*negrito*` viram `<b>`, então nada do cadastro
+  quebra a formatação; acima de 4096 caracteres, em partes. `delivery_status = sent` no envio
+  (o Telegram não manda recibos). Erro passageiro (429, 5xx, rede) sobe para a fila repetir;
+  erro definitivo (403: cliente bloqueou o bot) grava a mensagem como `failed` com o motivo e a
+  conversa segue.
+- **Segredos e logs:** o token vai na URL da Bot API; nenhum erro leva a URL, o logger do
+  cliente HTTP fica em WARNING e a máscara de logs troca qualquer token por `[TOKEN_BOT]`. O
+  painel mostra só "salvo". Chat id nos logs: só os 3 últimos dígitos.
+- **Canal desligado:** webhook responde "ignored" sem gravar; mensagem que chegou antes de
+  desligar é marcada como processada sem resposta (`channel_disabled`). WhatsApp desligado: grava
+  e não responde. O simulador do operador não é afetado.
+- **LGPD:** só o primeiro nome vira `profile_name` (o `username` é lido, não guardado); a
+  retenção apaga também o `external_user_id`; direitos do titular buscam por `telegram:<chat id>`.
+- **Painel `/painel/canais`:** cards de WhatsApp (número, liga/desliga), Telegram (ativar, token,
+  chats do piloto, "Testar conexão e registrar webhook" → `getMe` + `setWebhook`, link
+  `t.me/<bot>`, situação e última mensagem, desconectar) e Web Chat "em breve".
+- **Limite conhecido:** o corretor é avisado pelo WhatsApp (se houver número) e vê a passagem no
+  painel, mas ainda não responde ao cliente do Telegram por ele; responder pelo painel é o
+  próximo passo do canal.
+- **Cliente HTTP:** `httpx2`, o mesmo do adaptador do WhatsApp (sem dependência nova).
+- **Auditoria:** `scripts/check_isolation.sh` (`make check-isolation`) percorre toda tabela com
+  `tenant_id` com o papel da aplicação, sem contexto (precisa dar 0) e com o contexto de cada
+  imobiliária (`set_config(..., true)` = `SET LOCAL`), e falha se aparecer linha de outra.
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

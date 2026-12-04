@@ -79,3 +79,14 @@ def test_internal_ids_are_not_masked_but_free_text_is(log_stream: io.StringIO) -
     assert (event["tenant_id"], event["conversation_id"], event["snapshot_id"]) == (ident,) * 3
     assert event["event"] == "chave pix [CHAVE_PIX]"
     assert event["detail"] == "[CHAVE_PIX]"
+
+
+def test_http_client_urls_never_logged_with_bot_token(log_stream: io.StringIO) -> None:
+    """D061: a URL da Bot API leva o token; o cliente HTTP fica em WARNING mesmo com DEBUG e
+    qualquer token que escape para um campo de log sai mascarado."""
+    assert logging.getLogger("httpx2").getEffectiveLevel() == logging.WARNING
+    token = "123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw"
+    logging.getLogger("httpx2").info("HTTP Request: POST https://api.telegram.org/bot%s/x", token)
+    get_logger("t").warning("falha", motivo=f"https://api.telegram.org/bot{token}/sendMessage")
+    output = log_stream.getvalue()
+    assert token not in output and "[TOKEN_BOT]" in output

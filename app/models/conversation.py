@@ -42,11 +42,29 @@ class Contact(TenantScoped, Timestamped, Base):
     """Hóspede. Só o mínimo (SPEC, seção 9); anonimizado após a retenção."""
 
     __tablename__ = "contact"
-    __table_args__ = (UniqueConstraint("tenant_id", "phone_e164"),)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "phone_e164"),
+        CheckConstraint("channel IN ('whatsapp', 'telegram', 'web')", name="channel"),
+        Index(
+            "uq_contact_channel_user",
+            "tenant_id",
+            "channel_id",
+            "external_user_id",
+            unique=True,
+            postgresql_where=text("external_user_id IS NOT NULL"),
+        ),
+    )
 
     id: Mapped[UuidPk]
     phone_e164: Mapped[str | None] = mapped_column(String(20))
-    """`None` depois de anonimizado (RF21 / retenção)."""
+    """WhatsApp. `None` depois de anonimizado (RF21 / retenção) ou em outro canal."""
+    channel: Mapped[str] = mapped_column(String(20), server_default="whatsapp")
+    """Canal por onde o hóspede fala (D061); a resposta volta pelo mesmo."""
+    channel_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenant_channel.id", ondelete="SET NULL")
+    )
+    external_user_id: Mapped[str | None] = mapped_column(String(64))
+    """Telegram: `chat.id` do chat privado. `None` depois de anonimizado."""
     profile_name: Mapped[str | None] = mapped_column(String(120))
     opted_out_at: Mapped[datetime | None]
     """RF21: "PARAR" → sem atendimento automático para este número."""

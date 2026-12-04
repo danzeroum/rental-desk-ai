@@ -151,6 +151,16 @@ def record_offer(state: ConversationState, codes: list[str]) -> ConversationStat
     )
 
 
+def cite_from_catalog(state: ConversationState, code: str) -> ConversationState:
+    """Código do catálogo aprovado citado sem ter saído de uma busca ("visita no RITA1087",
+    D060): entra na janela de recentes para a decisão resolver como qualquer código já
+    apresentado. A lista vigente (posições 1..N) não muda."""
+    window = list(dict.fromkeys([code, *state.presented_listings]))[:MAX_PRESENTED]
+    known = [*state.last_offered, *window]
+    active = state.active_listing_code if state.active_listing_code in known else None
+    return state.model_copy(update={"presented_listings": window, "active_listing_code": active})
+
+
 def resolve_reference(state: ConversationState, refers_to: str | None) -> str | None:
     """Posição ("2") → só na lista ativa (busca vigente). Código → na lista ativa ou na janela
     dos 6 recentes. Fora disso: `None` (quem chama responde sem mexer no estado)."""

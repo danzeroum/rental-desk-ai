@@ -5,7 +5,14 @@ from app.models.catalog import Block, CalendarFeed, DataSnapshot, Property, Rate
 from app.models.compliance import AuditLog, Consent, PrivacyNotice, WeeklyReport
 from app.models.conversation import Contact, Conversation, Handoff, Intent, Message, SearchResult
 from app.models.demo import DemoLink
-from app.models.tenant import AppUser, Tenant, TenantMember, TenantRoute, WhatsAppAccount
+from app.models.tenant import (
+    AppUser,
+    Tenant,
+    TenantChannel,
+    TenantMember,
+    TenantRoute,
+    WhatsAppAccount,
+)
 
 GLOBAL_TABLES = frozenset({"app_user", "tenant_route", "demo_link", "alembic_version"})
 """Tabelas sem `tenant_id`, de propósito (ver DECISIONS, D011 e D045). `tenant` usa `id`."""
@@ -31,6 +38,7 @@ __all__ = [
     "SearchResult",
     "SheetLink",
     "Tenant",
+    "TenantChannel",
     "TenantMember",
     "TenantRoute",
     "WeeklyReport",

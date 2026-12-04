@@ -121,6 +121,48 @@ Operador → **Rastreio** (`/operador/rastreio`):
 
 Toda consulta e exportação fica registrada na própria trilha, com quem consultou e quando.
 
+## Canais de atendimento: WhatsApp e Telegram
+
+Painel → **Canais** (gestor ou suporte dentro da conta). Cada imobiliária liga/desliga os canais
+de forma independente; catálogo, regras, perfil e corretores são os mesmos em todos.
+
+**Telegram (teste no celular e demonstração presencial):**
+
+1. No Telegram, fale com o **@BotFather** → `/newbot` → copie o token (`123456789:ABC…`).
+2. Painel → Canais → Telegram: marque **Ativar**, cole o token, salve. O token é cifrado e não
+   volta à tela.
+3. (Opcional, piloto) Em **Chat IDs autorizados**, ponha os chats da equipe separados por
+   vírgula: só eles recebem resposta. Vazio = qualquer cliente.
+4. **Testar conexão e registrar webhook**: confere o token (`getMe`), registra
+   `https://<PUBLIC_BASE_URL>/webhooks/telegram/<id do canal>` com segredo no cabeçalho
+   (`setWebhook`) e mostra o link `https://t.me/<bot>` para abrir no celular.
+
+Precisa de `PUBLIC_BASE_URL` em HTTPS e acessível pela internet (o Caddy já atende
+`/webhooks/*`). Um bot só pode estar ligado a uma imobiliária. **Desconectar bot** remove o
+webhook, o token e a rota. O hóspede do Telegram aparece nas passagens como
+`Telegram <chat id>`; para os direitos do titular, busque por `telegram:<chat id>`.
+
+Limite atual: o corretor recebe o aviso da passagem pelo WhatsApp (se a imobiliária tiver
+número) e vê a conversa no painel, mas ainda não responde ao cliente do Telegram por ele.
+
+**WhatsApp:** com número conectado, o card mostra o número e o liga/desliga. Desligado, as
+mensagens continuam gravadas, mas o assistente não responde por esse canal. Sem número: "usando
+Simulador / Telegram".
+
+## Auditoria de isolamento entre imobiliárias
+
+```
+make check-isolation
+```
+
+Roda `scripts/check_isolation.sql` com o papel da aplicação (`rentaldesk_app`, sem BYPASSRLS):
+sem contexto, toda tabela com `tenant_id` precisa devolver 0 linhas; depois, para cada
+imobiliária, abre transação com o contexto dela (`set_config('app.current_tenant_id', …, true)`,
+o mesmo que `SET LOCAL`) e confere que nada de outra aparece, mostrando perfil, imóveis
+aprovados, conversas, mensagens, passagens e canais. Qualquer vazamento sai com `FALHA` e código
+1. Contra outro banco: `CHECK_DATABASE_URL=postgresql://rentaldesk_app:...@host/db bash
+scripts/check_isolation.sh`.
+
 ## Perfil da imobiliária (endereço, horário, telefone, CRECI, região)
 
 Painel → **Configurações → Perfil da imobiliária**, ou no servidor (só muda o que for informado;

@@ -27,6 +27,7 @@ from app.web.common import (
     verify_csrf,
 )
 from app.web.context import ActivePanel, ManagerCtx, TenantContext, TenantCtx
+from app.workers.channels import guest_label
 from app.workers.handoffs import HandoffService, HandoffStateError
 
 router = APIRouter(prefix="/painel")
@@ -141,7 +142,14 @@ async def pause(request: Request, ctx: ManagerCtx) -> Response:
 
 async def _handoff_rows(ctx: TenantContext, show: str) -> list[dict[str, Any]]:
     query = (
-        select(Handoff, Contact.phone_e164, AppUser.display_name, Contact.opted_out_at)
+        select(
+            Handoff,
+            Contact.phone_e164,
+            AppUser.display_name,
+            Contact.opted_out_at,
+            Contact.channel,
+            Contact.external_user_id,
+        )
         .join(Conversation, Conversation.id == Handoff.conversation_id)
         .join(Contact, Contact.id == Conversation.contact_id)
         .outerjoin(AppUser, AppUser.id == Handoff.assumed_by)
@@ -162,13 +170,13 @@ async def _handoff_rows(ctx: TenantContext, show: str) -> list[dict[str, Any]]:
             "summary": summary_text(h.summary),
             "status": h.status,
             "status_label": STATUS_LABELS.get(h.status, h.status),
-            "guest": phone or "(apagado a pedido)",
+            "guest": guest_label(channel, phone, chat) or "(apagado a pedido)",
             "assumed_by": name,
             "assumed": local(h.assumed_at) if h.assumed_at else None,
             "outcome": OUTCOME_LABELS.get(h.outcome or "", None),
             "opted_out": opted_out is not None,
         }
-        for h, phone, name, opted_out in rows
+        for h, phone, name, opted_out, channel, chat in rows
     ]
 
 

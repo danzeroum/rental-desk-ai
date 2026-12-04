@@ -2,14 +2,14 @@
 {% block title %}Direitos do titular{% endblock %}
 {% block content %}
 <h1>Direitos do titular</h1>
-<p class="dica">Um hóspede pediu para ver ou apagar os dados dele? Busque pelo telefone. Responda em até 15 dias.
+<p class="dica">Um hóspede pediu para ver ou apagar os dados dele? Busque pelo telefone (WhatsApp) ou por <code>telegram:</code> e o número do chat, como aparece nas passagens (Telegram). Responda em até 15 dias.
 Quem escreve PARAR na conversa já deixa de receber mensagens automáticas sozinho.</p>
 <form method="post" action="/painel/titular" class="cartao acoes">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <label>Telefone do hóspede <input name="phone" value="{{ phone or '' }}" placeholder="(11) 98888-7777" required></label>
+  <label>Telefone ou chat do Telegram <input name="phone" value="{{ phone or '' }}" placeholder="(11) 98888-7777 ou telegram:123456789" required></label>
   <button name="action" value="buscar">Buscar</button>
 </form>
-{% if not_found %}<p class="aviso alerta">Nenhum dado com esse telefone.</p>{% endif %}
+{% if not_found %}<p class="aviso alerta">Nenhum dado com esse telefone ou chat.</p>{% endif %}
 {% if summary %}
 <section class="cartao">
   <h2>{{ phone }}</h2>

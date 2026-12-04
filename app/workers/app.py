@@ -11,6 +11,7 @@ from app.adapters.factory import (
     build_keyring,
     build_llm,
     build_mailer,
+    build_telegram,
     build_transcriber,
 )
 from app.core.config import Settings, get_settings
@@ -45,9 +46,11 @@ async def run_worker(
     sessions = scoped_session_factory(engine)
     queue = build_queue(redis, settings)
     gateway, keyring = build_gateway(settings, redis), build_keyring(settings)
+    telegram = build_telegram(settings)
     handoffs = HandoffService(
-        sessions=sessions, gateway=gateway, keyring=keyring, mailer=build_mailer(settings)
-    )
+        sessions=sessions, gateway=gateway, keyring=keyring, mailer=build_mailer(settings),
+        telegram=telegram,
+    )  # fmt: skip
     processor = ConversationProcessor(
         sessions=sessions,
         queue=queue,
@@ -62,6 +65,7 @@ async def run_worker(
             keyring=keyring,
             public_base_url=settings.public_base_url,
             handoffs=handoffs,
+            telegram=telegram,
         ),
         members=MemberCommands(
             ReminderService(
@@ -72,6 +76,7 @@ async def run_worker(
             ),
             handoffs,
         ),
+        telegram=telegram,
     )
 
     async def send_notice(job: Job) -> None:
@@ -80,6 +85,7 @@ async def run_worker(
             tenant_id=job.tenant_id, conversation_id=job.conversation_id,
             text=RATE_LIMIT_NOTICE, event_type="rate_limit_notice",
             audit_payload={"reason": "anti_abuso"}, snapshot_hash=None, now=datetime.now(UTC),
+            telegram=telegram,
         )  # fmt: skip
 
     try:

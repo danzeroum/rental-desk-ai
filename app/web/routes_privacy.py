@@ -6,6 +6,7 @@ O telefone só trafega no corpo de formulários POST (nunca na URL, que vai para
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -23,6 +24,7 @@ from app.onboarding import SLUG_CHANNEL
 from app.web.common import local_time, render, verify_csrf
 from app.web.context import ManagerCtx
 from app.workers import subject_rights
+from app.workers.channels import TELEGRAM_SUBJECT_PREFIX
 
 router = APIRouter()
 CONFIRM_WORD: Final = "APAGAR"
@@ -38,8 +40,13 @@ async def subject_page(request: Request, ctx: ManagerCtx) -> Response:
 
 
 def _phone(form: dict[str, object]) -> str:
+    """Telefone do WhatsApp ou `telegram:<chat id>` (como aparece nas passagens, D061)."""
+    raw = str(form.get("phone", "")).strip()
+    chat = re.fullmatch(r"(?i)telegram[:\s]+(-?\d{1,20})", raw)
+    if chat:
+        return f"{TELEGRAM_SUBJECT_PREFIX}{chat.group(1)}"
     try:
-        return to_e164(str(form.get("phone", "")))
+        return to_e164(raw)
     except InvalidPhoneError as exc:
         raise ValueError(f"Telefone: {exc}.") from exc
 

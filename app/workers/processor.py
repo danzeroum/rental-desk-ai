@@ -21,6 +21,7 @@ from typing import Final, Protocol
 from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.adapters.telegram import TelegramGateway
 from app.adapters.transcriber import Transcriber, TranscriptionError
 from app.adapters.whatsapp import GatewayError, WhatsAppGateway
 from app.core.audit import append_audit
@@ -28,9 +29,11 @@ from app.core.crypto import Keyring
 from app.core.logging import bind_context, get_logger
 from app.core.rls import tenant_session
 from app.domain.messages import OPT_OUT_CONFIRMED, is_resume, is_stop
+from app.domain.simulation import is_simulated_phone
 from app.models import Contact, Conversation, Message, Tenant
 from app.models.enums import Direction, MessageKind, TenantStatus
 from app.workers.channel import ChannelMissingError, channel_for
+from app.workers.channels import contact_channel_enabled
 from app.workers.queue import WorkQueue
 from app.workers.responder import RecipientUnavailableError, send_reply
 
@@ -56,6 +59,7 @@ class SkipReason(StrEnum):
     MUTED = "muted"
     SILENCED = "silenced"
     DUPLICATE = "duplicate"  # outro worker já reservou estas mensagens (reentrega da fila)
+    CHANNEL_DISABLED = "channel_disabled"  # canal desligado no painel (D061): só registra
 
 
 @dataclass(frozen=True)
@@ -137,8 +141,9 @@ class ConversationProcessor:
         handler: BatchHandler,
         members: MemberMessageHandler | None = None,
         clock: Clock = utcnow,
+        telegram: TelegramGateway | None = None,
     ) -> None:
-        self.members = members
+        self.members, self.telegram = members, telegram
         self.sessions, self.queue, self.gateway = sessions, queue, gateway
         self.transcriber, self.keyring, self.handler, self.clock = (
             transcriber,
@@ -207,6 +212,10 @@ class ConversationProcessor:
             if tenant is None or conversation is None:
                 raise LookupError("conversa não encontrada")
             contact = await session.get(Contact, conversation.contact_id)
+            channel_open = contact is None or (
+                is_simulated_phone(contact.phone_e164)
+                or await contact_channel_enabled(session, contact)
+            )
             pending = list(
                 await session.scalars(
                     select(Message)
@@ -228,6 +237,8 @@ class ConversationProcessor:
             skip = SkipReason.OPTED_OUT
         elif conversation.muted_until is not None and conversation.muted_until > now:
             skip = SkipReason.MUTED
+        elif not channel_open:
+            skip = SkipReason.CHANNEL_DISABLED
         phone = contact.phone_e164 if contact else None
         return _Pending(
             conversation.contact_id, skip, messages, phone, len(pending) - len(messages)
@@ -296,7 +307,7 @@ class ConversationProcessor:
                 self.sessions, self.gateway, self.keyring,
                 tenant_id=tenant_id, conversation_id=conversation_id, text=OPT_OUT_CONFIRMED,
                 event_type="opt_out_confirmed", audit_payload={}, snapshot_hash=None,
-                now=self.clock(),
+                now=self.clock(), telegram=self.telegram,
             )  # fmt: skip
         except (GatewayError, ChannelMissingError, RecipientUnavailableError) as exc:
             log.warning("confirmacao_parar_falhou", error_type=type(exc).__name__)

@@ -6,6 +6,13 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D061: canais por imobiliária (`/painel/canais`) e canal Telegram pela Bot API oficial — token
+  cifrado, webhook com segredo, chats do piloto, mesmo motor/catálogo/guardas do WhatsApp,
+  liga/desliga do WhatsApp; `make check-isolation` (auditoria de RLS por imobiliária).
+- D060: visita/proposta citando um código do catálogo aprovado sem busca antes abre a passagem
+  com o card do imóvel.
+- D057–D059: idempotência do turno, guardas de referência/comercial/institucional e perfil
+  institucional por imobiliária.
 - D056: perguntas laterais por temperatura (captação/administração/investimento → corretor;
   horário/endereço → resposta curta), memória de sessão (lista vigente, janela de 6 códigos,
   imóvel em foco, retomada "esse aí"/"o primeiro"/código) e log `turno_processado` por volta.

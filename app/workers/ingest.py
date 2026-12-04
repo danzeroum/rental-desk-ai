@@ -8,7 +8,7 @@ para o worker sempre encontrar a mensagem.
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Final
 
@@ -79,6 +79,47 @@ async def _upsert_contact(
     return existing, False
 
 
+@dataclass(frozen=True)
+class ChannelContact:
+    """Hóspede de canal sem telefone (Telegram, D061): identificado pelo id no canal."""
+
+    channel: str
+    channel_id: uuid.UUID
+    external_user_id: str = field(repr=False)
+    profile_name: str | None = field(default=None, repr=False)
+
+
+async def _upsert_channel_contact(
+    session: AsyncSession, tenant_id: uuid.UUID, ref: ChannelContact
+) -> tuple[uuid.UUID, bool]:
+    statement = (
+        insert(Contact)
+        .values(
+            tenant_id=tenant_id,
+            channel=ref.channel,
+            channel_id=ref.channel_id,
+            external_user_id=ref.external_user_id,
+            profile_name=ref.profile_name,
+        )
+        .on_conflict_do_nothing(
+            index_elements=["tenant_id", "channel_id", "external_user_id"],
+            index_where=Contact.external_user_id.is_not(None),
+        )
+        .returning(Contact.id)
+    )
+    created = await session.scalar(statement)
+    if created is not None:
+        return created, True
+    existing = await session.scalar(
+        select(Contact.id).where(
+            Contact.channel_id == ref.channel_id, Contact.external_user_id == ref.external_user_id
+        )
+    )
+    if existing is None:  # pragma: no cover - corrida já resolvida pelo ON CONFLICT
+        raise RuntimeError("contato não encontrado após inserção")
+    return existing, False
+
+
 async def _open_conversation(
     session: AsyncSession, tenant_id: uuid.UUID, contact_id: uuid.UUID
 ) -> uuid.UUID:
@@ -118,10 +159,16 @@ async def _store_inbound(
     tenant_id: uuid.UUID,
     msg: InboundMessage,
     now: datetime,
+    contact: ChannelContact | None = None,
 ) -> tuple[uuid.UUID, uuid.UUID, bool] | None:
     """Grava a mensagem; `None` se já existia. Devolve (contato, conversa, contato novo?)."""
     async with tenant_session(sessions, tenant_id) as session:
-        contact_id, is_new = await _upsert_contact(session, tenant_id, msg.wa_id, msg.profile_name)
+        if contact is None:
+            contact_id, is_new = await _upsert_contact(
+                session, tenant_id, msg.wa_id, msg.profile_name
+            )
+        else:
+            contact_id, is_new = await _upsert_channel_contact(session, tenant_id, contact)
         conversation_id = await _open_conversation(session, tenant_id, contact_id)
         inserted = await _insert_message(
             session,
@@ -249,9 +296,10 @@ async def _ingest_inbound(
     sessions: async_sessionmaker[AsyncSession],
     queue: WorkQueue,
     now: datetime,
+    contact: ChannelContact | None = None,
 ) -> None:
     """Grava uma mensagem de entrada e agenda o processamento (debounce e limite anti-abuso)."""
-    stored = await _store_inbound(sessions, tenant_id, msg, now)
+    stored = await _store_inbound(sessions, tenant_id, msg, now, contact)
     if stored is None:
         result.duplicates += 1
         return
@@ -284,6 +332,29 @@ async def ingest_for_tenant(
     result = IngestResult()
     await _ingest_inbound(msg, result, tenant_id=tenant_id, sessions=sessions, queue=queue, now=now)
     log.info("mensagem_simulada_recebida", stored=result.stored, scheduled=result.scheduled)
+    return result
+
+
+async def ingest_channel_message(
+    msg: InboundMessage,
+    contact: ChannelContact,
+    *,
+    tenant_id: uuid.UUID,
+    sessions: async_sessionmaker[AsyncSession],
+    queue: WorkQueue,
+    now: datetime,
+) -> IngestResult:
+    """Telegram (e futuros canais sem telefone): mesmo caminho do WhatsApp — gravação
+    idempotente pelo `external_id`, debounce, limite anti-abuso e o mesmo worker."""
+    bind_context(tenant_id=str(tenant_id))
+    result = IngestResult()
+    await _ingest_inbound(
+        msg, result, tenant_id=tenant_id, sessions=sessions, queue=queue, now=now, contact=contact
+    )
+    log.info(
+        "mensagem_canal_recebida", channel=contact.channel, stored=result.stored,
+        duplicates=result.duplicates, scheduled=result.scheduled,
+    )  # fmt: skip
     return result
 
 

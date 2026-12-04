@@ -17,8 +17,9 @@ from app.adapters.factory import (
     build_llm,
     build_mailer,
     build_sheet_source,
+    build_telegram,
 )
-from app.api import health, webhook
+from app.api import health, telegram_webhook, webhook
 from app.api.middleware import TraceMiddleware
 from app.core.config import Settings, get_settings
 from app.core.db import create_engine
@@ -62,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             public_base_url=settings.public_base_url,
         )
         app.state.gateway = build_gateway(settings, app.state.redis)
+        app.state.telegram = build_telegram(settings)
         app.state.simulator = Simulator(
             sessions=app.state.sessions, engine=ConversationEngine(build_llm(settings)),
             redis=app.state.redis, public_base_url=settings.public_base_url,
@@ -71,6 +73,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             gateway=app.state.gateway,
             keyring=app.state.keyring,
             mailer=app.state.mailer,
+            telegram=app.state.telegram,
         )
         app.state.live_simulator = LiveSimulator(sessions=app.state.sessions, queue=app.state.queue)
         app.state.sales_demo = SalesDemoChat(
@@ -105,6 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(TraceMiddleware)
     app.include_router(health.router)
     app.include_router(webhook.router)
+    app.include_router(telegram_webhook.router)
     install_panel(app)
     return app
 

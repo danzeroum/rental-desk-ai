@@ -13,6 +13,8 @@ from typing import Any, Final
 _DIGIT_GROUP_SEP = r"[ .\-]?"
 
 _PATTERNS: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
+    # Token de bot do Telegram ("123456789:AA…"): vai na URL da Bot API (D061).
+    (re.compile(r"(?<!\d)\d{6,12}:[A-Za-z0-9_-]{30,}"), "[TOKEN_BOT]"),
     (re.compile(r"[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+"), "[EMAIL]"),
     (
         re.compile(
@@ -37,7 +39,8 @@ _PATTERNS: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
 
 
 def mask_pii(text: str) -> str:
-    """Troca CPF, CNPJ, cartão, e-mail, chave Pix aleatória e telefone por marcadores."""
+    """Troca CPF, CNPJ, cartão, e-mail, chave Pix aleatória, telefone e token de bot por
+    marcadores."""
     for pattern, replacement in _PATTERNS:
         text = pattern.sub(replacement, text)
     return text

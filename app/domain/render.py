@@ -161,6 +161,42 @@ def render_listing_card(offer: ListingOffer) -> str:
     ).strip()  # fmt: skip
 
 
+_BRIEF = _env.from_string(
+    """*{{ p.title }}* ({{ p.code }})
+{% if details %}
+{{ details }}
+{% endif %}
+{% for line in prices %}
+{{ line }}
+{% endfor %}"""
+)
+SEASON_PRICE_LINE: Final = "Temporada: o valor depende das datas; o corretor confirma."
+
+
+def _brief_prices(prop: PropertyData, enabled: Sequence[Modality]) -> list[str]:
+    lines = []
+    for modality in enabled:
+        if not prop.offers(modality):
+            continue
+        price = prop.price_for(modality)
+        if modality is Modality.VENDA and price is not None:
+            lines.append(f"Valor de venda: {brl(price)}")
+        elif modality is Modality.LOCACAO_ANUAL and price is not None:
+            lines.append(f"Aluguel: {brl(price)} por mês")
+        elif modality is Modality.TEMPORADA:
+            lines.append(SEASON_PRICE_LINE)
+    return lines
+
+
+def render_brief(prop: PropertyData, enabled: Sequence[Modality]) -> str:
+    """Imóvel citado pelo código, sem busca antes (D060): título, tipo/bairro e o preço de cada
+    modalidade atendida, todos do cadastro aprovado, + aviso legal."""
+    card = _BRIEF.render(
+        p=prop, details=_listing_details(prop), prices=_brief_prices(prop, enabled)
+    ).strip()
+    return f"{card}\n\n{LEGAL_NOTICE}"
+
+
 def render_listings(outcome: ListingOutcome) -> str:
     """Cards numerados de venda ou locação anual + aviso legal, sempre."""
     blocks = [

@@ -28,6 +28,7 @@ from app.models import (
     SearchResult,
     SheetLink,
     Tenant,
+    TenantChannel,
     TenantMember,
     TenantRoute,
     WeeklyReport,
@@ -111,6 +112,7 @@ async def seed_tenant_data(
                 WhatsAppAccount(
                     tenant_id=tenant_id, phone_number_id=uuid.uuid4().hex, display_phone="+5511"
                 ),
+                TenantChannel(tenant_id=tenant_id, channel="telegram", enabled=False),
                 Property(
                     tenant_id=tenant_id,
                     snapshot_id=snapshot.id,

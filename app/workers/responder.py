@@ -3,27 +3,40 @@
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.adapters.whatsapp import WhatsAppGateway
+from app.adapters.telegram import TelegramGateway, outbound_id
+from app.adapters.whatsapp import GatewayError, WhatsAppGateway
 from app.core.audit import append_audit
 from app.core.crypto import Keyring
 from app.core.logging import get_logger
+from app.core.masking import mask_pii
 from app.core.rls import tenant_session
 from app.domain.simulation import SIMULATED_STATUS, is_simulated_phone, simulated_external_id
-from app.models import Contact, Conversation, Message
+from app.models import Contact, Conversation, Message, TenantChannel
 from app.models.enums import Direction, MessageKind, MessageOrigin
-from app.workers.channel import channel_for
+from app.workers.channel import ChannelMissingError, channel_for
+from app.workers.channels import TELEGRAM, TelegramTarget, telegram_target
 
 log = get_logger(__name__)
 
 
 class RecipientUnavailableError(Exception):
     """Contato sem telefone (anonimizado) ou com opt-out."""
+
+
+@dataclass(frozen=True)
+class _Delivery:
+    external_id: str
+    status: str | None = None
+    error: str | None = None
+    simulated: bool = False
+    telegram_channel_id: uuid.UUID | None = None
 
 
 async def send_reply(
@@ -39,31 +52,87 @@ async def send_reply(
     snapshot_hash: str | None,
     now: datetime,
     audit_text: str | None = None,
+    telegram: TelegramGateway | None = None,
 ) -> str:
-    """Envia `text`, grava a mensagem de saída e o evento de auditoria. Devolve o wamid.
+    """Envia `text` pelo canal do hóspede, grava a mensagem de saída e o evento de auditoria.
+    Devolve o id externo.
 
     `audit_text` substitui o texto no `audit_log` (imutável) quando a mensagem leva dado
     pessoal que precisa poder ser apagado a pedido do titular (ex.: telefone do hóspede).
 
     Telefone do simulador do operador (`+55 00 99999-0xxx`): nada vai ao gateway nem à Meta,
     nem é preciso número conectado; a mensagem é gravada com status `simulated`.
+    Telegram (D061): sai pela Bot API do bot da imobiliária; erro definitivo (ex.: o cliente
+    bloqueou o bot) fica gravado como `failed`, erro passageiro sobe para a fila repetir.
     """
     async with tenant_session(sessions, tenant_id) as session:
-        row = (
-            await session.execute(
-                select(Contact.phone_e164, Contact.opted_out_at)
-                .join(Conversation, Conversation.contact_id == Contact.id)
-                .where(Conversation.id == conversation_id)
-            )
-        ).one()
-        if row.phone_e164 is None or row.opted_out_at is not None:
+        contact = await session.scalar(
+            select(Contact)
+            .join(Conversation, Conversation.contact_id == Contact.id)
+            .where(Conversation.id == conversation_id)
+        )
+        if contact is None or contact.opted_out_at is not None:
             raise RecipientUnavailableError("contato indisponível para mensagens")
-        simulated = is_simulated_phone(row.phone_e164)
-        channel = None if simulated else await channel_for(session, tenant_id, keyring)
-    if channel is None:
-        external_id = simulated_external_id()
+        target = None
+        if contact.channel == TELEGRAM:
+            target = await telegram_target(session, keyring, tenant_id, contact)
+            if target is None:
+                raise ChannelMissingError("canal Telegram desligado ou sem token")
+        elif contact.phone_e164 is None:
+            raise RecipientUnavailableError("contato indisponível para mensagens")
+        phone = contact.phone_e164
+        simulated = target is None and is_simulated_phone(phone)
+        channel = None if simulated or target else await channel_for(session, tenant_id, keyring)
+    if target is not None:
+        delivery = await _send_telegram(telegram, target, text)
+    elif channel is None:
+        delivery = _Delivery(simulated_external_id(), SIMULATED_STATUS, simulated=True)
     else:
-        external_id = await gateway.send_text(channel, row.phone_e164.removeprefix("+"), text)
+        delivery = _Delivery(
+            await gateway.send_text(channel, (phone or "").removeprefix("+"), text)
+        )
+    await _record(
+        sessions, tenant_id, conversation_id, text, delivery, now=now, event_type=event_type,
+        audit_payload=audit_payload, snapshot_hash=snapshot_hash, audit_text=audit_text,
+    )  # fmt: skip
+    if delivery.status == "failed":
+        log.warning("entrega_falhou", channel=TELEGRAM, motivo=delivery.error)
+    log.info(
+        "resposta_simulada" if delivery.simulated else "resposta_enviada",
+        event_type=event_type, conversation_id=str(conversation_id),
+    )  # fmt: skip
+    return delivery.external_id
+
+
+async def _send_telegram(
+    telegram: TelegramGateway | None, target: TelegramTarget, text: str
+) -> _Delivery:
+    if telegram is None:
+        raise ChannelMissingError("gateway do Telegram não configurado neste processo")
+    try:
+        message_id = await telegram.send_message(target.token, target.chat_id, text)
+    except GatewayError as exc:
+        if exc.retryable:
+            raise
+        failed_id = f"telegram-failed:{uuid.uuid4()}"
+        return _Delivery(failed_id, "failed", mask_pii(str(exc))[:200], False, target.channel_id)
+    external = outbound_id(target.channel_id, target.chat_id, message_id)
+    return _Delivery(external, "sent", telegram_channel_id=target.channel_id)
+
+
+async def _record(
+    sessions: async_sessionmaker[AsyncSession],
+    tenant_id: uuid.UUID,
+    conversation_id: uuid.UUID,
+    text: str,
+    delivery: _Delivery,
+    *,
+    now: datetime,
+    event_type: str,
+    audit_payload: dict[str, Any],
+    snapshot_hash: str | None,
+    audit_text: str | None,
+) -> None:
     async with tenant_session(sessions, tenant_id) as session:
         session.add(
             Message(
@@ -71,11 +140,12 @@ async def send_reply(
                 conversation_id=conversation_id,
                 direction=Direction.OUTBOUND,
                 kind=MessageKind.TEXT,
-                external_id=external_id,
+                external_id=delivery.external_id,
                 body=text,
                 origin=MessageOrigin.ASSISTANT,
-                delivery_status=SIMULATED_STATUS if simulated else None,
-                delivery_status_at=now if simulated else None,
+                delivery_status=delivery.status,
+                delivery_status_at=now if delivery.status else None,
+                delivery_error=delivery.error,
             )
         )
         await session.execute(
@@ -86,6 +156,15 @@ async def send_reply(
                 first_response_at=func.coalesce(Conversation.first_response_at, now),
             )
         )
+        if delivery.telegram_channel_id is not None and delivery.status == "sent":
+            await session.execute(
+                update(TenantChannel)
+                .where(TenantChannel.id == delivery.telegram_channel_id)
+                .values(last_outbound_at=now)
+            )
+        extra: dict[str, Any] = {"simulated": True} if delivery.simulated else {}
+        if delivery.telegram_channel_id is not None:
+            extra = {"channel": TELEGRAM, "delivery_status": delivery.status}
         await append_audit(
             session,
             tenant_id=tenant_id,
@@ -95,12 +174,7 @@ async def send_reply(
             payload={
                 **audit_payload,
                 "text": text if audit_text is None else audit_text,
-                "external_id": external_id,
-                **({"simulated": True} if simulated else {}),
+                "external_id": delivery.external_id,
+                **extra,
             },
         )
-    log.info(
-        "resposta_simulada" if simulated else "resposta_enviada",
-        event_type=event_type, conversation_id=str(conversation_id),
-    )  # fmt: skip
-    return external_id

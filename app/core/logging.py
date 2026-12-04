@@ -69,6 +69,11 @@ def ensure_context_keys(_: WrappedLogger, __: str, event_dict: EventDict) -> Eve
     return event_dict
 
 
+def level_number(level: str) -> int:
+    value = logging.getLevelName(level.upper())
+    return value if isinstance(value, int) else logging.INFO
+
+
 def configure_logging(level: str = "INFO", *, stream: Any = None) -> None:
     """Configura structlog e o logging padrão (uvicorn, sqlalchemy) para JSON."""
     shared: list[Any] = [
@@ -104,6 +109,9 @@ def configure_logging(level: str = "INFO", *, stream: Any = None) -> None:
         logging.getLogger(name).propagate = True
     # O acesso já é registrado pelo TraceMiddleware (com trace_id e duração).
     logging.getLogger("uvicorn.access").disabled = True
+    # O cliente HTTP registra a URL de cada pedido; a da Bot API do Telegram leva o token (D061).
+    for name in ("httpx2", "httpcore2", "httpx", "httpcore"):
+        logging.getLogger(name).setLevel(max(level_number(level), logging.WARNING))
 
 
 def bind_context(**values: str | None) -> None:

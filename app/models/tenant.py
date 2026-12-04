@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Final
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
     ForeignKey,
+    Index,
     LargeBinary,
     String,
     Text,
@@ -79,13 +80,13 @@ class TenantRoute(Base):
     __tablename__ = "tenant_route"
     __table_args__ = (
         UniqueConstraint("channel", "external_id"),
-        CheckConstraint(check_in("channel", ("whatsapp", "slug")), name="channel"),
+        CheckConstraint(check_in("channel", ("whatsapp", "slug", "telegram")), name="channel"),
     )
 
     id: Mapped[UuidPk]
     channel: Mapped[str] = mapped_column(String(20))
     external_id: Mapped[str] = mapped_column(String(64))
-    """WhatsApp: `phone_number_id` da Cloud API."""
+    """WhatsApp: `phone_number_id` da Cloud API. Telegram: id do `tenant_channel` (D061)."""
     tenant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tenant.id", ondelete="CASCADE"), index=True
     )
@@ -105,6 +106,48 @@ class WhatsAppAccount(TenantScoped, Timestamped, Base):
     access_token_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
     quality_rating: Mapped[str | None] = mapped_column(String(20))
     is_test_number: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+
+
+CHANNELS: Final = ("whatsapp", "telegram", "web")
+
+
+class TenantChannel(TenantScoped, Timestamped, Base):
+    """Canal de atendimento de uma imobiliária (D061): liga/desliga e credenciais cifradas.
+
+    WhatsApp sem linha aqui segue ativo (compatível com o que já existia); Telegram precisa da
+    linha com o token do bot. O webhook do Telegram chega por `tenant_route` (canal `telegram`,
+    `external_id` = id desta linha) e o segredo do cabeçalho é conferido aqui, sob RLS.
+    """
+
+    __tablename__ = "tenant_channel"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "channel"),
+        CheckConstraint(check_in("channel", CHANNELS), name="channel"),
+        CheckConstraint("jsonb_typeof(config_json) = 'object'", name="config_object"),
+        Index(
+            "uq_tenant_channel_account",
+            "channel",
+            "external_account_id",
+            unique=True,
+            postgresql_where=text("external_account_id IS NOT NULL"),
+        ),
+    )
+
+    id: Mapped[UuidPk]
+    channel: Mapped[str] = mapped_column(String(20))
+    enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    external_account_id: Mapped[str | None] = mapped_column(String(64))
+    """Telegram: id numérico do bot (`getMe`); um bot atende uma imobiliária só."""
+    bot_username: Mapped[str | None] = mapped_column(String(64))
+    credentials_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    """Token do bot, cifrado pela aplicação; nunca volta à tela nem aos logs."""
+    webhook_secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    """Segredo do cabeçalho `X-Telegram-Bot-Api-Secret-Token`, cifrado."""
+    webhook_registered_at: Mapped[datetime | None]
+    config_json: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
+    """Ex.: `allowed_chat_ids` (piloto: só estes chats recebem resposta)."""
+    last_inbound_at: Mapped[datetime | None]
+    last_outbound_at: Mapped[datetime | None]
 
 
 class AppUser(Timestamped, Base):

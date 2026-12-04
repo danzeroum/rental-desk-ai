@@ -129,6 +129,7 @@ async def _anonymize(session: AsyncSession, contact: Contact, now: datetime) -> 
             .values(body=func.replace(Message.body, phone, ANONYMIZED_MARK))
         )
     contact.profile_name = None
+    contact.external_user_id = None  # Telegram: o id do chat também é dado pessoal (D061)
     contact.anonymized_at = now
     if contact.opted_out_at is None:
         contact.phone_e164 = None

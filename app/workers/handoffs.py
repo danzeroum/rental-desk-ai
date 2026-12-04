@@ -21,6 +21,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.mailer import Mailer, MailError
+from app.adapters.telegram import TelegramGateway
 from app.adapters.whatsapp import Channel, GatewayError, WhatsAppGateway
 from app.core.audit import append_audit
 from app.core.crypto import Keyring
@@ -40,6 +41,7 @@ from app.workers.brokers import (
     operator_emails,
 )
 from app.workers.channel import ChannelMissingError, channel_for
+from app.workers.channels import BROKER_TELEGRAM_LABEL, TELEGRAM
 from app.workers.responder import RecipientUnavailableError, send_reply
 
 ROTATE_AFTER: Final = timedelta(minutes=10)
@@ -83,6 +85,12 @@ class _Snapshot:
     managers: list[Broker] = field(default_factory=list)
 
 
+def _broker_guest(contact: Contact | None) -> str:
+    if contact is not None and contact.channel == TELEGRAM and contact.external_user_id:
+        return BROKER_TELEGRAM_LABEL
+    return contact.phone_e164 if contact and contact.phone_e164 else "(anonimizado)"
+
+
 class HandoffService:
     def __init__(
         self,
@@ -92,9 +100,10 @@ class HandoffService:
         keyring: Keyring,
         mailer: Mailer,
         clock: Clock = _utcnow,
+        telegram: TelegramGateway | None = None,
     ) -> None:
         self.sessions, self.gateway, self.keyring = sessions, gateway, keyring
-        self.mailer, self.clock = mailer, clock
+        self.mailer, self.clock, self.telegram = mailer, clock, telegram
 
     # --- Nova passagem (RF10) --------------------------------------------------------
 
@@ -181,7 +190,7 @@ class HandoffService:
         return _Snapshot(
             tenant_name=tenant.name,
             contact_phone=tenant.contact_phone,
-            guest_phone=(contact.phone_e164 if contact and contact.phone_e164 else "(anonimizado)"),
+            guest_phone=_broker_guest(contact),
             reason=notices.reason_label(handoff.reason),
             summary=notices.summary_text(handoff.summary),
             conversation_id=conversation.id,
@@ -293,7 +302,7 @@ class HandoffService:
                 tenant_id=tenant_id, conversation_id=snap.conversation_id,
                 text=notices.guest_waiting_text(snap.contact_phone),
                 event_type="handoff_guest_waiting", audit_payload={"handoff_id": str(handoff_id)},
-                snapshot_hash=None, now=self.clock(),
+                snapshot_hash=None, now=self.clock(), telegram=self.telegram,
             )  # fmt: skip
         except (GatewayError, ChannelMissingError, RecipientUnavailableError) as exc:
             log.warning("aviso_hospede_falhou", error_type=type(exc).__name__)  # PARAR: não envia

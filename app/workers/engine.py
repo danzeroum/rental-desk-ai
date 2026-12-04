@@ -42,7 +42,13 @@ from app.domain.prompts import (
     writer_input,
 )
 from app.domain.search import Attribute, SearchOutcome, SearchQuery, search
-from app.domain.state import ConversationState, record_offer, stay_from
+from app.domain.state import (
+    ConversationState,
+    cite_from_catalog,
+    record_offer,
+    resolve_reference,
+    stay_from,
+)
 from app.domain.validator import validate_phrase
 
 MAX_WRITER_ATTEMPTS: Final = 2
@@ -64,6 +70,11 @@ class Catalog:
 
     def property(self, code: str) -> PropertyData | None:
         return next((p for p in self.properties if p.code == code), None)
+
+    def find(self, code: str) -> PropertyData | None:
+        """Código citado pelo cliente: sem diferença de maiúsculas nem espaços nas pontas."""
+        wanted = code.strip().upper()
+        return next((p for p in self.properties if p.code.strip().upper() == wanted), None)
 
 
 @dataclass(frozen=True)
@@ -95,6 +106,13 @@ INTENT_CATEGORIES: Final = {
     "negotiate": "visit_or_proposal", "info": "institutional", "out_of_scope": "out_of_scope",
 }  # fmt: skip
 """Categorias da telemetria leve (D056): quentes, frias, busca e o resto em "other"."""
+
+
+def cited_property(ctx: TurnContext, code: str) -> PropertyData:
+    prop = ctx.catalog.property(code) if ctx.catalog else None
+    if prop is None:  # pragma: no cover - o código veio deste catálogo neste mesmo turno
+        raise LookupError(code)
+    return prop
 
 
 def turn_telemetry(previous: ConversationState, result: TurnResult) -> dict[str, Any]:
@@ -162,11 +180,34 @@ class ConversationEngine:
         except LLMUnavailableError:
             plan = self._handoff_plan(ctx.state, HandoffReason.LLM_UNAVAILABLE, None)
             return TurnResult(render.CONTINGENCY, ctx.state, handoff=plan, llm_unavailable=True)
-        decision = decide(extraction, ctx.state, today=ctx.today, enabled=ctx.modalities)
+        extraction, state, cited = self._cite_from_catalog(ctx, extraction)
+        decision = decide(extraction, state, today=ctx.today, enabled=ctx.modalities)
         result = await self._act(ctx, decision, calls)
+        if cited is not None and result.handoff is not None and decision.property_code == cited:
+            brief = render.render_brief(cited_property(ctx, cited), ctx.modalities)
+            result.text = f"{brief}\n\n{result.text}"
         result.decision = decision
         result.extraction = extraction.model_dump(mode="json") if extraction else None
         return result
+
+    @staticmethod
+    def _cite_from_catalog(
+        ctx: TurnContext, extraction: Extraction | None
+    ) -> tuple[Extraction | None, ConversationState, str | None]:
+        """Código citado que não está na conversa, mas existe no catálogo aprovado desta
+        imobiliária (D060): passa a contar como apresentado. Só o catálogo do próprio tenant é
+        consultado; código de outra imobiliária ou inexistente segue `unknown_reference`."""
+        code = extraction.refers_to if extraction else None
+        if extraction is None or code is None or code.isdigit() or ctx.catalog is None:
+            return extraction, ctx.state, None
+        if resolve_reference(ctx.state, code) is not None:
+            return extraction, ctx.state, None
+        prop = ctx.catalog.find(code)
+        if prop is None or not any(prop.offers(m) for m in ctx.modalities):
+            return extraction, ctx.state, None
+        log.info("codigo_citado_do_catalogo")
+        grounded = extraction.model_copy(update={"refers_to": prop.code})
+        return grounded, cite_from_catalog(ctx.state, prop.code), prop.code
 
     async def _extract(self, ctx: TurnContext, calls: list[dict[str, Any]]) -> Extraction | None:
         prompt = extraction_input(

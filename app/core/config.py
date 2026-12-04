@@ -23,6 +23,11 @@ class Environment(StrEnum):
     PRODUCTION = "production"
 
 
+class TelegramProvider(StrEnum):
+    BOT_API = "bot_api"  # Bot API oficial do Telegram (D061)
+    FAKE = "fake"
+
+
 class WhatsAppProvider(StrEnum):
     CLOUD_API = "cloud_api"  # Cloud API da Meta, direta ou via parceiro oficial (BSP)
     FAKE = "fake"
@@ -76,6 +81,11 @@ class Settings(BaseSettings):
     """Segredo do app para conferir `X-Hub-Signature-256` do webhook (RF01)."""
     whatsapp_verify_token: SecretStr | None = None
     """Token do desafio de verificação (GET) do webhook."""
+    # Telegram (Bot API oficial). Só age para a imobiliária que cadastrar um bot no painel.
+    telegram_provider: TelegramProvider = TelegramProvider.BOT_API
+    telegram_api_base_url: str = "https://api.telegram.org"
+    telegram_timeout_seconds: float = Field(default=15.0, gt=0, le=60)
+
     whatsapp_echo_mute: bool = False
     """RF11: silenciar a conversa quando o corretor responde pelo app (eco da coexistência).
     Ligar só depois da verificação de coexistência (docs/verificacao-coexistencia.md)."""

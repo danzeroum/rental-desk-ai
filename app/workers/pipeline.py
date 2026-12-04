@@ -16,6 +16,7 @@ from typing import Any, Final
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.adapters.telegram import TelegramGateway
 from app.adapters.whatsapp import WhatsAppGateway
 from app.core.audit import append_audit
 from app.core.config import TIMEZONE
@@ -165,8 +166,10 @@ class ResponsePipeline:
         public_base_url: str,
         handoffs: HandoffService | None = None,
         clock: Clock = _utcnow,
+        telegram: TelegramGateway | None = None,
     ) -> None:
         self.sessions, self.engine, self.gateway, self.keyring = sessions, engine, gateway, keyring
+        self.telegram = telegram
         self.public_base_url = public_base_url.rstrip("/")
         self.handoffs = handoffs
         self.clock = clock
@@ -186,7 +189,7 @@ class ResponsePipeline:
                 tenant_id=batch.tenant_id, conversation_id=batch.conversation_id,
                 text=result.text, event_type="response_sent", audit_payload=payload,
                 snapshot_hash=catalog.snapshot_hash if catalog else None,
-                now=self.clock(),
+                now=self.clock(), telegram=self.telegram,
             )  # fmt: skip
         shadow = loaded.tenant_status == TenantStatus.SHADOW
         # Em sombra o hóspede é atendido pela equipe: a passagem que o assistente faria fica

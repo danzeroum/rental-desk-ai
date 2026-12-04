@@ -17,12 +17,14 @@ from app.adapters.link_checker import FakeLinkChecker, HttpLinkChecker, LinkChec
 from app.adapters.llm import AnthropicLLMClient, LLMClient
 from app.adapters.mailer import FakeMailer, Mailer, SmtpMailer
 from app.adapters.ollama_llm import OllamaLLMClient
+from app.adapters.telegram import BotApiGateway, FakeTelegramGateway, TelegramGateway
 from app.adapters.transcriber import FakeTranscriber, OpenAICompatibleTranscriber, Transcriber
 from app.adapters.whatsapp import CloudApiGateway, FakeWhatsAppGateway, WhatsAppGateway
 from app.core.config import (
     Environment,
     LLMProvider,
     Settings,
+    TelegramProvider,
     TranscriberProvider,
     WhatsAppProvider,
 )
@@ -44,6 +46,14 @@ def build_gateway(settings: Settings, redis: Redis | None = None) -> WhatsAppGat
     if redis is None:
         return real
     return RoutingGateway(real, DemoGateway(DemoOutbox(redis)))
+
+
+def build_telegram(settings: Settings) -> TelegramGateway:
+    if settings.telegram_provider is TelegramProvider.FAKE:
+        return FakeTelegramGateway()
+    return BotApiGateway(
+        base_url=settings.telegram_api_base_url, timeout=settings.telegram_timeout_seconds
+    )
 
 
 def build_transcriber(settings: Settings) -> Transcriber:
