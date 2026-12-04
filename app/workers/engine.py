@@ -21,6 +21,7 @@ from app.domain.decision import LISTING_CRITERIA, Action, Decision, HandoffReaso
 from app.domain.extraction import (
     THIRD_PARTY_NOTE,
     Extraction,
+    ground_institutional,
     ground_intent,
     ground_reference,
     ground_required,
@@ -28,6 +29,7 @@ from app.domain.extraction import (
     parse_extraction,
     third_party_referral,
 )
+from app.domain.institutional import profile_cities
 from app.domain.listing import ListingOutcome, ListingQuery, search_listings
 from app.domain.modality import DEFAULT_MODALITIES, LISTING_MODALITIES, Modality
 from app.domain.prompts import (
@@ -180,12 +182,26 @@ class ConversationEngine:
             log.warning("extracao_invalida")  # RF03: não chega à decisão
             return None
         extraction = ground_intent(extraction, ctx.new_text or "")
+        extraction = self._ground_institutional(ctx, extraction)
         extraction = ground_reference(extraction, ctx.new_text or "")
         extraction = ground_sort(extraction, ctx.new_text or "")
         extraction, dropped = ground_required(extraction, ctx.new_text or "")
         if dropped:
             log.info("exigencia_sem_base_descartada", itens=sorted(dropped))
         return extraction
+
+    @staticmethod
+    def _ground_institutional(ctx: TurnContext, extraction: Extraction) -> Extraction:
+        slots = ctx.state.slots
+        grounded = ground_institutional(
+            extraction, ctx.new_text or "",
+            ongoing_request=slots.modality is not None or slots.property_type is not None,
+        )  # fmt: skip
+        if grounded.intent is not extraction.intent:
+            log.info(
+                "intencao_reclassificada", de=str(extraction.intent), para=str(grounded.intent)
+            )
+        return grounded
 
     async def _act(
         self, ctx: TurnContext, decision: Decision, calls: list[dict[str, Any]]
@@ -258,6 +274,7 @@ class ConversationEngine:
         slots = state.slots
         query = ListingQuery(
             modality=modality, property_type=slots.property_type, neighborhood=slots.neighborhood,
+            generic_places=profile_cities(ctx.institutional_profile),
             bedrooms_min=slots.bedrooms_min,
             required=frozenset(Attribute(a) for a in slots.required),
             budget_max_cents=slots.budget_max_cents, sort_order=slots.sort_order,

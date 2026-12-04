@@ -36,6 +36,9 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
   terceiro, perfil institucional (Configurações e CLI `set-institutional-profile`). Testes em
   `tests/unit/domain/test_guardrails.py` e `tests/integration/test_institutional_profile.py`.
   Requer `make migrate` (0014).
+- **Busca x institucional (D059):** "Quero comprar um apartamento em Bertioga" lido como `info`
+  pelo qwen agora busca; perguntas de endereço/CRECI/horário/região seguem no perfil; cidades do
+  perfil não filtram como bairro. Sem migração.
 - **Depende de humano:** revisar a branch e decidir o merge; repetir na VPS com o qwen2.5:7b.
 
 ---

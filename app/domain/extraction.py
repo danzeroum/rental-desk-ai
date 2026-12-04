@@ -329,3 +329,41 @@ def third_party_referral(text: str) -> bool:
     """O imóvel é de outra pessoa ("meu vizinho quer vender a casa dele")."""
     folded = f" {_fold_text(text)} "
     return any(cue in folded for cue in _THIRD_PARTY_CUES)
+
+
+# --- Busca vale mais que "institucional" sem pergunta cadastral (D059) ---------------------
+
+_SEARCH_CUES: Final = re.compile(
+    r"\b(?:compra|comprar|alugar|aluguel|locacao|temporada|procuro|procurando|busco|buscando|"
+    r"quero (?:um|uma)|gostaria de (?:um|uma)|preciso de (?:um|uma))\b"
+)
+_INSTITUTIONAL_CUES: Final = re.compile(
+    r"\b(?:endereco|onde fica|onde voces ficam|localizacao|horario|funciona|abre|abrem|fecha|"
+    r"fecham|telefone|whatsapp|contato|creci|check-?in|check-?out|caucao|garantia|"
+    r"cancelamento|regras?|atendem em|atendem (?:qual|quais|que) regi|qual regiao|"
+    r"quais regioes|regioes)\b"
+)
+
+
+def asks_institutional(text: str) -> bool:
+    """Pergunta sobre dado cadastral ou regra da imobiliária (endereço, horário, CRECI…)."""
+    return bool(_INSTITUTIONAL_CUES.search(_fold_text(text)))
+
+
+def ground_institutional(extraction: Extraction, text: str, *, ongoing_request: bool) -> Extraction:
+    """`info` sem pergunta cadastral, mas com pedido de imóvel, é busca: o modelo pequeno lia
+    "Quero comprar um apartamento em Bertioga" como institucional (cidade = região atendida) e
+    respondia "confirmo com a equipe". Pedido de imóvel: modalidade ou tipo nesta mensagem,
+    verbo de busca/compra/locação, ou pedido já em andamento com dado novo nesta mensagem."""
+    if extraction.intent is not IntentKind.INFO or asks_institutional(text):
+        return extraction
+    slots = extraction.slots_update
+    searching = (
+        slots.modality is not None
+        or slots.property_type is not None
+        or bool(_SEARCH_CUES.search(_fold_text(text)))
+        or (ongoing_request and slots != SlotsUpdate())
+    )
+    if not searching:
+        return extraction
+    return extraction.model_copy(update={"intent": IntentKind.SEARCH})

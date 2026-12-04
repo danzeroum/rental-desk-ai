@@ -64,13 +64,13 @@ class Worker:
     """O worker de verdade (processador + pipeline + passagens), com gateway que registra
     qualquer tentativa de envio: no simulador, nenhuma pode acontecer."""
 
-    def __init__(self, app: Sessions, redis: Redis, keyring: Keyring) -> None:
+    def __init__(self, app: Sessions, redis: Redis, keyring: Keyring, llm: Any = None) -> None:
         self.queue, self.gateway = WorkQueue(redis), FakeWhatsAppGateway()
         handoffs = HandoffService(
             sessions=app, gateway=self.gateway, keyring=keyring, mailer=FakeMailer()
         )
         pipeline = ResponsePipeline(
-            sessions=app, engine=ConversationEngine(FakeLLM()), gateway=self.gateway,
+            sessions=app, engine=ConversationEngine(llm or FakeLLM()), gateway=self.gateway,
             keyring=keyring, public_base_url="https://app", handoffs=handoffs, clock=lambda: NOW,
         )  # fmt: skip
         self.processor = ConversationProcessor(

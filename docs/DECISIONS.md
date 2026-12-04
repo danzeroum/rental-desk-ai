@@ -898,6 +898,26 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   imobiliário (intenções, cards, perfil) seguem no mesmo pacote; separar um "DomainPack" só quando
   houver um segundo ramo de verdade.
 
+## D059 · Busca vale mais que "institucional" sem pergunta cadastral; cidade não é bairro
+
+- **Problema (simulador, `rita-imoveis`):** "Quero comprar um apartamento em Bertioga" — o
+  qwen2.5:7b extraiu venda, apartamento e "Bertioga" certos, mas marcou `info` (a cidade bate com a
+  região atendida do perfil). Pergunta institucional não mexe no pedido (D056), então a busca não
+  rodava e a resposta era "confirmo com a equipe".
+- **Guarda determinística (`ground_institutional`):** `info` vira `search` quando há pedido de
+  imóvel — modalidade ou tipo nesta mensagem, verbo de busca/compra/locação ("comprar", "alugar",
+  "procuro", "quero um/uma"…), ou pedido já em andamento com dado novo nesta mensagem — **e** a
+  mensagem não pergunta dado cadastral/regra (endereço, onde fica, horário, abre/fecha, telefone,
+  WhatsApp, contato, CRECI, check-in/out, caução, garantia, cancelamento, regra, "atendem em",
+  região). Na dúvida (as duas coisas na mesma mensagem), fica institucional. Log
+  `intencao_reclassificada`; a telemetria `turno_processado` já mostra a intenção corrigida.
+- **Cidade não é bairro:** a busca de venda/locação anual já ignorava "Bertioga" (lista fixa da
+  D054). Agora também ignora "Bertioga - SP" e as cidades escritas como "Cidade - UF" ou
+  "Cidade/UF" no endereço e na região do perfil da imobiliária — vale para imobiliária de outra
+  cidade sem mexer em código. Bairro de verdade continua filtrando. Temporada não filtra por bairro.
+- **Alternativa descartada:** tirar `info` do esquema quando há slots (o JSON da extração fica
+  igual; a correção é do código, não do prompt).
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

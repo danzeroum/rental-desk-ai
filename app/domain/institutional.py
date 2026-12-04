@@ -5,6 +5,7 @@ Cadastrado pelo gestor (Configurações) ou pela CLI; o assistente responde perg
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -102,3 +103,19 @@ def institutional_lines(
         else:
             missing.append(topic.label.lower())
     return lines, missing
+
+
+_CITY_UF: Final = re.compile(r"([^\W\d_][^\W\d_ ]*(?: [^\W\d_]+)*)\s*[-/]\s*[A-Z]{2}\b")
+"""Cidade seguida da UF: "Bertioga - SP", "Guarujá/SP"."""
+_CONNECTOR: Final = re.compile(r"^(?:e|ou)\s+")
+
+
+def profile_cities(profile: Mapping[str, str]) -> frozenset[str]:
+    """Cidades citadas no endereço e na região atendida ("…, Bertioga - SP"): na busca, "em
+    Bertioga" é a cidade toda, não um bairro (D059)."""
+    found = (
+        m.group(1)
+        for field in ("office_address", "service_region")
+        for m in _CITY_UF.finditer(profile.get(field, ""))
+    )
+    return frozenset(_CONNECTOR.sub("", fold(city).strip()) for city in found)

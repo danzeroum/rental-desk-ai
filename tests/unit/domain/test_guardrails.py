@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 from pydantic import ValidationError
+from structlog.testing import capture_logs
 
 from app.adapters.fake_llm import FakeLLM
 from app.adapters.llm import LLMResponse
@@ -18,12 +19,20 @@ from app.domain.extraction import (
     Extraction,
     IntentKind,
     SlotsUpdate,
+    asks_institutional,
     code_in_text,
+    ground_institutional,
     ground_intent,
     ground_reference,
     third_party_referral,
 )
-from app.domain.institutional import InstitutionalProfile, asked_topics, profile_from
+from app.domain.institutional import (
+    InstitutionalProfile,
+    asked_topics,
+    profile_cities,
+    profile_from,
+)
+from app.domain.listing import ListingQuery, search_listings
 from app.domain.modality import Modality
 from app.domain.state import ConversationState
 from app.importer.listing_sample import build_listing_sample
@@ -48,14 +57,14 @@ class ScriptedLLM(FakeLLM):
     """O modelo pequeno errando a intenção (ex.: "sorvete" como comercial), para provar que a
     trava é do código e não depende da IA acertar."""
 
-    def __init__(self, intent: str, modality: str | None = None) -> None:
+    def __init__(self, intent: str, modality: str | None = None, **slots: Any) -> None:
         super().__init__()
-        self.intent, self.modality = intent, modality
+        self.intent = intent
+        self.slots = {"modality": modality, **slots} if modality else slots
 
     async def complete_json(self, **kwargs: Any) -> LLMResponse:
         response = await super().complete_json(**kwargs)
-        slots = {"modality": self.modality} if self.modality else {}
-        body = json.dumps({"intent": self.intent, "slots_update": slots})
+        body = json.dumps({"intent": self.intent, "slots_update": self.slots})
         return LLMResponse(text=body, model=response.model)
 
 
@@ -233,3 +242,100 @@ def test_profile_validation_and_storage() -> None:
     assert [t.field for t in asked_topics("onde fica e que horas abre?")] == [
         "office_address", "business_hours",
     ]  # fmt: skip
+
+
+# --- 4. Busca vale mais que "institucional" sem pergunta cadastral (D059) -----------------
+
+RITA = {
+    "office_address": "Rua Exemplo, 100 - Centro, Bertioga - SP",
+    "business_hours": "Segunda a sexta, das 9h às 18h",
+    "creci": "025411J",
+    "service_region": "Bertioga - SP: Albatróz, Centro, Maitinga, Rio da Praia",
+}
+APARTMENT_IN_BERTIOGA = "Quero comprar um apartamento em Bertioga"
+
+
+async def test_search_with_city_misread_as_institutional_runs_the_search() -> None:
+    qwen = ScriptedLLM(
+        "info", "venda", property_type="apartamento", neighborhood="Bertioga"
+    )  # o erro visto na VPS: intenção institucional com o pedido certo
+    with capture_logs() as logs:
+        result = await Chat(qwen, profile=RITA).say(APARTMENT_IN_BERTIOGA)
+    assert result.text != render.INFO_FALLBACK and "confirmo com a equipe" not in result.text
+    assert result.decision is not None and result.decision.action.value == "search"
+    assert result.listing is not None and result.listing.offers
+    assert all(o.property.property_type == "apartamento" for o in result.listing.offers)
+    assert all(o.modality is Modality.VENDA for o in result.listing.offers)
+    assert result.extraction is not None and result.extraction["intent"] == "search"
+    turn = next(e for e in logs if e["event"] == "turno_processado")
+    assert turn["intent_category"] == "search" and turn["handoff_triggered"] is False
+    assert any(e["event"] == "intencao_reclassificada" for e in logs)
+
+
+async def test_institutional_questions_still_answer_from_the_profile() -> None:
+    combo = await Chat(ScriptedLLM("info"), profile=RITA).say(
+        "Onde fica a imobiliária, qual o CRECI e o horário de atendimento?"
+    )
+    assert combo.handoff is None and combo.decision is not None
+    assert combo.decision.action.value == "answer_info"
+    for expected in ("Endereço: Rua Exemplo, 100 - Centro, Bertioga - SP.", "CRECI: 025411J.",
+                     "Horário de atendimento: Segunda a sexta, das 9h às 18h."):  # fmt: skip
+        assert expected in combo.text
+    region_llm = ScriptedLLM("info", neighborhood="Bertioga")  # cidade extraída como bairro
+    region = await Chat(region_llm, profile=RITA).say("Vocês atendem em Bertioga?")
+    assert region.handoff is None and region.decision is not None
+    assert region.decision.action.value == "answer_info"
+    assert "Região atendida: Bertioga - SP: Albatróz, Centro, Maitinga, Rio da Praia." in (
+        region.text
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "slots", "ongoing", "intent"),
+    [
+        (APARTMENT_IN_BERTIOGA, {"modality": "venda"}, False, IntentKind.SEARCH),
+        ("procuro algo perto da praia", {}, False, IntentKind.SEARCH),
+        ("e com 3 quartos?", {"bedrooms_min": 3}, True, IntentKind.SEARCH),
+        ("quero comprar, qual o endereço de vocês?", {"modality": "venda"}, False, IntentKind.INFO),
+        ("Vocês atendem em Bertioga?", {"neighborhood": "Bertioga"}, False, IntentKind.INFO),
+        ("qual o horário?", {}, True, IntentKind.INFO),
+        ("vocês são de confiança?", {}, True, IntentKind.INFO),
+        ("quero alugar, como é o cancelamento?", {}, False, IntentKind.INFO),
+    ],
+)
+def test_institutional_guard(
+    text: str, slots: dict[str, Any], ongoing: bool, intent: IntentKind
+) -> None:
+    grounded = ground_institutional(ext(IntentKind.INFO, **slots), text, ongoing_request=ongoing)
+    assert grounded.intent is intent
+
+
+def test_guard_ignores_other_intents_and_detects_questions() -> None:
+    visit = ext(IntentKind.VISIT, modality="venda")
+    assert ground_institutional(visit, APARTMENT_IN_BERTIOGA, ongoing_request=True) is visit
+    assert asks_institutional("Qual o CRECI?") and asks_institutional("vocês abrem sábado?")
+    assert not asks_institutional(APARTMENT_IN_BERTIOGA)
+
+
+def test_city_of_the_tenant_is_not_a_neighborhood() -> None:
+    cities = profile_cities(RITA)
+    assert cities == frozenset({"bertioga"})
+    assert profile_cities({"service_region": "Guarujá/SP e São Sebastião - SP"}) == {
+        "guaruja", "sao sebastiao",
+    }  # fmt: skip
+    data = build_listing_sample()
+    for place in ("Bertioga", "Bertioga - SP", "em Bertioga/SP"):
+        found = search_listings(
+            ListingQuery(Modality.VENDA, neighborhood=place, generic_places=cities),
+            data.properties,
+        )
+        assert found.offers, place
+    other = search_listings(
+        ListingQuery(Modality.VENDA, neighborhood="Guarujá", generic_places=frozenset({"guaruja"})),
+        data.properties,
+    )
+    assert other.offers  # cidade de outra imobiliária, vinda do perfil, também não filtra
+    narrow = search_listings(
+        ListingQuery(Modality.VENDA, neighborhood="Bairro Inexistente"), data.properties
+    )
+    assert not narrow.offers  # bairro de verdade continua filtrando
