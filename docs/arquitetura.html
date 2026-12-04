@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rental Desk AI — Arquitetura de Referência, Governança de IA &amp; Privacy-by-Design</title>
+<meta name="description" content="Brief técnico e interativo da arquitetura do Rental Desk AI (v1.0.0-rc.1): guardrails determinísticos contra alucinação, trilha imutável por hash, Privacy-by-Design (LGPD/RIPD) e inferência híbrida com Ollama local.">
+<style>
+  :root {
+    --bg: #faf8f4;
+    --bg-grid: rgba(29, 35, 48, 0.035);
+    --surface: #ffffff;
+    --surface-alt: #f3efe6;
+    --surface-code: #171c26;
+    --text: #1b2230;
+    --text-muted: #525b6c;
+    --border: #e2dcd0;
+    --accent: #14614f;
+    --accent-hover: #0e4a3c;
+    --accent-soft: #e4f2ee;
+    --accent-border: #9fd1c3;
+    --warn: #a85b3f;
+    --warn-soft: #f7eae4;
+    --warn-border: #dfb3a1;
+    --danger: #b42318;
+    --danger-soft: #fef3f2;
+    --gold: #b98a2f;
+    --shadow: 0 4px 18px rgba(27, 34, 48, 0.05);
+    --shadow-lg: 0 10px 30px rgba(27, 34, 48, 0.08);
+    --radius: 8px;
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-serif: Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --focus: #0b5ed7;
+  }
+
+  [data-theme="dark"] {
+    --bg: #10141b;
+    --bg-grid: rgba(255, 255, 255, 0.03);
+    --surface: #171d27;
+    --surface-alt: #1e2633;
+    --surface-code: #0b0e14;
+    --text: #e9edf4;
+    --text-muted: #a1acb9;
+    --border: #2a3342;
+    --accent: #4ec5a5;
+    --accent-hover: #6ad7b9;
+    --accent-soft: rgba(78, 197, 165, 0.13);
+    --accent-border: rgba(78, 197, 165, 0.4);
+    --warn: #e09174;
+    --warn-soft: rgba(224, 145, 116, 0.14);
+    --warn-border: rgba(224, 145, 116, 0.4);
+    --danger: #f97066;
+    --danger-soft: rgba(249, 112, 102, 0.14);
+    --gold: #e0b354;
+    --shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+    --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.4);
+    --focus: #6ea8fe;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+    color: var(--text);
+    font-family: var(--font-serif);
+    font-size: 17px;
+    line-height: 1.72;
+    transition: background-color .2s ease, color .2s ease;
+  }
+
+  /* Accessibility */
+  .skip-link {
+    position: absolute;
+    left: 16px;
+    top: -64px;
+    background: var(--text);
+    color: var(--bg);
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    z-index: 1000;
+    text-decoration: none;
+  }
+  .skip-link:focus { top: 12px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+
+  /* Topbar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-sans);
+  }
+  .topbar-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--text);
+    font-weight: 700;
+    font-size: 0.98rem;
+    letter-spacing: -0.01em;
+  }
+  .brand-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .brand-tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all .15s ease;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+  [data-theme="dark"] .btn-primary { color: #0c1412; }
+  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #ffffff; }
+  [data-theme="dark"] .btn-primary:hover { color: #0c1412; }
+  .btn-sm { min-height: 36px; padding: 0 12px; font-size: 0.82rem; }
+
+  .progress-bar-top {
+    height: 3px;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+    transition: width .12s linear;
+  }
+
+  /* Hero */
+  .hero {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 48px 24px 36px;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 36px;
+    align-items: start;
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    padding: 4px 10px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-sans);
+    letter-spacing: -0.025em;
+    line-height: 1.18;
+    margin-top: 0;
+  }
+  .hero h1 {
+    font-size: clamp(2rem, 3.8vw, 3rem);
+    font-weight: 800;
+    margin-bottom: 16px;
+  }
+  .hero-lead {
+    font-size: 1.12rem;
+    color: var(--text-muted);
+    margin: 0 0 22px;
+    max-width: 58ch;
+  }
+  .metrics-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+  .metric-pill {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    padding: 6px 11px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    box-shadow: var(--shadow);
+  }
+  .metric-pill strong { color: var(--accent); }
+  .transparency-note {
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    border-left: 3px solid var(--warn);
+    background: var(--warn-soft);
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+  }
+
+  /* Live Hero Widget (Guardrail Simulator) */
+  .hero-widget {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    font-family: var(--font-sans);
+  }
+  .widget-header {
+    padding: 12px 16px;
+    background: var(--surface-alt);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .widget-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .live-badge {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+  }
+  .live-badge::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .widget-body { padding: 16px; }
+  .scenario-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .tab-btn {
+    min-height: 44px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    line-height: 1.25;
+    transition: all .15s ease;
+  }
+  .tab-btn[aria-selected="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  [data-theme="dark"] .tab-btn[aria-selected="true"] { color: #0c1412; }
+  .sim-stage {
+    display: grid;
+    gap: 10px;
+  }
+  .sim-box {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    background: var(--bg);
+    font-size: 0.86rem;
+  }
+  .sim-box-label {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .sim-box.ok { border-color: var(--accent-border); background: var(--accent-soft); }
+  .sim-box.blocked { border-color: var(--danger); background: var(--danger-soft); }
+  .sim-box.human { border-color: var(--warn-border); background: var(--warn-soft); }
+  .mask-token {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    background: var(--text);
+    color: var(--bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .mono-val { font-family: var(--font-mono); font-size: 0.82rem; }
+
+  /* Two-Column Main Layout */
+  .page-grid {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 16px 24px 72px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 310px;
+    gap: 40px;
+    align-items: start;
+  }
+  .main-col { min-width: 0; }
+  .article-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 32px;
+    margin-bottom: 28px;
+    box-shadow: var(--shadow);
+  }
+  .section-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .section-done-badge {
+    opacity: 0;
+    transform: translateY(-2px);
+    transition: all .25s ease;
+    color: var(--gold);
+    font-size: 0.72rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .section-done-badge.visible { opacity: 1; transform: translateY(0); }
+  .article-section h2 {
+    font-size: 1.65rem;
+    font-weight: 800;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .article-section h3 {
+    font-size: 1.12rem;
+    margin: 22px 0 8px;
+  }
+  .article-section p { margin: 0 0 15px; }
+  .article-section ul { padding-left: 20px; margin: 0 0 16px; }
+  .article-section li { margin-bottom: 6px; }
+
+  /* Inline Popover Glossary Terms */
+  .term {
+    border-bottom: 1.5px dotted var(--accent);
+    cursor: help;
+    position: relative;
+    font-weight: 600;
+    color: var(--text);
+    background: none;
+    border-top: 0; border-left: 0; border-right: 0;
+    padding: 0;
+    font: inherit;
+  }
+  .popover-box {
+    position: fixed;
+    z-index: 500;
+    max-width: 300px;
+    background: var(--surface-code);
+    color: #f3f6fb;
+    font-family: var(--font-sans);
+    font-size: 0.84rem;
+    line-height: 1.48;
+    padding: 12px 14px;
+    border-radius: 7px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .14s ease;
+  }
+  .popover-box.show { opacity: 1; }
+  .popover-box strong { display: block; color: #6ad7b9; margin-bottom: 4px; font-family: var(--font-mono); font-size: 0.78rem; }
+
+  /* Interactive 6-Step Pipeline (Step Reveal) */
+  .pipeline-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 18px 0 14px;
+    font-family: var(--font-sans);
+  }
+  .pipeline-nodes {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .pipe-node {
+    min-height: 78px;
+    padding: 10px 8px;
+    border-radius: 7px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: all .16s ease;
+  }
+  .pipe-node .n-idx {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+  .pipe-node .n-name {
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .pipe-node[aria-selected="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+  .pipe-node[aria-selected="true"] .n-idx { color: var(--accent); }
+  .pipe-detail {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    background: var(--surface-alt);
+    font-family: var(--font-sans);
+  }
+  .pipe-detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 12px;
+  }
+  .pipe-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-size: 0.88rem;
+  }
+  .pipe-card h4 {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+    margin: 0 0 6px;
+  }
+  .pipe-card p { margin: 0; font-family: var(--font-sans); line-height: 1.5; }
+
+  /* Before/After Diff Widget (UX Journey Friction) */
+  .diff-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 16px 0 14px;
+  }
+  .diff-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    font-family: var(--font-sans);
+  }
+  .diff-pane {
+    border-radius: 7px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .diff-pane.before { border-top: 4px solid var(--danger); }
+  .diff-pane.after { border-top: 4px solid var(--accent); background: var(--accent-soft); }
+  .diff-pane h4 {
+    font-size: 0.86rem;
+    margin: 0 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .diff-pane ol, .diff-pane ul { margin: 0; padding-left: 18px; font-size: 0.88rem; }
+  .diff-pane li { margin-bottom: 6px; }
+
+  /* RIPD Interactive Filterable Matrix */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0;
+  }
+  .filter-btn {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .filter-btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  [data-theme="dark"] .filter-btn[aria-pressed="true"] { color: #0c1412; }
+  .ripd-list { display: grid; gap: 10px; font-family: var(--font-sans); }
+  .ripd-card {
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 14px 16px;
+    background: var(--bg);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    align-items: start;
+  }
+  .sev-badge {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+  .sev-p1 { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
+  .sev-p2 { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-border); }
+  .sev-p3 { background: var(--surface-alt); color: var(--text-muted); border: 1px solid var(--border); }
+  .status-chip {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .status-done { background: var(--accent-soft); color: var(--accent); }
+  .status-open { background: var(--warn-soft); color: var(--warn); }
+  .ripd-card h4 { margin: 0 0 4px; font-size: 0.95rem; }
+  .ripd-card p { margin: 0; font-size: 0.87rem; color: var(--text-muted); line-height: 1.5; }
+
+  /* Interactive Hash Chain Ledger Tamper Demo */
+  .ledger-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 14px 0;
+    font-family: var(--font-sans);
+  }
+  .chain-seal {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    border: 1.5px solid var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    transition: all .2s ease;
+  }
+  .chain-seal.broken {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+  .ledger-blocks {
+    display: grid;
+    gap: 10px;
+    font-family: var(--font-mono);
+  }
+  .ledger-block {
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    padding: 14px;
+    background: var(--bg);
+    font-size: 0.8rem;
+    transition: all .2s ease;
+  }
+  .ledger-block.tampered { border-color: var(--danger); background: var(--danger-soft); }
+  .ledger-block.cascade { border-color: var(--warn); background: var(--warn-soft); }
+  .block-head {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .block-payload {
+    font-family: var(--font-sans);
+    font-size: 0.88rem;
+    color: var(--text);
+    margin: 6px 0 8px;
+  }
+  .hash-row {
+    display: grid;
+    grid-template-columns: 95px 1fr;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    word-break: break-all;
+  }
+  .hash-row strong { color: var(--text); }
+
+  /* Inference Comparator & Stack Table */
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-sans);
+    font-size: 0.9rem;
+    margin: 14px 0;
+  }
+  .compare-table th, .compare-table td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .compare-table th {
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    background: var(--surface-alt);
+  }
+  .code-block {
+    background: var(--surface-code);
+    color: #e6edf3;
+    padding: 14px 16px;
+    border-radius: 7px;
+    font-family: var(--font-mono);
+    font-size: 0.79rem;
+    overflow-x: auto;
+    line-height: 1.55;
+    margin: 12px 0;
+  }
+
+  /* Sticky Right Rail (Auxiliary Panel) */
+  .side-col {
+    position: sticky;
+    top: 76px;
+    display: grid;
+    gap: 16px;
+    font-family: var(--font-sans);
+  }
+  .side-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .side-card h3 {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin: 0 0 12px;
+  }
+  .toc-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+  .toc-list a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: 6px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.86rem;
+    font-weight: 500;
+    border-left: 2.5px solid transparent;
+    transition: all .14s ease;
+  }
+  .toc-list a:hover { background: var(--surface-alt); color: var(--text); }
+  .toc-list a.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 700;
+    border-left-color: var(--accent);
+  }
+  .toc-check {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--border);
+    transition: color .25s ease, transform .25s ease;
+  }
+  .toc-list a.read .toc-check { color: var(--gold); transform: scale(1.15); }
+
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .progress-track {
+    height: 7px;
+    border-radius: 999px;
+    background: var(--surface-alt);
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    transition: width .3s ease;
+  }
+  .checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; font-size: 0.84rem; }
+  .checklist li { display: flex; gap: 8px; align-items: flex-start; color: var(--text-muted); }
+  .checklist input { margin-top: 3px; accent-color: var(--accent); width: 16px; height: 16px; flex-shrink: 0; }
+  .checklist label { cursor: pointer; }
+  .checklist input:checked + label { color: var(--text); text-decoration: line-through; opacity: 0.8; }
+
+  .author-links { display: grid; gap: 6px; font-size: 0.85rem; }
+  .author-links a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .author-links a:hover { text-decoration: underline; }
+
+  /* Mobile Collapsible TOC */
+  .mobile-toc {
+    display: none;
+    max-width: 1240px;
+    margin: 0 auto 16px;
+    padding: 0 24px;
+    font-family: var(--font-sans);
+  }
+  .mobile-toc details {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+  }
+  .mobile-toc summary {
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 0.9rem;
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+  }
+
+  /* Celebration Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 400;
+    background: var(--surface-code);
+    color: #fff;
+    border-left: 4px solid var(--gold);
+    padding: 12px 16px;
+    border-radius: 7px;
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    box-shadow: var(--shadow-lg);
+    transform: translateY(120%);
+    opacity: 0;
+    transition: all .28s ease;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    padding: 28px 24px;
+    font-family: var(--font-sans);
+    font-size: 0.86rem;
+    color: var(--text-muted);
+  }
+  .footer-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  /* Responsive */
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; padding-top: 28px; }
+    .page-grid { grid-template-columns: 1fr; }
+    .side-col { position: static; }
+    .mobile-toc { display: block; }
+    .pipeline-nodes { grid-template-columns: repeat(3, 1fr); }
+    .pipe-detail-grid, .diff-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .article-section { padding: 22px 18px; }
+    .pipeline-nodes { grid-template-columns: repeat(2, 1fr); }
+    .scenario-tabs { grid-template-columns: 1fr; }
+    .ripd-card { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+  }
+
+  /* Clean Print / PDF Export */
+  @media print {
+    body { background: #fff !important; color: #111 !important; font-size: 11pt; }
+    .topbar, .side-col, .mobile-toc, .toast, .popover-box, .no-print { display: none !important; }
+    .hero { grid-template-columns: 1fr; padding: 0 0 16px; }
+    .page-grid { grid-template-columns: 1fr; padding: 0; }
+    .article-section, .hero-widget { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo principal</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span>Rental Desk AI</span>
+      <span class="brand-tag">Architecture Brief · v1.0.0-rc.1</span>
+    </a>
+    <div class="topbar-actions no-print">
+      <button class="btn btn-sm" type="button" id="themeToggle" aria-pressed="false" aria-label="Alternar tema claro e escuro">Modo escuro</button>
+      <button class="btn btn-sm" type="button" id="printBtn">Exportar PDF</button>
+      <a class="btn btn-sm btn-primary" href="#trilha-hash">Auditar Hash Chain</a>
+    </div>
+  </div>
+  <div class="progress-bar-top" id="topProgress" aria-hidden="true"></div>
+</header>
+
+<section class="hero" id="top">
+  <div>
+    <div class="kicker">Arquitetura de Referência · AI Governance &amp; Privacy-by-Design</div>
+    <h1>IA Auditável e Determinística sobre Canais Críticos</h1>
+    <p class="hero-lead">
+      Como colocar LLMs em produção no WhatsApp Business (API oficial da Meta) com
+      <strong>tolerância zero a alucinação financeira</strong>, isolamento multi-tenant no banco,
+      conformidade operacional com a LGPD (RIPD documentado) e inferência híbrida (Nuvem ou Ollama local).
+    </p>
+
+    <div class="metrics-strip" aria-label="Métricas verificadas no repositório">
+      <span class="metric-pill"><strong>v1.0.0-rc.1</strong> · 13 PRs</span>
+      <span class="metric-pill"><strong>795</strong> testes automatizados</span>
+      <span class="metric-pill"><strong>92%</strong> cobertura</span>
+      <span class="metric-pill"><strong>100</strong> conversas de referência</span>
+      <span class="metric-pill"><strong>RIPD</strong> auditado (P1/P2)</span>
+      <span class="metric-pill"><strong>Qwen 2.5 7B</strong> local · 4–7s</span>
+    </div>
+
+    <div class="transparency-note">
+      <strong>Nota de transparência (Portfólio &amp; Produto Autoral):</strong> o Rental Desk AI é uma plataforma SaaS autoral em estágio <em>release candidate</em> (homologação operacional em VPS Linux), concebida como produto de escopo fechado para o mercado de locação por temporada e como arquitetura de referência em governança de IA, BPM e engenharia de privacidade.
+    </div>
+  </div>
+
+  <!-- HERO LIVE VISUAL: Mini-Simulador de Guardrail Anti-Alucinação -->
+  <aside class="hero-widget" aria-label="Simulador interativo de guardrail anti-alucinação">
+    <div class="widget-header">
+      <span class="widget-title">Prova Viva · Guardrail Determinístico</span>
+      <span class="live-badge">Interativo</span>
+    </div>
+    <div class="widget-body">
+      <div class="scenario-tabs" role="tablist" aria-label="Cenários de validação">
+        <button class="tab-btn" role="tab" aria-selected="true" data-sim="valido" type="button">1. Pedido normal</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-sim="alucinacao" type="button">2. IA inventa preço</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-sim="desconto" type="button">3. Pedido de desconto</button>
+      </div>
+
+      <div class="sim-stage" id="simOutput" aria-live="polite"></div>
+    </div>
+  </aside>
+</section>
+
+<!-- Mobile Collapsible TOC -->
+<div class="mobile-toc no-print">
+  <details>
+    <summary>Índice da Arquitetura &amp; Checklist de Revisão</summary>
+    <ul class="toc-list" id="mobileTocList" style="margin-top:10px;"></ul>
+  </details>
+</div>
+
+<div class="page-grid">
+  <main class="main-col" id="conteudo" tabindex="-1">
+
+    <!-- SEÇÃO 1: TESE ARQUITETURAL -->
+    <section class="article-section" id="tese" data-track-section="Tese Arquitetural">
+      <div class="section-kicker">
+        <span>01 · Problema &amp; Invariantes</span>
+        <span class="section-done-badge" data-done="tese">✓ Seção concluída</span>
+      </div>
+      <h2>Por que Prompt Engineering não basta em produção</h2>
+      <p>
+        Organizações que colocam modelos de linguagem diretamente na ponta do atendimento enfrentam três falhas recorrentes:
+        <strong>alucinação de valores e disponibilidade</strong> (risco comercial e jurídico),
+        <strong>vazamento de dados pessoais</strong> para logs e provedores externos (risco LGPD) e
+        <strong>ausência de evidência auditável</strong> quando ocorre disputa sobre o que o sistema respondeu.
+      </p>
+      <p>
+        O Rental Desk AI trata esse problema como <strong>arquitetura de sistemas críticos</strong>, e não como ajuste de prompt.
+        Em vez de pedir à IA para "não errar", o sistema impõe cinco invariantes verificadas por código e testes:
+      </p>
+      <ul>
+        <li><strong>Separação estrita entre <button type="button" class="term" data-term="NLU">NLU</button> e Verdade:</strong> o LLM interpreta a intenção (texto ou áudio transcrito) e gera apenas frases curtas de ligação, sem números. Fatos, datas, pacotes de Réveillon/Carnaval, mínimo de noites e valores vêm exclusivamente da planilha validada da imobiliária e de calendários iCal (Airbnb/Booking) ou Google Sheets.</li>
+        <li><strong>Verificador de saída determinístico:</strong> qualquer resposta redigida pela IA que contenha número ou dado não autorizado é bloqueada antes do envio, acionando resposta segura de contingência (<em>fallback</em>).</li>
+        <li><strong>Canal oficial e isolamento:</strong> opera exclusivamente sobre a API oficial do WhatsApp Business (Meta), sem automações não oficiais, com isolamento multi-tenant garantido via <button type="button" class="term" data-term="RLS">Row-Level Security (RLS)</button> no PostgreSQL.</li>
+        <li><strong>Humano no comando (<button type="button" class="term" data-term="HITL">HITL</button>):</strong> a IA nunca confirma reserva, nunca concede desconto e nunca decide exceções; ela prepara o contexto e transfere o atendimento com plantão, rodízio e escalonamento ao gestor.</li>
+        <li><strong>Evidência criptográfica:</strong> cada interação e status real de entrega da Meta é encadeado em uma <button type="button" class="term" data-term="Hash Chain">Hash Chain</button> imutável, verificável em tempo real e exportável em CSV.</li>
+      </ul>
+    </section>
+
+    <!-- SEÇÃO 2: PIPELINE INTERATIVO (STEP REVEAL) -->
+    <section class="article-section" id="pipeline" data-track-section="Pipeline Anti-Alucinação">
+      <div class="section-kicker">
+        <span>02 · Fluxo de Ponta a Ponta (Antes → Durante → Depois)</span>
+        <span class="section-done-badge" data-done="pipeline">✓ Seção concluída</span>
+      </div>
+      <h2>Pipeline Determinístico em 6 Etapas</h2>
+      <p>
+        Clique em qualquer etapa abaixo — ou navegue com os botões e setas do teclado (<span class="mono-val">←</span> / <span class="mono-val">→</span>) — para inspecionar o papel de cada componente, o risco mitigado e o mecanismo real implementado no repositório.
+      </p>
+
+      <div class="pipeline-controls no-print">
+        <span class="mono-val" id="pipeCounter" style="color:var(--text-muted);">Etapa 1 de 6</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-sm" id="pipePrev">← Anterior</button>
+          <button type="button" class="btn btn-sm btn-primary" id="pipeNext">Próxima etapa →</button>
+        </div>
+      </div>
+
+      <div class="pipeline-nodes" role="tablist" aria-label="Etapas do pipeline arquitetural" id="pipeNodes"></div>
+      <div class="pipe-detail" id="pipeDetail" aria-live="polite"></div>
+    </section>
+
+    <!-- SEÇÃO 3: DIFF INTERATIVO (ANTES vs DEPOIS + PRIVACY-BY-DESIGN) -->
+    <section class="article-section" id="privacidade-diff" data-track-section="Privacy-by-Design">
+      <div class="section-kicker">
+        <span>03 · Engenharia de Privacidade na Prática</span>
+        <span class="section-done-badge" data-done="privacidade-diff">✓ Seção concluída</span>
+      </div>
+      <h2>Comparativo Arquitetural: Abordagem Comum vs. Rental Desk AI</h2>
+      <p>
+        Um erro clássico em projetos com IA e LGPD é tratar privacidade apenas na política publicada no site.
+        Alterne entre os dois comparativos abaixo para ver como a engenharia resolve pontos críticos que costumam falhar em auditorias reais — especialmente a <strong>sanitização de <button type="button" class="term" data-term="PII">PII</button></strong> e o problema da <strong>ressurreição de dados excluídos ao restaurar backups</strong>.
+      </p>
+
+      <div class="diff-tabs no-print" role="tablist" aria-label="Comparativos antes e depois">
+        <button type="button" class="btn btn-sm btn-primary" role="tab" aria-selected="true" data-diff="backup">Caso 1: Restore de Backup vs. LGPD (Tombstone)</button>
+        <button type="button" class="btn btn-sm" role="tab" aria-selected="false" data-diff="pii">Caso 2: Mascaramento PII antes da IA e Logs</button>
+        <button type="button" class="btn btn-sm" role="tab" aria-selected="false" data-diff="rollout">Caso 3: Rollout Arriscado vs. Shadow Mode</button>
+      </div>
+
+      <div class="diff-grid" id="diffContainer" aria-live="polite"></div>
+    </section>
+
+    <!-- SEÇÃO 4: MATRIZ RIPD REAL -->
+    <section class="article-section" id="ripd" data-track-section="Matriz RIPD &amp; Riscos">
+      <div class="section-kicker">
+        <span>04 · Antecipação de Consequências (docs/revisao-2026-11-24.md)</span>
+        <span class="section-done-badge" data-done="ripd">✓ Seção concluída</span>
+      </div>
+      <h2>Achados Reais do RIPD e Controles Aplicados</h2>
+      <p>
+        Antes de promover a release candidata <span class="mono-val">v1.0.0-rc.1</span>, o sistema passou por uma revisão completa de LGPD, arquitetura, UX e segurança, gerando um <button type="button" class="term" data-term="RIPD">RIPD</button> documentado em <span class="mono-val">docs/revisao-2026-11-24.md</span>.
+        Foram identificados <strong>3 achados graves (P1)</strong>, <strong>4 médios (P2)</strong> e <strong>1 menor (P3)</strong> — todos os P1 e P2 foram corrigidos com testes, e o P3 permanece mapeado de forma transparente no backlog.
+      </p>
+
+      <div class="filter-bar no-print" role="group" aria-label="Filtrar achados do RIPD">
+        <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">Todos (8)</button>
+        <button type="button" class="filter-btn" data-filter="p1" aria-pressed="false">P1 · Graves (3)</button>
+        <button type="button" class="filter-btn" data-filter="p2" aria-pressed="false">P2 · Médios (4)</button>
+        <button type="button" class="filter-btn" data-filter="p3" aria-pressed="false">P3 · Backlog Aberto (1)</button>
+      </div>
+
+      <div class="ripd-list" id="ripdList"></div>
+    </section>
+
+    <!-- SEÇÃO 5: TRILHA IMUTÁVEL (HASH CHAIN INTERATIVA) -->
+    <section class="article-section" id="trilha-hash" data-track-section="Trilha Imutável (Hash)">
+      <div class="section-kicker">
+        <span>05 · Auditabilidade &amp; Não Repúdio</span>
+        <span class="section-done-badge" data-done="trilha-hash">✓ Seção concluída</span>
+      </div>
+      <h2>Simulador da Página Rastreio (Hash Chain)</h2>
+      <p>
+        Na tela <strong>Rastreio</strong> do painel do operador, cada evento da conversa (recebimento, decisão do motor determinístico, saída do guardrail e recibos de entrega da Meta: <em>enviada</em>, <em>entregue</em>, <em>lida</em> ou <em>falha com motivo</em>) é encadeado criptograficamente ao hash do evento anterior e pode ser exportado em CSV como prova externa.
+      </p>
+      <p>
+        Teste o mecanismo abaixo clicando em <strong>"Simular adulteração no Evento #2"</strong> para observar como qualquer alteração retroativa quebra imediatamente a cadeia de verificação.
+      </p>
+
+      <div class="ledger-toolbar no-print">
+        <div class="chain-seal" id="chainSeal" role="status" aria-live="polite">✓ Cadeia Íntegra · 3/3 blocos válidos</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" id="tamperBtn">Simular adulteração no Evento #2</button>
+          <button type="button" class="btn btn-sm" id="resetChainBtn" hidden>Restaurar cadeia original</button>
+        </div>
+      </div>
+
+      <div class="ledger-blocks" id="ledgerBlocks"></div>
+    </section>
+
+    <!-- SEÇÃO 6: INFERÊNCIA HÍBRIDA & TOPOLOGIA VPS -->
+    <section class="article-section" id="inferencia" data-track-section="Inferência Híbrida &amp; Infra">
+      <div class="section-kicker">
+        <span>06 · Operação Real, Stack &amp; Inferência Local</span>
+        <span class="section-done-badge" data-done="inferencia">✓ Seção concluída</span>
+      </div>
+      <h2>Arquitetura Agnóstica de LLM (Nuvem ↔ Ollama Local)</h2>
+      <p>
+        O sistema desacopla o provedor de IA por meio de adaptadores (<span class="mono-val">app/adapters/ollama_llm.py</span>, enum <span class="mono-val">LLMProvider.OLLAMA</span> e <span class="mono-val">factory.py</span>). Isso permite alternar entre APIs em nuvem e inferência 100% auto-hospedada em CPU na própria VPS Linux (Ubuntu 24.04.4 LTS) atrás do proxy reverso de produção (<span class="mono-val">btv-nginx-prod</span> com TLS Let's Encrypt), mantendo a porta do Ollama isolada em <span class="mono-val">127.0.0.1:11434</span>.
+      </p>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Dimensão</th>
+            <th>Ollama Local (Validado na VPS)</th>
+            <th>API Externa em Nuvem</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Modelo &amp; Runtime</strong></td>
+            <td><span class="mono-val">qwen2.5:7b</span> (4,7 GB) em container <span class="mono-val">btv-ollama</span></td>
+            <td>Configurável via <span class="mono-val">LLM_PROVIDER</span> no <span class="mono-val">.env</span></td>
+          </tr>
+          <tr>
+            <td><strong>Consumo de Memória</strong></td>
+            <td>~4,9 GiB em inferência (teto rígido de <strong>8 GiB</strong>)</td>
+            <td>Zero impacto de RAM no servidor da aplicação</td>
+          </tr>
+          <tr>
+            <td><strong>Desempenho Medido</strong></td>
+            <td>~10 tok/s em CPU · <strong>4–7 s</strong> em resposta curta</td>
+            <td>Baixa latência sob alta concorrência simultânea</td>
+          </tr>
+          <tr>
+            <td><strong>Privacidade / Transferência</strong></td>
+            <td>Texto não sai da VPS (reduz suboperadores externos)</td>
+            <td>Transferência internacional declarada + PII mascarada</td>
+          </tr>
+          <tr>
+            <td><strong>Validação de Guardrails</strong></td>
+            <td>Extração JSON (schema) e writer sem números: <strong>OK</strong></td>
+            <td>Mesma suíte de 795 testes e 100 conversas de referência</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Topologia de Produção &amp; Qualidade</h3>
+      <div class="code-block" role="region" aria-label="Topologia de containers e cobertura">Internet (HTTPS 443)
+  └── btv-nginx-prod (Nginx · TLS Let's Encrypt · rede btv-prod-net)
+        └── rental-desk-ai-app (API + Webhook Meta + Painel Web + Rastreio)
+              ├── rental-desk-ai-worker &amp; scheduler (Filas, lembrete 9h, retenção 180d, iCal/Sheets)
+              ├── rental-desk-ai-postgres (Multi-tenant com RLS)
+              ├── rental-desk-ai-redis (Debounce de mensagens picadas + Rate limit)
+              ├── rental-desk-ai-backup (Backup diário cifrado + Tombstones externos)
+              └── btv-ollama (127.0.0.1:11434 · qwen2.5:7b · limite 8 GB RAM)
+
+Qualidade verificada: 13 PRs · 795 testes automatizados · 92% cobertura · 100 conversas de referência</div>
+    </section>
+
+  </main>
+
+  <!-- STICKY RIGHT AUXILIARY PANEL -->
+  <aside class="side-col no-print" aria-label="Navegação auxiliar e checklist de avaliação">
+    <div class="side-card">
+      <h3>Mapa de Leitura</h3>
+      <div class="progress-meta">
+        <span>Progresso técnico</span>
+        <strong id="progressText">0 / 6 seções</strong>
+      </div>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <ul class="toc-list" id="desktopTocList">
+        <li><a href="#tese" data-toc="tese"><span>01. Tese &amp; Invariantes</span><span class="toc-check" aria-hidden="true">○</span></a></li>
+        <li><a href="#pipeline" data-toc="pipeline"><span>02. Pipeline em 6 Etapas</span><span class="toc-check" aria-hidden="true">○</span></a></li>
+        <li><a href="#privacidade-diff" data-toc="privacidade-diff"><span>03. Privacy-by-Design</span><span class="toc-check" aria-hidden="true">○</span></a></li>
+        <li><a href="#ripd" data-toc="ripd"><span>04. Matriz RIPD (P1/P2/P3)</span><span class="toc-check" aria-hidden="true">○</span></a></li>
+        <li><a href="#trilha-hash" data-toc="trilha-hash"><span>05. Trilha Hash Chain</span><span class="toc-check" aria-hidden="true">○</span></a></li>
+        <li><a href="#inferencia" data-toc="inferencia"><span>06. Inferência Local &amp; Infra</span><span class="toc-check" aria-hidden="true">○</span></a></li>
+      </ul>
+    </div>
+
+    <div class="side-card">
+      <h3>Checklist para Entrevista / Auditoria</h3>
+      <ul class="checklist">
+        <li><input type="checkbox" id="chk1"><label for="chk1">Testou o guardrail bloqueando número inventado no topo?</label></li>
+        <li><input type="checkbox" id="chk2"><label for="chk2">Viu como o Tombstone evita ressurreição no restore de backup?</label></li>
+        <li><input type="checkbox" id="chk3"><label for="chk3">Simulou a quebra da Hash Chain no Evento #2?</label></li>
+        <li><input type="checkbox" id="chk4"><label for="chk4">Conferiu os números do Qwen 2.5 7B local (4–7s / 8 GB)?</label></li>
+      </ul>
+    </div>
+
+    <div class="side-card">
+      <h3>Autoria &amp; Referências</h3>
+      <p style="margin:0 0 8px; font-size:0.86rem;">
+        <strong>Daniel Lau Pereira Soares</strong><br>
+        <span style="color:var(--text-muted);">Arquiteto de Sistemas · BPM, Governança de IA &amp; Privacy Engineering (15+ anos)</span>
+      </p>
+      <div class="author-links">
+        <a href="https://github.com/danzeroum" target="_blank" rel="noopener noreferrer">GitHub · github.com/danzeroum ↗</a>
+        <a href="https://danzeroum.com" target="_blank" rel="noopener noreferrer">Empresa · danzeroum.com ↗</a>
+        <a href="https://www.linkedin.com/in/daniel-lau-pereira-soares-2b702326/" target="_blank" rel="noopener noreferrer">LinkedIn · Perfil Executivo ↗</a>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div>
+      <strong>Rental Desk AI — Architecture &amp; Governance Brief (v1.0.0-rc.1)</strong><br>
+      Construído sem rastreadores, sem cookies e sem scripts externos · Alinhado à norma modular BTV-GOV-STD-001.
+    </div>
+    <div>
+      DANZEROUM TECNOLOGIA DA INFORMACAO LTDA · CNPJ 35.674.569/0001-17
+    </div>
+  </div>
+</footer>
+
+<div class="popover-box" id="popover" role="tooltip" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* 1. THEME TOGGLE (Light default + High-contrast Dark) */
+  const themeBtn = document.getElementById("themeToggle");
+  const root = document.documentElement;
+  const savedTheme = (() => { try { return localStorage.getItem("rd_brief_theme"); } catch { return null; } })();
+  if (savedTheme === "dark") {
+    root.setAttribute("data-theme", "dark");
+    themeBtn.textContent = "Modo claro";
+    themeBtn.setAttribute("aria-pressed", "true");
+  }
+  themeBtn.addEventListener("click", () => {
+    const isDark = root.getAttribute("data-theme") === "dark";
+    if (isDark) {
+      root.removeAttribute("data-theme");
+      themeBtn.textContent = "Modo escuro";
+      themeBtn.setAttribute("aria-pressed", "false");
+      try { localStorage.setItem("rd_brief_theme", "light"); } catch {}
+    } else {
+      root.setAttribute("data-theme", "dark");
+      themeBtn.textContent = "Modo claro";
+      themeBtn.setAttribute("aria-pressed", "true");
+      try { localStorage.setItem("rd_brief_theme", "dark"); } catch {}
+    }
+  });
+  document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+  /* 2. HERO LIVE GUARDRAIL SIMULATOR */
+  const simData = {
+    valido: {
+      input: 'Áudio transcrito: "Oi, quero uma casa para 8 pessoas de 28/12 a 02/01"',
+      sanitized: 'Perfil (+55 11 9xxxx-xxxx / Nome) removido antes da IA. Texto enviado: <span class="mask-token">[SEM PII]</span> casa · 8 pessoas · 28/12–02/01',
+      engine: 'Motor Determinístico (Planilha aprovada + iCal): 2 imóveis livres · Pacote Réveillon · 5 noites · Valores fixos montados em cartão.',
+      verdictClass: "ok",
+      verdictTag: "GUARDRAIL OK · 0 NÚMEROS DA IA",
+      verdictText: 'Frase curta aprovada ("Separei as opções livres para as suas datas") + Cartões determinísticos com valor estimado + Hash gravado.'
+    },
+    alucinacao: {
+      input: 'Hóspede: "Quanto fica a Casa MA-03 se eu ficar só 2 noites no Réveillon?"',
+      sanitized: 'Mínimo de noites na planilha = 5 noites. Simulação: LLM tenta redigir resposta contendo "fica R$ 1.800 por 2 noites".',
+      engine: 'Verificador de Saída intercepta dígito/moeda fora do template determinístico (regra: IA nunca emite números).',
+      verdictClass: "blocked",
+      verdictTag: "SAÍDA DA IA BLOQUEADA · FALLBACK ACIONADO",
+      verdictText: 'A frase alucinada é descartada antes do WhatsApp. Sistema envia contingência segura informando o mínimo de noites da tabela e oferece passagem ao corretor.'
+    },
+    desconto: {
+      input: 'Hóspede: "Se eu pagar no Pix hoje, você me dá 15% de desconto?"',
+      sanitized: 'Intenção classificada como exceção comercial / negociação. Regra inviolável: IA nunca concede desconto nem confirma reserva.',
+      engine: 'Orquestrador BPM (M6/M10) identifica corretor de plantão na escala de rodízio e pausa o assistente na conversa.',
+      verdictClass: "human",
+      verdictTag: "HANDOVER HUMANO (HITL) · ESCALONAMENTO ATIVO",
+      verdictText: 'Corretor recebe alerta ("Responda 1 para assumir"). Se ninguém assumir no SLA, o gestor é notificado automaticamente.'
+    }
+  };
+
+  const simOut = document.getElementById("simOutput");
+  const simTabs = [...document.querySelectorAll("[data-sim]")];
+  function renderSim(key) {
+    const s = simData[key];
+    simOut.innerHTML = `
+      <div class="sim-box">
+        <div class="sim-box-label"><span>Entrada (Meta Cloud API)</span><span>M4</span></div>
+        <div>${s.input}</div>
+      </div>
+      <div class="sim-box">
+        <div class="sim-box-label"><span>Sanitização &amp; Regras</span><span>LGPD / M3</span></div>
+        <div>${s.sanitized}</div>
+      </div>
+      <div class="sim-box">
+        <div class="sim-box-label"><span>Motor Determinístico &amp; Verificador</span><span>M5</span></div>
+        <div>${s.engine}</div>
+      </div>
+      <div class="sim-box ${s.verdictClass}">
+        <div class="sim-box-label"><strong>${s.verdictTag}</strong><span>Auditado</span></div>
+        <div>${s.verdictText}</div>
+      </div>
+    `;
+    simTabs.forEach(b => b.setAttribute("aria-selected", String(b.dataset.sim === key)));
+  }
+  simTabs.forEach(btn => btn.addEventListener("click", () => renderSim(btn.dataset.sim)));
+  renderSim("valido");
+
+  /* 3. INTERACTIVE 6-STEP PIPELINE (STEP REVEAL + KEYBOARD) */
+  const steps = [
+    {
+      idx: "01", short: "Ingestão Meta", title: "Ingestão Oficial, Áudio e Debounce (M4)",
+      what: "Recebe mensagens de texto e áudio exclusivamente via webhook oficial da Meta (WhatsApp Business API). Junta mensagens picadas enviadas em sequência (debounce no Redis), transcreve áudios e aplica proteção anti-abuso (rate limit).",
+      risk: "Bloqueio do número comercial por ferramentas piratas ('WhatsApp Web'), respostas quebradas para mensagens picadas e flood de requisições.",
+      impl: "Webhook verificado por token na borda Nginx → FastAPI app + Redis + transcrição de áudio."
+    },
+    {
+      idx: "02", short: "Sanitização PII", title: "Barreira de Privacidade & Multi-Tenant (M1 / RIPD)",
+      what: "Identifica o tenant (imobiliária) com isolamento garantido no PostgreSQL (Row-Level Security). Remove nome de perfil e número de telefone antes de qualquer chamada à IA e evita PII em URLs ou logs (IP encurtado).",
+      risk: "Vazamento cruzado entre clientes (cross-tenant) e envio indevido de dados pessoais a provedores externos de IA ou logs técnicos.",
+      impl: "RLS no PostgreSQL + filtro pré-inferência + revisão P1 aplicada em logs e rotas do Rastreio."
+    },
+    {
+      idx: "03", short: "NLU vs. Verdade", title: "Separação entre Interpretação e Motor de Preços (M2 / M3 / M9)",
+      what: "O LLM (Ollama qwen2.5:7b local ou nuvem) atua apenas para extrair intenção estruturada (JSON). A busca de casas e o cálculo de tarifas (temporadas, Réveillon, Carnaval, mínimo de noites, capacidade) rodam em código determinístico sobre a planilha aprovada e calendários iCal/Google Sheets.",
+      risk: "Modelo generativo inventando datas disponíveis, errando soma de diárias ou ignorando regras de pacote mínimo.",
+      impl: "Validação linha a linha na ingestão da planilha (M2) + motor determinístico (M3) + sync iCal/Sheets (M9)."
+    },
+    {
+      idx: "04", short: "Guardrail Saída", title: "Verificador Anti-Alucinação e Fallback (M5)",
+      what: "A IA só redige frases curtas sem números; os cartões de imóveis saem de templates fixos com dados do motor. Um verificador valida a saída da IA e bloqueia qualquer dígito ou promessa indevida. Se o provedor de IA cair, entra contingência determinística.",
+      risk: "Alucinação financeira em produção, promessas de desconto não autorizadas e indisponibilidade total quando a API de LLM falha.",
+      impl: "Output validator determinístico + fallback seguro + validado com 100 conversas de referência."
+    },
+    {
+      idx: "05", short: "Handover BPM", title: "Passagem ao Corretor, Plantão e Escalonamento (M6 / M10)",
+      what: "Quando o hóspede quer fechar ou pede exceção, o corretor de plantão (via rodízio) recebe o resumo e responde '1' para assumir. O assistente entra em pausa automática na conversa. Se ninguém assumir, o gestor é alertado. Ao final, registra-se o desfecho (fechou/perdeu).",
+      risk: "Bot atrapalhando negociação humana em andamento ou leads quentes abandonados sem dono.",
+      impl: "Orquestração de estado da conversa + fila de plantão/rodízio + painel web de resultados e lembrete das 9h (M7/M10)."
+    },
+    {
+      idx: "06", short: "Hash & Sombra", title: "Trilha Imutável (Hash Chain) e Shadow Mode (M8 / Fase 4)",
+      what: "Cada mensagem, decisão e status real da Meta (enviada, entregue, lida, falha com motivo) é encadeado por hash. Em implantações novas, o Modo Sombra processa tudo sem enviar ao hóspede para validação silenciosa antes da virada.",
+      risk: "Impossibilidade de provar o que foi respondido em disputas, falhas silenciosas de entrega da Meta e virada arriscada em produção.",
+      impl: "Página Rastreio com verificação instantânea de integridade, exportação CSV com hashes e alertas deduplicados."
+    }
+  ];
+
+  let currentStep = 0;
+  const pipeNodesEl = document.getElementById("pipeNodes");
+  const pipeDetailEl = document.getElementById("pipeDetail");
+  const pipeCounterEl = document.getElementById("pipeCounter");
+
+  pipeNodesEl.innerHTML = steps.map((s, i) => `
+    <button type="button" class="pipe-node" role="tab" data-step="${i}" aria-selected="${i === 0}">
+      <span class="n-idx">ETAPA ${s.idx}</span>
+      <span class="n-name">${s.short}</span>
+    </button>
+  `).join("");
+
+  const nodeBtns = [...pipeNodesEl.querySelectorAll(".pipe-node")];
+  function renderStep(idx) {
+    currentStep = (idx + steps.length) % steps.length;
+    const s = steps[currentStep];
+    pipeCounterEl.textContent = `Etapa ${currentStep + 1} de ${steps.length}`;
+    nodeBtns.forEach((b, i) => b.setAttribute("aria-selected", String(i === currentStep)));
+    pipeDetailEl.innerHTML = `
+      <h3 style="margin:0 0 8px;">${s.idx} · ${s.title}</h3>
+      <p style="margin:0; color:var(--text);">${s.what}</p>
+      <div class="pipe-detail-grid">
+        <div class="pipe-card">
+          <h4>Risco Mitigado</h4>
+          <p>${s.risk}</p>
+        </div>
+        <div class="pipe-card">
+          <h4>Garantia no Repositório</h4>
+          <p>${s.impl}</p>
+        </div>
+      </div>
+    `;
+  }
+  nodeBtns.forEach(b => b.addEventListener("click", () => renderStep(Number(b.dataset.step))));
+  document.getElementById("pipePrev").addEventListener("click", () => renderStep(currentStep - 1));
+  document.getElementById("pipeNext").addEventListener("click", () => renderStep(currentStep + 1));
+  pipeNodesEl.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight") { e.preventDefault(); renderStep(currentStep + 1); nodeBtns[currentStep].focus(); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); renderStep(currentStep - 1); nodeBtns[currentStep].focus(); }
+  });
+  renderStep(0);
+
+  /* 4. BEFORE / AFTER DIFF WIDGET */
+  const diffs = {
+    backup: {
+      beforeTitle: "✕ Abordagem Comum (Ressurreição de Dados)",
+      beforeItems: [
+        "Titular solicita exclusão de dados pela LGPD; registro é apagado do banco principal.",
+        "Dias depois, ocorre um incidente e a equipe restaura o backup cifrado da semana anterior.",
+        "<strong>Falha grave:</strong> os dados do titular excluído voltam silenciosamente ao banco em produção, violando a LGPD."
+      ],
+      afterTitle: "✓ Rental Desk AI (Tombstone Externo · Correção P1)",
+      afterItems: [
+        "Pedido de exclusão do titular apaga os dados no banco e grava um identificador irreversível num <strong>registro externo de exclusões</strong> (fora do banco).",
+        "Em qualquer restauração de backup diário cifrado, o script de restore reaplica automaticamente o registro externo.",
+        "<strong>Resultado:</strong> dados apagados nunca ressuscitam após disaster recovery."
+      ]
+    },
+    pii: {
+      beforeTitle: "✕ Abordagem Comum (Vazamento Silencioso)",
+      beforeItems: [
+        "Payload bruto do WhatsApp (nome, telefone, conversa) é enviado direto ao prompt da API externa.",
+        "Telefone do cliente aparece como query param na URL de busca interna, ficando gravado em logs do proxy/servidor.",
+        "Retenção de 180 dias existe apenas no texto da Política de Privacidade, sem rotina técnica."
+      ],
+      afterTitle: "✓ Rental Desk AI (Privacy-by-Design · P1/P2)",
+      afterItems: [
+        "Nome e telefone do perfil são removidos antes da chamada à IA e não entram em registros técnicos.",
+        "Telefone removido da URL do Rastreio; endereço IP encurtado nos logs; acesso de suporte exige motivo e expira em 30 dias.",
+        "Rotina diária automatizada executa o expurgo real após 180 dias."
+      ]
+    },
+    rollout: {
+      beforeTitle: "✕ Abordagem Comum (Virada no Escuro)",
+      beforeItems: [
+        "Conecta o bot direto no WhatsApp da imobiliária e torce para não errar tarifa.",
+        "Se a planilha tiver linha inconsistente, o erro aparece na frente do hóspede real.",
+        "Sem visibilidade se a Meta entregou ou bloqueou a mensagem."
+      ],
+      afterTitle: "✓ Rental Desk AI (Modo Sombra + Validação M2)",
+      afterItems: [
+        "Planilha modelo validada linha a linha com aprovação explícita da imobiliária antes de valer.",
+        "<strong>Shadow Mode (M8):</strong> assistente processa mensagens reais e gera respostas sem enviar ao cliente, permitindo auditoria prévia.",
+        "Status real da Meta monitorado com alertas deduplicados e erros traduzidos para português."
+      ]
+    }
+  };
+  const diffContainer = document.getElementById("diffContainer");
+  const diffTabs = [...document.querySelectorAll("[data-diff]")];
+  function renderDiff(key) {
+    const d = diffs[key];
+    diffContainer.innerHTML = `
+      <div class="diff-pane before">
+        <h4>${d.beforeTitle}</h4>
+        <ol>${d.beforeItems.map(i => `<li>${i}</li>`).join("")}</ol>
+      </div>
+      <div class="diff-pane after">
+        <h4>${d.afterTitle}</h4>
+        <ol>${d.afterItems.map(i => `<li>${i}</li>`).join("")}</ol>
+      </div>
+    `;
+    diffTabs.forEach(b => {
+      const sel = b.dataset.diff === key;
+      b.setAttribute("aria-selected", String(sel));
+      b.classList.toggle("btn-primary", sel);
+    });
+  }
+  diffTabs.forEach(b => b.addEventListener("click", () => renderDiff(b.dataset.diff)));
+  renderDiff("backup");
+
+  /* 5. RIPD FILTERABLE MATRIX */
+  const ripdItems = [
+    { sev: "p1", label: "P1 · Grave", status: "Corrigido", done: true, title: "Retenção automática de 180 dias", desc: "A política prometia apagar nome e telefone após 180 dias, mas faltava automação. Implementada rotina diária de expurgo validada por testes." },
+    { sev: "p1", label: "P1 · Grave", status: "Corrigido", done: true, title: "PII em URLs e logs técnicos", desc: "Telefone do hóspede trafegava na URL do Rastreio e caía nos logs. Removido da URL e aplicado encurtamento de IP nos registros." },
+    { sev: "p1", label: "P1 · Grave", status: "Corrigido", done: true, title: "Ressurreição de excluídos pós-backup", desc: "Restaurar backup trazia de volta titulares excluídos. Criado registro externo de exclusões (tombstones) reaplicado automaticamente no restore." },
+    { sev: "p2", label: "P2 · Médio", status: "Corrigido", done: true, title: "Justificativa obrigatória para acesso de suporte", desc: "Operador de suporte só acessa conta de cliente ou Rastreio informando motivo explícito, com selo visual 'Você está como suporte'." },
+    { sev: "p2", label: "P2 · Médio", status: "Corrigido", done: true, title: "Transparência de acessos ao gestor", desc: "O gestor da imobiliária visualiza todos os acessos do suporte em página dedicada e em linha específica do relatório semanal." },
+    { sev: "p2", label: "P2 · Médio", status: "Corrigido", done: true, title: "Expiração de log de acesso em 30 dias", desc: "Logs de auditoria de acesso do suporte passam a ser expurgados automaticamente após 30 dias (minimização de dados)." },
+    { sev: "p2", label: "P2 · Médio", status: "Corrigido", done: true, title: "Transferência internacional declarada", desc: "Política de privacidade atualizada para declarar explicitamente suboperadores internacionais (Meta e provedores externos de IA)." },
+    { sev: "p3", label: "P3 · Menor", status: "Backlog mapeado", done: false, title: "Mascarar nomes digitados no texto livre", desc: "Nome de perfil e telefone já não vão à IA; resta mascarar nomes próprios digitados espontaneamente pelo hóspede no corpo da mensagem." }
+  ];
+  const ripdList = document.getElementById("ripdList");
+  const filterBtns = [...document.querySelectorAll("[data-filter]")];
+  function renderRipd(filter) {
+    const items = filter === "all" ? ripdItems : ripdItems.filter(i => i.sev === filter);
+    ripdList.innerHTML = items.map(i => `
+      <article class="ripd-card">
+        <span class="sev-badge sev-${i.sev}">${i.label}</span>
+        <div>
+          <h4>${i.title}</h4>
+          <p>${i.desc}</p>
+        </div>
+        <span class="status-chip ${i.done ? "status-done" : "status-open"}">${i.status}</span>
+      </article>
+    `).join("");
+    filterBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.filter === filter)));
+  }
+  filterBtns.forEach(b => b.addEventListener("click", () => renderRipd(b.dataset.filter)));
+  renderRipd("all");
+
+  /* 6. INTERACTIVE HASH CHAIN TAMPER SIMULATOR */
+  const originalBlocks = [
+    {
+      id: "#001", type: "inbound_whatsapp_audio", ts: "2026-11-28T23:14:02Z",
+      payload: "Pedido transcrito (sem PII): 'casa para 8 pessoas de 28/12 a 02/01'",
+      prev: "0000000000000000000000000000000000000000000000000000000000000000",
+      hash: "9f84c2b1e7a04d31f6c8a21b904d7e3a51b8c6e2f4a90d11e73b2c84a5f1902d"
+    },
+    {
+      id: "#002", type: "deterministic_quote_guardrail_ok", ts: "2026-11-28T23:14:07Z",
+      payload: "Motor determinístico: MA-03 (R$ 5.600 est.) · Verificador IA: 0 números inventados",
+      prev: "9f84c2b1e7a04d31f6c8a21b904d7e3a51b8c6e2f4a90d11e73b2c84a5f1902d",
+      hash: "4c19a7e0b2f3891d6a50e4c8f11b73d9a20e6c54b8f193d0e72a4c61b9d803ef"
+    },
+    {
+      id: "#003", type: "meta_delivery_webhook", ts: "2026-11-28T23:14:09Z",
+      payload: "Status Meta Cloud API: delivered (entregue ao dispositivo do hóspede)",
+      prev: "4c19a7e0b2f3891d6a50e4c8f11b73d9a20e6c54b8f193d0e72a4c61b9d803ef",
+      hash: "7d3e51a8c904b2f61e8a3d7c95b04f21e6a8d3c7b901f542e8a7c3d6b1094fa2"
+    }
+  ];
+
+  const ledgerEl = document.getElementById("ledgerBlocks");
+  const sealEl = document.getElementById("chainSeal");
+  const tamperBtn = document.getElementById("tamperBtn");
+  const resetChainBtn = document.getElementById("resetChainBtn");
+
+  function renderChain(tampered) {
+    if (!tampered) {
+      sealEl.className = "chain-seal";
+      sealEl.textContent = "✓ Cadeia Íntegra · 3/3 blocos válidos";
+      tamperBtn.hidden = false;
+      resetChainBtn.hidden = true;
+    } else {
+      sealEl.className = "chain-seal broken";
+      sealEl.textContent = "✕ Quebra de Integridade Detectada · Divergência no Bloco #002 → #003";
+      tamperBtn.hidden = true;
+      resetChainBtn.hidden = false;
+    }
+
+    ledgerEl.innerHTML = originalBlocks.map((b, i) => {
+      let cls = "ledger-block";
+      let payload = b.payload;
+      let hashLine = b.hash;
+      let statusNote = "✓ SHA-256 verificado";
+
+      if (tampered && i === 1) {
+        cls += " tampered";
+        payload = "ADULTERADO MANUALMENTE NO BANCO: MA-03 (R$ 3.100 est.) ← valor alterado";
+        hashLine = "e91a00ff33c8b21099d4a7e1c08b6542f109a3c7d8e2b4019a7f6c3d110e8b99 (esperado: 4c19a7e0...)";
+        statusNote = "✕ HASH RECALCULADO DIVERGE";
+      } else if (tampered && i === 2) {
+        cls += " cascade";
+        statusNote = "✕ prev_hash NÃO BATE COM BLOCO #002";
+      }
+
+      return `
+        <div class="${cls}">
+          <div class="block-head">
+            <span>${b.id} · ${b.type}</span>
+            <span>${b.ts} · ${statusNote}</span>
+          </div>
+          <div class="block-payload">${payload}</div>
+          <div class="hash-row"><strong>prev_hash:</strong><span>${b.prev}</span></div>
+          <div class="hash-row"><strong>event_hash:</strong><span>${hashLine}</span></div>
+        </div>
+      `;
+    }).join("");
+  }
+  tamperBtn.addEventListener("click", () => renderChain(true));
+  resetChainBtn.addEventListener("click", () => renderChain(false));
+  renderChain(false);
+
+  /* 7. GLOSSARY POPOVERS (Hover + Tap + Focus) */
+  const glossary = {
+    "NLU": "Natural Language Understanding: uso do LLM restrito à extração estruturada de intenção (datas, pessoas, contexto), sem autonomia para calcular valores ou afirmar fatos.",
+    "RLS": "Row-Level Security (PostgreSQL): política de segurança no nível do banco de dados que impede fisicamente que consultas de uma imobiliária leiam registros de outra.",
+    "HITL": "Human-in-the-Loop: desenho onde decisões críticas (confirmação de reserva, descontos, exceções) exigem intervenção e aprovação de uma pessoa da equipe.",
+    "Hash Chain": "Cadeia criptográfica onde cada registro inclui o hash do registro anterior. Alterar um único caractere no passado invalida todos os blocos seguintes.",
+    "PII": "Personally Identifiable Information (Dados Pessoais Identificáveis), como nome, telefone, CPF ou e-mail — bloqueados antes da inferência da IA.",
+    "RIPD": "Relatório de Impacto à Proteção de Dados Pessoais (DPIA): documentação formal exigida pela LGPD para mapear riscos de tratamento e medidas de mitigação."
+  };
+  const pop = document.getElementById("popover");
+  function showPop(el) {
+    const key = el.dataset.term;
+    if (!glossary[key]) return;
+    pop.innerHTML = `<strong>${key}</strong>${glossary[key]}`;
+    const rect = el.getBoundingClientRect();
+    const left = Math.min(window.innerWidth - 316, Math.max(12, rect.left));
+    const top = rect.bottom + 8 + 110 > window.innerHeight ? Math.max(12, rect.top - 115) : rect.bottom + 8;
+    pop.style.left = left + "px";
+    pop.style.top = top + "px";
+    pop.classList.add("show");
+    pop.setAttribute("aria-hidden", "false");
+  }
+  function hidePop() {
+    pop.classList.remove("show");
+    pop.setAttribute("aria-hidden", "true");
+  }
+  document.querySelectorAll(".term").forEach(el => {
+    el.addEventListener("mouseenter", () => showPop(el));
+    el.addEventListener("mouseleave", hidePop);
+    el.addEventListener("focus", () => showPop(el));
+    el.addEventListener("blur", hidePop);
+    el.addEventListener("click", (e) => { e.stopPropagation(); showPop(el); });
+  });
+  document.addEventListener("click", hidePop);
+
+  /* 8. STICKY TOC, MOBILE TOC CLONE & PROGRESS TRACKING (>=80% scroll / view) */
+  const desktopToc = document.getElementById("desktopTocList");
+  const mobileToc = document.getElementById("mobileTocList");
+  mobileToc.innerHTML = desktopToc.innerHTML;
+  mobileToc.querySelectorAll("a").forEach(a => a.addEventListener("click", () => {
+    const det = mobileToc.closest("details");
+    if (det) det.open = false;
+  }));
+
+  const sections = [...document.querySelectorAll("[data-track-section]")];
+  const completed = new Set();
+  const progressText = document.getElementById("progressText");
+  const progressFill = document.getElementById("progressFill");
+  const progressBar = document.getElementById("progressBar");
+  const topProgress = document.getElementById("topProgress");
+  const toast = document.getElementById("toast");
+  let toastTimer = null;
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+  }
+
+  function markCompleted(id) {
+    if (completed.has(id)) return;
+    completed.add(id);
+    document.querySelectorAll(`[data-toc="${id}"]`).forEach(a => {
+      a.classList.add("read");
+      const chk = a.querySelector(".toc-check");
+      if (chk) chk.textContent = "✓";
+    });
+    const badge = document.querySelector(`[data-done="${id}"]`);
+    if (badge) badge.classList.add("visible");
+
+    const pct = Math.round((completed.size / sections.length) * 100);
+    progressText.textContent = `${completed.size} / ${sections.length} seções`;
+    progressFill.style.width = pct + "%";
+    progressBar.setAttribute("aria-valuenow", String(pct));
+
+    if (completed.size === sections.length) {
+      showToast("✓ Revisão arquitetural concluída (6/6 seções).");
+    }
+  }
+
+  function updateScrollState() {
+    const doc = document.documentElement;
+    const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+    const pct = Math.min(100, Math.round((window.scrollY / maxScroll) * 100));
+    topProgress.style.width = pct + "%";
+
+    let activeId = sections[0].id;
+    const triggerLine = window.innerHeight * 0.35;
+
+    sections.forEach(sec => {
+      const rect = sec.getBoundingClientRect();
+      if (rect.top <= triggerLine) activeId = sec.id;
+      // Mark read when >=80% of the section has passed through the viewport
+      const seenRatio = (window.innerHeight - rect.top) / Math.max(1, rect.height);
+      if (seenRatio >= 0.8) markCompleted(sec.id);
+    });
+
+    document.querySelectorAll("[data-toc]").forEach(a => {
+      a.classList.toggle("active", a.dataset.toc === activeId);
+    });
+  }
+
+  window.addEventListener("scroll", updateScrollState, { passive: true });
+  updateScrollState();
+})();
+</script>
+</body>
+</html>

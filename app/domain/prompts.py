@@ -77,7 +77,7 @@ Campos:
 próxima ocorrência a partir de hoje. "Réveillon" sem datas = entrada 28/12 e saída 02/01.
 - check_out é o dia da saída. guests conta adultos e crianças. budget_max_brl em reais inteiros \
 (valor total da estadia).
-- required: só itens que o hóspede exige, entre os valores permitidos.
+- required: só itens que o hóspede exige, entre os valores permitidos. Liste no MÁXIMO 3 itens, sem repetir nenhum valor (nunca repita o mesmo item). Se não houver exigência clara, use lista vazia [].
 - refers_to: código da casa (ex.: CASA12) ou a posição na última lista oferecida ("1", "2" ou "3").
 - attribute_asked: o item perguntado, em poucas palavras (ex.: "piscina aquecida").
 - Preencha só o que a última mensagem do hóspede informa ou muda; o resto vem null (ou lista vazia).

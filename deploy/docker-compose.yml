@@ -40,6 +40,8 @@ x-app-env: &app-env
   LLM_MODEL: ${LLM_MODEL:-}
   LLM_API_KEY: ${LLM_API_KEY:-}
   LLM_EFFORT: ${LLM_EFFORT:-low}
+  LLM_OLLAMA_BASE_URL: ${LLM_OLLAMA_BASE_URL:-http://ollama:11434}
+  LLM_OLLAMA_TIMEOUT_SECONDS: ${LLM_OLLAMA_TIMEOUT_SECONDS:-300}
   GOOGLE_SERVICE_ACCOUNT_JSON: ${GOOGLE_SERVICE_ACCOUNT_JSON:-}
   RETENTION_DAYS: ${RETENTION_DAYS:-180}
   ERASURE_LEDGER_PATH: /var/lib/rentaldesk/erasures/erasures.jsonl
@@ -55,6 +57,9 @@ x-app-common: &app-common
   security_opt: ["no-new-privileges:true"]
   cap_drop: [ALL]
   environment: *app-env
+  networks:
+    - default
+    - btv-prod-net
   depends_on:
     postgres: { condition: service_healthy }
     redis: { condition: service_healthy }
@@ -86,6 +91,9 @@ services:
 
   app:
     <<: *app-common
+    mem_limit: 768m
+    memswap_limit: 1g
+    cpus: "1.0"
 
   worker:
     <<: *app-common
@@ -198,3 +206,8 @@ volumes:
   redis_data:
   backups:
   erasures:
+
+networks:
+  btv-prod-net:
+    external: true
+    name: btv-prod-net

@@ -35,6 +35,7 @@ class TranscriberProvider(StrEnum):
 
 class LLMProvider(StrEnum):
     ANTHROPIC = "anthropic"
+    OLLAMA = "ollama"
     FAKE = "fake"
 
 
@@ -92,6 +93,8 @@ class Settings(BaseSettings):
     llm_effort: str = Field(default="low", pattern=r"^(low|medium|high|xhigh|max)$")
     llm_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
     llm_refusal_fallback: bool = True
+    llm_ollama_base_url: str = "http://ollama:11434"
+    llm_ollama_timeout_seconds: float = 120.0
 
     # E-mail (convites, recuperação de senha, relatório, alertas ao operador)
     smtp_host: str = ""

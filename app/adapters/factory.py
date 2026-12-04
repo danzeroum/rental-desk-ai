@@ -15,6 +15,7 @@ from app.adapters.google_sheet import (
 from app.adapters.http_fetch import FakeFetcher, Fetcher, HttpFetcher
 from app.adapters.link_checker import FakeLinkChecker, HttpLinkChecker, LinkChecker
 from app.adapters.llm import AnthropicLLMClient, LLMClient
+from app.adapters.ollama_llm import OllamaLLMClient
 from app.adapters.mailer import FakeMailer, Mailer, SmtpMailer
 from app.adapters.transcriber import FakeTranscriber, OpenAICompatibleTranscriber, Transcriber
 from app.adapters.whatsapp import CloudApiGateway, FakeWhatsAppGateway, WhatsAppGateway
@@ -66,6 +67,12 @@ def build_llm(settings: Settings) -> LLMClient:
             effort=settings.llm_effort,
             timeout_seconds=settings.llm_timeout_seconds,
             refusal_fallback=settings.llm_refusal_fallback,
+        )
+    if settings.llm_provider is LLMProvider.OLLAMA:
+        return OllamaLLMClient(
+            base_url=settings.llm_ollama_base_url,
+            model=settings.llm_model or "qwen2.5:7b",
+            timeout_seconds=settings.llm_ollama_timeout_seconds,
         )
     return FakeLLM()
 
