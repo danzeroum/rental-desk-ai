@@ -455,6 +455,9 @@ def _timeline_entry(event: AuditLog) -> TimelineEntry:
             sim.decision_explanation(payload),
             *([f"Imóvel em foco: {payload['active_listing_code']}"]
               if payload.get("active_listing_code") else []),
+            *(["Cardápio apresentado"] if payload.get("menu_presented") else []),
+            *([f"Opção escolhida: {payload['menu_choice']}"]
+              if payload.get("menu_choice") else []),
             *[n for n in (sim.validator_note(payload), sim.ai_note(payload)) if n],
         ]  # fmt: skip
         title = (

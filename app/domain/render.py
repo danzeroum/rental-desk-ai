@@ -250,6 +250,34 @@ LISTING_NO_RESULTS: Final = (
     "Não encontrei imóveis na nossa base para esse pedido. Se quiser, mude o bairro, o número "
     "de quartos, o tipo ou o valor, ou peça para falar com um corretor."
 )
+
+
+def listing_no_results(service_region: str | None) -> str:
+    """Sem resultados na busca de venda/locação anual (C14/D064): além do texto padrão, cita a
+    região atendida cadastrada, sem inventar imóveis nem prometer fora do escopo."""
+    if not service_region:
+        return LISTING_NO_RESULTS
+    return (
+        f"{LISTING_NO_RESULTS} Meus atendimentos cobrem {service_region}. "
+        "Se quiser, me diga outro bairro ou outra faixa dentro dessa área."
+    )
+
+
+PARTIAL_SEARCH_REFINE: Final = "Me diz se prefere compra, locação anual ou temporada, e a faixa de valor, que eu afino a busca."
+
+
+def partial_search_cards(outcome: ListingOutcome) -> str:
+    """Busca com filtro parcial (D064): cabeçalho explicando o critério aplicado, os cards
+    normais (já com o aviso legal) e o convite de refino."""
+    return "\n\n".join(
+        [
+            "Encontrei estas opções pelos dados que você já me deu:",
+            render_listings(outcome),
+            PARTIAL_SEARCH_REFINE,
+        ]
+    )
+
+
 LISTING_ACKNOWLEDGE: Final = (
     "Fico à disposição! Se algum imóvel interessar, me diga qual, ou peça uma visita. Se quiser "
     "outras opções, é só mudar o bairro, os quartos ou o valor."
@@ -359,7 +387,10 @@ OTHER_LANGUAGE: Final = (
 )
 CONTINGENCY: Final = "Recebemos sua mensagem; um corretor responde em breve."
 """SPEC, seção 7, item 10: provedor de IA fora do ar."""
-AUDIO_NOT_UNDERSTOOD: Final = "Não consegui ouvir o seu áudio. Pode escrever, por favor?"
+AUDIO_NOT_UNDERSTOOD: Final = (
+    "Por aqui eu ainda não consigo ouvir áudios 🙂 Me escreve por favor o que você procura "
+    "— ou digite 'menu' para ver as opções."
+)
 FALLBACK_OPENING: Final = "Separei estas opções para você:"
 FALLBACK_CLOSING: Final = "Se alguma interessar, me diga qual que eu chamo um corretor."
 ACKNOWLEDGE: Final = (
@@ -393,6 +424,37 @@ START_WELCOME: Final = "Me conte o que você procura que eu te ajudo."
 """Resposta ao `/start` do Telegram (D062): sem IA e sem mexer no pedido. Na 1ª resposta vem
 depois da apresentação com o aviso de privacidade."""
 START_AGAIN: Final = f"Olá! {START_WELCOME}"
+
+
+REACTION_RECONDUCT: Final = "Qual dessas opções te interessou? Digite o número para saber mais."
+"""Recondução para reação curta (C34) quando já há lista ativa ou imóvel em foco — sem abrir
+corretor e sem mexer no estado."""
+REACTION_NO_LIST: Final = (
+    "Me conte o que você procura que eu te ajudo. Se quiser ver as opções, digite 'menu'."
+)
+
+MENU_INVALID: Final = "Desculpa, essa opção não existe. {menu}"
+MENU_SEARCH_HINT: Final = (
+    "Perfeito! Me diga o tipo de imóvel, o bairro e a faixa de valor que eu busco para você."
+)
+MENU_DETAILS_ASK: Final = (
+    "Claro! Me diga qual imóvel você quer conhecer melhor "
+    "(o nome dele ou a posição na lista que enviei)."
+)
+REMEMBERED_NONE: Final = (
+    "Ainda não mostrei opções nesta conversa. Me conte o que procura que eu busco."
+)
+
+
+def institutional_summary(profile: Mapping[str, str], rules: Mapping[str, str]) -> str:
+    """Resumo institucional completo (D064, opção 9): endereço, horário, telefone, CRECI e região,
+    um por linha — só o que existe no cadastro/regras; nada inventado."""
+    # Pergunta canônica: traz uma cue de cada tópico para montar tudo o que existe no cadastro.
+    question = "endereço horário telefone creci região atendida"
+    lines, _ = institutional_lines(profile, rules, question)
+    if not lines:
+        return INFO_FALLBACK
+    return "\n".join(lines)
 
 
 # --- Atributos da casa -------------------------------------------------------------

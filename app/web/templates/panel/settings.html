@@ -52,6 +52,22 @@
   </div>
   <button>Salvar perfil</button>
 </form>
+<form method="post" action="/painel/configuracoes/menu" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2>Menu de atendimento</h2>
+  <p class="dica">O cliente navega digitando o número da opção. Marque o que aparece no cardápio e,
+    se quiser, renomeie os rótulos. Sem nada marcado vale o menu padrão. Os números ficam fixos
+    (estáveis nas conversas em andamento).</p>
+  <div class="grade">
+  {% for item in menu_options %}
+    <label class="opcao">
+      <input type="checkbox" name="menu_opcoes" value="{{ item.number }}" {% if item.checked %}checked{% endif %}>
+      {{ item.number }}. <input name="{{ item.number }}" value="{{ item.label }}" maxlength="60">
+    </label>
+  {% endfor %}
+  </div>
+  <button>Salvar menu</button>
+</form>
 <section class="cartao">
   <h2>Equipe</h2>
   <div class="tabela"><table>

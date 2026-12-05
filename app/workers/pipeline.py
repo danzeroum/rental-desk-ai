@@ -104,6 +104,7 @@ async def build_turn_context(
         brokers_back=None if hours.is_open(now) else hours.describe_next_opening(now),
         modalities=normalize(tenant.modalities or ()),
         institutional_profile=profile_from(tenant.institutional_profile),
+        menu_config=dict(tenant.menu_config or {}),
     )
 
 
@@ -306,6 +307,10 @@ class ResponsePipeline:
             ]
             or None,
             "first_response": loaded.context.first_response,
+            # D064: navegação pelo cardápio numérico (rastreabilidade e painel do operador).
+            "menu_presented": result.state.menu_presented,
+            "menu_choice": result.menu_choice,
+            "menu_fallback": result.menu_fallback,
         }
 
     async def _record_shadow(
