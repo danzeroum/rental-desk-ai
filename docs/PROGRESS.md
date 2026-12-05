@@ -35,6 +35,10 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
   `/webhooks/telegram/{canal}`, envio pelo canal do contato, painel `/painel/canais`, direitos do
   titular e retenção. Testes: `tests/unit/test_telegram_adapter.py`,
   `tests/integration/test_telegram_channel.py`. Requer `make migrate` (0015).
+- **Polimentos do Telegram (D062):** fotos/link do imóvel em foco sem IA, `/start` sem IA e sem
+  mexer no pedido, rajada de mensagens respondida uma vez (`turno_substituido`), variáveis do
+  Telegram no compose. Testes: `tests/unit/domain/test_telegram_polish.py`,
+  `tests/integration/test_turn_idempotency.py` (rajada), `tests/unit/test_compose.py`.
 - **Depende de humano:** criar o bot no @BotFather e conectá-lo no painel da VPS (HTTPS
   público); resposta do corretor ao cliente do Telegram pelo painel fica para o próximo passo.
 

@@ -30,7 +30,6 @@ MAX_TEXT: Final = 4096
 """Limite do Telegram por mensagem; texto maior vai em partes."""
 MAX_SECRET: Final = 256
 START_COMMAND: Final = "/start"
-GREETING: Final = "Olá"
 UNSUPPORTED_KINDS: Final = (
     "voice", "audio", "photo", "video", "video_note", "document", "sticker", "location",
     "contact",
@@ -65,7 +64,8 @@ def _int(value: Any) -> int | None:
 
 def parse_update(payload: Mapping[str, Any]) -> TelegramUpdate | None:
     """Só `message` de chat privado com remetente humano; o resto (grupos, canais, edições,
-    bots) é ignorado. `/start` vira "Olá": o cliente que abre o bot é recebido como saudação."""
+    bots) é ignorado. `/start` (com ou sem parâmetro) chega como `/start`: o motor responde as
+    boas-vindas e o aviso de privacidade sem IA e sem mexer no pedido (D062)."""
     message = payload.get("message")
     update_id = _int(payload.get("update_id"))
     if not isinstance(message, Mapping) or update_id is None:
@@ -83,8 +83,8 @@ def parse_update(payload: Mapping[str, Any]) -> TelegramUpdate | None:
         return None
     text = message.get("text")
     text = text.strip() if isinstance(text, str) else None
-    if text and text.split("@", 1)[0].split(" ", 1)[0] == START_COMMAND:
-        text = GREETING
+    if text and text.split("@", 1)[0].split(" ", 1)[0].lower() == START_COMMAND:
+        text = START_COMMAND  # sem parâmetro (link de convite): o motor dá as boas-vindas, D062
     unsupported = None if text else next((k for k in UNSUPPORTED_KINDS if k in message), "other")
     first_name = sender.get("first_name")
     username = sender.get("username")

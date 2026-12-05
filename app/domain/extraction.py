@@ -367,3 +367,50 @@ def ground_institutional(extraction: Extraction, text: str, *, ongoing_request: 
     if not searching:
         return extraction
     return extraction.model_copy(update={"intent": IntentKind.SEARCH})
+
+
+# --- /start do Telegram e pedido de fotos/link sem IA (D062) -------------------------------
+
+_START: Final = re.compile(r"^/start(?:@\w+)?(?:\s+\S*)?\s*$", re.IGNORECASE)
+
+
+def strip_start_command(text: str) -> tuple[str, bool]:
+    """Tira as linhas `/start` (abertura do bot; podem vir no mesmo lote da 1ª pergunta).
+    Devolve o resto do texto e se havia `/start`."""
+    lines = text.splitlines()
+    kept = [line for line in lines if not _START.match(line.strip())]
+    return "\n".join(kept).strip(), len(kept) != len(lines)
+
+
+_PHOTO_CUES: Final = re.compile(r"\b(?:fotos?|link|imagens?|videos?|album)\b")
+_ORDINALS: Final = (
+    (re.compile(r"\b(?:primeir[oa]|1[oa]?|opcao 1)\b"), "1"),
+    (re.compile(r"\b(?:segund[oa]|2[oa]?|opcao 2)\b"), "2"),
+    (re.compile(r"\b(?:terceir[oa]|3[oa]?|opcao 3)\b"), "3"),
+)
+PHOTOS_ATTRIBUTE: Final = "fotos"
+
+
+def photos_request(text: str) -> bool:
+    """ "Tem fotos?", "me passa o link dele": pedido só de fotos/link de um imóvel (sem busca nova
+    nem pergunta à imobiliária no meio)."""
+    folded = _fold_text(text)
+    if not _PHOTO_CUES.search(folded) or asks_institutional(text):
+        return False
+    return not _SEARCH_CUES.search(folded)
+
+
+def ordinal_in_text(text: str) -> str | None:
+    folded = _fold_text(text)
+    return next((value for pattern, value in _ORDINALS if pattern.search(folded)), None)
+
+
+def photos_extraction(text: str) -> Extraction | None:
+    """Extração montada pelo código para o pedido de fotos/link: quem decide o imóvel é a
+    conversa (código citado, posição, imóvel em foco), sem chamar a IA."""
+    if not photos_request(text):
+        return None
+    refers_to = code_in_text(text) or ordinal_in_text(text)
+    return Extraction(
+        intent=IntentKind.ASK_ATTRIBUTE, refers_to=refers_to, attribute_asked=PHOTOS_ATTRIBUTE
+    )

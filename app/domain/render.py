@@ -389,6 +389,12 @@ def intro(assistant_name: str, tenant_name: str, privacy_url: str) -> str:
     return f"Olá! Sou {who}. Aviso de privacidade: {privacy_url}"
 
 
+START_WELCOME: Final = "Me conte o que você procura que eu te ajudo."
+"""Resposta ao `/start` do Telegram (D062): sem IA e sem mexer no pedido. Na 1ª resposta vem
+depois da apresentação com o aviso de privacidade."""
+START_AGAIN: Final = f"Olá! {START_WELCOME}"
+
+
 # --- Atributos da casa -------------------------------------------------------------
 
 
@@ -396,7 +402,7 @@ def intro(assistant_name: str, tenant_name: str, privacy_url: str) -> str:
 class AttributeSpec:
     field: str
     label: str
-    kind: str  # "bool" | "count" | "meters" | "money" | "monthly"
+    kind: str  # "bool" | "count" | "meters" | "money" | "monthly" | "link"
 
 
 ATTRIBUTES: Final[dict[str, AttributeSpec]] = {
@@ -427,6 +433,11 @@ ATTRIBUTES: Final[dict[str, AttributeSpec]] = {
     "aluguel": AttributeSpec("monthly_rent_cents", "aluguel", "monthly"),
     "valor de venda": AttributeSpec("sale_price_cents", "valor de venda", "money"),
     "preco de venda": AttributeSpec("sale_price_cents", "valor de venda", "money"),
+    "fotos": AttributeSpec("photos_url", "fotos", "link"),
+    "foto": AttributeSpec("photos_url", "fotos", "link"),
+    "link": AttributeSpec("photos_url", "fotos", "link"),
+    "imagens": AttributeSpec("photos_url", "fotos", "link"),
+    "video": AttributeSpec("photos_url", "fotos", "link"),
 }
 
 
@@ -455,6 +466,7 @@ _ANSWERS: Final[dict[str, Callable[[str, AttributeSpec, Any], str]]] = {
     "meters": lambda subject, _spec, v: f"{subject} fica a {v} metros da praia.",
     "money": lambda subject, spec, v: f"{subject}: {spec.label} {brl(v)}.",
     "monthly": lambda subject, spec, v: f"{subject}: {spec.label} {brl(v)} por mês.",
+    "link": lambda subject, _spec, v: f"Fotos de *{subject}*: {v}",
 }
 
 

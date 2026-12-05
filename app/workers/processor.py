@@ -34,13 +34,14 @@ from app.models import Contact, Conversation, Message, Tenant
 from app.models.enums import Direction, MessageKind, TenantStatus
 from app.workers.channel import ChannelMissingError, channel_for
 from app.workers.channels import contact_channel_enabled
-from app.workers.queue import WorkQueue
+from app.workers.queue import WorkQueue, conversation_key
 from app.workers.responder import RecipientUnavailableError, send_reply
 
 log = get_logger(__name__)
 
 Clock = Callable[[], datetime]
 CLAIM_STALE_AFTER: Final = timedelta(minutes=20)
+SUPERSEDED_RETRY_SECONDS: Final = 0.5
 """Reserva mais velha que isso é de um worker que caiu: pode ser retomada. Maior que o pior
 turno (extração + duas frases com a IA local no limite de 300 s cada)."""
 
@@ -60,6 +61,7 @@ class SkipReason(StrEnum):
     SILENCED = "silenced"
     DUPLICATE = "duplicate"  # outro worker já reservou estas mensagens (reentrega da fila)
     CHANNEL_DISABLED = "channel_disabled"  # canal desligado no painel (D061): só registra
+    SUPERSEDED = "superseded"  # mensagem nova chegou no meio: responde tudo junto (D062)
 
 
 @dataclass(frozen=True)
@@ -90,8 +92,15 @@ class MemberMessageHandler(Protocol):
         ...
 
 
+class TurnSupersededError(Exception):
+    """Chegou mensagem nova do hóspede enquanto a resposta era gerada (D062): esta resposta não
+    sai; o lote volta para a fila e é respondido junto com a mensagem nova, uma vez só."""
+
+
 class BatchHandler(Protocol):
-    async def handle(self, batch: InboundBatch) -> None: ...
+    async def handle(self, batch: InboundBatch) -> None:
+        """Pode levantar `TurnSupersededError` antes de enviar qualquer coisa."""
+        ...
 
 
 @dataclass
@@ -198,7 +207,18 @@ class ConversationProcessor:
         batch_messages = await self._transcribe(tenant_id, pending.messages)
         await self._save(tenant_id, pending.messages, batch_messages, processed=False)
         batch = InboundBatch(tenant_id, conversation_id, pending.contact_id, tuple(batch_messages))
-        await self.handler.handle(batch)
+        try:
+            await self.handler.handle(batch)
+        except TurnSupersededError:
+            # Nada saiu: libera as mensagens e reagenda; a próxima volta (já com a mensagem
+            # nova) responde as duas de uma vez, sem duas listas seguidas no chat.
+            await self._release(tenant_id, pending.messages)
+            key = conversation_key(tenant_id, conversation_id)
+            await self.queue.schedule(key, delay=SUPERSEDED_RETRY_SECONDS)
+            log.info("turno_substituido", messages=len(batch_messages))
+            return ProcessOutcome(
+                handled=False, skipped=SkipReason.SUPERSEDED, messages=len(batch_messages)
+            )
         # Só depois da resposta: se o handler falhar, o lote é retomado por outro worker.
         await self._save(tenant_id, pending.messages, [], processed=True)
         log.info("lote_processado", messages=len(batch_messages))

@@ -10,10 +10,10 @@ from __future__ import annotations
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
-from sqlalchemy import select, update
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.telegram import TelegramGateway
@@ -46,7 +46,7 @@ from app.models import (
 from app.models.enums import Direction, TenantStatus
 from app.workers.engine import Catalog, ConversationEngine, TurnContext, TurnResult
 from app.workers.handoffs import HandoffService, hours_of
-from app.workers.processor import InboundBatch
+from app.workers.processor import InboundBatch, TurnSupersededError
 from app.workers.responder import send_reply
 
 HISTORY_LIMIT: Final = 10
@@ -60,6 +60,10 @@ def _utcnow() -> datetime:
 
 
 _RATE_FIELDS: Final = tuple(RateData.__dataclass_fields__)
+
+
+COALESCE_WINDOW: Final = timedelta(seconds=90)
+"""Até quanto tempo depois da 1ª mensagem do lote uma mensagem nova ainda adia a resposta."""
 
 
 def privacy_url(public_base_url: str, slug: str, version: int | None) -> str:
@@ -181,6 +185,8 @@ class ResponsePipeline:
         # Ids internos das mensagens do lote (sem texto): ligam a resposta ao que o hóspede disse.
         payload["inbound_message_ids"] = [str(m.id) for m in batch.messages]
         catalog = loaded.context.catalog
+        if await self._superseded(batch):
+            raise TurnSupersededError
         if loaded.tenant_status == TenantStatus.SHADOW:
             await self._record_shadow(batch, result, payload)
         else:
@@ -197,6 +203,27 @@ class ResponsePipeline:
         handoff_id = await self._persist(batch, loaded, result, create_handoff=not shadow)
         if handoff_id is not None and self.handoffs is not None:
             await self.handoffs.dispatch_new(batch.tenant_id, handoff_id)
+
+    async def _superseded(self, batch: InboundBatch) -> bool:
+        """Mensagem nova do hóspede chegou enquanto a IA pensava? Então esta resposta está
+        velha (D062). Só até `COALESCE_WINDOW` desde a 1ª mensagem do lote: quem escreve sem
+        parar ainda recebe resposta."""
+        ids = [m.id for m in batch.messages]
+        async with tenant_session(self.sessions, batch.tenant_id) as session:
+            first = (
+                select(func.min(Message.created_at)).where(Message.id.in_(ids)).scalar_subquery()
+            )
+            newer = await session.scalar(
+                select(
+                    exists().where(
+                        Message.conversation_id == batch.conversation_id,
+                        Message.direction == Direction.INBOUND,
+                        Message.processed_at.is_(None),
+                        Message.id.not_in(ids),
+                    )
+                ).where(func.now() - first < COALESCE_WINDOW)
+            )
+        return bool(newer)
 
     async def _load(self, batch: InboundBatch) -> _Loaded:
         now = self.clock()

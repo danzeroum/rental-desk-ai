@@ -145,6 +145,7 @@ async def test_panel_webhook_worker_and_reply_through_the_bot(
     await worker.drain()
     replies = bots.texts_to(chat)
     assert len(replies) == 1 and "/privacidade/" in replies[0]  # aviso LGPD no 1º contato
+    assert replies[0].endswith(render.START_WELCOME)  # /start: boas-vindas sem IA
 
     visit = update(chat, 2, "Quero agendar uma visita no LT02 amanhã às 10h")
     post(panel, channel, secret, visit)

@@ -11,7 +11,6 @@ import httpx2
 import pytest
 
 from app.adapters.telegram import (
-    GREETING,
     MAX_TEXT,
     BotApiGateway,
     FakeTelegramGateway,
@@ -54,9 +53,9 @@ def test_parse_private_text_message() -> None:
 
 
 def test_start_command_is_a_greeting_and_media_is_flagged() -> None:
-    for command in ("/start", "/start abc", "/start@rita_bot"):
+    for command in ("/start", "/start abc", "/start@rita_bot", "/START"):
         start = parse_update(update(command))
-        assert start is not None and start.text == GREETING
+        assert start is not None and start.text == "/start"
     voice = parse_update(update(None, voice={"file_id": "x"}))
     assert voice is not None and voice.text is None and voice.unsupported == "voice"
     photo = parse_update(update(None, photo=[{}]))

@@ -17,7 +17,10 @@ from app.adapters.llm import LLMResponse, LLMUnavailableError
 from app.domain.prompts import EXTRACTION_SCHEMA, WRITER_SCHEMA
 
 _TODAY: Final = re.compile(r"^Hoje: (\d{4}-\d{2}-\d{2})", re.MULTILINE)
-_LAST: Final = re.compile(r"^hóspede \(última\): (.*)$", re.MULTILINE)
+_LAST: Final = re.compile(
+    r"^hóspede \(última\): (.*?)(?:\n</mensagens>|\Z)", re.MULTILINE | re.DOTALL
+)
+"""Lote com várias mensagens (rajada): todas as linhas, como a IA real vê."""
 _DATE: Final = r"(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?"
 _RANGE: Final = re.compile(rf"{_DATE}\s*(?:a|até|ate|-|e)\s*{_DATE}")
 _SINGLE_IN: Final = re.compile(rf"(?:chego|chegando|entrada|entrar)\D{{0,12}}{_DATE}")

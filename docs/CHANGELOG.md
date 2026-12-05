@@ -6,6 +6,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D062: link de fotos do imóvel em foco sem IA; `/start` do Telegram com boas-vindas e aviso de
+  privacidade sem IA; mensagens em rajada respondidas uma vez só.
 - D061: canais por imobiliária (`/painel/canais`) e canal Telegram pela Bot API oficial — token
   cifrado, webhook com segredo, chats do piloto, mesmo motor/catálogo/guardas do WhatsApp,
   liga/desliga do WhatsApp; `make check-isolation` (auditoria de RLS por imobiliária).

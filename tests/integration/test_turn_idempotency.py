@@ -27,7 +27,7 @@ from app.models.enums import MessageKind
 from app.workers.engine import ConversationEngine
 from app.workers.ingest import ingest_batch
 from app.workers.pipeline import ResponsePipeline
-from app.workers.processor import ConversationProcessor, SkipReason
+from app.workers.processor import ConversationProcessor, ProcessOutcome, SkipReason
 from app.workers.queue import LOCK_TTL_MS, WorkQueue
 from tests.integration.test_pipeline import GUEST, NOW, Sessions, keyring, redis, setup_tenant  # noqa: F401
 
@@ -145,3 +145,66 @@ async def test_lock_renewal_only_for_its_owner(redis: Redis) -> None:
     assert not await queue.extend("t:c", "outro-token")
     await queue.unlock("t:c", token)
     assert not await queue.extend("t:c", token)
+
+
+class BurstLLM(FakeLLM):
+    """O cliente manda outra mensagem enquanto a IA ainda está respondendo a primeira (rajada
+    vista no Telegram: "Olá quais são os apartamentos…" e, 5 s depois, "compra apartamentos")."""
+
+    def __init__(self, arrive: Any) -> None:
+        super().__init__()
+        self.arrive, self.fired = arrive, False
+
+    async def complete_json(self, **kwargs: Any) -> LLMResponse:
+        if not self.fired:
+            self.fired = True
+            await self.arrive()
+        return await super().complete_json(**kwargs)
+
+
+async def _outbound(app: Sessions, tenant_id: uuid.UUID) -> list[str]:
+    async with tenant_session(app, tenant_id) as session:
+        rows = await session.scalars(
+            select(Message.body).where(Message.direction == "out").order_by(Message.created_at)
+        )
+        return [r or "" for r in rows]
+
+
+async def test_burst_is_answered_once_with_both_messages(
+    app_sessions: Sessions, ops_sessions: Sessions, redis: Redis, keyring: Keyring
+) -> None:
+    tenant_id, pnid = await setup_tenant(app_sessions, ops_sessions, keyring)
+    conv = await _say(app_sessions, redis, pnid, "Olá, quais casas vocês têm de 28/12 a 02/01?")
+    llm = BurstLLM(lambda: _say(app_sessions, redis, pnid, "para 4 pessoas"))
+    worker = processor(app_sessions, redis, keyring, llm)
+    with capture_logs() as logs:
+        first = await worker.process(*conv)
+    assert first.skipped is SkipReason.SUPERSEDED
+    assert any(e["event"] == "turno_substituido" for e in logs)
+    assert await _outbound(app_sessions, tenant_id) == []  # a resposta velha não saiu
+    async with tenant_session(app_sessions, tenant_id) as session:
+        claims = list(await session.scalars(select(Message.processing_started_at)))
+    assert claims == [None, None]  # as duas livres para a próxima volta
+    assert await redis.zscore("rd:debounce:due", f"{tenant_id}:{conv[1]}") is not None
+
+    second = await worker.process(*conv)
+    assert second.handled and second.messages == 2
+    replies = await _outbound(app_sessions, tenant_id)
+    assert len(replies) == 1 and "4 pessoas" in replies[0]  # uma lista, com os dois pedidos
+    assert await worker.process(*conv) == ProcessOutcome(
+        handled=False, skipped=SkipReason.NOTHING_PENDING
+    )
+
+
+async def test_old_batch_still_answers_when_client_keeps_typing(
+    app_sessions: Sessions, ops_sessions: Sessions, redis: Redis, keyring: Keyring
+) -> None:
+    """Depois da janela de 90 s, a resposta sai mesmo com mensagem nova: ninguém fica sem
+    resposta só porque escreve sem parar."""
+    tenant_id, pnid = await setup_tenant(app_sessions, ops_sessions, keyring)
+    conv = await _say(app_sessions, redis, pnid, "Quero falar com um corretor")
+    async with tenant_session(app_sessions, tenant_id) as session:
+        await session.execute(update(Message).values(created_at=func.now() - timedelta(minutes=5)))
+    llm = BurstLLM(lambda: _say(app_sessions, redis, pnid, "por favor"))
+    outcome = await processor(app_sessions, redis, keyring, llm).process(*conv)
+    assert outcome.handled and len(await _outbound(app_sessions, tenant_id)) == 1

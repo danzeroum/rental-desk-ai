@@ -978,6 +978,28 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   `tenant_id` com o papel da aplicação, sem contexto (precisa dar 0) e com o contexto de cada
   imobiliária (`set_config(..., true)` = `SET LOCAL`), e falha se aparecer linha de outra.
 
+## D062 · Polimentos do Telegram: fotos sem IA, `/start` limpo e rajada respondida uma vez
+
+- **Fotos/link:** "tem fotos?", "me passa o link dele", "fotos do segundo" (até 10 palavras,
+  sem pedido de busca nem pergunta à imobiliária) viram uma extração montada pelo código
+  (`ask_attribute`, atributo `fotos`, código ou posição citados; sem citação, o imóvel em foco) e
+  seguem a decisão de sempre, sem chamar a IA. Responde "Fotos de *Título (CÓDIGO)*: <link>" com o
+  `link_fotos` do cadastro; vazio, "vou confirmar com o corretor" e pendência no resumo. "fotos",
+  "link", "imagens" também valem como atributo quando a IA extrai a pergunta.
+- **`/start`:** o adaptador entrega `/start` (com ou sem parâmetro) como `/start`; o motor
+  responde a apresentação com o aviso de privacidade (1ª resposta) e "Me conte o que você procura
+  que eu te ajudo", sem IA e sem mexer no pedido. Se o `/start` vier no mesmo lote da pergunta, a
+  linha sai e só a pergunta é processada.
+- **Rajada:** a trava por conversa já impedia duas respostas ao mesmo tempo, mas a segunda
+  mensagem ("compra apartamentos", 5 s depois) gerava uma segunda volta com a mesma lista. Agora,
+  antes de enviar, o pipeline confere se chegou mensagem nova do hóspede durante a geração: se
+  sim, a resposta não sai (`turno_substituido`), as mensagens voltam para a fila e a próxima volta
+  responde tudo junto, uma vez. Só até 90 s desde a 1ª mensagem do lote (`COALESCE_WINDOW`): quem
+  escreve sem parar ainda é respondido. Alternativa descartada: suprimir resposta igual à anterior
+  (esconderia respostas legítimas repetidas).
+- **Compose:** `TELEGRAM_PROVIDER`, `TELEGRAM_API_BASE_URL` e `TELEGRAM_TIMEOUT_SECONDS` em
+  `x-app-env`.
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

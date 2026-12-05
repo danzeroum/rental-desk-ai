@@ -9,7 +9,7 @@ gravação. O conjunto de ouro chama o motor direto.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Any, Final
 
@@ -27,6 +27,8 @@ from app.domain.extraction import (
     ground_required,
     ground_sort,
     parse_extraction,
+    photos_extraction,
+    strip_start_command,
     third_party_referral,
 )
 from app.domain.institutional import profile_cities
@@ -108,6 +110,16 @@ INTENT_CATEGORIES: Final = {
 """Categorias da telemetria leve (D056): quentes, frias, busca e o resto em "other"."""
 
 
+START_INTENT: Final = "start_command"
+SHORT_REQUEST_WORDS: Final = 10
+
+
+def short(text: str) -> bool:
+    """Pedido curto ("tem fotos?", "me passa o link dele"): o atalho sem IA só vale para eles;
+    mensagem longa pode trazer outro pedido junto e vai para a extração."""
+    return 0 < len(text.split()) <= SHORT_REQUEST_WORDS
+
+
 def cited_property(ctx: TurnContext, code: str) -> PropertyData:
     prop = ctx.catalog.property(code) if ctx.catalog else None
     if prop is None:  # pragma: no cover - o código veio deste catálogo neste mesmo turno
@@ -175,8 +187,18 @@ class ConversationEngine:
     async def _body(self, ctx: TurnContext, calls: list[dict[str, Any]]) -> TurnResult:
         if ctx.audio_not_understood and not ctx.new_text:
             return TurnResult(render.AUDIO_NOT_UNDERSTOOD, ctx.state)
+        text, started = strip_start_command(ctx.new_text or "")
+        if started and not text:
+            welcome = render.START_WELCOME if ctx.first_response else render.START_AGAIN
+            return TurnResult(welcome, ctx.state, extraction={"intent": START_INTENT})
+        if started:  # "/start" e a pergunta no mesmo lote: vale só a pergunta
+            ctx = replace(ctx, new_text=text)
         try:
-            extraction = await self._extract(ctx, calls)
+            extraction = photos_extraction(text) if short(text) else None
+            if extraction is not None:
+                log.info("pedido_de_fotos_sem_ia")
+            else:
+                extraction = await self._extract(ctx, calls)
         except LLMUnavailableError:
             plan = self._handoff_plan(ctx.state, HandoffReason.LLM_UNAVAILABLE, None)
             return TurnResult(render.CONTINGENCY, ctx.state, handoff=plan, llm_unavailable=True)
