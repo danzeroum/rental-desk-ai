@@ -1014,6 +1014,28 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   `scripts/test-deps-local.sh` (`make test-deps-local`) sobe Postgres e Redis de teste sem Docker.
 - **Alternativa descartada:** um único documento escrito à mão (desatualiza sem ninguém notar).
 
+## D064 · Cardápio numérico configurável e respostas determinísticas de atendimento
+
+- **Problema:** áudios sem transcrição geravam resposta fraca; reações curtas (“👍”, “ok”) às vezes
+  abriam corretor ou apagavam o contexto; pedido fora da região atendida recebia lista vazia sem
+  explicação; o `/start` não deixava rastro; só com a modalidade explícita havia busca; navegar o
+  catálogo dependia de pedir tudo por texto livre.
+- **Escolha:** resolver no código o que tem regra clara, sem chamar a IA.
+  - Áudio sem transcrição: texto fixo e categoria `media_unsupported` na telemetria.
+  - Reação pura (emoji/sticker/“ok”): reconduz ao pedido, sem corretor e sem tocar no estado.
+  - Venda/locação anual sem resultados: resposta cita a região atendida (`service_region`), sem inventar.
+  - `/start`: decisão registrada como `start_command` (rastreabilidade, zero LLM).
+  - Filtro útil identificado (tipo, bairro, quartos, valor): busca imediata com refino oferecido;
+    sem nenhum critério aproveitável, pergunta-se o básico.
+  - Cardápio numérico: “menu” apresenta; dígitos escolhem opções em qualquer fase (só depois de o
+    menu aparecer, senão o dígito segue o fluxo antigo); opções: buscar, opções recentes, detalhes,
+    humano (mantém imóvel em foco) e informações da imobiliária.
+  - Configurável por imobiliária em `tenant.menu_config` (números/rótulos; vazio = padrão), UI em
+    `/painel/configuracoes`; migração 0016 (JSONB + GRANT da coluna, como o perfil institucional);
+    painel/simulador exibem “cardápio apresentado” e “opção escolhida” nos eventos.
+- **Alternativa descartada:** usar a IA para ler cada reação/dígito (custo, latência e instabilidade;
+  o cliente precisa de números estáveis e previsíveis).
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

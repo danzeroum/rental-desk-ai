@@ -83,6 +83,7 @@
 | `app/domain/institutional.py` | Perfil institucional da imobiliária (D058): endereço, horário, telefone, CRECI e região. |
 | `app/domain/lifecycle.py` | Ciclo da imobiliária: implantação → modo sombra → atendendo (SPEC seção 11). Puro. |
 | `app/domain/listing.py` | Busca de imóveis para venda e locação anual (D052). Puro, sem I/O. |
+| `app/domain/menu.py` | Menu numérico determinístico (D064, fase 2). |
 | `app/domain/messages.py` | Textos fixos enviados ao hóspede pelo código (não passam pelo LLM). |
 | `app/domain/meta_errors.py` | Erros de envio da Meta (WhatsApp Cloud API) em português, com o que fazer (UX-1). Puro. |
 | `app/domain/modality.py` | Modalidades de negócio: temporada, locação anual e venda (D052). Puro, sem I/O. |
@@ -266,6 +267,7 @@
 | POST | `/painel/canais/whatsapp` | `app/web/routes_channels.py:whatsapp_route` |
 | GET | `/painel/configuracoes` | `app/web/routes_settings.py:settings_page` |
 | POST | `/painel/configuracoes` | `app/web/routes_settings.py:save_settings` |
+| POST | `/painel/configuracoes/menu` | `app/web/routes_settings.py:save_menu` |
 | POST | `/painel/configuracoes/modalidades` | `app/web/routes_settings.py:save_modalities` |
 | POST | `/painel/configuracoes/perfil` | `app/web/routes_settings.py:save_profile` |
 | GET | `/painel/dados` | `app/web/routes_data.py:data_page` |
@@ -329,6 +331,7 @@
 | `migrations/versions/20261205_0013_reserva_de_mensagem.py` | reserva da mensagem de entrada pelo worker (idempotência do turno) |
 | `migrations/versions/20261205_0014_perfil_institucional.py` | perfil institucional da imobiliária (D058) |
 | `migrations/versions/20261206_0015_canais_por_imobiliaria.py` | canais de atendimento por imobiliária: WhatsApp, Telegram e (futuro) web (D061) |
+| `migrations/versions/20261207_0016_menu_config_por_imobiliaria.py` | menu_config: cardápio numérico configurável por imobiliária (D064) |
 
 ## Testes
 
@@ -340,8 +343,10 @@
 | `tests/unit/domain/test_catalog_citation.py` | D060: visita/proposta citando um código do catálogo aprovado sem busca antes. |
 | `tests/unit/domain/test_decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7, e seção 7, item 6). |
 | `tests/unit/domain/test_extraction.py` | — |
+| `tests/unit/domain/test_f1_fixes.py` | D064 (F1): regressões fixadas — áudio sem transcrição, reação curta nunca abre |
 | `tests/unit/domain/test_guardrails.py` | D058: referência citada antes do corretor, comercial só com imóvel/captação explícitos e |
 | `tests/unit/domain/test_hours.py` | Horário dos corretores (RF12, RF24) em tempo comercial, fuso America/Sao_Paulo. |
+| `tests/unit/domain/test_menu.py` | D064: cardápio numérico determinístico — navegação sem IA, preservação de contexto |
 | `tests/unit/domain/test_modalities.py` | Modalidades (D052): temporada, locação anual e venda, resolvidas pelo código. |
 | `tests/unit/domain/test_polish.py` | Ajustes depois dos testes com o modelo real (D054): cidade no bairro, exigências sem base, |
 | `tests/unit/domain/test_price_order_and_scope.py` | D055: "mais barato/mais caro" vira busca ordenada por preço; assunto fora do escopo |

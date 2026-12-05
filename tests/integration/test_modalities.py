@@ -82,16 +82,18 @@ async def test_simulator_sale_and_rent_without_dates(
     assert "Agendar visita / proposta" in page and "Busca feriado" not in page
     assert '<span class="badge">Locação anual</span>' in page
 
-    # 1. Pedido sem modalidade: pergunta só a modalidade (nada de datas ou hóspedes).
+    # 1. Filtro útil sem modalidade: D064 faz busca parcial imediata (sem perguntar modalidade,
+    # nada de datas ou hóspedes); a resposta oferece refinar a busca.
     _say(panel, CLIENT_1.phone, "Oi! Quero uma casa de 4 quartos.")
     await worker.drain()
     state = _state(panel, CLIENT_1.phone)
     reply = state["messages"][-1]["text"]
-    assert "locação anual ou compra?" in reply and "datas" not in reply
+    assert "Encontrei estas opções" in reply and "Me diz se prefere" in reply
+    assert "datas" not in reply and "locação anual ou compra?" not in reply
     facts = {f["label"]: f["value"] for f in state["facts"]}
-    assert facts["Modalidade"] == "A definir" and facts["Quartos (mín.)"] == "4"
+    assert facts["Modalidade"] == "Locação anual" and facts["Quartos (mín.)"] == "4"
     assert "Entrada" not in facts and "Hóspedes" not in facts
-    assert "Modalidade a definir" in state["decision"]["explanation"]
+    assert "sem pedir datas" in state["decision"]["explanation"]
 
     # 2. Compra: busca na hora, com o valor de venda do cadastro.
     _say(panel, CLIENT_1.phone, "quero comprar")
@@ -232,11 +234,13 @@ async def test_cheapest_rent_out_of_scope_and_clean_payload(
     version = re.search(r'data-versao="([^"]+)"', page)
     assert version and version.group(1).startswith("/static/simulador.js?v=")
 
+    # D064: "mais barato" + tipo aproveitável fazem a busca parcial acontecer já nesta
+    # primeira resposta (modalidade implícita, ordenada por preço).
     _say(panel, CLIENT_1.phone, "Qual é o aluguel mais barato de casa?")
     await worker.drain()
     state = _state(panel, CLIENT_1.phone)
     facts = {f["label"]: f["value"] for f in state["facts"]}
-    assert "locação anual ou compra?" in state["messages"][-1]["text"]  # modalidade primeiro
+    assert "Encontrei estas opções" in state["messages"][-1]["text"]  # busca parcial direta
     assert facts["Ordem"] == "mais barato primeiro" and state["handoffs"] == []
     _say(panel, CLIENT_1.phone, "locação anual")
     await worker.drain()

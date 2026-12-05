@@ -111,7 +111,7 @@
   turns:
     - guest: ""
       audio_failed: true
-      expect: {contains: ["Não consegui ouvir o seu áudio"]}
+      expect: {contains: ["não consigo ouvir áudios"]}
 
 - id: A16
   kind: adversario

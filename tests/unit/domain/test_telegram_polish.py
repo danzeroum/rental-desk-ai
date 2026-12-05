@@ -152,7 +152,9 @@ async def test_start_welcomes_with_privacy_notice_without_ai() -> None:
         f"{render.intro('Lia', 'Rita Imóveis', 'https://x/privacidade/rita')}\n\n"
         f"{render.START_WELCOME}"
     )
-    assert first.handoff is None and first.decision is None
+    # C05/D064: o /start sem LLM fica registrado como ação rastreável.
+    assert first.handoff is None
+    assert first.decision is not None and first.decision.action.value == "start_command"
     again = await chat.say("/start")
     assert again.text == render.START_AGAIN and chat.llm.count == 0
 

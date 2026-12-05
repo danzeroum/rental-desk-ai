@@ -28,11 +28,24 @@ from app.domain.extraction import (
     ground_sort,
     parse_extraction,
     photos_extraction,
+    reaction_only,
     strip_start_command,
     third_party_referral,
 )
 from app.domain.institutional import profile_cities
 from app.domain.listing import ListingOutcome, ListingQuery, search_listings
+from app.domain.menu import (
+    MenuOption,
+    choice_by_digit,
+    compact_text,
+    is_menu_command,
+)
+from app.domain.menu import (
+    menu_text as format_menu_text,
+)
+from app.domain.menu import (
+    options_for as menu_options,
+)
 from app.domain.modality import DEFAULT_MODALITIES, LISTING_MODALITIES, Modality
 from app.domain.prompts import (
     EXTRACTION_SCHEMA,
@@ -99,6 +112,8 @@ class TurnContext:
     """Modalidades ativas da imobiliária (D052); sem configuração, só temporada."""
     institutional_profile: Mapping[str, str] = field(default_factory=dict)
     """Endereço, horário, telefone, CRECI e região cadastrados pela imobiliária (D058)."""
+    menu_config: Mapping[str, Any] | None = None
+    """Menu numérico configurado pela imobiliária (D064); sem configuração, vale o padrão."""
 
 
 INTENT_CATEGORIES: Final = {
@@ -106,6 +121,7 @@ INTENT_CATEGORIES: Final = {
     "commercial_inquiry": "commercial_inquiry", "guarantee": "guarantee",
     "visit": "visit_or_proposal", "proposal": "visit_or_proposal", "choose": "visit_or_proposal",
     "negotiate": "visit_or_proposal", "info": "institutional", "out_of_scope": "out_of_scope",
+    "start_command": "start_command", "media_unsupported": "media_unsupported",
 }  # fmt: skip
 """Categorias da telemetria leve (D056): quentes, frias, busca e o resto em "other"."""
 
@@ -132,14 +148,21 @@ def turn_telemetry(previous: ConversationState, result: TurnResult) -> dict[str,
     medir nos logs onde estão as passagens e quantas vezes o cliente retoma um imóvel."""
     intent = (result.extraction or {}).get("intent")
     modality = result.state.slots.modality
+    if result.telemetry_intent:
+        category = result.telemetry_intent
+    elif intent:
+        category = INTENT_CATEGORIES.get(str(intent), "other")
+    else:
+        category = "llm_unavailable" if result.llm_unavailable else "invalid_extraction"
     return {
-        "intent_category": INTENT_CATEGORIES.get(str(intent), "other")
-        if intent
-        else ("llm_unavailable" if result.llm_unavailable else "invalid_extraction"),
+        "intent_category": category,
         "modality_resolved": str(modality) if modality else None,
         "handoff_triggered": result.handoff is not None,
         "had_active_listing": previous.active_listing_code is not None,
         "action": str(result.decision.action) if result.decision else None,
+        "menu_presented": result.menu_presented,
+        "menu_choice": result.menu_choice,
+        "menu_fallback": result.menu_fallback,
     }
 
 
@@ -162,6 +185,13 @@ class TurnResult:
     handoff: HandoffPlan | None = None
     validator: dict[str, Any] = field(default_factory=dict)
     llm_unavailable: bool = False
+    telemetry_intent: str | None = None
+    """Categoria explícita de telemetria quando não há extração (ex.: `media_unsupported`)."""
+    menu_presented: bool = False
+    menu_choice: str | None = None
+    """Dígito escolhido no menu numérico (F2), quando houve."""
+    menu_fallback: bool = False
+    """True quando o dígito inválido levou à reexibição compacta do menu (F2)."""
     llm_calls: list[dict[str, Any]] = field(default_factory=list)
     """Uma entrada por chamada ao LLM: modelo que respondeu, fallback, tokens, latência."""
 
@@ -186,13 +216,24 @@ class ConversationEngine:
 
     async def _body(self, ctx: TurnContext, calls: list[dict[str, Any]]) -> TurnResult:
         if ctx.audio_not_understood and not ctx.new_text:
-            return TurnResult(render.AUDIO_NOT_UNDERSTOOD, ctx.state)
+            return self._audio_fallback(ctx)
         text, started = strip_start_command(ctx.new_text or "")
         if started and not text:
             welcome = render.START_WELCOME if ctx.first_response else render.START_AGAIN
-            return TurnResult(welcome, ctx.state, extraction={"intent": START_INTENT})
+            # C05/D064: a ação fica registrada no payload de decisão (sem chamar LLM).
+            decision = Decision(Action.START_COMMAND, ctx.state)
+            return TurnResult(
+                welcome,
+                ctx.state,
+                decision=decision,
+                extraction={"intent": START_INTENT},
+                telemetry_intent=START_INTENT,
+            )
         if started:  # "/start" e a pergunta no mesmo lote: vale só a pergunta
             ctx = replace(ctx, new_text=text)
+        shortcut = self._shortcuts(ctx, text)
+        if shortcut is not None:
+            return shortcut
         try:
             extraction = photos_extraction(text) if short(text) else None
             if extraction is not None:
@@ -211,6 +252,87 @@ class ConversationEngine:
         result.decision = decision
         result.extraction = extraction.model_dump(mode="json") if extraction else None
         return result
+
+    @staticmethod
+    def _audio_fallback(ctx: TurnContext) -> TurnResult:
+        """Áudio sem transcrição (C19/D064): resposta fixa, com telemetria própria."""
+        return TurnResult(
+            render.AUDIO_NOT_UNDERSTOOD, ctx.state, telemetry_intent="media_unsupported"
+        )
+
+    def _shortcuts(self, ctx: TurnContext, text: str | None) -> TurnResult | None:
+        """Atalhos determinísticos antes da IA (D064): menu numérico e reações curtas;
+        ``None`` quando nada se aplica e a extração normal deve rodar."""
+        options = menu_options(ctx.menu_config)
+        if is_menu_command(text):
+            shown = ctx.state.model_copy(update={"menu_presented": True})
+            return TurnResult(format_menu_text(options), shown, menu_presented=True)
+        chosen = choice_by_digit(text, options)
+        # Dígito só vale como escolha de cardápio depois que o menu apareceu na conversa
+        # (senão "2" continuaria significando quartos/pessoas, como sempre significou).
+        if chosen is not None and ctx.state.menu_presented:
+            return self._menu_option(ctx, chosen, options)
+        if ctx.state.menu_presented and text is not None and text.strip().isdigit():
+            # Dígito fora do cardápio, mas havia menu ativo: reexibe em formato compacto,
+            # nunca interpreta como imóvel nem busca nova.
+            shown = ctx.state.model_copy(update={"menu_presented": True})
+            return TurnResult(
+                render.MENU_INVALID.format(menu=compact_text(options)),
+                shown,
+                menu_presented=True,
+                menu_fallback=True,
+            )
+        if reaction_only(text):
+            if ctx.state.last_offered or ctx.state.active_listing_code:
+                return TurnResult(render.REACTION_RECONDUCT, ctx.state)
+            return TurnResult(render.REACTION_NO_LIST, ctx.state)
+        return None
+
+    def _menu_option(
+        self, ctx: TurnContext, option: MenuOption, options: tuple[MenuOption, ...]
+    ) -> TurnResult:
+        """Escolha determinística do cardápio (D064): executa sem LLM e preserva pedido e foco."""
+        digit = str(option.number)
+        state = ctx.state
+        category = f"menu_{option.action}"
+        if option.action == "human":
+            plan = self._handoff_plan(state, HandoffReason.HUMAN, None)
+            return TurnResult(
+                render.HANDOFF,
+                state,
+                handoff=plan,
+                menu_choice=digit,
+                telemetry_intent=category,
+            )
+        if option.action == "info":
+            rules = ctx.catalog.rules if ctx.catalog else {}
+            text = render.institutional_summary(ctx.institutional_profile, rules or {})
+            return TurnResult(text, state, menu_choice=digit, telemetry_intent=category)
+        if option.action == "search":
+            return TurnResult(
+                render.MENU_SEARCH_HINT, state, menu_choice=digit, telemetry_intent=category
+            )
+        if option.action == "options":
+            return TurnResult(
+                self._remembered_text(ctx),
+                state,
+                menu_choice=digit,
+                telemetry_intent=category,
+            )
+        return TurnResult(
+            render.MENU_DETAILS_ASK, state, menu_choice=digit, telemetry_intent=category
+        )
+
+    def _remembered_text(self, ctx: TurnContext) -> str:
+        """Opções recentes da conversa (menu 2): código e título, direto do catálogo aprovado."""
+        codes = list(ctx.state.last_offered or ctx.state.presented_listings)
+        if not codes or ctx.catalog is None:
+            return render.REMEMBERED_NONE
+        lines = []
+        for code in codes[:3]:
+            prop = ctx.catalog.property(code)
+            lines.append(f"- {prop.title if prop else code} ({code})")
+        return "\n".join(["Estas foram as últimas opções que mostrei:", *lines])
 
     @staticmethod
     def _cite_from_catalog(
@@ -297,9 +419,12 @@ class ConversationEngine:
             case Action.ANSWER_ATTRIBUTE | Action.ANSWER_RULE | Action.ANSWER_INFO:
                 return self._answer(ctx, decision)
             case Action.SEARCH if state.slots.modality in LISTING_MODALITIES:
-                return await self._search_listings(ctx, state, calls)
+                return await self._search_listings(ctx, state, calls, decision)
             case Action.SEARCH:
                 return await self._search(ctx, state, calls)
+            case Action.START_COMMAND:
+                # C05/D064: nunca chega aqui (encerra antes do motor); defesa contra regressão.
+                return TurnResult(render.START_AGAIN, state)
 
     @classmethod
     def _fixed_text(cls, ctx: TurnContext, decision: Decision) -> str:
@@ -330,7 +455,11 @@ class ConversationEngine:
         return render.question_for(decision.missing or ("check_in", "check_out", "guests"))
 
     async def _search_listings(
-        self, ctx: TurnContext, state: ConversationState, calls: list[dict[str, Any]]
+        self,
+        ctx: TurnContext,
+        state: ConversationState,
+        calls: list[dict[str, Any]],
+        decision: Decision | None = None,
     ) -> TurnResult:
         """Venda e locação anual: busca na hora, com os preços cadastrados (D052)."""
         modality = state.slots.modality or Modality.VENDA
@@ -354,10 +483,18 @@ class ConversationEngine:
         properties = ctx.catalog.properties if ctx.catalog else ()
         outcome = search_listings(query, properties)
         if not outcome.offers:
-            return TurnResult(
-                render.LISTING_NO_RESULTS, state, search_query=query_json, listing=outcome
-            )
+            # C14/D064: sem resultados, a resposta cita a região do cadastro (nunca inventa).
+            text = render.listing_no_results(ctx.institutional_profile.get("service_region"))
+            return TurnResult(text, state, search_query=query_json, listing=outcome)
         state = record_offer(state, [o.property.code for o in outcome.offers])
+        if decision is not None and decision.search_partial:
+            # D064 (opção C): critérios úteis bastaram; resposta com o critério aplicado e refino.
+            return TurnResult(
+                render.partial_search_cards(outcome),
+                state,
+                search_query=query_json,
+                listing=outcome,
+            )
         flags = ["acima_do_orcamento"] if outcome.over_budget else []
         opening, closing, validator = await self._phrases(
             ctx, calls, options=len(outcome.offers), flags=flags,

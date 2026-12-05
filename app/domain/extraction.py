@@ -414,3 +414,25 @@ def photos_extraction(text: str) -> Extraction | None:
     return Extraction(
         intent=IntentKind.ASK_ATTRIBUTE, refers_to=refers_to, attribute_asked=PHOTOS_ATTRIBUTE
     )
+
+
+# --- Reações curtas: emoji/sticker/"ok" não abrem corretor (C34) -------------------------
+
+_REACTION_WORDS: Final = frozenset({
+    "ok", "okay", "blz", "beleza", "vlw", "valeu", "obrigado", "obrigada", "thanks",
+    "show", "top", "legal", "juiz", "joia", "perfeito", "combinado", "certinho",
+})  # fmt: skip
+_SYMBOL_CATS: Final = frozenset({"So", "Sk", "Sm", "Sc"})
+
+
+def reaction_only(text: str | None) -> bool:
+    """Mensagem puramente reativa: emoji/sticker sozinho ou uma palavra de concordância curta.
+    Nunca abre passagem nem mexe no estado; o motor reconduz ao contexto atual."""
+    if not text:
+        return False
+    stripped = text.strip()
+    if not stripped:
+        return False
+    if any(char.isalnum() for char in stripped):
+        return stripped.lower() in _REACTION_WORDS
+    return any(unicodedata.category(char) in _SYMBOL_CATS for char in stripped)
