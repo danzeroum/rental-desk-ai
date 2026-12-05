@@ -156,11 +156,13 @@ async def test_simulator_four_scenarios_on_converted_catalog(
     worker = Worker(app_sessions, redis, keyring)
     _enter(panel, await _operator(app_sessions), tenant_id)
 
-    # 1. Sem modalidade: pergunta compra ou locação anual, sem datas.
+    # 1. Filtro útil (casa, 4 quartos) sem modalidade: D064 faz busca parcial imediata
+    # (locação anual implícita), sem perguntar modalidade nem datas.
     _say(panel, CLIENT_1.phone, "Oi! Quero uma casa de 4 quartos")
     await worker.drain()
     reply = _state(panel, CLIENT_1.phone)["messages"][-1]["text"]
-    assert "locação anual ou compra?" in reply and "data" not in reply
+    assert "Encontrei estas opções" in reply and "Aluguel: R$" in reply
+    assert "datas" not in reply and "locação anual ou compra?" not in reply
 
     # 2. Compra com valor: do mais próximo de 800 mil para baixo, depois até +10%.
     _say(panel, CLIENT_2.phone, "Quero comprar apartamento em Maitinga até 800 mil")
