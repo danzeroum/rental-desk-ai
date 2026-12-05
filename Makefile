@@ -73,7 +73,7 @@ restore-drill: ## Exercício de restauração (RTO): restaura o último backup n
 	$(COMPOSE) exec -T backup restore-backup "$(or $(FILE),latest)"
 
 # --- Desenvolvimento ----------------------------------------------------------
-.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down golden golden-live shellcheck security load
+.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa golden golden-live shellcheck security load
 dev: ## Instala as dependências locais (uv)
 	uv sync --frozen
 
@@ -104,6 +104,18 @@ test-unit: ## Só testes de unidade (sem Postgres/Redis)
 
 test-deps-up: ## Postgres e Redis de teste (portas 55432 e 56379)
 	$(TEST_COMPOSE) up -d --wait
+
+test-deps-local: ## Postgres e Redis de teste SEM Docker (sandbox de agente); --reset: RESET=1
+	bash scripts/test-deps-local.sh $(if $(RESET),--reset,)
+
+verificar: ## Verificação completa de entrega, igual ao CI (lint, mapa, migrações, testes, ouro)
+	bash scripts/verificar.sh
+
+verificar-rapido: ## Verificação sem banco: lint, mapa, unidade e conjunto de ouro
+	bash scripts/verificar.sh --rapido
+
+mapa: ## Regenera docs/agentes/MAPA-GERADO.md a partir do código
+	$(UV) python -m scripts.mapa_do_repositorio
 
 test-deps-down:
 	$(TEST_COMPOSE) down -v

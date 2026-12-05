@@ -1000,6 +1000,20 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Compose:** `TELEGRAM_PROVIDER`, `TELEGRAM_API_BASE_URL` e `TELEGRAM_TIMEOUT_SECONDS` em
   `x-app-env`.
 
+## D063 · Guia determinístico para agentes de código e mapa gerado do repositório
+
+- **Problema:** agentes diferentes, com o mesmo pedido, mexiam em lugares diferentes (nomes
+  parecidos, três simuladores, guardas espalhadas) e perdiam tempo para subir o ambiente de teste.
+- **Escolha:** `AGENTS.md` como entrada única (ordem de leitura, regras, definição de pronto) e
+  `docs/agentes/` com mapa por camadas, fluxos função por função, tabela pedido → arquivos →
+  testes, guia de testes com armadilhas e glossário. O inventário (módulos, rotas, migrações,
+  testes, alvos do Makefile) é **gerado do código** (`scripts/mapa_do_repositorio.py`,
+  `make mapa`) em `docs/agentes/MAPA-GERADO.md`. `tests/unit/test_agent_docs.py` falha se o mapa
+  estiver velho, se um guia citar caminho, função ou alvo de `make` que não existe, ou se um
+  número `Dnnn` se repetir. `scripts/verificar.sh` (`make verificar`) roda a sequência do CI;
+  `scripts/test-deps-local.sh` (`make test-deps-local`) sobe Postgres e Redis de teste sem Docker.
+- **Alternativa descartada:** um único documento escrito à mão (desatualiza sem ninguém notar).
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

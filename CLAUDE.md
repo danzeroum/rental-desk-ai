@@ -2,6 +2,7 @@
 
 Assistente de reservas com IA no WhatsApp para imobiliárias de aluguel por temporada.
 **Leia `docs/SPEC.md` antes de qualquer tarefa.** Ele é a fonte da verdade.
+Para se localizar e saber exatamente onde mexer e como testar: `AGENTS.md` → `docs/agentes/`.
 
 ## Regras inegociáveis
 

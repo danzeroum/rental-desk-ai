@@ -5,6 +5,7 @@ Central de reservas com IA no WhatsApp para imobiliárias de aluguel por tempora
 - Fonte da verdade do produto: [`docs/SPEC.md`](docs/SPEC.md)
 - Regras do projeto: [`CLAUDE.md`](CLAUDE.md)
 - Andamento: [`docs/PROGRESS.md`](docs/PROGRESS.md) · Decisões: [`docs/DECISIONS.md`](docs/DECISIONS.md)
+- Para agentes de código (mapa, onde mexer, como testar): [`AGENTS.md`](AGENTS.md) → [`docs/agentes/`](docs/agentes/)
 
 ## Testar no seu computador (recomendado)
 

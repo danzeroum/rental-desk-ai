@@ -1,0 +1,56 @@
+# 03 · Onde mexer: pedido → arquivos → testes → docs
+
+Ache a linha do pedido. Mexa **só** nos arquivos da linha; escreva/ajuste os testes da linha; se
+a mudança cria regra de negócio, registre em `docs/DECISIONS.md`. Pedido que cabe em duas linhas:
+faça as duas, uma de cada vez. Pedido sem linha: `INCOMPLETE_PLAN: <dúvida>`.
+
+## Tabela de decisão
+
+| # | Pedido | Mexa em | Teste em |
+|---|---|---|---|
+| 1 | Texto fixo que o cliente recebe (pergunta, recusa, fallback, card) | `app/domain/render.py` (cards são templates Jinja ali) | `tests/unit/domain/test_render.py` + o teste do fluxo |
+| 2 | Texto curto fixo (PARAR, anti-abuso) | `app/domain/messages.py` | `tests/unit/test_messages.py` |
+| 3 | Aviso ativo por template da Meta / resumo da passagem | `app/domain/notices.py` + `docs/whatsapp-templates.md` | `tests/unit/domain/test_rotation_notices.py` |
+| 4 | O que a IA extrai (campo novo, valor novo de `intent`) | `app/domain/extraction.py` (modelo + validador) + `app/domain/prompts.py` (prompt/esquema) + `app/adapters/fake_llm.py` (dublê) + `tests/golden/cases/*.yaml` | `tests/unit/domain/test_extraction.py`, `make golden` |
+| 5 | A IA classifica errado um caso concreto | **guarda determinística** em `app/domain/extraction.py` (função `ground_*`, chamada em `app/workers/engine.py:_extract` na ordem de `02-fluxos.md` A5.4) — não mude o prompt para "consertar" | `tests/unit/domain/test_guardrails.py` (simule o erro com um LLM roteirizado) |
+| 6 | Próximo passo da conversa (quando passar ao corretor, perguntar, buscar) | `app/domain/decision.py` | `tests/unit/domain/test_decision.py` |
+| 7 | Memória da conversa (lista vigente, foco, janela) | `app/domain/state.py` | `tests/unit/domain/test_session_memory.py`, `tests/unit/domain/test_state.py` |
+| 8 | Busca/ranking de temporada, preço da estadia | `app/domain/search.py`, `app/domain/pricing.py` | `tests/unit/domain/test_search.py`, `tests/unit/domain/test_pricing.py` |
+| 9 | Busca de venda/locação anual, bairro x cidade, margem 10% | `app/domain/listing.py` | `tests/unit/domain/test_modalities.py`, `tests/unit/domain/test_price_order_and_scope.py` |
+| 10 | Pergunta institucional (endereço, horário, CRECI, região) | `app/domain/institutional.py` + `render.answer_info` | `tests/unit/domain/test_guardrails.py`, `tests/integration/test_institutional_profile.py` |
+| 11 | Regra que só a IA escreveria (frase de abertura/fechamento) | `app/domain/prompts.py` (WRITER) + `app/domain/validator.py` | `tests/unit/domain/test_validator.py` |
+| 12 | Coluna/aba da planilha modelo | `app/importer/schema.py` + `app/importer/validate.py` + `app/importer/cells.py` + `app/domain/catalog.py` + `app/models/catalog.py` + migração | `tests/unit/importer/`, `tests/integration/test_import_service.py` |
+| 13 | Coluna/tabela nova | `app/models/*.py` + `migrations/versions/NNNN_*.py` (upgrade **e** downgrade; RLS; GRANT de coluna em `tenant`) | `tests/integration/test_migrations.py` (compara modelos × migrações), `tests/integration/test_tenant_isolation.py` |
+| 14 | Tela/rota do painel | `app/web/routes_<área>.py` + `app/web/templates/panel/*.html` (+ link em `app/web/templates/panel/_layout.html`) | `tests/integration/test_panel_*.py` ou o teste da área |
+| 15 | Configuração por imobiliária | `app/web/routes_settings.py` + template `panel/settings.html` + `app/cli.py` (se precisar de comando) | `tests/integration/test_panel_manager.py` ou o teste da área |
+| 16 | Canal (Telegram, liga/desliga WhatsApp, futuro web) | `app/adapters/telegram.py`, `app/api/telegram_webhook.py`, `app/workers/channels.py`, `app/web/routes_channels.py`, `app/workers/responder.py` (saída) | `tests/unit/test_telegram_adapter.py`, `tests/integration/test_telegram_channel.py`, `tests/integration/test_channels_service.py` |
+| 17 | Fila, debounce, trava, reentrega, rajada | `app/workers/queue.py`, `app/workers/runner.py`, `app/workers/processor.py`, `app/workers/pipeline.py:_superseded` | `tests/integration/test_queue.py`, `tests/integration/test_turn_idempotency.py` |
+| 18 | Passagem ao corretor, escalonamento, plantão | `app/workers/handoffs.py`, `app/workers/brokers.py`, `app/domain/hours.py`, `app/domain/rotation.py` | `tests/integration/test_handoffs.py`, `tests/unit/domain/test_hours.py` |
+| 19 | Tarefa periódica nova | função em `app/workers/` + `Job` na lista de `app/scheduler/app.py` | `tests/integration/test_scheduler.py` |
+| 20 | LGPD: retenção, exportar/apagar titular, máscara de logs | `app/workers/retention.py`, `app/workers/subject_rights.py`, `app/core/masking.py`, `app/core/logging.py` | `tests/integration/test_retention.py`, `tests/integration/test_subject_rights.py`, `tests/unit/test_masking.py`, `tests/unit/test_logging.py` |
+| 21 | Variável de ambiente nova | `app/core/config.py` + `.env.example` + `deploy/docker-compose.yml` (`x-app-env`) | `tests/unit/test_config.py`, `tests/unit/test_compose.py` |
+| 22 | Serviço externo novo | interface + real + `Fake*` em `app/adapters/` + escolha em `app/adapters/factory.py` | teste unitário do adaptador com `httpx2.MockTransport` |
+| 23 | Demonstração ao Vivo (operador) | `app/workers/live_simulator.py`, `app/domain/simulation.py`, `app/web/routes_simulator.py`, `app/web/static/simulador.js` | `tests/integration/test_live_simulator.py`, `tests/unit/test_simulation.py` |
+| 24 | Comando de administração | `app/cli.py` (+ alvo no `Makefile` se for de uso frequente) | `tests/integration/test_cli.py` |
+| 25 | Operação / passo de VPS | `docs/runbook.md` (+ `scripts/`, `deploy/`) | `make shellcheck` |
+
+## Invariantes que nenhuma linha autoriza quebrar
+
+- Fato (casa, preço, data, disponibilidade, capacidade, código) **nunca** vem do texto da IA.
+- `app/domain/` não faz I/O. Relógio: receba `today`/`now` por parâmetro.
+- Toda consulta de negócio passa por `tenant_session` / `ctx.db()` (RLS). `global_session` só
+  para tabelas de `GLOBAL_TABLES` (`app/models/__init__.py`).
+- Toda resposta enviada grava `audit_log` (`app/workers/responder.py`).
+- Dado pessoal (nome, telefone, chat id, CPF, e-mail) não vai para a IA nem para os logs.
+- Dinheiro em centavos (`int`); noites: entrada inclusiva, saída exclusiva; fuso `America/Sao_Paulo`.
+
+## Documentação (regras fixas)
+
+- `docs/DECISIONS.md`: número = maior `Dnnn` existente + 1; a entrada nova entra **logo depois da
+  entrada de maior número** (o arquivo tem D041–D044 no fim por histórico; não as mova). Formato:
+  `## Dnnn · Título`, depois itens com **Problema/Escolha/Alternativa descartada**.
+- `docs/PROGRESS.md`: seção nova logo abaixo da tabela de marcos (primeiro `---`), com
+  "concluído em DD/MM/AAAA", testes e "Depende de humano".
+- `docs/CHANGELOG.md`: item em "Não lançado" (Adicionado/Corrigido).
+- Módulo, rota, migração ou teste criado/apagado/renomeado → `make mapa`.
+- Passo operacional → `docs/runbook.md`.

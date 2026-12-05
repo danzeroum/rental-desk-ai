@@ -23,6 +23,15 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Guia para agentes de código — concluído em 05/12/2026
+
+- **D063:** `AGENTS.md` + `docs/agentes/` (mapa, fluxos, onde mexer, testes, glossário) e
+  `docs/agentes/MAPA-GERADO.md` gerado do código (`make mapa`); `make verificar`
+  (= CI), `make verificar-rapido`, `make test-deps-local` (sem Docker). Teste que impede o guia de
+  desatualizar: `tests/unit/test_agent_docs.py`.
+
+---
+
 ## Ajustes pós-homologação e canal Telegram — concluído em 04/12/2026
 
 - **Código do catálogo sem busca (D060):** "visita no RITA1087" como 1ª mensagem acha o imóvel no

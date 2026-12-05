@@ -1,0 +1,502 @@
+# Mapa gerado do repositório
+
+> Gerado por `scripts/mapa_do_repositorio.py` (`make mapa`). **Não edite à mão**: o teste
+> `tests/unit/test_agent_docs.py` falha quando este arquivo não bate com o código.
+> O guia de leitura, com o porquê de cada parte, é `docs/agentes/01-mapa.md`.
+
+## Módulos da aplicação (`app/`)
+
+
+### `app/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/__init__.py` | rental-desk-ai: central de reservas com IA no WhatsApp. |
+
+### `app/adapters/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/adapters/demo_gateway.py` | Gateway do kit de demonstração: nada sai para o WhatsApp. |
+| `app/adapters/factory.py` | Monta os adaptadores a partir da configuração (provedor por variável de ambiente). |
+| `app/adapters/fake_llm.py` | LLM determinístico por regras, para o conjunto de ouro (`make golden`) e desenvolvimento. |
+| `app/adapters/google_sheet.py` | Planilha Google sincronizada (RF27): exporta a planilha modelo como .xlsx. |
+| `app/adapters/http_fetch.py` | Leitura de conteúdo de endereço público (calendários iCal, RF26), com limites. |
+| `app/adapters/link_checker.py` | Checagem dos links de fotos (aviso não bloqueante do RF14). |
+| `app/adapters/llm.py` | Cliente de LLM (SPEC, seção 3): só "complete em JSON neste esquema". |
+| `app/adapters/mailer.py` | E-mail (SPEC, seção 3): convite de usuário, recuperação de senha, relatório e alertas. |
+| `app/adapters/ollama_llm.py` | Cliente de LLM para Ollama local (endpoint nativo /api/chat). |
+| `app/adapters/telegram.py` | Canal Telegram (Bot API oficial) — entrada pelo webhook, saída por `sendMessage` (D061). |
+| `app/adapters/transcriber.py` | Transcrição de áudio por API (SPEC, seção 0b). O áudio só existe em memória. |
+| `app/adapters/whatsapp.py` | Gateway do WhatsApp no formato da Cloud API (SPEC, seção 3). |
+| `app/adapters/whatsapp_webhook.py` | Webhook da Cloud API: assinatura (RF01) e leitura do payload. |
+
+### `app/api/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/api/health.py` | Health checks: `/health/live` (processo de pé) e `/health` (dependências). |
+| `app/api/middleware.py` | Middleware de rastreio: um `trace_id` por requisição, propagado nos logs. |
+| `app/api/telegram_webhook.py` | Webhook do Telegram (Bot API oficial, D061). |
+| `app/api/webhook.py` | Webhook oficial do WhatsApp (RF01). |
+
+### `app/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/cli.py` | Comandos de administração (rodam dentro do contêiner `app`). |
+
+### `app/core/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/core/audit.py` | Trilha de auditoria (SPEC, seção 7, item 9). |
+| `app/core/config.py` | Configuração da aplicação, lida só do ambiente (12-Factor). |
+| `app/core/crypto.py` | Cifra de segredos guardados no banco (tokens de terceiros, segredo TOTP). |
+| `app/core/db.py` | Engine assíncrona do banco (papel da aplicação, sem BYPASSRLS). |
+| `app/core/erasure_ledger.py` | Livro de eliminações: as exclusões pedidas por titulares, fora do banco. |
+| `app/core/healthcheck.py` | Teste de saúde leve dos processos `worker` e `scheduler` (usado pelo Docker). |
+| `app/core/logging.py` | Logs em JSON, um evento por linha, sem dados pessoais (SPEC, seção 5). |
+| `app/core/masking.py` | Mascaramento de dados pessoais em texto livre (SPEC, seção 7, item 8). |
+| `app/core/redis.py` | Cliente Redis compartilhado (fila, debounce, rate limit, locks). |
+| `app/core/rls.py` | Sessões de banco com escopo de tenant (RLS + filtro na aplicação). |
+| `app/core/security.py` | Senha, TOTP e tokens do painel (SPEC, seção 5: e-mail + senha + TOTP para todos). |
+| `app/core/service.py` | Laço de processo de longa duração (worker, scheduler) com heartbeat e parada limpa. |
+
+### `app/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/demo.py` | Modo demonstração (RF25): "Imobiliária Demo Riviera" com 10 casas fictícias. |
+
+### `app/domain/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/domain/access.py` | Motivo do acesso do suporte a dados de uma imobiliária (revisão LGPD, Risco-004). Puro. |
+| `app/domain/catalog.py` | Catálogo aprovado da imobiliária: imóveis, tarifas e bloqueios. Puro, sem I/O. |
+| `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
+| `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
+| `app/domain/health.py` | Saúde de uma imobiliária para o painel do operador (RF23). Puro, sem I/O. |
+| `app/domain/hours.py` | Horário dos corretores e tempo comercial (RF12, RF24, RF29). Puro, sem I/O. |
+| `app/domain/ical.py` | Leitura de calendário iCal (RF26): Airbnb, Booking, Vrbo ou sistema próprio. Puro. |
+| `app/domain/institutional.py` | Perfil institucional da imobiliária (D058): endereço, horário, telefone, CRECI e região. |
+| `app/domain/lifecycle.py` | Ciclo da imobiliária: implantação → modo sombra → atendendo (SPEC seção 11). Puro. |
+| `app/domain/listing.py` | Busca de imóveis para venda e locação anual (D052). Puro, sem I/O. |
+| `app/domain/messages.py` | Textos fixos enviados ao hóspede pelo código (não passam pelo LLM). |
+| `app/domain/meta_errors.py` | Erros de envio da Meta (WhatsApp Cloud API) em português, com o que fazer (UX-1). Puro. |
+| `app/domain/modality.py` | Modalidades de negócio: temporada, locação anual e venda (D052). Puro, sem I/O. |
+| `app/domain/notices.py` | Avisos ativos por WhatsApp (templates aprovados na Meta) e textos ao hóspede da passagem. |
+| `app/domain/onboarding.py` | Assistente de implantação (RF28): os 7 passos e quanto já foi feito. Puro. |
+| `app/domain/phones.py` | Telefone digitado no painel → E.164 (`+5511988887777`). Puro, sem I/O. |
+| `app/domain/pricing.py` | Valor estimado de uma estadia (SPEC, seção 6). Puro, sem I/O. |
+| `app/domain/privacy.py` | Aviso de privacidade padrão (RF02, SPEC seção 9). Puro, sem I/O. |
+| `app/domain/prompts.py` | Prompts e esquemas JSON enviados ao LLM (SPEC, seção 3, passos 5 e 9). Puro. |
+| `app/domain/reminder.py` | Resposta do gestor ao lembrete das 9h (RF16). Puro, sem I/O. |
+| `app/domain/render.py` | Textos montados pelo código (Jinja): cards, perguntas, respostas e avisos (RF08). |
+| `app/domain/report.py` | Relatório semanal da imobiliária (RF18). Puro, sem I/O e sem dados pessoais. |
+| `app/domain/retention.py` | Retenção dos dados do hóspede (SPEC, seção 9; política de privacidade). Puro, sem I/O. |
+| `app/domain/rotation.py` | Rodízio de corretores de plantão (RF29). Puro, sem I/O. |
+| `app/domain/search.py` | Busca e ranking de casas (SPEC, seção 6). Puro, sem I/O. |
+| `app/domain/simulation.py` | Simulador comercial do operador (`/operador/simulador`): regras puras, sem I/O. |
+| `app/domain/state.py` | Estado da conversa (`conversation.state_json`, SPEC seção 6) e mescla da extração. |
+| `app/domain/trace.py` | Regras do rastreio (área do operador), sem I/O: rótulos, grupos, filtros, resumos e CSV. |
+| `app/domain/validator.py` | Validador do texto livre escrito pelo LLM (SPEC, seção 7, item 3). Puro, sem I/O. |
+
+### `app/importer/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/importer/__main__.py` | Linha de comando da planilha. |
+| `app/importer/analyze.py` | Leitura + validação de um arquivo enviado, sem tocar no banco. |
+| `app/importer/cells.py` | Conversão de células da planilha em valores do domínio. Puro, sem I/O. |
+| `app/importer/convert.py` | Conversão de catálogo de demonstração: temporada → venda e locação anual (D053). Puro. |
+| `app/importer/listing_sample.py` | Catálogo fictício de venda e locação anual: "Imobiliária Demo Litoral" (D052). |
+| `app/importer/model.py` | Resultado da leitura da planilha: dados normalizados e apontamentos por aba/linha. |
+| `app/importer/sales_demo.py` | Catálogos fictícios do kit de demonstração para vendas (RF25). |
+| `app/importer/sample.py` | Dados fictícios da "Imobiliária Demo Riviera" (RF25): 10 casas para demonstração e testes. |
+| `app/importer/schema.py` | Planilha modelo (SPEC, seção 8): abas, colunas e tipos. |
+| `app/importer/service.py` | Importação e aprovação da planilha (RF14, RF15). |
+| `app/importer/validate.py` | Validação da planilha: linhas brutas → dados normalizados + erros e avisos. |
+| `app/importer/workbook.py` | Arquivo .xlsx: gerar o modelo (com validação de células) e ler o enviado. |
+
+### `app/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/main.py` | Processo `app`: webhook, painel e API interna (FastAPI). |
+
+### `app/models/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/models/__init__.py` | Modelos do banco. Importar este pacote registra todas as tabelas em `Base.metadata`. |
+| `app/models/base.py` | Base declarativa, convenções de nomes e tipos comuns dos modelos. |
+| `app/models/catalog.py` | Dados aprovados pela imobiliária: snapshots, imóveis, tarifas e bloqueios. |
+| `app/models/compliance.py` | Auditoria, aviso de privacidade, consentimentos e relatórios semanais. |
+| `app/models/conversation.py` | Hóspedes, conversas, mensagens, extrações, buscas e passagens ao corretor. |
+| `app/models/demo.py` | Links de acesso ao kit de demonstração para vendas (sem login de painel). |
+| `app/models/enums.py` | Valores fechados guardados como texto com CHECK (ver DECISIONS, D012). |
+| `app/models/tenant.py` | Imobiliária (tenant), identidade de usuários e roteamento de canais. |
+
+### `app/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/onboarding.py` | Criação de imobiliária (tarefa global do operador, SPEC seção 6). |
+| `app/sales_demo.py` | Kit de demonstração para vendas: "Imobiliária Maré Alta" e "Pousada Recanto da Enseada". |
+
+### `app/scheduler/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/scheduler/__main__.py` | Processo `scheduler`: escalonamento de passagens (lembrete e relatório entram no M7). |
+| `app/scheduler/alerts.py` | Alertas ao operador (SPEC seção 10): fila acumulada, IA fora, rejeições do validador, |
+| `app/scheduler/app.py` | Montagem do processo `scheduler` a partir da configuração. |
+| `app/scheduler/quality.py` | Qualidade do número na Meta (RF23), consultada a cada hora para o painel do operador. |
+| `app/scheduler/recovery.py` | Recuperação de mensagens paradas (teste de falha, M8). |
+| `app/scheduler/runner.py` | Processo `scheduler`: tarefas periódicas (escalonamento; no M7, lembrete, relatório e retenção). |
+
+### `app/web/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/web/auth.py` | Autenticação do painel: senha + TOTP obrigatório, sessões, convite e recuperação. |
+| `app/web/charts.py` | Gráfico de barras em SVG desenhado no servidor (RF30). Puro: só geometria. |
+| `app/web/common.py` | Peças comuns do painel: templates, CSRF, sessão exigida e cabeçalhos de segurança. |
+| `app/web/context.py` | Contexto de uma requisição do painel dentro de uma imobiliária. |
+| `app/web/markdown.py` | Markdown mínimo e seguro para a central de ajuda e as páginas de produto (RF31). |
+| `app/web/panel.py` | Instala o painel na aplicação: arquivos estáticos, rotas, erros e cabeçalhos. |
+| `app/web/routes_auth.py` | Rotas de acesso ao painel: login, TOTP, convite, nova senha e saída. |
+| `app/web/routes_channels.py` | Painel: canais de atendimento da imobiliária (D061) — WhatsApp, Telegram e Web (em breve). |
+| `app/web/routes_data.py` | Planilha (RF14, RF15) e datas das casas (RF13, RF16) no painel. |
+| `app/web/routes_demo.py` | Kit de demonstração para vendas: conversa com aparência de WhatsApp + celular do corretor. |
+| `app/web/routes_onboarding.py` | Assistente de implantação (RF28) e simulador de conversa no painel. |
+| `app/web/routes_operator.py` | Painel do operador (RF23): saúde de cada imobiliária. |
+| `app/web/routes_panel.py` | Painel do gestor: escolher imobiliária, início, pausa (RF19) e passagens (RF11, RF17). |
+| `app/web/routes_privacy.py` | Titular de dados (RF21) no painel e página pública do aviso de privacidade (RF02). |
+| `app/web/routes_public.py` | Páginas de produto (RF31): central de ajuda, termos, política de privacidade e status. |
+| `app/web/routes_results.py` | Painel de resultados (RF30): hoje, 7 dias e 30 dias, com a mesma conta do relatório. |
+| `app/web/routes_settings.py` | Configuração da imobiliária (RF24), membros e consentimento para avisos ativos. |
+| `app/web/routes_shadow.py` | Modo sombra no painel: conferir o que o assistente responderia e ativar (SPEC seção 11). |
+| `app/web/routes_simulator.py` | Simulador comercial (área do operador): WhatsApp de um lado, o que o assistente anotou do outro. |
+| `app/web/routes_sync.py` | Calendários iCal (RF26) e planilha Google (RF27) no painel. Só gestor (ou suporte). |
+| `app/web/routes_trace.py` | Rastreio (área do operador): a trilha de tudo o que aconteceu, para comprovar a um cliente. |
+
+### `app/workers/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/workers/__main__.py` | Processo `worker`: consome a fila de conversas (debounce, transcrição, resposta). |
+| `app/workers/app.py` | Montagem do processo `worker` a partir da configuração. |
+| `app/workers/brokers.py` | Quem pode receber avisos ativos: corretores e gestores com WhatsApp e consentimento. |
+| `app/workers/calendars.py` | Sincronização de calendários iCal (RF26). |
+| `app/workers/channel.py` | Credencial do número de WhatsApp de uma imobiliária (token cifrado no banco). |
+| `app/workers/channels.py` | Canais de atendimento por imobiliária (D061): WhatsApp, Telegram e, no futuro, web. |
+| `app/workers/engine.py` | Motor de uma volta da conversa (SPEC, seção 3, passos 5 a 10), sem banco. |
+| `app/workers/handoffs.py` | Passagem ao corretor: aviso, assumir, escalonamento, pausa e desfecho (RF10-RF12, RF17, RF19). |
+| `app/workers/health.py` | Coleta da saúde de cada imobiliária (RF23), usada pelo painel do operador e pelos alertas. |
+| `app/workers/ingest.py` | Ingestão do webhook: grava as mensagens e agenda o processamento (SPEC, seção 3, passos 1-2). |
+| `app/workers/live_simulator.py` | Simulador comercial do operador: conversa pelo pipeline real e leitura do "cérebro". |
+| `app/workers/pipeline.py` | Pipeline de resposta ligado ao banco (SPEC, seção 3, passos 5 a 11). |
+| `app/workers/processor.py` | Processamento de um lote de mensagens de uma conversa (SPEC, seção 3, passos 3-4). |
+| `app/workers/queue.py` | Fila de processamento sobre Redis (D002): debounce, prioridade, limite anti-abuso. |
+| `app/workers/reminders.py` | Lembrete diário das 9h ao gestor e leitura da resposta (RF16). |
+| `app/workers/reports.py` | Relatório semanal (RF18): agrega a semana, grava em `weekly_report` e envia por e-mail. |
+| `app/workers/responder.py` | Envio de uma resposta ao hóspede: gateway → mensagem de saída → audit_log (regra 8). |
+| `app/workers/retention.py` | Retenção diária: nome e telefone saem das conversas paradas (SPEC, seção 9). |
+| `app/workers/runner.py` | Laço do worker: move o debounce vencido para a fila, consome e confirma trabalhos. |
+| `app/workers/sales_demo_chat.py` | Conversa do kit de demonstração para vendas: link com token, visita e as duas telas. |
+| `app/workers/sheets.py` | Planilha Google sincronizada (RF27). |
+| `app/workers/simulator.py` | Simulador do painel (RF28, passo 4): o gestor conversa com o assistente como se fosse um |
+| `app/workers/subject_rights.py` | Direitos do titular por telefone (RF21): consultar, exportar e apagar. |
+
+## Rotas HTTP
+
+| Método | Caminho | Arquivo:função |
+|---|---|---|
+| GET | `/` | `app/web/routes_auth.py:root` |
+| GET | `/ajuda` | `app/web/routes_public.py:help_index` |
+| GET | `/ajuda/{slug}` | `app/web/routes_public.py:help_page` |
+| GET | `/convite/{token}` | `app/web/routes_auth.py:invite_page` |
+| POST | `/convite/{token}` | `app/web/routes_auth.py:accept_invite` |
+| GET | `/demo` | `app/web/routes_demo.py:choose` |
+| GET | `/demo/entrar/{token}` | `app/web/routes_demo.py:enter` |
+| GET | `/demo/{pnid}` | `app/web/routes_demo.py:conversation` |
+| POST | `/demo/{pnid}/assumir` | `app/web/routes_demo.py:assume` |
+| POST | `/demo/{pnid}/enviar` | `app/web/routes_demo.py:send` |
+| POST | `/demo/{pnid}/recomecar` | `app/web/routes_demo.py:restart` |
+| GET | `/demo/{pnid}/telas` | `app/web/routes_demo.py:panes` |
+| GET | `/health` | `app/api/health.py:ready` |
+| GET | `/health/live` | `app/api/health.py:live` |
+| GET | `/login` | `app/web/routes_auth.py:login_page` |
+| POST | `/login` | `app/web/routes_auth.py:login` |
+| GET | `/login/totp` | `app/web/routes_auth.py:totp_page` |
+| POST | `/login/totp` | `app/web/routes_auth.py:totp_check` |
+| GET | `/operador` | `app/web/routes_operator.py:overview` |
+| GET | `/operador/demo` | `app/web/routes_demo.py:links_page` |
+| POST | `/operador/demo` | `app/web/routes_demo.py:create_link` |
+| POST | `/operador/demo/{link_id}/revogar` | `app/web/routes_demo.py:revoke_link` |
+| GET | `/operador/rastreio` | `app/web/routes_trace.py:trace_page` |
+| POST | `/operador/rastreio` | `app/web/routes_trace.py:trace_search` |
+| GET | `/operador/rastreio/conversa/{conversation_id}` | `app/web/routes_trace.py:conversation_timeline` |
+| POST | `/operador/rastreio/exportar` | `app/web/routes_trace.py:trace_export` |
+| GET | `/operador/simulador` | `app/web/routes_simulator.py:page` |
+| POST | `/operador/simulador/assumir` | `app/web/routes_simulator.py:assume` |
+| POST | `/operador/simulador/entrar` | `app/web/routes_simulator.py:enter` |
+| POST | `/operador/simulador/enviar` | `app/web/routes_simulator.py:send` |
+| GET | `/operador/simulador/estado` | `app/web/routes_simulator.py:state` |
+| POST | `/operador/simulador/resetar` | `app/web/routes_simulator.py:reset` |
+| GET | `/painel` | `app/web/routes_panel.py:home` |
+| GET | `/painel/acessos` | `app/web/routes_privacy.py:support_accesses` |
+| GET | `/painel/avisos` | `app/web/routes_settings.py:my_alerts` |
+| POST | `/painel/avisos` | `app/web/routes_settings.py:save_my_alerts` |
+| GET | `/painel/bloqueios` | `app/web/routes_data.py:blocks_page` |
+| POST | `/painel/bloqueios` | `app/web/routes_data.py:add_block` |
+| POST | `/painel/bloqueios/confirmar` | `app/web/routes_data.py:confirm_dates` |
+| POST | `/painel/bloqueios/{block_id}/remover` | `app/web/routes_data.py:remove_block` |
+| GET | `/painel/calendarios` | `app/web/routes_sync.py:calendar_page` |
+| POST | `/painel/calendarios` | `app/web/routes_sync.py:add_calendar` |
+| POST | `/painel/calendarios/sincronizar` | `app/web/routes_sync.py:sync_calendars_now` |
+| POST | `/painel/calendarios/{feed_id}/remover` | `app/web/routes_sync.py:remove_calendar` |
+| GET | `/painel/canais` | `app/web/routes_channels.py:channels_page` |
+| POST | `/painel/canais/telegram` | `app/web/routes_channels.py:save_telegram_route` |
+| POST | `/painel/canais/telegram/conectar` | `app/web/routes_channels.py:connect_telegram_route` |
+| POST | `/painel/canais/telegram/desconectar` | `app/web/routes_channels.py:disconnect_telegram_route` |
+| POST | `/painel/canais/whatsapp` | `app/web/routes_channels.py:whatsapp_route` |
+| GET | `/painel/configuracoes` | `app/web/routes_settings.py:settings_page` |
+| POST | `/painel/configuracoes` | `app/web/routes_settings.py:save_settings` |
+| POST | `/painel/configuracoes/modalidades` | `app/web/routes_settings.py:save_modalities` |
+| POST | `/painel/configuracoes/perfil` | `app/web/routes_settings.py:save_profile` |
+| GET | `/painel/dados` | `app/web/routes_data.py:data_page` |
+| POST | `/painel/dados` | `app/web/routes_data.py:upload` |
+| GET | `/painel/dados/modelo` | `app/web/routes_data.py:download_template` |
+| GET | `/painel/dados/{snapshot_id}` | `app/web/routes_data.py:preview` |
+| POST | `/painel/dados/{snapshot_id}/{action}` | `app/web/routes_data.py:decide` |
+| GET | `/painel/escolher` | `app/web/routes_panel.py:choose_page` |
+| POST | `/painel/escolher` | `app/web/routes_panel.py:choose` |
+| GET | `/painel/implantacao` | `app/web/routes_onboarding.py:onboarding_page` |
+| POST | `/painel/membros` | `app/web/routes_settings.py:invite_member` |
+| GET | `/painel/membros/{user_id}/plantao` | `app/web/routes_settings.py:duty_page` |
+| POST | `/painel/membros/{user_id}/plantao` | `app/web/routes_settings.py:save_duty` |
+| POST | `/painel/membros/{user_id}/remover` | `app/web/routes_settings.py:remove_member` |
+| GET | `/painel/passagens` | `app/web/routes_panel.py:handoff_list` |
+| POST | `/painel/passagens/{handoff_id}/assumir` | `app/web/routes_panel.py:assume` |
+| POST | `/painel/passagens/{handoff_id}/desfecho` | `app/web/routes_panel.py:outcome` |
+| POST | `/painel/pausa` | `app/web/routes_panel.py:pause` |
+| POST | `/painel/planilha-google` | `app/web/routes_sync.py:link_sheet` |
+| POST | `/painel/planilha-google/{action}` | `app/web/routes_sync.py:sheet_action` |
+| GET | `/painel/resultados` | `app/web/routes_results.py:results` |
+| GET | `/painel/simulador` | `app/web/routes_onboarding.py:simulator_page` |
+| POST | `/painel/simulador` | `app/web/routes_onboarding.py:simulator_say` |
+| POST | `/painel/situacao` | `app/web/routes_shadow.py:change_status` |
+| GET | `/painel/sombra` | `app/web/routes_shadow.py:shadow_page` |
+| GET | `/painel/titular` | `app/web/routes_privacy.py:subject_page` |
+| POST | `/painel/titular` | `app/web/routes_privacy.py:subject_action` |
+| POST | `/painel/whatsapp` | `app/web/routes_onboarding.py:connect_whatsapp` |
+| GET | `/politica-de-privacidade` | `app/web/routes_public.py:product_page` |
+| GET | `/privacidade/{slug}` | `app/web/routes_privacy.py:privacy_notice` |
+| GET | `/privacidade/{slug}/v{version}` | `app/web/routes_privacy.py:privacy_notice` |
+| POST | `/sair` | `app/web/routes_auth.py:logout` |
+| GET | `/senha/esqueci` | `app/web/routes_auth.py:forgot_page` |
+| POST | `/senha/esqueci` | `app/web/routes_auth.py:forgot` |
+| GET | `/senha/nova/{token}` | `app/web/routes_auth.py:reset_page` |
+| POST | `/senha/nova/{token}` | `app/web/routes_auth.py:reset` |
+| GET | `/status` | `app/web/routes_public.py:status_page` |
+| GET | `/termos` | `app/web/routes_public.py:product_page` |
+| GET | `/totp/cadastro` | `app/web/routes_auth.py:totp_setup_page` |
+| POST | `/totp/cadastro` | `app/web/routes_auth.py:totp_setup` |
+| POST | `/webhooks/telegram/{channel_id}` | `app/api/telegram_webhook.py:receive` |
+| GET | `/webhooks/whatsapp` | `app/api/webhook.py:verify` |
+| POST | `/webhooks/whatsapp` | `app/api/webhook.py:receive` |
+
+## Migrações (Alembic, em ordem)
+
+| Arquivo | Assunto |
+|---|---|
+| `migrations/versions/20261121_0001_modelo_de_dados_inicial.py` | Modelo de dados inicial, RLS e trilha de auditoria encadeada (M1). |
+| `migrations/versions/20261121_0002_bloqueios_da_planilha_no_snapshot.py` | bloqueios da planilha no snapshot |
+| `migrations/versions/20261121_0003_origem_e_processamento_de_mensagens.py` | origem e processamento de mensagens |
+| `migrations/versions/20261122_0004_tempos_da_passagem_ao_corretor.py` | tempos da passagem ao corretor |
+| `migrations/versions/20261122_0005_leitura_do_operador.py` | leitura da lista de imobiliárias pelo operador (RF23) e rota por slug |
+| `migrations/versions/20261122_0006_desligar_relatorio_semanal_por_email.py` | desligar relatorio semanal por email |
+| `migrations/versions/20261122_0007_links_de_calendario_e_planilha_google.py` | links de calendário (RF26) e planilha Google (RF27) |
+| `migrations/versions/20261122_0008_escala_de_plantao_do_corretor.py` | escala de plantao do corretor |
+| `migrations/versions/20261122_0009_links_do_kit_de_demonstracao.py` | links do kit de demonstracao |
+| `migrations/versions/20261124_0010_status_de_entrega.py` | status de entrega das mensagens de saida |
+| `migrations/versions/20261204_0011_entrega_simulada.py` | status de entrega simulada (simulador do operador) |
+| `migrations/versions/20261204_0012_modalidades.py` | modalidades: temporada, locação anual e venda (D052) |
+| `migrations/versions/20261205_0013_reserva_de_mensagem.py` | reserva da mensagem de entrada pelo worker (idempotência do turno) |
+| `migrations/versions/20261205_0014_perfil_institucional.py` | perfil institucional da imobiliária (D058) |
+| `migrations/versions/20261206_0015_canais_por_imobiliaria.py` | canais de atendimento por imobiliária: WhatsApp, Telegram e (futuro) web (D061) |
+
+## Testes
+
+
+### `tests/unit/`
+
+| Arquivo | Cobre |
+|---|---|
+| `tests/unit/domain/test_catalog_citation.py` | D060: visita/proposta citando um código do catálogo aprovado sem busca antes. |
+| `tests/unit/domain/test_decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7, e seção 7, item 6). |
+| `tests/unit/domain/test_extraction.py` | — |
+| `tests/unit/domain/test_guardrails.py` | D058: referência citada antes do corretor, comercial só com imóvel/captação explícitos e |
+| `tests/unit/domain/test_hours.py` | Horário dos corretores (RF12, RF24) em tempo comercial, fuso America/Sao_Paulo. |
+| `tests/unit/domain/test_modalities.py` | Modalidades (D052): temporada, locação anual e venda, resolvidas pelo código. |
+| `tests/unit/domain/test_polish.py` | Ajustes depois dos testes com o modelo real (D054): cidade no bairro, exigências sem base, |
+| `tests/unit/domain/test_price_order_and_scope.py` | D055: "mais barato/mais caro" vira busca ordenada por preço; assunto fora do escopo |
+| `tests/unit/domain/test_pricing.py` | Cálculo do valor estimado (SPEC, seção 6, "Valor estimado"). |
+| `tests/unit/domain/test_render.py` | Cards e textos por template (RF08, RF09, RF13). |
+| `tests/unit/domain/test_rotation_notices.py` | — |
+| `tests/unit/domain/test_search.py` | Busca e ranking (SPEC, seção 6, "Busca e ranking"). |
+| `tests/unit/domain/test_session_memory.py` | D056: perguntas laterais por temperatura (quente → corretor; fria → resposta curta; fora do |
+| `tests/unit/domain/test_state.py` | Estado da conversa (`conversation.state_json`) e mescla da extração (RF04). |
+| `tests/unit/domain/test_telegram_polish.py` | D062: fotos/link do imóvel em foco sem IA, `/start` do Telegram sem IA e sem mexer no |
+| `tests/unit/domain/test_validator.py` | Validador do texto livre do LLM (SPEC, seção 7, item 3). |
+| `tests/unit/importer/test_cells.py` | — |
+| `tests/unit/importer/test_cli.py` | — |
+| `tests/unit/importer/test_convert.py` | Conversão de catálogo de demonstração: temporada → venda e locação anual (D053). |
+| `tests/unit/importer/test_modalities_import.py` | Planilha com imóveis de venda e locação anual (D052). |
+| `tests/unit/importer/test_validate.py` | — |
+| `tests/unit/importer/test_workbook.py` | — |
+| `tests/unit/test_access.py` | — |
+| `tests/unit/test_agent_docs.py` | O guia dos agentes (`AGENTS.md`, `docs/agentes/`) não pode mentir: todo caminho, função e alvo |
+| `tests/unit/test_capture_webhook.py` | — |
+| `tests/unit/test_charts.py` | — |
+| `tests/unit/test_compose.py` | O docker-compose leva ao contêiner as variáveis de que a aplicação depende (D061/D062). |
+| `tests/unit/test_config.py` | — |
+| `tests/unit/test_crypto.py` | — |
+| `tests/unit/test_db_url.py` | — |
+| `tests/unit/test_google_sheet.py` | — |
+| `tests/unit/test_health.py` | — |
+| `tests/unit/test_http_fetch.py` | — |
+| `tests/unit/test_ical.py` | — |
+| `tests/unit/test_lifecycle.py` | — |
+| `tests/unit/test_link_checker.py` | — |
+| `tests/unit/test_llm_client.py` | — |
+| `tests/unit/test_logging.py` | — |
+| `tests/unit/test_mailer.py` | — |
+| `tests/unit/test_markdown.py` | — |
+| `tests/unit/test_masking.py` | — |
+| `tests/unit/test_messages.py` | — |
+| `tests/unit/test_meta_errors.py` | — |
+| `tests/unit/test_onboarding.py` | — |
+| `tests/unit/test_phones.py` | — |
+| `tests/unit/test_reminder.py` | — |
+| `tests/unit/test_report.py` | — |
+| `tests/unit/test_retention.py` | — |
+| `tests/unit/test_security.py` | — |
+| `tests/unit/test_simulation.py` | Regras puras do simulador comercial do operador. |
+| `tests/unit/test_telegram_adapter.py` | Adaptador do Telegram (D061): leitura do update, segredo do webhook, chats do piloto, |
+| `tests/unit/test_trace_domain.py` | Regras do rastreio sem banco (app/domain/trace.py). |
+| `tests/unit/test_transcriber.py` | — |
+| `tests/unit/test_whatsapp_gateway.py` | — |
+| `tests/unit/test_whatsapp_webhook.py` | — |
+
+### `tests/integration/`
+
+| Arquivo | Cobre |
+|---|---|
+| `tests/integration/conftest.py` | Banco real migrado; engines por papel (app sem BYPASSRLS, ops, dono). |
+| `tests/integration/panel_client.py` | Cliente do painel para testes: CSRF, login com senha + TOTP e relógio controlado. |
+| `tests/integration/test_alerts.py` | Alertas ao operador: plataforma (fila, disco, backup) e imobiliárias, sem repetir. |
+| `tests/integration/test_audit_log.py` | Trilha de auditoria: só inclusão, encadeada por hash, detecta adulteração. |
+| `tests/integration/test_calendar_sync.py` | Calendários iCal (RF26): bloqueios do Airbnb em até 15 min, falhas e validade das datas. |
+| `tests/integration/test_channels_service.py` | Serviço de canais (D061) direto, sem o painel: estados, mensagens de erro claras e limpeza. |
+| `tests/integration/test_check_isolation.py` | Script de auditoria de isolamento (scripts/check_isolation.sh): roda com o papel da aplicação, |
+| `tests/integration/test_cli.py` | Comandos de administração: operador e redefinição do autenticador. |
+| `tests/integration/test_convert_demo.py` | `convert-demo-listings` (D053): catálogo legado de temporada vira venda/locação anual numa |
+| `tests/integration/test_delivery_status.py` | Status de entrega (enviada, entregue, lida, falhou) gravado na mensagem e na trilha imutável. |
+| `tests/integration/test_demo.py` | Modo demonstração (RF25): criar, renovar e ligar o número de teste. |
+| `tests/integration/test_handoffs.py` | Passagem ao corretor (M6): aviso, rodízio, escalonamento, assumir, desfecho e pausa. |
+| `tests/integration/test_import_service.py` | Importação e aprovação no banco (M2): rascunho, aprovação registrada, bloqueios. |
+| `tests/integration/test_infra.py` | Integração com Postgres e Redis reais: health, papéis do banco e heartbeat. |
+| `tests/integration/test_institutional_profile.py` | D058 ponta a ponta: perfil institucional no painel, na CLI e na resposta do simulador. |
+| `tests/integration/test_live_simulator.py` | Simulador comercial do operador (`/operador/simulador`): acesso, pipeline real, saída |
+| `tests/integration/test_migrations.py` | Migrações: modelos e banco sem divergência; ida e volta limpas. |
+| `tests/integration/test_modalities.py` | Modalidades (D052) ponta a ponta: demo de venda e locação anual, simulador do operador, |
+| `tests/integration/test_panel_auth.py` | Acesso ao painel (SPEC, seção 5): e-mail + senha + TOTP obrigatório para todos. |
+| `tests/integration/test_panel_manager.py` | Painel do gestor: planilha, datas, passagens, pausa, configurações e avisos (RF13-RF19, RF24). |
+| `tests/integration/test_panel_operator.py` | Painel do operador (RF23) e criação de imobiliária (tarefa global com papel de operação). |
+| `tests/integration/test_panel_results.py` | Painel de resultados (RF30) e escala de plantão (RF29) no painel. |
+| `tests/integration/test_panel_sync.py` | Painel: calendários iCal e ligação da planilha Google. |
+| `tests/integration/test_pipeline.py` | Pipeline de resposta (M5) com banco real: contexto → motor → envio → gravação. |
+| `tests/integration/test_public_and_security.py` | Páginas de produto (RF31) e revisão de segurança automática das rotas (M11). |
+| `tests/integration/test_queue.py` | Fila em Redis real: debounce (RF05), prioridade e limite anti-abuso (RF20). |
+| `tests/integration/test_reminders.py` | Lembrete das 9h (RF16): envio com consentimento, "OK" renova, "CASA 28/12-02/01" bloqueia. |
+| `tests/integration/test_reports.py` | Relatório semanal (RF18): agregados sem dado pessoal, gravados uma vez e enviados ao gestor. |
+| `tests/integration/test_retention.py` | Retenção diária: conversa parada há mais de 180 dias perde nome e telefone do hóspede. |
+| `tests/integration/test_sales_demo.py` | Kit de demonstração para vendas: link com token, conversa pelo pipeline real, aviso ao |
+| `tests/integration/test_scheduler.py` | Scheduler: trava por tarefa, intervalo e consulta global com o papel de operação. |
+| `tests/integration/test_shadow.py` | Modo sombra (SPEC seção 11): registrar sem enviar, sem passagem real, conferir e ativar. |
+| `tests/integration/test_sheet_sync.py` | Planilha Google (RF27): bloqueios entram direto; mudança de preço pede aprovação. |
+| `tests/integration/test_subject_rights.py` | Direitos do titular (RF21): PARAR/VOLTAR, exportar e apagar; aviso de privacidade público. |
+| `tests/integration/test_telegram_channel.py` | Canal Telegram ponta a ponta (D061): painel de canais → webhook com segredo → mesmo worker, |
+| `tests/integration/test_tenant_isolation.py` | Isolamento entre imobiliárias (M1): RLS no banco + filtro na aplicação. |
+| `tests/integration/test_trace.py` | Rastreio do operador: trilha por imobiliária, cadeia de hash conferida, CSV e linha do tempo. |
+| `tests/integration/test_turn_idempotency.py` | D057: a mesma mensagem nunca gera duas respostas nem duas passagens, mesmo com a IA lenta |
+| `tests/integration/test_webhook_flow.py` | Fluxo do M4 de ponta a ponta: webhook → banco → debounce → worker. |
+
+### `tests/system/`
+
+| Arquivo | Cobre |
+|---|---|
+| `tests/system/conftest.py` | Testes de sistema usam o mesmo banco migrado e os mesmos papéis da integração. |
+| `tests/system/test_backup_restore.py` | Backup cifrado e restauração (M8): exercício de restauração e troca de banco. |
+| `tests/system/test_failures.py` | Falhas (SPEC seção 11): Redis e Postgres fora do ar; carga reduzida no CI. |
+| `tests/system/test_onboarding_walkthrough.py` | Aceite do M10: uma imobiliária fictícia ativada do zero, seguindo só o painel (RF28). |
+
+### `tests/golden/`
+
+| Arquivo | Cobre |
+|---|---|
+| `tests/golden/compare.py` | Comparação de modelos no conjunto de ouro (`make golden-live`). |
+| `tests/golden/runner.py` | Executor do conjunto de ouro (SPEC, seção 11). |
+| `tests/golden/test_compare.py` | Comparador de modelos: escolha, percentil e tabela (sem rede). |
+| `tests/golden/test_golden.py` | Conjunto de ouro: FakeLLM determinístico (`make golden`) ou LLM real (`make golden-live`). |
+| `tests/golden/cases/adversarios.yaml` | casos do conjunto de ouro (YAML) |
+| `tests/golden/cases/fluxos.yaml` | casos do conjunto de ouro (YAML) |
+
+### `tests/load/`
+
+| Arquivo | Cobre |
+|---|---|
+| `tests/load/run_load.py` | Teste de carga (SPEC seção 11): 200 conversas simultâneas em 10 imobiliárias, sem perda |
+
+## Alvos do Makefile
+
+| Alvo | Para quê |
+|---|---|
+| `make help` | Lista os comandos |
+| `make up` | Sobe tudo (gera .env com segredos na primeira vez) |
+| `make down` | Para tudo (mantém os dados) |
+| `make logs` | Acompanha os logs |
+| `make ps` | Estado dos serviços |
+| `make migrate` | Aplica as migrações do banco |
+| `make backup` | Gera um backup cifrado agora |
+| `make operator` | Cria o operador e imprime o convite (EMAIL=voce@exemplo.com) |
+| `make tenant` | Cria imobiliária e convida o gestor (NAME="Imobiliária Sol" EMAIL=gestor@...) |
+| `make reset-totp` | Apaga o autenticador de quem perdeu o celular (EMAIL=...) |
+| `make seed-demo` | Cria/renova a Imobiliária Demo Riviera (RF25); PNID=<número de teste> e DEMO_WHATSAPP_TOKEN no shell |
+| `make demo-link` | Cria um link do kit de demonstração (LABEL="visita à Imobiliária X") |
+| `make template` | Gera a planilha modelo (planilha-modelo.xlsx) e o exemplo Demo Riviera |
+| `make restore` | Restaura um backup e troca o banco (FILE=/backups/... \| latest \| remote); para app, worker e scheduler antes |
+| `make check-isolation` | Auditoria de isolamento entre imobiliárias (RLS) com o papel da aplicação |
+| `make restore-drill` | Exercício de restauração (RTO): restaura o último backup num banco à parte, confere e apaga |
+| `make dev` | Instala as dependências locais (uv) |
+| `make fmt` | Formata o código |
+| `make lint` | ruff + mypy + shellcheck |
+| `make shellcheck` | — |
+| `make test` | Testes de unidade e integração, com cobertura (precisa de make test-deps-up) |
+| `make coverage-core` | — |
+| `make test-unit` | Só testes de unidade (sem Postgres/Redis) |
+| `make test-deps-up` | Postgres e Redis de teste (portas 55432 e 56379) |
+| `make test-deps-local` | Postgres e Redis de teste SEM Docker (sandbox de agente); --reset: RESET=1 |
+| `make verificar` | Verificação completa de entrega, igual ao CI (lint, mapa, migrações, testes, ouro) |
+| `make verificar-rapido` | Verificação sem banco: lint, mapa, unidade e conjunto de ouro |
+| `make mapa` | Regenera docs/agentes/MAPA-GERADO.md a partir do código |
+| `make test-deps-down` | — |
+| `make golden` | Conjunto de ouro com o FakeLLM determinístico |
+| `make golden-live` | Compara Haiku, Sonnet e Opus no conjunto de ouro (precisa de LLM_API_KEY) |
+| `make load` | Teste de carga: 200 conversas em 10 imobiliárias (precisa de make test-deps-up) |
+| `make security` | Auditoria de dependências, SAST e segredos no histórico (gitleaks via Docker) |

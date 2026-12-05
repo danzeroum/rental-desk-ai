@@ -6,6 +6,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D063: guia para agentes (`AGENTS.md`, `docs/agentes/`), mapa gerado do código com teste de
+  sincronia, `make verificar` (igual ao CI) e `make test-deps-local` (sem Docker).
 - D062: link de fotos do imóvel em foco sem IA; `/start` do Telegram com boas-vindas e aviso de
   privacidade sem IA; mensagens em rajada respondidas uma vez só.
 - D061: canais por imobiliária (`/painel/canais`) e canal Telegram pela Bot API oficial — token
