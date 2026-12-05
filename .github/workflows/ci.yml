@@ -132,6 +132,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: Gera .env de teste
         run: ENV=development DOMAIN=localhost APP_VERSION=ci-${{ github.sha }} ./deploy/gen-env.sh .env
+      - name: Garante a rede externa btv-prod-net (runner limpo)
+        run: docker network inspect btv-prod-net >/dev/null 2>&1 || docker network create btv-prod-net
       - name: Sobe o sistema (make up)
         run: make up
       - name: Migrações
