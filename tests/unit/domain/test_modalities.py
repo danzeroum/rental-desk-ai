@@ -142,9 +142,11 @@ def test_season_only_tenant_keeps_original_flow() -> None:
 
 
 def test_ambiguous_request_in_multi_modality_tenant_asks_only_the_modality() -> None:
+    # D064 (opção C): com filtros úteis (tipo/quartos), vale buscar já; a resposta oferece
+    # refinar a modalidade/faixa.
     decision = decide(ext(property_type="casa", bedrooms_min=4), ConversationState(),
                       today=TODAY, enabled=BOTH)  # fmt: skip
-    assert decision.action is Action.ASK and decision.missing == ("modality",)
+    assert decision.action is Action.SEARCH and decision.search_partial
     assert decision.state.slots.bedrooms_min == 4  # o pedido não se perde
     asked = decide(ext(IntentKind.ASK_ATTRIBUTE, required=["piscina"]), ConversationState(),
                    today=TODAY, enabled=BOTH)  # fmt: skip

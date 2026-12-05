@@ -69,6 +69,8 @@ class Tenant(Timestamped, Base):
         JSONB, server_default=text("'{}'")
     )
     """Endereço, horário, telefone, CRECI e região (D058); responde perguntas institucionais."""
+    menu_config: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
+    """Cardápio numérico configurado pela imobiliária (D064); vazio = padrão do domínio."""
 
 
 class TenantRoute(Base):

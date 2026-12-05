@@ -110,10 +110,11 @@ def test_cheapest_question_without_property_is_a_search() -> None:
     assert decision.action is Action.SEARCH  # não pede código nem passa ao corretor
     assert decision.state.slots.sort_order is SortOrder.PRICE_ASC
     unknown = decide(question, ConversationState(), today=TODAY, enabled=BOTH)
-    assert unknown.action is Action.ASK and unknown.missing == ("modality",)
+    # D064 (opção C): o tipo de imóvel é filtro útil; a busca sai já, com a modalidade implícita.
+    assert unknown.action is Action.SEARCH and unknown.search_partial
     assert unknown.state.slots.sort_order is SortOrder.PRICE_ASC  # guardado para a busca
     then = decide(ext(modality="locacao_anual"), unknown.state, today=TODAY, enabled=BOTH)
-    assert then.action is Action.SEARCH and then.state.slots.sort_order is SortOrder.PRICE_ASC
+    assert then.action is Action.SEARCH and not then.search_partial
 
 
 def _ctx(text: str, state: ConversationState, modalities: tuple[Modality, ...]) -> TurnContext:

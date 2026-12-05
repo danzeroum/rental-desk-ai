@@ -55,6 +55,9 @@ class ConversationState(BaseModel):
     pending_questions: list[str] = Field(default_factory=list, max_length=MAX_PENDING_QUESTIONS)
     clarification_attempts: int = Field(default=0, ge=0)
     language: str = "pt"
+    menu_presented: bool = False
+    """True quando o cardápio numérico já foi mostrado na conversa (D064): aí dígitos são
+    lidos como escolha de opção; fora disso, seguem a extração normal."""
 
     def to_json(self) -> dict[str, Any]:
         data: dict[str, Any] = self.model_dump(mode="json")
@@ -121,6 +124,19 @@ def missing_for_search(state: ConversationState) -> list[str]:
     if modality in LISTING_MODALITIES:
         return []
     return [name for name in SEARCH_SLOTS if getattr(state.slots, name) is None]
+
+
+# Filtros aproveitáveis além da modalidade (D064, opção C): basta um deles para valer uma
+# busca parcial. Descrevem o imóvel procurado; atributos soltos e ordenação ficam no fluxo
+# normal (perguntam a modalidade antes).
+USEFUL_CRITERIA: Final = (
+    "property_type", "neighborhood", "bedrooms_min", "budget_max_cents",
+)  # fmt: skip
+
+
+def useful_criteria(state: ConversationState) -> bool:
+    """True se há pelo menos um filtro útil identificado além da modalidade."""
+    return any(getattr(state.slots, name) for name in USEFUL_CRITERIA)
 
 
 def with_modality(state: ConversationState, modality: Modality | None) -> ConversationState:

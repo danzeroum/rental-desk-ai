@@ -25,6 +25,7 @@ from app.domain.institutional import (
     InstitutionalProfile,
     profile_from,
 )
+from app.domain.menu import MENU_ITEMS
 from app.domain.modality import LABELS, ORDER, normalize
 from app.domain.phones import InvalidPhoneError, to_e164
 from app.models import AppUser, Consent, Contact, Tenant, TenantMember
@@ -110,6 +111,19 @@ async def _settings_context(ctx: TenantContext) -> dict[str, Any]:
         for consent in consents:
             active.setdefault(consent.user_id, set()).add(consent.purpose)
     active_modalities = normalize(tenant.modalities or ())
+    menu_config = dict(tenant.menu_config or {})
+    wanted = set(menu_config.get("numbers") or [])
+    default_numbers = {option.number for option in MENU_ITEMS}
+    selected_numbers = wanted & default_numbers if wanted else default_numbers
+    menu_labels = menu_config.get("labels") or {}
+    menu_options = [
+        {
+            "number": option.number,
+            "label": str(menu_labels.get(str(option.number)) or option.label),
+            "checked": option.number in selected_numbers,
+        }
+        for option in MENU_ITEMS
+    ]
     return {
         "tenant": tenant,
         "modalities": [(m.value, LABELS[m], m in active_modalities) for m in ORDER],
@@ -118,6 +132,7 @@ async def _settings_context(ctx: TenantContext) -> dict[str, Any]:
             for t in INFO_TOPICS
         ],
         "profile_max": MAX_FIELD,
+        "menu_options": menu_options,
         "hours": _hours_rows(hours_of(tenant)),
         "tones": [(Tone.FORMAL.value, "Formal"), (Tone.CASUAL.value, "Descontraído")],
         "members": [
@@ -221,6 +236,35 @@ async def save_profile(request: Request, ctx: ManagerCtx) -> Response:
         await append_audit(
             session, tenant_id=ctx.tenant_id, event_type="settings_changed",
             payload={"user_id": str(ctx.user_id), "institutional_profile": sorted(stored)},
+        )  # fmt: skip
+    return redirect("/painel/configuracoes")
+
+
+_MENU_LABEL_MAX: Final = 60
+
+
+@router.post("/configuracoes/menu")
+async def save_menu(request: Request, ctx: ManagerCtx) -> Response:
+    """Cardápio numérico do atendimento (D064): quais opções aparecem e com qual rótulo.
+    Sem marcação, volta ao padrão do domínio. Vale na próxima mensagem."""
+    await verify_csrf(request)
+    form = await request.form()
+    allowed = {str(option.number) for option in MENU_ITEMS}
+    raw_numbers = [str(v) for v in form.getlist("menu_opcoes")]
+    numbers = [int(v) for v in raw_numbers if v in allowed]
+    labels: dict[str, str] = {}
+    for number in numbers:
+        text = str(form.get(str(number), "") or "").strip()[:_MENU_LABEL_MAX]
+        if text:
+            labels[str(number)] = text
+    config: dict[str, Any] = {"numbers": numbers, "labels": labels} if numbers else {}
+    async with ctx.db() as session:
+        await session.execute(
+            update(Tenant).where(Tenant.id == ctx.tenant_id).values(menu_config=config)
+        )
+        await append_audit(
+            session, tenant_id=ctx.tenant_id, event_type="settings_changed",
+            payload={"user_id": str(ctx.user_id), "menu_config": sorted(config)},
         )  # fmt: skip
     return redirect("/painel/configuracoes")
 

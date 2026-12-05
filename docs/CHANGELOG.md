@@ -6,6 +6,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D064: cardápio numérico configurável sem IA (“menu” + dígitos estáveis em qualquer fase, opção
+  humana preservando o imóvel em foco); áudio sem transcrição com resposta fixa
+  (`media_unsupported`); reações curtas nunca abrem corretor; busca sem resultado cita a região
+  atendida; `/start` rastreável (`start_command`); busca parcial quando há filtro útil.
 - D063: guia para agentes (`AGENTS.md`, `docs/agentes/`), mapa gerado do código com teste de
   sincronia, `make verificar` (igual ao CI) e `make test-deps-local` (sem Docker).
 - D062: link de fotos do imóvel em foco sem IA; `/start` do Telegram com boas-vindas e aviso de

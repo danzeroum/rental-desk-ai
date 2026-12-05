@@ -26,6 +26,7 @@ from app.domain.state import (
     merge_extraction,
     missing_for_search,
     resolve_reference,
+    useful_criteria,
     with_focus,
     with_modality,
 )
@@ -36,6 +37,7 @@ LISTING_CRITERIA: Final = "listing_criteria"
 
 
 class Action(StrEnum):
+    START_COMMAND = "start_command"  # /start sem LLM, registrado para rastreabilidade (C05)
     ASK = "ask"
     SEARCH = "search"
     ANSWER_ATTRIBUTE = "answer_attribute"
@@ -91,6 +93,8 @@ class Decision:
     past_dates: bool = False
     requested_modality: Modality | None = None
     """UNSUPPORTED_MODALITY: o que o cliente pediu (a resposta lista as que a imobiliária faz)."""
+    search_partial: bool = False
+    """Busca com filtros parciais (D064, opção C): a modalidade veio implícita, faltou pedir."""
 
 
 def _with_attempts(state: ConversationState, attempts: int) -> ConversationState:
@@ -137,9 +141,17 @@ def _has_criteria(state: ConversationState) -> bool:
 
 
 def _decide_search(
-    extraction: Extraction, merged: ConversationState, previous: ConversationState
+    extraction: Extraction,
+    merged: ConversationState,
+    previous: ConversationState,
+    enabled: Sequence[Modality],
 ) -> Decision:
     missing = tuple(missing_for_search(merged))
+    if missing == ("modality",) and useful_criteria(merged):
+        # D064 (opção C): há filtro útil (bairro, tipo, quartos, valor…), então vale consultar
+        # o catálogo já; a modalidade fica implícita e a resposta oferece refinar.
+        partial = with_modality(merged, next(iter(enabled)))
+        return Decision(Action.SEARCH, _with_attempts(partial, 0), search_partial=True)
     if not missing and extraction.intent is IntentKind.SMALLTALK and merged.last_offered:
         return Decision(Action.ACKNOWLEDGE, _with_attempts(merged, 0))
     if not missing and not merged.last_offered and not _has_criteria(merged):
@@ -183,13 +195,13 @@ def decide(
     if handoff is not None:
         return handoff
     requested = merged.slots.modality
-    if requested is not None and requested not in enabled:
+    if requested is not None and requested not in enabled:  # fmt: skip  # fmt: skip
         # Volta à modalidade anterior (ou nenhuma): o próximo pedido decide de novo.
         restored = _default_modality(with_modality(merged, previous.slots.modality), enabled)
         return Decision(
             Action.UNSUPPORTED_MODALITY, _with_attempts(restored, 0), requested_modality=requested
         )
-    return _decide_request(extraction, _default_modality(merged, enabled), previous, today)
+    return _decide_request(extraction, _default_modality(merged, enabled), previous, today, enabled)
 
 
 def _decide_handoff(
@@ -271,7 +283,11 @@ def _decide_guarantee(
 
 
 def _decide_request(
-    extraction: Extraction, merged: ConversationState, previous: ConversationState, today: date
+    extraction: Extraction,
+    merged: ConversationState,
+    previous: ConversationState,
+    today: date,
+    enabled: Sequence[Modality],
 ) -> Decision:
     """Modalidade já resolvida (ou a perguntar): datas, atributo ou busca."""
     if merged.slots.modality is Modality.TEMPORADA:
@@ -287,4 +303,4 @@ def _decide_request(
             return _decide_attribute(extraction, merged)
         # "Vocês têm apartamento com piscina?" sem saber a modalidade, ou "qual o mais barato?"
         # sem citar imóvel: é busca (ordenada por preço), não pergunta sobre um imóvel.
-    return _decide_search(extraction, merged, previous)
+    return _decide_search(extraction, merged, previous, enabled)
