@@ -425,6 +425,9 @@ START_WELCOME: Final = "Me conte o que você procura que eu te ajudo."
 depois da apresentação com o aviso de privacidade."""
 START_AGAIN: Final = f"Olá! {START_WELCOME}"
 
+RESET_CONFIRMED: Final = "Conversa reiniciada. Pode mandar a próxima simulação!"
+"""Confirmação do `/reset` (D065): texto fixo, zero IA, para demos e testes no celular."""
+
 
 REACTION_RECONDUCT: Final = "Qual dessas opções te interessou? Digite o número para saber mais."
 """Recondução para reação curta (C34) quando já há lista ativa ou imóvel em foco — sem abrir

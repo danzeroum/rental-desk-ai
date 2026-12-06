@@ -1,6 +1,18 @@
 import pytest
 
-from app.domain.messages import is_resume, is_stop
+from app.domain.messages import is_reset_command, is_resume, is_stop
+
+
+def test_reset_command_variants() -> None:
+    assert is_reset_command("/reset")
+    assert is_reset_command("/novo")
+    assert is_reset_command("/RESET")
+    assert is_reset_command("/reset@meubot")
+    assert is_reset_command("\n/reset\n")
+    assert not is_reset_command(None)
+    assert not is_reset_command("")
+    assert not is_reset_command("/resetar")
+    assert not is_reset_command("por favor, /reset")
 
 
 @pytest.mark.parametrize("text", ["PARAR", "parar", " Pare! ", "stop", "SAIR."])

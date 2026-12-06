@@ -28,10 +28,11 @@ from app.core.audit import append_audit
 from app.core.crypto import Keyring
 from app.core.logging import bind_context, get_logger
 from app.core.rls import tenant_session
-from app.domain.messages import OPT_OUT_CONFIRMED, is_resume, is_stop
+from app.domain.messages import OPT_OUT_CONFIRMED, is_reset_command, is_resume, is_stop
+from app.domain.render import RESET_CONFIRMED
 from app.domain.simulation import is_simulated_phone
 from app.models import Contact, Conversation, Message, Tenant
-from app.models.enums import Direction, MessageKind, TenantStatus
+from app.models.enums import ConversationStatus, Direction, MessageKind, TenantStatus
 from app.workers.channel import ChannelMissingError, channel_for
 from app.workers.channels import contact_channel_enabled
 from app.workers.queue import WorkQueue, conversation_key
@@ -62,6 +63,7 @@ class SkipReason(StrEnum):
     DUPLICATE = "duplicate"  # outro worker já reservou estas mensagens (reentrega da fila)
     CHANNEL_DISABLED = "channel_disabled"  # canal desligado no painel (D061): só registra
     SUPERSEDED = "superseded"  # mensagem nova chegou no meio: responde tudo junto (D062)
+    RESET = "reset"  # /reset reiniciou a conversa (D065): nada mais sai neste lote
 
 
 @dataclass(frozen=True)
@@ -151,8 +153,10 @@ class ConversationProcessor:
         members: MemberMessageHandler | None = None,
         clock: Clock = utcnow,
         telegram: TelegramGateway | None = None,
+        admin_chat_ids: frozenset[str] = frozenset(),
     ) -> None:
         self.members, self.telegram = members, telegram
+        self.admin_chat_ids = admin_chat_ids
         self.sessions, self.queue, self.gateway = sessions, queue, gateway
         self.transcriber, self.keyring, self.handler, self.clock = (
             transcriber,
@@ -196,6 +200,8 @@ class ConversationProcessor:
             tenant_id, conversation_id, pending
         ):
             return ProcessOutcome(handled=True, skipped=SkipReason.MEMBER_COMMAND)
+        if await self._reset_gate(tenant_id, conversation_id, pending):
+            return ProcessOutcome(handled=True, skipped=SkipReason.RESET)
         if pending.skip is None and await self.queue.is_silenced(tenant_id, pending.contact_id):
             pending.skip = SkipReason.SILENCED
         if pending.skip is not None:
@@ -356,6 +362,58 @@ class ConversationProcessor:
                 },
             )  # fmt: skip
         log.info(event)
+
+    async def _reset_gate(
+        self, tenant_id: uuid.UUID, conversation_id: uuid.UUID, pending: _Pending
+    ) -> bool:
+        """D065: `/reset` fecha a conversa para recomeçar do zero (demos e testes presenciais).
+        Autorizado só pelo chat id de Telegram listado em TELEGRAM_ADMIN_CHAT_IDS; fora disso é
+        ignorado sem resposta nenhuma (o comando não se revela)."""
+        if not await self._admin_chat(tenant_id, pending.contact_id):
+            return False
+        if not any(is_reset_command(m.body) for m in pending.messages):
+            return False
+        await self._restart_conversation(tenant_id, conversation_id)
+        try:
+            await send_reply(
+                self.sessions, self.gateway, self.keyring,
+                tenant_id=tenant_id, conversation_id=conversation_id, text=RESET_CONFIRMED,
+                event_type="reset_confirmed", audit_payload={"source": "telegram_reset"},
+                snapshot_hash=None, now=self.clock(), telegram=self.telegram,
+            )  # fmt: skip
+        except (GatewayError, ChannelMissingError, RecipientUnavailableError) as exc:
+            log.warning("confirmacao_reset_falhou", error_type=type(exc).__name__)
+        await self._save(tenant_id, pending.messages, [], processed=True)
+        log.info("conversa_reiniciada")
+        return True
+
+    async def _admin_chat(self, tenant_id: uuid.UUID, contact_id: uuid.UUID) -> bool:
+        """True quando a conversa é de Telegram e o `chat_id` está na lista autorizada."""
+        if not self.admin_chat_ids:
+            return False
+        async with tenant_session(self.sessions, tenant_id) as session:
+            contact = await session.get(Contact, contact_id)
+        return (
+            contact is not None
+            and contact.channel == "telegram"
+            and contact.external_user_id is not None
+            and contact.external_user_id in self.admin_chat_ids
+        )
+
+    async def _restart_conversation(self, tenant_id: uuid.UUID, conversation_id: uuid.UUID) -> None:
+        """Fecha a conversa ativa; a próxima mensagem abre uma nova, com estado limpo e aviso de
+        privacidade reenviado (RF02), como um atendimento realmente novo (D065)."""
+        async with tenant_session(self.sessions, tenant_id) as session:
+            await session.execute(
+                update(Conversation)
+                .where(Conversation.id == conversation_id)
+                .values(status=ConversationStatus.CLOSED)
+            )
+            await append_audit(
+                session, tenant_id=tenant_id, conversation_id=conversation_id,
+                event_type="reset_command",
+                payload={"command": "/reset", "via": "telegram", "at": self.clock().isoformat()},
+            )  # fmt: skip
 
     async def _transcribe(
         self, tenant_id: uuid.UUID, messages: list[Message]

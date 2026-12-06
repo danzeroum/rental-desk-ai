@@ -6,6 +6,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D065: comando `/reset` (e `/novo`) no Telegram para reiniciar a conversa em demos e testes —
+  autorizado só pelos chat IDs de `TELEGRAM_ADMIN_CHAT_IDS`; fecha a conversa, confirma com texto
+  fixo e a próxima mensagem recomeça do zero (aviso de privacidade reenviado); fora da lista, o
+  comando é ignorado em silêncio. Sem migração nova.
 - D064: cardápio numérico configurável sem IA (“menu” + dígitos estáveis em qualquer fase, opção
   humana preservando o imóvel em foco); áudio sem transcrição com resposta fixa
   (`media_unsupported`); reações curtas nunca abrem corretor; busca sem resultado cita a região
