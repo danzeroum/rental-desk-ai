@@ -8,6 +8,9 @@
   retomadas por outro worker depois de `RECLAIM_IDLE_MS`.
 - **Limite anti-abuso (RF20):** janela deslizante de 60 s por contato; acima do
   limite, silêncio de 10 min e um único aviso educado.
+- **Cota por imobiliária (D066):** teto de agendas por `tenant_id` em janela fixa de
+  60 s (`tenant_rate_limit_per_minute`; 0 = desligado), aplicado antes da fila/IA para
+  conter flood de um único tenant (noisy neighbor).
 - **Trava por conversa:** um lote por vez; outro lote que chega no meio é adiado.
 
 Todas as operações compostas são scripts Lua (atômicas). O relógio é injetável.
@@ -76,6 +79,12 @@ end
 return 0
 """
 
+_TENANT_RATE = """
+local v = redis.call('INCR', KEYS[1])
+if v == 1 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1])) end
+return v
+"""
+
 _EXTEND = """
 if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('PEXPIRE', KEYS[1], ARGV[2]) end
 return 0
@@ -123,15 +132,18 @@ class WorkQueue:
         max_seconds: float = 20.0,
         rate_limit_per_minute: int = 15,
         silence_seconds: int = 600,
+        tenant_rate_limit_per_minute: int = 0,
         clock: Clock = time.time,
     ) -> None:
         self.redis = redis
         self.quiet, self.max = quiet_seconds, max_seconds
         self.rate_limit, self.silence = rate_limit_per_minute, silence_seconds
+        self.tenant_rate_limit = tenant_rate_limit_per_minute
         self.clock = clock
         self._schedule = redis.register_script(_SCHEDULE)
         self._pump = redis.register_script(_PUMP)
         self._rate = redis.register_script(_RATE)
+        self._tenant_rate = redis.register_script(_TENANT_RATE)
         self._unlock = redis.register_script(_UNLOCK)
         self._extend = redis.register_script(_EXTEND)
 
@@ -262,3 +274,17 @@ class WorkQueue:
 
     async def is_silenced(self, tenant_id: uuid.UUID, contact_id: uuid.UUID) -> bool:
         return bool(await self.redis.exists(f"{PREFIX}:rl:{tenant_id}:{contact_id}:silenced"))
+
+    async def tenant_allowed(self, tenant_id: uuid.UUID) -> bool:
+        """Cota por imobiliária em janela fixa de 60 s (D066); True = dentro do limite.
+
+        Contador atômico em ``rd:t-rate:<tenant>:<minuto>``, com TTL de 65 s para se
+        auto-limpar. Desligada quando o teto configurado é 0. Chama-se antes de agendar
+        para conter flood de um único tenant (noisy neighbor) antes da fila/IA.
+        """
+        if self.tenant_rate_limit <= 0:
+            return True
+        bucket = int(self.clock() // 60)
+        key = f"{PREFIX}:t-rate:{tenant_id}:{bucket}"
+        count = await self._tenant_rate(keys=[key], args=["65"])
+        return int(count) <= self.tenant_rate_limit

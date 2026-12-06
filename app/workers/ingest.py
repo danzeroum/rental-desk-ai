@@ -305,8 +305,16 @@ async def _ingest_inbound(
         return
     contact_id, conversation_id, is_new = stored
     result.stored += 1
+    # Cota por imobiliária (D066): se o tenant estourou a janela de 60 s, a mensagem fica
+    # guardada mas não é agendada — sem aviso educado (a proteção é contra flood, não
+    # contra um hóspede específico).
+    allowed = await queue.tenant_allowed(tenant_id)
     key = conversation_key(tenant_id, conversation_id)
     decision = await queue.register_inbound(tenant_id, contact_id, msg.external_id)
+    if not allowed:
+        result.silenced += 1
+        log.warning("cota_por_imobiliaria_atingida", conversation_id=str(conversation_id))
+        return
     if decision is RateDecision.OK:
         await queue.schedule(key, priority=is_new)
         result.scheduled += 1

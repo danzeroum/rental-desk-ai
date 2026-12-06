@@ -23,6 +23,20 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Hardening multi-tenant de pré-produção (D066) — concluído em 06/12/2026
+
+- **Três frentes auditadas:** PostgreSQL (`SET LOCAL` + `FORCE ROW LEVEL SECURITY` — já blindado, nada a
+  corrigir), Redis (chaves isoladas por tenant; **cota nova por imobiliária**
+  `TENANT_RATE_LIMIT_PER_MINUTE`, padrão desligado, contra *noisy neighbor*) e painel/downloads
+  (anti-IDOR; mutações cross-tenant negadas sem efeito colateral).
+- **Sem migração.** Arquivos: `app/core/config.py`, `app/workers/queue.py`, `app/workers/ingest.py`,
+  `app/main.py`, `.env.example`, `deploy/docker-compose.yml`. Testes: `tests/unit/test_config.py`,
+  `tests/integration/test_queue.py` (cota permite até o teto, nega só quem estourou, ignora outros tenants,
+  desligada quando 0) e `test_cross_tenant_mutations_denied_no_side_effects`
+  (`tests/integration/test_panel_manager.py`).
+- **Depende de humano:** definir o valor da cota na VPS (começar em ~300/min e calibrar) e rodar
+  `bash scripts/check_isolation.sh` como auditoria final de RLS em produção.
+
 ## Comando `/reset` no Telegram (D065) — concluído em 05/12/2026
 
 - **Reset de conversa para demos e testes:** `/reset` (ou `/novo`) reconhecido só no Telegram e

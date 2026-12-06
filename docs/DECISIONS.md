@@ -1055,6 +1055,36 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Alternativa descartada:** apagar mensagens ou reset por painel/banco (perderia histórico e a
   demo acontece dentro do chat).
 
+## D066 · Hardening multi-tenant de pré-produção (PG/RLS, Redis e painel)
+
+- **Problema:** pré-produção com 4–6 imobiliárias exige blindagem contra vazamento cruzado e contra
+  um único tenant monopolizar a fila/IA (*noisy neighbor*). A auditoria cobriu PostgreSQL
+  (`SET LOCAL` + `FORCE ROW LEVEL SECURITY`), Redis (chaves por tenant e limite anti-flood) e
+  painel/downloads (anti-IDOR).
+- **Escolha (diagnóstico → ação por frente):**
+  - **PostgreSQL — já blindado; nada a corrigir.** `app/core/rls.py` usa
+    `set_config('app.current_tenant_id', <id>, true)` (equivalente a `SET LOCAL`, escopo de transação)
+    reaplicado em `after_begin`; todas as tabelas com `tenant_id` têm `ENABLE + FORCE ROW LEVEL
+    SECURITY` com políticas `USING/WITH CHECK`; sem tenant definido, leitura devolve zero linhas
+    (falha fechada). Sem migração nova — a cobertura é garantida pelo teste meta de
+    `tests/integration/test_tenant_isolation.py` (tabela nova sem RLS quebra o CI).
+  - **Redis — chaves isoladas; cota nova por tenant.** Trava (`rd:lock:...`) e janela anti-abuso
+    (`rd:rl:<tenant>:<contato>`) já incluem o tenant; os streams compartilhados seguem por desenho
+    (ordem + prioridade). Para conter flood *entre* tenants entra a cota por imobiliária
+    `TENANT_RATE_LIMIT_PER_MINUTE` (padrão **0 = desligado**; na VPS, ativar ~300 e calibrar):
+    contador atômico em janela fixa de 60 s (`rd:t-rate:<tenant>:<minuto>`), aplicado em
+    `_ingest_inbound` **antes** de agendar/reagir.
+  - **Painel/downloads — sem IDOR acessível; mais testes.** Toda rota de negócio roda sob
+    `ctx.db()` → `tenant_session` (RLS + filtro ORM) e mutações exigem CSRF; operador lê
+    cross-tenant por design, com motivo obrigatório gravado na trilha (`trace_viewed/trace_exported`).
+    Novo teste `test_cross_tenant_mutations_denied_no_side_effects` cobre mutações de
+    bloqueio/aprovação usando recursos alheios (negadas, sem efeito colateral).
+- **Sem migração nova:** nenhum esquema mudou; a entrega é código + testes + configuração.
+- **Alternativas descartadas:** (a) manter só o limite por contato — deixa um tenant floodear a fila
+  inteira; (b) migrar para streams exclusivos por tenant agora — custo operacional alto para 4–6
+  tenants e contenção já resolvida pela cota (revisitável se crescer); (c) criar migração de
+  `FORCE RLS` “por garantia” — redundante e arriscaria a ida-e-volta sem ganho.
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

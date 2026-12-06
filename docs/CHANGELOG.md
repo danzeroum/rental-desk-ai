@@ -6,6 +6,11 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D066: hardening multi-tenant de pré-produção — cota por imobiliária na fila
+  (`TENANT_RATE_LIMIT_PER_MINUTE`, padrão desligado; contador atômico por `tenant_id` antes da fila/IA)
+  contra *noisy neighbor*; novos testes anti-IDOR de mutação cross-tenant no painel
+  (`test_cross_tenant_mutations_denied_no_side_effects`) e auditoria documentada de RLS/fila,
+  sem migração nova (`docs/DECISIONS.md`, D066).
 - D065: comando `/reset` (e `/novo`) no Telegram para reiniciar a conversa em demos e testes —
   autorizado só pelos chat IDs de `TELEGRAM_ADMIN_CHAT_IDS`; fecha a conversa, confirma com texto
   fixo e a próxima mensagem recomeça do zero (aviso de privacidade reenviado); fora da lista, o

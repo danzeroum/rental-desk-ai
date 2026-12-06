@@ -120,4 +120,5 @@ def build_queue(redis: Redis, settings: Settings) -> WorkQueue:
         max_seconds=settings.debounce_max_seconds,
         rate_limit_per_minute=settings.rate_limit_per_minute,
         silence_seconds=settings.rate_limit_silence_seconds,
+        tenant_rate_limit_per_minute=settings.tenant_rate_limit_per_minute,
     )
