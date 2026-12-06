@@ -408,6 +408,51 @@ async def test_other_tenant_is_invisible(
     assert panel.get("/painel/dados/nao-e-uuid").status_code == 404
 
 
+async def test_cross_tenant_mutations_denied_no_side_effects(
+    panel: PanelClient, team: Team, app_sessions: Sessions, ops_sessions: Sessions
+) -> None:
+    """D066: mutações em recursos de outra imobiliária são negadas e não alteram nada."""
+    other = await create_tenant(ops_sessions, "Concorrente Mut")
+    other_gestor = await _member(app_sessions, other, MemberRole.GESTOR)
+    # A concorrente aprova a versão 1 (para ter casas na planilha ativa e poder criar
+    # bloqueio) e deixa uma versão 2 como rascunho — alvo da nossa tentativa cruzada.
+    with panel_client(panel.app.state.settings, flush=False) as rival:
+        rival.app.state.auth.clock = panel.clock
+        rival.clock = panel.clock
+        rival.login(other_gestor[1])
+        _approve_sample(rival)
+        code = re.findall(r"<option>(\w+)</option>", rival.get("/painel/bloqueios").text)[0]
+        added = rival.post(
+            "/painel/bloqueios",
+            {"codigo": code, "entrada": "2027-01-18", "saida": "2027-01-20"},
+        )
+        assert added.status_code == 303
+        draft_response = _upload(rival, build_workbook(build_sample(2026)))
+        draft_id = str(draft_response.headers["location"]).split("/")[-1]
+    async with tenant_session(app_sessions, other) as session:
+        block_b = await session.scalar(select(Block).where(Block.source == BlockSource.PANEL))
+        draft = await session.scalar(select(DataSnapshot).where(DataSnapshot.version == 2))
+    assert block_b is not None and draft is not None and draft.status == SnapshotStatus.DRAFT
+    # O gestor do tenant A tenta remover o bloqueio e aprovar a planilha de B.
+    panel.login(team.gestor_email)
+    removed = panel.post(f"/painel/bloqueios/{block_b.id}/remover")
+    assert removed.status_code == 404  # nem existe para ele
+    approved = panel.post(f"/painel/dados/{draft_id}/aprovar")
+    assert approved.status_code >= 400  # recusa (409 esperado: "versão não encontrada")
+    # Efeito colateral zero: os recursos de B seguem intactos na conta de B.
+    async with tenant_session(app_sessions, other) as session:
+        still_there = await session.get(Block, block_b.id)
+        draft_after = await session.scalar(select(DataSnapshot).where(DataSnapshot.version == 2))
+    assert still_there is not None and still_there.source == BlockSource.PANEL
+    assert draft_after is not None and draft_after.status == SnapshotStatus.DRAFT
+    assert (
+        await _count(
+            app_sessions, other, DataSnapshot, DataSnapshot.status == SnapshotStatus.APPROVED
+        )
+        == 1
+    )  # só a versão 1 da concorrente continua no ar
+
+
 async def test_manager_turns_weekly_email_off_without_consent(
     panel: PanelClient, team: Team, app_sessions: Sessions
 ) -> None:

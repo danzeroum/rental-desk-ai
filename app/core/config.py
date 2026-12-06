@@ -131,6 +131,11 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = Field(default=15, ge=1, le=1000)
     rate_limit_silence_seconds: int = Field(default=600, ge=1, le=86400)
 
+    # Cota por imobiliária (D066): limita quantas mensagens um único tenant agenda por
+    # minuto, antes da fila/IA. 0 = desligado (padrão); ativar na VPS com valor como 300
+    # e ajustar conforme o porte de cada imobiliária — contenção de noisy neighbor.
+    tenant_rate_limit_per_minute: int = Field(default=0, ge=0, le=10_000)
+
     # Retenção (SPEC seção 9; política de privacidade): nome e telefone saem das conversas
     # paradas há mais que isto, sem passagem ao corretor em aberto.
     retention_days: int = Field(default=180, ge=30, le=3650)

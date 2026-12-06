@@ -169,3 +169,49 @@ async def test_rate_limit_is_per_contact(queue: WorkQueue, clock: Clock) -> None
     for i in range(16):
         await queue.register_inbound(tenant, noisy, f"n{i}")
     assert await queue.register_inbound(tenant, calm, "c") is RateDecision.OK
+
+
+@pytest.fixture
+async def quota_redis(settings: Settings) -> AsyncIterator[Redis]:
+    """Cliente dedicado aos testes de cota por tenant (D066); limpa o banco antes/depois."""
+    client = Redis.from_url(str(settings.redis_url), decode_responses=True)
+    await client.flushdb()
+    yield client
+    await client.flushdb()
+    await client.aclose()
+
+
+async def _queue_with_quota(redis: Redis, clock: Clock, limit: int) -> WorkQueue:
+    q = WorkQueue(
+        redis,
+        quiet_seconds=6,
+        max_seconds=20,
+        rate_limit_per_minute=15,
+        tenant_rate_limit_per_minute=limit,
+        clock=clock,
+    )
+    await q.ensure_groups()
+    return q
+
+
+async def test_tenant_quota_denies_over_limit_without_affecting_others(
+    quota_redis: Redis, clock: Clock
+) -> None:
+    """Cota por imobiliária (D066): teto na janela de 60 s; só o tenant que estourou é negado."""
+    queue = await _queue_with_quota(quota_redis, clock, limit=3)
+    fast, calm = uuid.uuid4(), uuid.uuid4()
+    assert await queue.tenant_allowed(fast)  # 1ª chamada desta janela...
+    assert await queue.tenant_allowed(fast)  # ...2ª...
+    assert await queue.tenant_allowed(fast)  # ...e 3ª ainda passam (<= 3)
+    assert not await queue.tenant_allowed(fast)  # 4ª: acima do teto do minuto
+    assert await queue.tenant_allowed(calm)  # outro tenant segue livre
+    clock.now += 61  # vira a janela fixa de 60 s
+    assert await queue.tenant_allowed(fast)
+
+
+async def test_tenant_quota_disabled_when_limit_is_zero(quota_redis: Redis, clock: Clock) -> None:
+    """Limite 0 (padrão) mantém o comportamento antigo: nunca bloqueia."""
+    queue = await _queue_with_quota(quota_redis, clock, limit=0)
+    tenant = uuid.uuid4()
+    results = [await queue.tenant_allowed(tenant) for _ in range(50)]
+    assert results == [True] * 50
