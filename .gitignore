@@ -18,3 +18,4 @@ exemplo-demo-riviera.xlsx
 *.rdb
 ACESSO-LOCAL.md
 teste-local.log
+tmp/

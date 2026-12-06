@@ -430,6 +430,7 @@
 | `tests/integration/test_queue.py` | Fila em Redis real: debounce (RF05), prioridade e limite anti-abuso (RF20). |
 | `tests/integration/test_reminders.py` | Lembrete das 9h (RF16): envio com consentimento, "OK" renova, "CASA 28/12-02/01" bloqueia. |
 | `tests/integration/test_reports.py` | Relatório semanal (RF18): agregados sem dado pessoal, gravados uma vez e enviados ao gestor. |
+| `tests/integration/test_reset_command.py` | Comando `/reset` do Telegram (D065): reinicia a conversa em demos e testes. |
 | `tests/integration/test_retention.py` | Retenção diária: conversa parada há mais de 180 dias perde nome e telefone do hóspede. |
 | `tests/integration/test_sales_demo.py` | Kit de demonstração para vendas: link com token, conversa pelo pipeline real, aviso ao |
 | `tests/integration/test_scheduler.py` | Scheduler: trava por tarefa, intervalo e consulta global com o papel de operação. |

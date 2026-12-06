@@ -77,6 +77,7 @@ async def run_worker(
             handoffs,
         ),
         telegram=telegram,
+        admin_chat_ids=settings.telegram_admin_chat_id_set,
     )
 
     async def send_notice(job: Job) -> None:

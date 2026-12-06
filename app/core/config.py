@@ -85,6 +85,18 @@ class Settings(BaseSettings):
     telegram_provider: TelegramProvider = TelegramProvider.BOT_API
     telegram_api_base_url: str = "https://api.telegram.org"
     telegram_timeout_seconds: float = Field(default=15.0, gt=0, le=60)
+    telegram_admin_chat_ids: str = ""
+    """Chat IDs autorizados ao `/reset` do Telegram (D065), separados por vírgula.
+    Só para operadores em demonstrações e testes; nunca preencher com clientes reais."""
+
+    @property
+    def telegram_admin_chat_id_set(self) -> frozenset[str]:
+        """Lista configurada como conjunto de strings (vazio = comando desligado)."""
+        return frozenset(
+            part.strip()
+            for part in self.telegram_admin_chat_ids.replace(";", ",").split(",")
+            if part.strip()
+        )
 
     whatsapp_echo_mute: bool = False
     """RF11: silenciar a conversa quando o corretor responde pelo app (eco da coexistência).

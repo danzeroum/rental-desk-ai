@@ -1036,6 +1036,25 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Alternativa descartada:** usar a IA para ler cada reação/dígito (custo, latência e instabilidade;
   o cliente precisa de números estáveis e previsíveis).
 
+## D065 · Comando `/reset` no Telegram para reiniciar a conversa (demos e testes presenciais)
+
+- **Problema:** em demos ao vivo e nos testes é comum precisar recomeçar uma conversa do zero
+  (estado limpo, aviso de privacidade reenviado) sem apagar registros; não havia comando para isso.
+- **Escolha:** comandos `/reset` e `/novo` no Telegram, determinísticos (sem IA), autorizados apenas
+  ao chat id listado na variável nova `TELEGRAM_ADMIN_CHAT_IDS` (vazia = comando desligado;
+  nunca preencher com clientes reais).
+  - Reconhecimento exato: primeira palavra de alguma linha, aceitando o sufixo de bot
+    (`/reset@meubot`); não casa com parecidos (`/resetar`, `/novidade`) nem no meio da frase.
+  - Autorizado: fecha a conversa ativa, um único evento de auditoria `reset_command`, resposta
+    imediata com texto fixo `RESET_CONFIRMED` (evento `reset_confirmed`, zero IA) e nada mais sai
+    neste turno (`SkipReason.RESET`); a próxima mensagem abre conversa nova, com estado inicial e
+    aviso de privacidade reenviado (RF02).
+  - Não autorizado (qualquer outro chat ou lista vazia): ignorado em silêncio — atendimento intacto,
+    sem resposta e sem auditoria, nenhuma pista de que o comando existe.
+- **Sem migração:** nenhum dado novo; o “reset” é só o fechamento da conversa atual.
+- **Alternativa descartada:** apagar mensagens ou reset por painel/banco (perderia histórico e a
+  demo acontece dentro do chat).
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

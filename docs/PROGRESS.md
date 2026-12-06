@@ -23,6 +23,19 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Comando `/reset` no Telegram (D065) — concluído em 05/12/2026
+
+- **Reset de conversa para demos e testes:** `/reset` (ou `/novo`) reconhecido só no Telegram e
+  autorizado apenas aos chat IDs de `TELEGRAM_ADMIN_CHAT_IDS` (vazio = desligado); fecha a conversa,
+  confirma com texto fixo e a mensagem seguinte começa atendimento novo, com o aviso de privacidade
+  reenviado. Fora da lista (ou sem lista), é ignorado em silêncio, sem resposta e sem auditoria.
+  Sem migração nova (usa o status da conversa). Arquivos: `app/domain/messages.py`,
+  `app/domain/render.py`, `app/core/config.py`, `app/workers/processor.py`, `.env.example`,
+  `deploy/docker-compose.yml`. Testes: `tests/unit/test_messages.py`,
+  `tests/integration/test_reset_command.py`.
+
+---
+
 ## Guia para agentes de código — concluído em 05/12/2026
 
 - **D063:** `AGENTS.md` + `docs/agentes/` (mapa, fluxos, onde mexer, testes, glossário) e
