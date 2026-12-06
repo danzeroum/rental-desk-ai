@@ -11,6 +11,7 @@ from app.domain.render import (
     ATTRIBUTE_UNKNOWN,
     LEGAL_NOTICE,
     answer_attribute,
+    answer_rule,
     br_date,
     brl,
     intro,
@@ -154,3 +155,19 @@ def test_intro_identifies_as_virtual_assistant_with_privacy_link() -> None:
 def test_intro_with_default_name_is_not_redundant() -> None:
     text = intro("Assistente virtual", "Imobiliária Riviera", "https://x/p")
     assert text.startswith("Olá! Sou o assistente virtual da Imobiliária Riviera.")
+
+
+class TestRegraDePetNoRenderD067:
+    def test_texto_aprovado_de_pet_quando_existe_regra(self) -> None:
+        rules = {"pet": "Aceitamos pets de pequeno porte, mediante taxa."}
+        got = answer_rule(rules, "pet")
+        assert got == "Pet: Aceitamos pets de pequeno porte, mediante taxa."
+
+    def test_sem_regra_de_pet_devolve_none_sem_inventar(self) -> None:
+        assert answer_rule({}, "pet") is None
+        assert answer_rule({"caução": "Fiança."}, "pet") is None
+
+    def test_topico_pet_mapeia_chaves_varias(self) -> None:
+        regras = {"regras para animais": "Permitido apenas até 1 animal."}
+        got = answer_rule(regras, "pet")
+        assert got == "Regras para animais: Permitido apenas até 1 animal."

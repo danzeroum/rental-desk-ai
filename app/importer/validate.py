@@ -358,11 +358,37 @@ def _check_rate_periods(rates: list[tuple[RateData, int]], issues: _Issues) -> N
 
 def _blocks(rows: list[RawRow], codes: set[str], issues: _Issues) -> list[BlockData]:
     found: list[BlockData] = []
+    items: list[tuple[BlockData, int]] = []
     for raw in _data_rows(rows):
         period = _block_period(_Row(BLOQUEIOS, raw, issues), codes)
         if period is not None:
-            found.append(BlockData(*period))
+            block = BlockData(*period)
+            found.append(block)
+            items.append((block, raw.number))
+    _check_block_overlaps(items, issues)
     return found
+
+
+def _check_block_overlaps(items: list[tuple[BlockData, int]], issues: _Issues) -> None:
+    """Bloqueios sobrepostos do MESMO imóvel viram aviso, nunca erro: planilhas operacionais de
+    agências convivem com ocupações encavaladas (D067)."""
+    by_house: dict[str, list[tuple[BlockData, int]]] = defaultdict(list)
+    for item in items:
+        by_house[item[0].property_code].append(item)
+    for house in by_house.values():
+        house.sort(key=lambda item: item[0].start_date)
+        for i, (cur, cur_row) in enumerate(house):
+            for prev, prev_row in house[:i]:
+                if cur.start_date < prev.end_date and prev.start_date < cur.end_date:
+                    issues.warning(
+                        BLOQUEIOS.name,
+                        f"{cur.property_code}: bloqueio de {_fmt(cur.start_date)} a "
+                        f"{_fmt(cur.end_date - timedelta(days=1))} sobrepõe o de "
+                        f"{_fmt(prev.start_date)} a {_fmt(prev.end_date - timedelta(days=1))} "
+                        f"(linha {prev_row})",
+                        cur_row,
+                        "entrada",
+                    )
 
 
 # --- Regras -----------------------------------------------------------------------

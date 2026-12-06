@@ -32,6 +32,7 @@ from app.domain.extraction import (
     strip_start_command,
     third_party_referral,
 )
+from app.domain.holidays import ground_dates
 from app.domain.institutional import profile_cities
 from app.domain.listing import ListingOutcome, ListingQuery, search_listings
 from app.domain.menu import (
@@ -366,6 +367,7 @@ class ConversationEngine:
         if extraction is None:
             log.warning("extracao_invalida")  # RF03: não chega à decisão
             return None
+        extraction = ground_dates(extraction, ctx.new_text or "", ctx.today)
         extraction = ground_intent(extraction, ctx.new_text or "")
         extraction = self._ground_institutional(ctx, extraction)
         extraction = ground_reference(extraction, ctx.new_text or "")

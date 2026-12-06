@@ -317,7 +317,10 @@ def wrong_kind(phrase: str, kind: str | None) -> list[str]:
 
 # --- Regras aprovadas da imobiliária (aba Regras) ------------------------------------
 
-RULE_TOPICS: Final = {"caução": ("caucao", "garantia", "deposito", "fiador", "seguro")}
+RULE_TOPICS: Final = {
+    "caução": ("caucao", "garantia", "deposito", "fiador", "seguro"),
+    "pet": ("pet", "animal", "animais", "cachorro", "gato"),
+}
 
 
 def answer_rule(rules: Mapping[str, str], topic: str | None) -> str | None:

@@ -1085,6 +1085,47 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   tenants e contenção já resolvida pela cota (revisitável se crescer); (c) criar migração de
   `FORCE RLS` “por garantia” — redundante e arriscaria a ida-e-volta sem ganho.
 
+## D067 · Motor de temporada: datas relativas, feriados BR/SP e validações Pareto
+
+- **Problema:** o calendário dependia do LLM (“próximo fim de semana”, Réveillon e Carnaval saíam do
+  prompt), houve oferta com data passada na temporada, bloqueios sobrepostos entravam sem aviso, a
+  busca não distinguia imóveis que exigem mínimo de noites e perguntas sobre pet caíam no “vou
+  confirmar com a equipe” mesmo com regra aprovada na planilha.
+- **Escolha — código puro e determinístico (`app/domain/holidays.py`, novo módulo):**
+  - **Feriados calculados:** Páscoa pelo algoritmo gregoriano anônimo (qualquer ano, sem tabela
+    manual); Carnaval, Páscoa e Corpus Christi derivados dela; fixos nacionais e do litoral de SP
+    (Aniversário de São Paulo, Revolução Constitucionalista, Consciência Negra…) numa tabela anual.
+    Convenções registradas: “Carnaval” = sexta (entrada) a quarta-feira de Cinzas (saída); feriado
+    já passado rola para o próximo ano; “fim de semana” pedido antes do sábado = sexta a domingo.
+  - **Datas relativas (10 padrões):** fim de semana, semana que vem, Réveillon (janela 28/12–02/01),
+    carnaval, feriados nacionais/SP, duração relativa (“por 4 noites”), intervalo por dia da semana
+    (“de quinta a domingo da semana que vem”), mês sem dia (= ambíguo → pergunta única), virada de
+    mês/ano e datas inválidas/já passadas. Toda função recebe `today` injetável: mesma entrada, mesma saída.
+  - **Guarda na extração:** `ground_dates` entra no `engine._extract` antes dos demais guards (mesmo
+    padrão de `ground_reference`): datas resolvidas em código prevalecem sobre o palpite do LLM;
+    caso ambíguo (mês sem dia) apaga datas inventadas e força a pergunta exata uma única vez.
+  - **Datas passadas (entrega 2):** a decisão descarta o par quando a entrada é anterior a hoje
+    (texto fixo `PAST_DATES`); testes cobrem os dois limites — entrada igual a hoje segue válida,
+    entrada de ontem vira pergunta.
+  - **Bloqueios sobrepostos (entrega 3a):** `_blocks` detecta interseção entre bloqueios do MESMO
+    imóvel e avisa sem travar (**aviso**, nunca erro): planilhas operacionais convivem com ocupações
+    encavaladas, e erro derrubaria importação legítima; imóveis diferentes podem coincidir normalmente.
+  - **Mínimo de noites (entrega 3b):** o ranking já ordenava flags depois dos sem flag; ganhou teste
+    explícito (quem atende o mínimo aparece antes de quem leva BELOW_MIN_NIGHTS) e o card mostra o
+    motivo (“mínimo de N noites neste período”) — sem esconder a restrição atrás de resultado vazio.
+  - **Regra de pet (entrega 4):** `RULE_TOPICS` ganhou o tópico “pet” e `_decide_request` responde pela
+    aba Regras quando falta casa em foco ou modalidade ativa; sem regra cadastrada continua caindo no
+    pendência-corretor — nunca inventa política.
+- **Testes:** `tests/unit/domain/test_holidays.py` (33 casos, um por padrão obrigatório mais a tabela
+  de feriados em anos diferentes), blocos novos em `test_decision.py` (datas passadas e pet),
+  `test_render.py` (regra de pet no template), `test_search.py` (ordenação x mínimo de noites) e
+  `test_validate.py` (sobreposição como aviso).
+- **Sem migração nova:** nenhum dado mudou de forma; a entrega é código puro + templates de texto.
+- **Alternativas descartadas:** (a) manter o calendário só no prompt — não auditável e errado na
+  virada de ano; (b) biblioteca de feriados de terceiros (ex. `workalendar`) — dependência pesada
+  para um cálculo direto e ainda precisaria das convenções de pacote; (c) tratar datas só na resposta
+  — o problema nasce na extração, e guarda tardia deixaria estados inconsistentes.
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

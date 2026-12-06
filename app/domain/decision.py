@@ -264,6 +264,15 @@ def _decide_lateral(extraction: Extraction, previous: ConversationState) -> Deci
 
 
 GUARANTEE_TOPIC: Final = "caução"
+PET_TOPIC: Final = "pet"
+
+
+def _mentions_pet_policy(attribute: str | None) -> bool:
+    """Pergunta de política de pet (sem casa em foco): respondida pela aba Regras, nunca por IA."""
+    if not attribute:
+        return False
+    folded = attribute.lower()
+    return any(w in folded for w in ("pet", "animal", "animais", "cachorro", "gato", "bicho"))
 
 
 def _decide_guarantee(
@@ -299,6 +308,13 @@ def _decide_request(
     if extraction.intent is IntentKind.ASK_ATTRIBUTE:
         unknown = focus(merged, extraction.refers_to) is None
         by_price = extraction.slots_update.sort_order is not None
+        if (
+            unknown
+            and merged.slots.modality is Modality.TEMPORADA
+            and _mentions_pet_policy(extraction.attribute_asked)
+        ):
+            # Regra de pet sem casa em foco: responde a aba Regras, sem inventar política (D067).
+            return Decision(Action.ANSWER_RULE, _with_attempts(merged, 0), attribute=PET_TOPIC)
         if not unknown or (merged.slots.modality is not None and not by_price):
             return _decide_attribute(extraction, merged)
         # "Vocês têm apartamento com piscina?" sem saber a modalidade, ou "qual o mais barato?"

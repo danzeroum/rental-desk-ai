@@ -6,6 +6,13 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D067: motor de temporada determinístico — `app/domain/holidays.py` calcula feriados BR/SP em
+  código (Páscoa via algoritmo gregoriano; Carnaval/Páscoa/Corpus Christi derivados) e resolve as 10
+  formas relativas de datas (fim de semana, semana que vem, Réveillon 28/12–02/01, duração relativa,
+  virada de ano…), integrado como guarda na extração (`ground_dates`, antes dos demais guards);
+  datas passadas voltam a ser perguntadas com texto fixo; importador avisa sobreposição de bloqueios
+  do mesmo imóvel sem travar; teste explícito do ranking x BELOW_MIN_NIGHTS; perguntas de regra de
+  pet respondidas pela aba Regras; sem migração nova (`docs/DECISIONS.md`, D067).
 - D066: hardening multi-tenant de pré-produção — cota por imobiliária na fila
   (`TENANT_RATE_LIMIT_PER_MINUTE`, padrão desligado; contador atômico por `tenant_id` antes da fila/IA)
   contra *noisy neighbor*; novos testes anti-IDOR de mutação cross-tenant no painel
