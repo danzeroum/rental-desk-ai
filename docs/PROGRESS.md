@@ -23,6 +23,17 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Motor de temporada: datas relativas e feriados (D067) — concluído em 06/12/2026
+
+- **Quatro frentes:** calendário determinístico (feriados BR/SP + 10 padrões relativos) integrado à
+  extração; tratamento de datas passadas na decisão; sobreposição de bloqueios como aviso no
+  importador; ranking x mínimo de noites com teste; regra de pet respondida pela aba Regras.
+- **Sem migração.** Arquivos principais: `app/domain/holidays.py` (novo), `app/workers/engine.py`,
+  `app/domain/extraction.py` (docstring), `app/domain/decision.py`, `app/domain/render.py`,
+  `app/importer/validate.py`. Testes: `tests/unit/domain/test_holidays.py`, `test_decision.py`,
+  `test_render.py`, `test_search.py`, `tests/unit/importer/test_validate.py`.
+- **Depende de humano:** nada.
+
 ## Hardening multi-tenant de pré-produção (D066) — concluído em 06/12/2026
 
 - **Três frentes auditadas:** PostgreSQL (`SET LOCAL` + `FORCE ROW LEVEL SECURITY` — já blindado, nada a

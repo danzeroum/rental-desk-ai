@@ -142,3 +142,64 @@ def test_thanks_after_offers_does_not_repeat_search() -> None:
     offered = record_offer(searched.state, ["CASA12"])
     decision = decide(ext(IntentKind.SMALLTALK), offered, today=TODAY)
     assert decision.action is Action.ACKNOWLEDGE
+
+
+class TestDatasPassadasD067:
+    def test_checkin_igual_a_hoje_nao_e_data_passada(self) -> None:
+        decision = decide(
+            ext(check_in="2026-11-21", check_out="2026-11-25", guests=4),
+            ConversationState(),
+            today=date(2026, 11, 21),
+        )
+        assert decision.action is Action.SEARCH
+        assert not decision.past_dates
+
+    def test_checkin_do_dia_anterior_vira_pergunta(self) -> None:
+        decision = decide(
+            ext(check_in="2026-11-20", check_out="2026-11-24", guests=4),
+            ConversationState(),
+            today=date(2026, 11, 21),
+        )
+        assert (decision.action, decision.past_dates) == (Action.ASK, True)
+        assert decision.state.slots.check_in is None
+
+
+class TestRegraDePetD067:
+    def test_pergunta_de_pet_sem_casa_encaminha_para_regra(self) -> None:
+        decision = decide(
+            ext(IntentKind.ASK_ATTRIBUTE, modality="temporada", attribute="pet"),
+            ConversationState(),
+            today=date(2026, 11, 21),
+        )
+        assert decision.action is Action.ANSWER_RULE
+        assert decision.attribute == "pet"
+
+    def test_variaveis_ligadas_a_pet_sao_detectadas(self) -> None:
+        for attr in ("aceita pet?", "pode levar cachorro", "política de gatos"):
+            decision = decide(
+                ext(IntentKind.ASK_ATTRIBUTE, modality="temporada", attribute=attr),
+                ConversationState(),
+                today=date(2026, 11, 21),
+            )
+            assert decision.action is Action.ANSWER_RULE, attr
+
+    def test_pet_em_modalidade_nao_atendida_segue_o_fluxo_proprio(self) -> None:
+        # modalidade que a imobiliária não atende tem resposta fixa própria (D052);
+        # a regra de pet só entra na temporada
+        decision = decide(
+            ext(IntentKind.ASK_ATTRIBUTE, modality="venda", attribute="pet"),
+            ConversationState(),
+            today=date(2026, 11, 21),
+        )
+        assert decision.action is not Action.ANSWER_RULE
+        assert decision.attribute != "pet"
+
+    def test_com_casa_em_foco_continua_atributo_do_imovel(self) -> None:
+        state = record_offer(ConversationState(), ["CASA12"])
+        decision = decide(
+            ext(IntentKind.ASK_ATTRIBUTE, attribute="pet"),
+            state,
+            today=date(2026, 11, 21),
+        )
+        assert decision.action is Action.ANSWER_ATTRIBUTE
+        assert decision.property_code == "CASA12"

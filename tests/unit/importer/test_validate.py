@@ -258,3 +258,41 @@ class TestWarnings:
     def test_warnings_do_not_block(self) -> None:
         report = run(imoveis=[house(suites=5)])
         assert report.ok
+
+
+class TestBloqueiosSobrepostosD067:
+    """Sobreposição de bloqueios do mesmo imóvel vira AVISO (não erro, não bloqueia)."""
+
+    def test_sobreposicao_do_mesmo_imovel_avisa_sem_bloquear(self) -> None:
+        rep = run(
+            bloqueios=[
+                {"codigo": "CASA01", "entrada": "10/12/2026", "saida": "15/12/2026"},
+                {"codigo": "CASA01", "entrada": "14/12/2026", "saida": "18/12/2026"},
+            ]
+        )
+        assert rep.errors == []
+        assert len(rep.warnings) == 1
+        msg = rep.warnings[0].message
+        assert "sobrepõe" in msg and "CASA01" in msg
+        assert rep.ok  # aviso não derruba a validação
+
+    def test_bloqueios_adjacentes_nao_sobrepoe(self) -> None:
+        rep = run(
+            bloqueios=[
+                {"codigo": "CASA01", "entrada": "10/12/2026", "saida": "15/12/2026"},
+                {"codigo": "CASA01", "entrada": "15/12/2026", "saida": "18/12/2026"},
+            ]
+        )
+        assert rep.warnings == [] and rep.errors == []
+
+    def test_sobreposicao_entre_imoveis_diferentes_nada_avisa(self) -> None:
+        rep = run(
+            imoveis=[house(), house(codigo="CASA02")],
+            bloqueios=[
+                {"codigo": "CASA01", "entrada": "10/12/2026", "saida": "15/12/2026"},
+                {"codigo": "CASA02", "entrada": "12/12/2026", "saida": "18/12/2026"},
+            ],
+        )
+        # imóveis diferentes podem coincidir nas datas sem problema algum
+        overlaps = [w for w in rep.warnings if "sobrepõe" in w.message]
+        assert overlaps == [] and rep.errors == []

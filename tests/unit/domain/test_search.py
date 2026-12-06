@@ -240,3 +240,28 @@ def test_sample_workbook_reveillon_for_12_with_pool() -> None:
         (2400 * 2 * 5 + 300) * R,
     ]
     assert all(o.quote.package is not None and not o.quote.flags for o in outcome.offers)
+
+
+class TestMinimoDeNoitesD067:
+    """BELOW_MIN_NIGHTS: quem atende o mínimo aparece antes de quem não atende."""
+
+    def test_sem_flag_vem_antes_de_quem_exige_mais_noites(self) -> None:
+        baixa = house("CASA12", 4)  # aceita qualquer duração
+        alta = house("CASA07", 4)  # exige 5 noites
+        rates = [
+            RateData("CASA12", date(2026, 12, 1), date(2026, 12, 28), 1000 * R, 1,
+                     None, None, False, 0),
+            RateData("CASA07", date(2026, 12, 1), date(2026, 12, 28), 1000 * R, 5,
+                     None, None, False, 0),
+        ]  # fmt: skip
+        outcome = run(
+            [baixa, alta],
+            stay=(date(2026, 12, 10), date(2026, 12, 13)),  # 3 noites < mínimo da CASA07
+            rates=rates,
+        )
+        codes = [o.property.code for o in outcome.offers]
+        assert codes == ["CASA12", "CASA07"]
+        flagged = [o for o in outcome.offers if o.quote.flags]
+        assert len(flagged) == 1
+        assert flagged[0].property.code == "CASA07"
+        assert flagged[0].quote.min_nights_required == 5
