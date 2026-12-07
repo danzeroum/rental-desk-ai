@@ -14,6 +14,8 @@
 </head>
 <body hx-headers='{"x-csrf-token": "{{ csrf }}"}'>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  {# O painel (panel/_layout.html) troca a casca inteira pela barra lateral. #}
+  {% block casca %}
   {% block topo %}
   <header class="topo">
     <a class="marca" href="/">{{ marca() }} Balcão Certo</a>
@@ -33,5 +35,6 @@
     {% block content %}{% endblock %}
   </main>
   {% block rodape %}{% endblock %}
+  {% endblock %}
 </body>
 </html>

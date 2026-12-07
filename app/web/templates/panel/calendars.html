@@ -1,8 +1,11 @@
 {% extends "panel/_layout.html" %}
+{% set atual = "datas" %}
+{% from "panel/_abas.html" import abas %}
 {% from "_icones.html" import icone_aviso %}
 {% block title %}Calendários{% endblock %}
 {% block content %}
 <h1>Calendários das casas</h1>
+{{ abas([("bloqueios", "/painel/bloqueios", "Bloqueios")] + ([("calendarios", "/painel/calendarios", "Calendários")] if session.role in ("gestor", "operador") else []), "calendarios", "Datas e calendários") }}
 <p class="dica">Cole o link iCal de cada casa (Airbnb, Booking, Vrbo ou o sistema da imobiliária). A cada 15 minutos
 o sistema lê o calendário e bloqueia as datas ocupadas. Quando todas as casas têm calendário funcionando, as datas
 ficam em dia sozinhas, sem precisar do "OK" diário.</p>

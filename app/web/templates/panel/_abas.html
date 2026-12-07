@@ -1,0 +1,7 @@
+{# Abas de uma área (D067): Datas e calendários, Privacidade, Implantação. itens = [(id, href, texto)];
+   o id ativo recebe aria-current. As fases 5 e 6 refinam o conteúdo de cada aba. -#}
+{% macro abas(itens, ativa, rotulo) -%}
+<nav class="abas" aria-label="{{ rotulo }}">
+  {% for id, href, texto in itens %}<a href="{{ href }}"{% if id == ativa %} aria-current="page"{% endif %}>{{ texto }}</a>{% endfor %}
+</nav>
+{%- endmacro %}

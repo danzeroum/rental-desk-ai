@@ -23,6 +23,16 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Redesenho Balcão Certo · Fase 3 (navegação por áreas) — concluído em 07/12/2026
+
+- **D067:** barra lateral por áreas com contagens, barra inferior no celular, `/painel/menu`,
+  faixa do modo suporte com motivo e "Encerrar modo suporte", vocabulário do segmento, abas de
+  Datas, Privacidade e Implantação. Testes: `tests/integration/test_navegacao_areas.py`,
+  `tests/unit/test_navegacao.py`.
+- **Próximo:** Fase 4 (Início "Para resolver").
+
+---
+
 ## Redesenho Balcão Certo · Fase 2 (passagens no celular) — concluído em 07/12/2026
 
 - **D066:** cartões, segmentado com contagem, assumir via HTMX, tempo de espera, wa.me, desfecho

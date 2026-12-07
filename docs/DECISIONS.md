@@ -1097,6 +1097,37 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Alternativa descartada:** liberar o desfecho para qualquer corretor da imobiliária (perde o
   "dono" da negociação e facilita marcar errado a passagem de outro).
 
+## D067 · Redesenho Balcão Certo · Fase 3: navegação por áreas e modo suporte na sessão
+
+- **Casca do painel:** `panel/_layout.html` troca o topo com 15 links pela barra lateral do
+  handoff: contexto (imobiliária + "Assistente atendendo/pausado"), Início, Implantação (no topo
+  até a imobiliária ficar ativa; depois em Configurações), grupos Atendimento · Catálogo ·
+  Resultados · Configurações e rodapé (Meus avisos, Ajuda, Área do operador, Sair). O corretor vê
+  só Atendimento + rodapé; o menu não muda permissão nenhuma (as rotas seguem `ManagerCtx`).
+  Abaixo de 640 px a lateral some e entra a barra inferior (corretor: Passagens · Datas · Eu;
+  gestor: Passagens · Datas · Início · Menu, com `/painel/menu` mostrando a lateral como página).
+- **Contagens (`app/web/nav.py`):** calculadas uma vez por requisição no `tenant_context` (pulado
+  em parcial HTMX), sob RLS: passagens abertas, versões de planilha aguardando, alerta de datas
+  (confirmação vencida ou calendário iCal falhando), canal parado (Telegram ligado sem webhook
+  registrado), implantação concluída (`status = active`) e pausa. O número do Início conta os
+  **tipos** de pendência — a lista "Para resolver" da Fase 4.
+- **Decisão 3 do handoff:** `PanelSession` guarda `support_reason`, `support_detail` e
+  `support_since` quando o operador entra como suporte (campos com padrão: sessões abertas
+  antes continuam valendo). A faixa "Modo suporte em {imobiliária} · motivo · desde HH:MM" fica no
+  topo de todas as páginas do painel, com "Encerrar modo suporte" (`POST
+  /operador/encerrar-suporte`): grava `support_ended` na trilha da imobiliária, tira imobiliária,
+  papel e motivo da sessão e volta a `/operador`; entrar de novo pede outro motivo. Membro ou
+  operador fora de uma conta: nada a encerrar (redireciona; membro recebe 403).
+- **Vocabulário do segmento (`app/domain/segment.py`):** `rotulo.cliente = "cliente"` (não
+  "hóspede": a casca serve temporada, locação anual e venda), `pessoa_equipe`, `item_catalogo`,
+  `passagem`; injetado em `nav.rotulo`. Fecha a pendência "hóspede × cliente" do handoff.
+- **Nenhuma página órfã entre fases:** como Calendários, Acessos do suporte e a Situação (modo
+  sombra) saem do menu, `panel/_abas.html` entra já nesta fase (Bloqueios | Calendários,
+  Titulares | Acessos do suporte, Passos | Situação e modo sombra); "Equipe e plantão" aponta
+  para a seção da página de Configurações até a Fase 5 criar `/painel/equipe`.
+- **Também corrigido:** o comentário antes do `extends` em `_publico.html` e `panel/_layout.html`
+  emitia uma linha em branco antes do `<!doctype>`.
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

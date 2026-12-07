@@ -21,7 +21,15 @@ from app.domain.health import Health, Level, assess
 from app.domain.onboarding import current, steps
 from app.models import Tenant
 from app.web.auth import PanelSession
-from app.web.common import local_time, panel_session, render, require_operator
+from app.web.common import (
+    SESSION_COOKIE,
+    local_time,
+    panel_session,
+    redirect,
+    render,
+    require_operator,
+    verify_csrf,
+)
 from app.web.routes_onboarding import onboarding_facts
 from app.workers.health import collect, dead_jobs_by_tenant
 
@@ -100,3 +108,13 @@ async def overview(request: Request, operator: Operator) -> Response:
         {"rows": rows, "summary": summary, "checked": _fmt(now), "status_names": STATUS_NAMES,
          "reasons": REASONS},
     )  # fmt: skip
+
+
+@router.post("/encerrar-suporte")
+async def end_support(request: Request, operator: Operator) -> Response:
+    """Decisão 3 do redesenho (D067): sai da conta da imobiliária, grava o fim do modo suporte
+    na trilha dela e volta para a área do operador. Entrar de novo exige outro motivo."""
+    await verify_csrf(request)
+    token = request.cookies.get(SESSION_COOKIE, "")
+    await request.app.state.auth.end_support(token, operator)
+    return redirect("/operador")

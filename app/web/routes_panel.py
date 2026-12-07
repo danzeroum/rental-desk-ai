@@ -105,6 +105,15 @@ async def choose(request: Request, panel: ActivePanel) -> Response:
     return redirect(entry_for(panel.role))
 
 
+# --- Menu (celular) ----------------------------------------------------------------------
+
+
+@router.get("/menu", response_class=HTMLResponse)
+async def menu_page(request: Request, ctx: TenantCtx) -> Response:
+    """O menu lateral inteiro como página (D067): é o "Menu" da barra inferior no celular."""
+    return render(request, "panel/menu.html", {"ctx": ctx})
+
+
 # --- Início -------------------------------------------------------------------------------
 
 

@@ -1,4 +1,5 @@
 {% extends "panel/_layout.html" %}
+{% set atual = "assistente" %}
 {% block title %}Configurações{% endblock %}
 {% block content %}
 <h1>Configurações</h1>
@@ -52,7 +53,7 @@
   </div>
   <button>Salvar perfil</button>
 </form>
-<section class="cartao">
+<section class="cartao" id="equipe">
   <h2>Equipe</h2>
   <div class="tabela"><table>
     <thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Avisos no WhatsApp</th><th></th></tr></thead>

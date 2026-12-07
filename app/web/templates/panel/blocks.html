@@ -1,7 +1,10 @@
 {% extends "panel/_layout.html" %}
+{% set atual = "datas" %}
+{% from "panel/_abas.html" import abas %}
 {% block title %}Datas das casas{% endblock %}
 {% block content %}
 <h1>Datas das casas</h1>
+{{ abas([("bloqueios", "/painel/bloqueios", "Bloqueios")] + ([("calendarios", "/painel/calendarios", "Calendários")] if session.role in ("gestor", "operador") else []), "bloqueios", "Datas e calendários") }}
 <section class="cartao">
   <p>Última confirmação: <strong>{{ updated or "nunca" }}</strong>. Depois de 24 horas sem confirmação o assistente
   passa a dizer "disponibilidade a confirmar".</p>

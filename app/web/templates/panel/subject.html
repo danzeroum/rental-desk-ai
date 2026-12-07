@@ -1,8 +1,11 @@
 {% extends "panel/_layout.html" %}
+{% set atual = "privacidade" %}
+{% from "panel/_abas.html" import abas %}
 {% from "_icones.html" import icone_aviso %}
 {% block title %}Direitos do titular{% endblock %}
 {% block content %}
 <h1>Direitos do titular</h1>
+{{ abas([("titulares", "/painel/titular", "Titulares"), ("acessos", "/painel/acessos", "Acessos do suporte")], "titulares", "Privacidade") }}
 <p class="dica">Um hóspede pediu para ver ou apagar os dados dele? Busque pelo telefone (WhatsApp) ou por <code>telegram:</code> e o número do chat, como aparece nas passagens (Telegram). Responda em até 15 dias.
 Quem escreve PARAR na conversa já deixa de receber mensagens automáticas sozinho.</p>
 <form method="post" action="/painel/titular" class="cartao acoes">

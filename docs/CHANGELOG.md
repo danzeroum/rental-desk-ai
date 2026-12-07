@@ -6,6 +6,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D067 (Fase 3 do redesenho): menu lateral por áreas com contagens, barra inferior no celular e
+  faixa do modo suporte com motivo e botão para encerrar.
 - D066 (Fase 2 do redesenho): passagens em cartões para o celular, assumir em um toque, tempo de
   espera, botão para abrir a conversa no WhatsApp e desfecho marcado pelo corretor que assumiu.
 - D065 (Fase 1 do redesenho): paleta Maré, componentes, ícones, marca Balcão Certo em todas as telas,

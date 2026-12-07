@@ -99,6 +99,7 @@
 | `app/domain/retention.py` | Retenção dos dados do hóspede (SPEC, seção 9; política de privacidade). Puro, sem I/O. |
 | `app/domain/rotation.py` | Rodízio de corretores de plantão (RF29). Puro, sem I/O. |
 | `app/domain/search.py` | Busca e ranking de casas (SPEC, seção 6). Puro, sem I/O. |
+| `app/domain/segment.py` | Vocabulário do segmento (D067): a casca do painel é neutra de setor e as palavras do ramo |
 | `app/domain/simulation.py` | Simulador comercial do operador (`/operador/simulador`): regras puras, sem I/O. |
 | `app/domain/state.py` | Estado da conversa (`conversation.state_json`, SPEC seção 6) e mescla da extração. |
 | `app/domain/trace.py` | Regras do rastreio (área do operador), sem I/O: rótulos, grupos, filtros, resumos e CSV. |
@@ -167,6 +168,7 @@
 | `app/web/common.py` | Peças comuns do painel: templates, CSRF, sessão exigida e cabeçalhos de segurança. |
 | `app/web/context.py` | Contexto de uma requisição do painel dentro de uma imobiliária. |
 | `app/web/markdown.py` | Markdown mínimo e seguro para a central de ajuda e as páginas de produto (RF31). |
+| `app/web/nav.py` | Contagens e estado do menu lateral do painel (D067), calculados uma vez por requisição. |
 | `app/web/panel.py` | Instala o painel na aplicação: arquivos estáticos, rotas, erros e cabeçalhos. |
 | `app/web/routes_auth.py` | Rotas de acesso ao painel: login, TOTP, convite, nova senha e saída. |
 | `app/web/routes_channels.py` | Painel: canais de atendimento da imobiliária (D061) — WhatsApp, Telegram e Web (em breve). |
@@ -238,6 +240,7 @@
 | GET | `/operador/demo` | `app/web/routes_demo.py:links_page` |
 | POST | `/operador/demo` | `app/web/routes_demo.py:create_link` |
 | POST | `/operador/demo/{link_id}/revogar` | `app/web/routes_demo.py:revoke_link` |
+| POST | `/operador/encerrar-suporte` | `app/web/routes_operator.py:end_support` |
 | GET | `/operador/rastreio` | `app/web/routes_trace.py:trace_page` |
 | POST | `/operador/rastreio` | `app/web/routes_trace.py:trace_search` |
 | GET | `/operador/rastreio/conversa/{conversation_id}` | `app/web/routes_trace.py:conversation_timeline` |
@@ -281,6 +284,7 @@
 | GET | `/painel/membros/{user_id}/plantao` | `app/web/routes_settings.py:duty_page` |
 | POST | `/painel/membros/{user_id}/plantao` | `app/web/routes_settings.py:save_duty` |
 | POST | `/painel/membros/{user_id}/remover` | `app/web/routes_settings.py:remove_member` |
+| GET | `/painel/menu` | `app/web/routes_panel.py:menu_page` |
 | GET | `/painel/passagens` | `app/web/routes_panel.py:handoff_list` |
 | POST | `/painel/passagens/{handoff_id}/assumir` | `app/web/routes_panel.py:assume` |
 | POST | `/painel/passagens/{handoff_id}/desfecho` | `app/web/routes_panel.py:outcome` |
@@ -382,6 +386,7 @@
 | `tests/unit/test_masking.py` | — |
 | `tests/unit/test_messages.py` | — |
 | `tests/unit/test_meta_errors.py` | — |
+| `tests/unit/test_navegacao.py` | D067: vocabulário do segmento, contagem do Início no menu e rótulos do modo suporte. |
 | `tests/unit/test_onboarding.py` | — |
 | `tests/unit/test_painel_acessibilidade.py` | Fase 0 do redesenho (WCAG 2.1 AA): contraste dos tokens do painel nos temas claro e escuro e |
 | `tests/unit/test_phones.py` | — |
@@ -420,6 +425,7 @@
 | `tests/integration/test_marca_balcao_certo.py` | Fase 1 do redesenho (D065): marca Balcão Certo e casca nova nas telas de acesso, públicas e |
 | `tests/integration/test_migrations.py` | Migrações: modelos e banco sem divergência; ida e volta limpas. |
 | `tests/integration/test_modalities.py` | Modalidades (D052) ponta a ponta: demo de venda e locação anual, simulador do operador, |
+| `tests/integration/test_navegacao_areas.py` | Fase 3 do redesenho (D067): barra lateral por áreas com contagens, barra inferior no celular, |
 | `tests/integration/test_panel_auth.py` | Acesso ao painel (SPEC, seção 5): e-mail + senha + TOTP obrigatório para todos. |
 | `tests/integration/test_panel_manager.py` | Painel do gestor: planilha, datas, passagens, pausa, configurações e avisos (RF13-RF19, RF24). |
 | `tests/integration/test_panel_operator.py` | Painel do operador (RF23) e criação de imobiliária (tarefa global com papel de operação). |

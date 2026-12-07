@@ -1,7 +1,10 @@
 {% extends "panel/_layout.html" %}
+{% set atual = "implantacao" %}
+{% from "panel/_abas.html" import abas %}
 {% block title %}Implantação{% endblock %}
 {% block content %}
 <h1>Implantação</h1>
+{{ abas([("passos", "/painel/implantacao", "Passos"), ("sombra", "/painel/sombra", "Situação e modo sombra")], "passos", "Implantação") }}
 <p>{{ done }} de {{ steps | length }} passos feitos.{% if current %} Agora: <strong>{{ current.number }}. {{ current.title }}</strong>.{% else %} <span class="selo ok">Concluída</span>{% endif %}</p>
 <ol class="passos">
   {% for s in steps %}

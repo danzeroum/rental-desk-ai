@@ -80,7 +80,11 @@ def csrf_token(request: Request) -> str:
 def render(
     request: Request, name: str, context: dict[str, Any] | None = None, status_code: int = 200
 ) -> HTMLResponse:
-    values = {"csrf": csrf_token(request), "session": getattr(request.state, "panel", None)}
+    values = {
+        "csrf": csrf_token(request),
+        "session": getattr(request.state, "panel", None),
+        "nav": getattr(request.state, "nav", None),  # menu lateral do painel (D067)
+    }
     values.update(context or {})
     response = templates.TemplateResponse(request, name, values, status_code=status_code)
     if getattr(request.state, "new_csrf", None):

@@ -52,7 +52,7 @@ def test_error_page_uses_the_brand(panel: PanelClient) -> None:
 async def test_panel_shell_brand_and_notice_icon(panel: PanelClient, team: Team) -> None:
     panel.login(team.gestor_email)
     home = panel.get("/painel").text
-    assert "· Balcão Certo</title>" in home and 'class="topo"' in home and "marca.svg" in home
+    assert "· Balcão Certo</title>" in home and 'class="lateral' in home and "marca.svg" in home
     saved = panel.post(
         "/painel/canais/telegram",
         {"enabled": "on", "token": "111111111:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},
@@ -70,3 +70,8 @@ def test_no_old_brand_left_in_the_web_layer() -> None:
         and "rental desk" in p.read_text(encoding="utf-8").lower()
     ]  # fmt: skip
     assert leftovers == []
+
+
+@pytest.mark.parametrize("url", ["/login", "/ajuda"])
+def test_doctype_is_the_first_thing_in_the_page(panel: PanelClient, url: str) -> None:
+    assert panel.get(url).text.startswith("<!doctype html>")

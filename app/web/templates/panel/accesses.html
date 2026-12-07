@@ -1,7 +1,10 @@
 {% extends "panel/_layout.html" %}
+{% set atual = "privacidade" %}
+{% from "panel/_abas.html" import abas %}
 {% block title %}Acessos do suporte{% endblock %}
 {% block content %}
 <h1>Acessos do suporte</h1>
+{{ abas([("titulares", "/painel/titular", "Titulares"), ("acessos", "/painel/acessos", "Acessos do suporte")], "acessos", "Privacidade") }}
 <p class="dica">Quando a equipe de suporte do Balcão Certo entrou na sua conta ou consultou o histórico das
   conversas, quem foi e por quê, nos últimos 90 dias. Cada acesso exige um motivo e fica gravado na trilha
   imutável; ninguém do suporte consegue apagar estes registros.</p>
