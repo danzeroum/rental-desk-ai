@@ -81,11 +81,175 @@ def _parse_hours(form: dict[str, Any]) -> BusinessHours:
         raise FormError(str(exc)) from exc
 
 
-async def _settings_context(ctx: TenantContext) -> dict[str, Any]:
+TABS: Final = {
+    "assistente": "/painel/configuracoes",
+    "horario": "/painel/configuracoes/horario",
+    "perfil": "/painel/configuracoes/perfil",
+}
+TONE_CHOICES: Final = (
+    (Tone.CASUAL.value, "Descontraído", "Leve e simpático, como uma conversa de WhatsApp."),
+    (Tone.FORMAL.value, "Formal", "Cordial e profissional, trata o cliente por “você”."),
+)
+"""Descrições iguais às instruções de tom do redator (`app/domain/prompts.py:TONES`)."""
+SAVED: Final = "Alterações salvas."
+
+
+async def _tenant(ctx: TenantContext) -> Tenant:
     async with ctx.db() as session:
         tenant = await session.get(Tenant, ctx.tenant_id)
-        if tenant is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND)
+    if tenant is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    return tenant
+
+
+async def _settings(
+    request: Request, ctx: TenantContext, tab: str, *, error: str | None = None,
+    notice: str | None = None,
+) -> Response:  # fmt: skip
+    """Uma aba de Configurações (D069): cada aba tem um formulário e um Salvar."""
+    tenant = await _tenant(ctx)
+    active_modalities = normalize(tenant.modalities or ())
+    values = {
+        "aba": tab, "tenant": tenant, "tones": TONE_CHOICES,
+        "modalities": [(m.value, LABELS[m], m in active_modalities) for m in ORDER],
+        "profile_fields": [
+            (t.field, t.label, profile_from(tenant.institutional_profile).get(t.field, ""))
+            for t in INFO_TOPICS
+        ],
+        "profile_max": MAX_FIELD, "hours": _hours_rows(hours_of(tenant)),
+        "error": error, "notice": notice,
+    }  # fmt: skip
+    return render(request, "panel/settings.html", values, status_code=400 if error else 200)
+
+
+def _saved(tab: str) -> Response:
+    return redirect(f"{TABS[tab]}?ok=salvo")
+
+
+@router.get("/configuracoes", response_class=HTMLResponse)
+async def settings_page(request: Request, ctx: ManagerCtx, ok: str = "") -> Response:
+    return await _settings(request, ctx, "assistente", notice=SAVED if ok else None)
+
+
+@router.get("/configuracoes/horario", response_class=HTMLResponse)
+async def hours_page(request: Request, ctx: ManagerCtx, ok: str = "") -> Response:
+    return await _settings(request, ctx, "horario", notice=SAVED if ok else None)
+
+
+@router.get("/configuracoes/perfil", response_class=HTMLResponse)
+async def profile_page(request: Request, ctx: ManagerCtx, ok: str = "") -> Response:
+    return await _settings(request, ctx, "perfil", notice=SAVED if ok else None)
+
+
+def _has_hours(form: Any) -> bool:
+    return any(f"d{day}_inicio" in form or f"d{day}_fim" in form for day in range(7))
+
+
+async def _save_tenant(ctx: TenantContext, values: dict[str, Any], audit: dict[str, Any]) -> None:
+    async with ctx.db() as session:
+        await session.execute(update(Tenant).where(Tenant.id == ctx.tenant_id).values(**values))
+        await append_audit(
+            session, tenant_id=ctx.tenant_id, event_type="settings_changed",
+            payload={"user_id": str(ctx.user_id), **audit},
+        )  # fmt: skip
+
+
+@router.post("/configuracoes")
+async def save_settings(request: Request, ctx: ManagerCtx) -> Response:
+    """Aba Assistente: nome, tom e telefone de contato. O formulário antigo (que também mandava
+    o horário) continua aceito: com os campos de horário, eles são salvos juntos."""
+    form = await verify_csrf(request)
+    try:
+        name = str(form.get("assistant_name", "")).strip()
+        if not name or len(name) > MAX_NAME:
+            raise FormError(f"o nome do assistente precisa ter de 1 a {MAX_NAME} caracteres")
+        tone = Tone(str(form.get("tone", "")))
+        phone_raw = str(form.get("contact_phone", "")).strip()
+        phone = to_e164(phone_raw) if phone_raw else None
+        hours = _parse_hours(form) if _has_hours(form) else None
+    except (FormError, InvalidPhoneError) as exc:
+        return await _settings(request, ctx, "assistente", error=f"Não salvei: {exc}.")
+    except ValueError:
+        return await _settings(
+            request, ctx, "assistente", error="Não salvei: escolha um dos dois tons."
+        )
+    values: dict[str, Any] = {"assistant_name": name, "tone": tone, "contact_phone": phone}
+    audit: dict[str, Any] = {"assistant_name": name, "tone": str(tone),
+                             "contact_phone_set": phone is not None}  # fmt: skip
+    if hours is not None:
+        values["broker_hours"] = audit["broker_hours"] = hours.to_json()
+    await _save_tenant(ctx, values, audit)
+    return _saved("assistente")
+
+
+def _parse_modalities(chosen: list[str]) -> list[str]:
+    if not chosen or any(v not in {m.value for m in ORDER} for v in chosen):
+        raise FormError("marque ao menos uma modalidade (temporada, locação anual ou venda)")
+    return [m.value for m in normalize(chosen)]
+
+
+@router.post("/configuracoes/horario")
+async def save_hours(request: Request, ctx: ManagerCtx) -> Response:
+    """Aba Horário e modalidades: um Salvar para os dois (D069)."""
+    form = await verify_csrf(request)
+    try:
+        hours = _parse_hours(form)
+        modalities = _parse_modalities(
+            [str(v) for v in (await request.form()).getlist("modalidades")]
+        )
+    except FormError as exc:
+        return await _settings(request, ctx, "horario", error=f"Não salvei: {exc}.")
+    await _save_tenant(
+        ctx, {"broker_hours": hours.to_json(), "modalities": modalities},
+        {"broker_hours": hours.to_json(), "modalities": modalities},
+    )  # fmt: skip
+    return _saved("horario")
+
+
+@router.post("/configuracoes/modalidades")
+async def save_modalities(request: Request, ctx: ManagerCtx) -> Response:
+    """Temporada, locação anual e venda (D052): ao menos uma; vale na próxima mensagem."""
+    await verify_csrf(request)
+    try:
+        modalities = _parse_modalities(
+            [str(v) for v in (await request.form()).getlist("modalidades")]
+        )
+    except FormError as exc:
+        return await _settings(request, ctx, "horario", error=f"Não salvei: {exc}.")
+    await _save_tenant(ctx, {"modalities": modalities}, {"modalities": modalities})
+    return _saved("horario")
+
+
+@router.post("/configuracoes/perfil")
+async def save_profile(request: Request, ctx: ManagerCtx) -> Response:
+    """Perfil institucional (D058): o assistente responde endereço, horário, telefone, CRECI e
+    região com estes textos, sem passar ao corretor. Vale na próxima mensagem. Não mexe no
+    nome nem no tom do assistente."""
+    form = await verify_csrf(request)
+    try:
+        profile = InstitutionalProfile.model_validate(
+            {field: str(form.get(field, "")) for field in FIELDS}
+        )
+    except ValidationError:
+        return await _settings(
+            request, ctx, "perfil",
+            error=f"Não salvei: cada campo do perfil aceita até {MAX_FIELD} caracteres.",
+        )  # fmt: skip
+    stored = profile.stored()
+    await _save_tenant(
+        ctx, {"institutional_profile": stored}, {"institutional_profile": sorted(stored)}
+    )
+    return _saved("perfil")
+
+
+# --- Equipe e plantão -----------------------------------------------------------------------
+
+
+async def _team(
+    request: Request, ctx: TenantContext, *, error: str | None = None, notice: str | None = None
+) -> Response:
+    """Página Equipe e plantão (D069): membros, avisos aceitos, plantão e convite."""
+    async with ctx.db() as session:
         members = (
             await session.execute(
                 select(TenantMember, AppUser)
@@ -109,120 +273,25 @@ async def _settings_context(ctx: TenantContext) -> dict[str, Any]:
         active: dict[uuid.UUID, set[str]] = {}
         for consent in consents:
             active.setdefault(consent.user_id, set()).add(consent.purpose)
-    active_modalities = normalize(tenant.modalities or ())
-    return {
-        "tenant": tenant,
-        "modalities": [(m.value, LABELS[m], m in active_modalities) for m in ORDER],
-        "profile_fields": [
-            (t.field, t.label, profile_from(tenant.institutional_profile).get(t.field, ""))
-            for t in INFO_TOPICS
-        ],
-        "profile_max": MAX_FIELD,
-        "hours": _hours_rows(hours_of(tenant)),
-        "tones": [(Tone.FORMAL.value, "Formal"), (Tone.CASUAL.value, "Descontraído")],
-        "members": [
-            {
-                "id": m.user_id,
-                "name": u.display_name,
-                "email": u.email,
-                "role": m.role,
-                "phone": m.whatsapp_phone,
-                "active": u.is_active and bool(u.password_hash),
-                "alerts": ConsentPurpose.HANDOFF_ALERT.value in active.get(m.user_id, set()),
-                "stopped": m.whatsapp_phone is not None and m.whatsapp_phone in stopped,
-            }
-            for m, u in members
-        ],
-        "ctx": ctx,
-    }
+    rows = [
+        {
+            "id": m.user_id, "name": u.display_name, "email": u.email, "role": m.role,
+            "active": u.is_active and bool(u.password_hash),
+            "alerts": ConsentPurpose.HANDOFF_ALERT.value in active.get(m.user_id, set()),
+            "stopped": m.whatsapp_phone is not None and m.whatsapp_phone in stopped,
+        }
+        for m, u in members
+    ]  # fmt: skip
+    return render(
+        request, "panel/team.html",
+        {"members": rows, "ctx": ctx, "error": error, "notice": notice},
+        status_code=400 if error else 200,
+    )  # fmt: skip
 
 
-@router.get("/configuracoes", response_class=HTMLResponse)
-async def settings_page(request: Request, ctx: ManagerCtx) -> Response:
-    return render(request, "panel/settings.html", await _settings_context(ctx))
-
-
-async def _settings_error(request: Request, ctx: TenantContext, message: str) -> Response:
-    values = await _settings_context(ctx)
-    return render(request, "panel/settings.html", {**values, "error": message}, status_code=400)
-
-
-@router.post("/configuracoes")
-async def save_settings(request: Request, ctx: ManagerCtx) -> Response:
-    form = await verify_csrf(request)
-    try:
-        name = str(form.get("assistant_name", "")).strip()
-        if not name or len(name) > MAX_NAME:
-            raise FormError(f"o nome do assistente precisa ter de 1 a {MAX_NAME} caracteres")
-        tone = Tone(str(form.get("tone", "")))
-        phone_raw = str(form.get("contact_phone", "")).strip()
-        phone = to_e164(phone_raw) if phone_raw else None
-        hours = _parse_hours(form)
-    except (FormError, InvalidPhoneError) as exc:
-        return await _settings_error(request, ctx, f"Não salvei: {exc}.")
-    except ValueError:
-        return await _settings_error(request, ctx, "Não salvei: escolha um dos dois tons.")
-    async with ctx.db() as session:
-        await session.execute(
-            update(Tenant)
-            .where(Tenant.id == ctx.tenant_id)
-            .values(
-                assistant_name=name, tone=tone, contact_phone=phone, broker_hours=hours.to_json()
-            )
-        )
-        await append_audit(
-            session, tenant_id=ctx.tenant_id, event_type="settings_changed",
-            payload={"user_id": str(ctx.user_id), "assistant_name": name, "tone": str(tone),
-                     "broker_hours": hours.to_json(), "contact_phone_set": phone is not None},
-        )  # fmt: skip
-    return redirect("/painel/configuracoes")
-
-
-@router.post("/configuracoes/modalidades")
-async def save_modalities(request: Request, ctx: ManagerCtx) -> Response:
-    """Temporada, locação anual e venda (D052): ao menos uma; vale na próxima mensagem."""
-    await verify_csrf(request)
-    chosen = [str(v) for v in (await request.form()).getlist("modalidades")]  # vários marcados
-    if not chosen or any(v not in {m.value for m in ORDER} for v in chosen):
-        return await _settings_error(
-            request, ctx, "Não salvei: marque ao menos uma modalidade (temporada, locação anual "
-            "ou venda).",
-        )  # fmt: skip
-    modalities = [m.value for m in normalize(chosen)]
-    async with ctx.db() as session:
-        await session.execute(
-            update(Tenant).where(Tenant.id == ctx.tenant_id).values(modalities=modalities)
-        )
-        await append_audit(
-            session, tenant_id=ctx.tenant_id, event_type="settings_changed",
-            payload={"user_id": str(ctx.user_id), "modalities": modalities},
-        )  # fmt: skip
-    return redirect("/painel/configuracoes")
-
-
-@router.post("/configuracoes/perfil")
-async def save_profile(request: Request, ctx: ManagerCtx) -> Response:
-    """Perfil institucional (D058): o assistente responde endereço, horário, telefone, CRECI e
-    região com estes textos, sem passar ao corretor. Vale na próxima mensagem."""
-    form = await verify_csrf(request)
-    try:
-        profile = InstitutionalProfile.model_validate(
-            {field: str(form.get(field, "")) for field in FIELDS}
-        )
-    except ValidationError:
-        return await _settings_error(
-            request, ctx, f"Não salvei: cada campo do perfil aceita até {MAX_FIELD} caracteres."
-        )
-    stored = profile.stored()
-    async with ctx.db() as session:
-        await session.execute(
-            update(Tenant).where(Tenant.id == ctx.tenant_id).values(institutional_profile=stored)
-        )
-        await append_audit(
-            session, tenant_id=ctx.tenant_id, event_type="settings_changed",
-            payload={"user_id": str(ctx.user_id), "institutional_profile": sorted(stored)},
-        )  # fmt: skip
-    return redirect("/painel/configuracoes")
+@router.get("/equipe", response_class=HTMLResponse)
+async def team_page(request: Request, ctx: ManagerCtx) -> Response:
+    return await _team(request, ctx)
 
 
 # --- Membros ----------------------------------------------------------------------------
@@ -236,9 +305,9 @@ async def invite_member(request: Request, ctx: ManagerCtx) -> Response:
     try:
         role = MemberRole(str(form.get("role", "")))
     except ValueError:
-        return await _settings_error(request, ctx, "Escolha gestor ou corretor.")
+        return await _team(request, ctx, error="Escolha gestor ou corretor.")
     if "@" not in email or not name:
-        return await _settings_error(request, ctx, "Informe nome e e-mail.")
+        return await _team(request, ctx, error="Informe nome e e-mail.")
     service = auth(request)
     async with global_session(request.app.state.sessions) as session:
         user = await session.scalar(select(AppUser).where(AppUser.email == email))
@@ -249,7 +318,7 @@ async def invite_member(request: Request, ctx: ManagerCtx) -> Response:
     async with ctx.db() as session:
         exists = await session.scalar(select(TenantMember).where(TenantMember.user_id == user.id))
         if exists is not None:
-            return await _settings_error(request, ctx, f"{email} já faz parte da equipe.")
+            return await _team(request, ctx, error=f"{email} já faz parte da equipe.")
         session.add(TenantMember(tenant_id=ctx.tenant_id, user_id=user.id, role=role))
         await append_audit(
             session, tenant_id=ctx.tenant_id, event_type="member_added",
@@ -259,14 +328,14 @@ async def invite_member(request: Request, ctx: ManagerCtx) -> Response:
         await service.notify_added(user, ctx.panel.tenant_name or "")
     else:
         await service.send_invite(user, ctx.panel.tenant_name)
-    return redirect("/painel/configuracoes")
+    return redirect("/painel/equipe")
 
 
 @router.post("/membros/{user_id}/remover")
 async def remove_member(request: Request, user_id: uuid.UUID, ctx: ManagerCtx) -> Response:
     await verify_csrf(request)
     if user_id == ctx.user_id:
-        return await _settings_error(request, ctx, "Você não pode remover a si mesmo.")
+        return await _team(request, ctx, error="Você não pode remover a si mesmo.")
     async with ctx.db() as session:
         member = await session.scalar(select(TenantMember).where(TenantMember.user_id == user_id))
         if member is None:
@@ -282,7 +351,7 @@ async def remove_member(request: Request, user_id: uuid.UUID, ctx: ManagerCtx) -
             payload={"user_id": str(user_id), "by": str(ctx.user_id)},
         )  # fmt: skip
     await auth(request).end_all_sessions(user_id)
-    return redirect("/painel/configuracoes")
+    return redirect("/painel/equipe")
 
 
 # --- Meus avisos (consentimento da própria pessoa) -----------------------------------------
@@ -439,4 +508,4 @@ async def save_duty(request: Request, user_id: uuid.UUID, ctx: ManagerCtx) -> Re
             session, tenant_id=ctx.tenant_id, event_type="duty_hours_changed",
             payload={"user_id": str(user_id), "by": str(ctx.user_id), "duty_hours": duty},
         )  # fmt: skip
-    return redirect("/painel/configuracoes")
+    return redirect("/painel/equipe")

@@ -42,7 +42,7 @@ def _confirm_forms(page: str) -> dict[str, str]:
 
 async def test_remove_member_asks_naming_the_person(panel: PanelClient, team: Team) -> None:
     panel.login(team.gestor_email)
-    forms = _confirm_forms(panel.get("/painel/configuracoes").text)
+    forms = _confirm_forms(panel.get("/painel/equipe").text)
     assert forms[f"/painel/membros/{team.corretor_id}/remover"] == "Remover Corretor da equipe?"
     assert f"/painel/membros/{team.gestor_id}/remover" not in forms  # não remove a si mesmo
     # Sem JS: o POST direto continua valendo (o servidor é a última barreira).

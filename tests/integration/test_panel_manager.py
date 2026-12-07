@@ -306,8 +306,9 @@ async def test_settings_saved_and_validated(
         "+554833334444",
     )
     assert tenant.broker_hours["5"] == [["09:00", "13:00"]] and "6" not in tenant.broker_hours
-    page = panel.get("/painel/configuracoes").text
-    assert 'value="19:00"' in page and "Descontraído" in page
+    # Formulário antigo (assistente + horário num POST só) continua aceito (D069).
+    assert 'value="19:00"' in panel.get("/painel/configuracoes/horario").text
+    assert "Descontraído" in panel.get("/painel/configuracoes").text
     for bad, message in [
         ({"d0_fim": ""}, "preencha início e fim"),
         ({"d0_inicio": "20:00"}, "depois do início"),

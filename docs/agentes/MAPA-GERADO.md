@@ -271,13 +271,17 @@
 | POST | `/painel/canais/whatsapp` | `app/web/routes_channels.py:whatsapp_route` |
 | GET | `/painel/configuracoes` | `app/web/routes_settings.py:settings_page` |
 | POST | `/painel/configuracoes` | `app/web/routes_settings.py:save_settings` |
+| GET | `/painel/configuracoes/horario` | `app/web/routes_settings.py:hours_page` |
+| POST | `/painel/configuracoes/horario` | `app/web/routes_settings.py:save_hours` |
 | POST | `/painel/configuracoes/modalidades` | `app/web/routes_settings.py:save_modalities` |
+| GET | `/painel/configuracoes/perfil` | `app/web/routes_settings.py:profile_page` |
 | POST | `/painel/configuracoes/perfil` | `app/web/routes_settings.py:save_profile` |
 | GET | `/painel/dados` | `app/web/routes_data.py:data_page` |
 | POST | `/painel/dados` | `app/web/routes_data.py:upload` |
 | GET | `/painel/dados/modelo` | `app/web/routes_data.py:download_template` |
 | GET | `/painel/dados/{snapshot_id}` | `app/web/routes_data.py:preview` |
 | POST | `/painel/dados/{snapshot_id}/{action}` | `app/web/routes_data.py:decide` |
+| GET | `/painel/equipe` | `app/web/routes_settings.py:team_page` |
 | GET | `/painel/escolher` | `app/web/routes_panel.py:choose_page` |
 | POST | `/painel/escolher` | `app/web/routes_panel.py:choose` |
 | GET | `/painel/implantacao` | `app/web/routes_onboarding.py:onboarding_page` |
@@ -369,6 +373,7 @@
 | `tests/unit/importer/test_workbook.py` | — |
 | `tests/unit/test_access.py` | — |
 | `tests/unit/test_agent_docs.py` | O guia dos agentes (`AGENTS.md`, `docs/agentes/`) não pode mentir: todo caminho, função e alvo |
+| `tests/unit/test_canais_selo.py` | D069: selo do cartão do Telegram em Canais (mesmo critério de "parado" do menu e do Início). |
 | `tests/unit/test_capture_webhook.py` | — |
 | `tests/unit/test_charts.py` | — |
 | `tests/unit/test_compose.py` | O docker-compose leva ao contêiner as variáveis de que a aplicação depende (D061/D062). |
@@ -415,6 +420,7 @@
 | `tests/integration/test_channels_service.py` | Serviço de canais (D061) direto, sem o painel: estados, mensagens de erro claras e limpeza. |
 | `tests/integration/test_check_isolation.py` | Script de auditoria de isolamento (scripts/check_isolation.sh): roda com o papel da aplicação, |
 | `tests/integration/test_cli.py` | Comandos de administração: operador e redefinição do autenticador. |
+| `tests/integration/test_configuracoes_canais.py` | Fase 5 do redesenho (D069): Configurações em abas (um Salvar cada), Equipe e plantão em página |
 | `tests/integration/test_confirmacoes.py` | Fase 0 do redesenho: as ações perigosas pedem confirmação nomeando o alvo (painel.js lê os |
 | `tests/integration/test_convert_demo.py` | `convert-demo-listings` (D053): catálogo legado de temporada vira venda/locação anual numa |
 | `tests/integration/test_delivery_status.py` | Status de entrega (enviada, entregue, lida, falhou) gravado na mensagem e na trilha imutável. |

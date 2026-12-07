@@ -51,7 +51,7 @@
       {{ item("resultados", "/painel/resultados", "Resultados") }}
       <p class="grupo">Configurações</p>
       {{ item("assistente", "/painel/configuracoes", "Assistente e horário") }}
-      {{ item("equipe", "/painel/configuracoes#equipe", "Equipe e plantão") }}
+      {{ item("equipe", "/painel/equipe", "Equipe e plantão") }}
       {{ item("canais", "/painel/canais", "Canais", tipo="erro" if nav and nav.canais_erro else "") }}
       {{ item("privacidade", "/painel/titular", "Privacidade") }}
       {% if nav and nav.implantacao_concluida %}{{ item("implantacao", "/painel/implantacao", "Implantação") }}{% endif %}

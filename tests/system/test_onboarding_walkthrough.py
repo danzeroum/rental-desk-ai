@@ -12,6 +12,7 @@ from redis.asyncio import Redis
 from sqlalchemy import select
 
 from app.adapters.fake_llm import FakeLLM
+from app.adapters.telegram import BotInfo, FakeTelegramGateway
 from app.core.config import Settings
 from app.core.crypto import Keyring
 from app.core.rls import global_session, tenant_session
@@ -74,6 +75,15 @@ async def test_new_agency_reaches_active_following_the_panel(
         == 303
     )
     assert _progress(panel) == "1"
+    # D069: o Telegram liga em um POST ("Conectar e testar"), sem passar pela Implantação.
+    token = "777777777:GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG"
+    panel.app.state.telegram = FakeTelegramGateway(
+        bots={token: BotInfo(10_000_000 + uuid.uuid4().int % 89_999_999, "praia_bot")}
+    )
+    telegram = panel.post("/painel/canais/telegram/conectar", {"token": token})
+    assert telegram.status_code == 303
+    channels = panel.get(telegram.headers["location"]).text
+    assert '<span class="selo ok">Ativo</span>' in channels and token not in channels
 
     upload = panel.http.post(
         "/painel/dados", data={"csrf": panel.csrf()},

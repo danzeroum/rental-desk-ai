@@ -113,7 +113,7 @@ async def test_menu_page_and_tabs_keep_every_page_reachable(panel: PanelClient, 
     assert 'href="/painel/acessos"' in panel.get("/painel/titular").text
     assert 'href="/painel/calendarios"' in panel.get("/painel/bloqueios").text
     assert 'href="/painel/sombra"' in panel.get("/painel/implantacao").text
-    assert 'id="equipe"' in panel.get("/painel/configuracoes").text
+    assert "<h1>Equipe e plantão</h1>" in panel.get("/painel/equipe").text
 
 
 async def test_support_banner_and_end_support(

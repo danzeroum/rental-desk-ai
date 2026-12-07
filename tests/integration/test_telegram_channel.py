@@ -73,13 +73,17 @@ async def _connect(
 ) -> tuple[uuid.UUID, str]:
     """Pelo painel, como o gestor faria; devolve (id do canal, segredo registrado)."""
     _enter(panel, await _operator(app), tenant_id)
-    saved = panel.post(
-        "/painel/canais/telegram",
-        {"enabled": "on", "token": token, "allowed_chat_ids": allowed},
+    # D069: um POST só ("Conectar e testar") salva, testa, registra o webhook e liga.
+    done = panel.post(
+        "/painel/canais/telegram/conectar", {"token": token, "allowed_chat_ids": allowed}
     )
-    assert saved.status_code == 303, saved.text
-    connected = panel.post("/painel/canais/telegram/conectar", {})
-    assert connected.status_code == 200, connected.text
+    assert done.status_code == 303, done.text
+    assert done.headers["location"] == "/painel/canais?ok=conectado"
+    connected = panel.get(done.headers["location"])
+    assert (
+        "Telegram conectado." in connected.text
+        and '<span class="selo ok">Ativo</span>' in connected.text
+    )
     fake: FakeTelegramGateway = panel.app.state.telegram
     url, secret = fake.webhooks[token]
     assert f"https://t.me/{fake.bots[token].username}" in connected.text
@@ -130,11 +134,11 @@ async def test_panel_webhook_worker_and_reply_through_the_bot(
     _enter(page, await _operator(app_sessions), demo.tenant_id)
     first = page.get("/painel/canais").text
     assert "Canais de atendimento" in first and "Nenhum número conectado" in first
-    assert "em breve" in first
+    assert "Em breve" in first
     bad = page.post("/painel/canais/telegram", {"enabled": "on", "token": "abc"})
     assert bad.status_code == 400 and "não parece de um bot" in bad.text
     channel, secret = await _connect(panel, app_sessions, demo.tenant_id, TOKEN_A)
-    assert "Conectado" in panel.get("/painel/canais").text
+    assert '<span class="selo ok">Ativo</span>' in panel.get("/painel/canais").text
 
     worker = Worker(app_sessions, redis, keyring, telegram=bots)
     chat = new_chat()
@@ -189,7 +193,7 @@ async def test_secret_route_pilot_and_disabled_channel(
     assert await _messages(app_sessions, demo.tenant_id, outsider_chat) == []
 
     panel.post("/painel/canais/telegram", {"allowed_chat_ids": str(pilot)})  # sem "enabled"
-    assert "Desativado" in panel.get("/painel/canais").text
+    assert '<span class="selo sem-ponto">Desligado</span>' in panel.get("/painel/canais").text
     off = post(panel, channel, secret, update(pilot, 4, "Oi"))
     assert off.json() == {"status": "ignored"}
     assert await _messages(app_sessions, demo.tenant_id, pilot) == []
@@ -284,9 +288,10 @@ async def test_whatsapp_toggle_silences_only_whatsapp(
     tenant_id, pnid = await setup_tenant(app_sessions, ops_sessions, keyring)
     _enter(panel, await _operator(app_sessions), tenant_id)
     page = panel.get("/painel/canais").text
-    assert "Número conectado" in page and "Ativo" in page
+    assert '<span class="selo ok">Ativo</span>' in page.split('id="telegram"')[0]
     assert panel.post("/painel/canais/whatsapp", {}).status_code == 303  # desliga
-    assert "Desativado" in panel.get("/painel/canais").text
+    whatsapp = panel.get("/painel/canais").text.split('id="telegram"')[0]
+    assert '<span class="selo sem-ponto">Desligado</span>' in whatsapp
     msg = InboundMessage(
         phone_number_id=pnid, external_id=f"wamid.{uuid.uuid4().hex}", wa_id=GUEST,
         kind=MessageKind.TEXT, timestamp=NOW, text="Oi",

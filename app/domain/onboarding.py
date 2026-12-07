@@ -46,7 +46,7 @@ def steps(f: OnboardingFacts, now: datetime) -> list[Step]:
         (
             "Conectar o WhatsApp",
             "o número que a imobiliária já usa, pelo parceiro oficial",
-            "#whatsapp",
+            "/painel/canais#whatsapp",
             f.has_number,
         ),
         (

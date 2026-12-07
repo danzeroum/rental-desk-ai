@@ -6,6 +6,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D069 (Fase 5 do redesenho): Configurações em abas com um Salvar cada, página Equipe e
+  plantão, Telegram ligado em um passo ("Conectar e testar") e WhatsApp conectado em Canais.
 - D068 (Fase 4 do redesenho): Início com a lista "Para resolver" (do mais urgente para o
   menos, um botão por item) e a situação geral da imobiliária.
 - D067 (Fase 3 do redesenho): menu lateral por áreas com contagens, barra inferior no celular e
@@ -33,6 +35,7 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   imóvel em foco, retomada "esse aí"/"o primeiro"/código) e log `turno_processado` por volta.
 
 ### Corrigido
+- D069: tabela da Equipe cortava e-mails longos no celular.
 - D065: campo de arquivo da Planilha sem rótulo; contraste da borda de campo na paleta nova.
 - D064: contraste WCAG AA dos botões no tema escuro, dos links no tema claro e das bordas de campo;
   aviso duplicado na página Canais.

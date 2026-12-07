@@ -1155,6 +1155,49 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Alternativas descartadas:** contar no menu a soma de pendências (ruído quando há várias
   passagens); esconder o alerta de datas sem catálogo aprovado (mudaria a regra atual).
 
+## D069 · Redesenho Balcão Certo · Fase 5: Configurações em abas, Equipe e Canais
+
+- **Configurações em três abas, um Salvar cada:** Assistente (`GET/POST /painel/configuracoes`:
+  nome, tom em cartões de rádio, telefone de contato), Horário e modalidades (`GET/POST
+  /painel/configuracoes/horario`: horário da equipe e modalidades juntos) e Perfil da imobiliária
+  (`GET/POST /painel/configuracoes/perfil`, campos de `INFO_TOPICS`). Cada POST volta para a
+  própria aba com "Alterações salvas."; erro volta na mesma aba (400). Uma aba nunca grava campo
+  de outra (o Perfil não mexe em nome nem tom).
+- **Rotas antigas continuam respondendo:** `POST /painel/configuracoes` com os campos de horário
+  (formulário antigo) ainda salva os dois; `POST /painel/configuracoes/modalidades` salva só as
+  modalidades e volta para a aba Horário.
+- **Descrição dos tons:** o protótipo dizia que o Formal "trata o cliente por senhor(a)", mas o
+  redator (`app/domain/prompts.py:TONES`) usa "você" nos dois tons. A tela descreve o que o código
+  faz: Descontraído "leve e simpático, como uma conversa de WhatsApp"; Formal "cordial e
+  profissional, trata o cliente por “você”".
+- **Equipe e plantão em página própria (`GET /painel/equipe`):** tabela responsiva (nome, e-mail,
+  papel, avisos, "Editar plantão", "Remover…" com confirmação nomeando a pessoa) e convite. Convidar,
+  remover e salvar plantão voltam para `/painel/equipe`; o plantão ganha o link de volta.
+- **Telegram em um passo:** "Conectar e testar" (`POST /painel/canais/telegram/conectar`, mesma
+  rota) chama `connect_telegram_in_one_step`: confere o token novo no Telegram (`getMe`) **antes**
+  de gravar, salva token e chats de teste, registra o webhook e liga o canal; redireciona para
+  `/painel/canais?ok=conectado` (um recarregamento). Token recusado: nada muda e o token anterior
+  continua valendo. Falha parcial (token aceito, webhook recusado): o token novo fica salvo, o canal
+  fica desligado e a mensagem diz para tentar de novo. Sem o campo do token, testa o salvo; sem o
+  campo de chats (formulário antigo), mantém a lista. `POST /painel/canais/telegram` (só salvar)
+  continua existindo.
+- **Erros do Telegram com o próximo passo** (no `.aviso.erro` da casca): token recusado manda ao
+  @BotFather (/mybots → API Token); webhook recusado manda tentar de novo; endereço sem HTTPS manda
+  falar com o suporte.
+- **WhatsApp dentro de Canais:** o formulário de número/ID/token saiu da Implantação para o cartão
+  do WhatsApp em Canais ("Conectar o número" aberto sem número; "Trocar número ou token" recolhido
+  com número). A rota `POST /painel/whatsapp` é a mesma; agora volta para Canais. O passo 1 da
+  Implantação aponta para `/painel/canais#whatsapp`.
+- **Cartões de canal:** selo Ativo, Parado (ligado sem webhook: o mesmo critério do menu e do
+  Início), Desligado, Não conectado ou Em breve. Segredos nunca voltam no HTML: campos de token
+  ficam vazios, com "Salvo · cole outro para trocar" quando já existe um. "Desconectar bot…" pede
+  confirmação.
+- **Também corrigido:** no celular a tabela responsiva da Equipe cortava e-mails e nomes longos
+  à direita (o protótipo tem o mesmo defeito; falha de refluxo, WCAG 1.4.10). `table.responsiva`
+  vira bloco abaixo de 640 px e o texto da célula quebra.
+- **Fora desta fase:** contador "1 alteração não salva" e "Descartar" do Perfil (precisariam de
+  JavaScript novo) e a linha "última mensagem" do WhatsApp (não há consulta pronta para isso).
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

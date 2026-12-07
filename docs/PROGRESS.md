@@ -23,6 +23,17 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Redesenho Balcão Certo · Fase 5 (configurações e canais) — concluído em 07/12/2026
+
+- **D069:** Configurações em abas (Assistente · Horário e modalidades · Perfil), um Salvar por
+  aba; Equipe e plantão em `/painel/equipe`; Telegram em um passo ("Conectar e testar"), com o
+  token anterior preservado quando o novo é recusado; WhatsApp conectado dentro de Canais. Testes:
+  `tests/integration/test_configuracoes_canais.py`, `tests/integration/test_channels_service.py`,
+  `tests/unit/test_canais_selo.py` e o passeio `tests/system/test_onboarding_walkthrough.py`.
+- **Próximo:** Fase 6 (catálogo).
+
+---
+
 ## Redesenho Balcão Certo · Fase 4 (Início "Para resolver") — concluído em 07/12/2026
 
 - **D068:** Início do gestor como lista "Para resolver" ordenada por gravidade (canal parado,

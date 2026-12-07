@@ -33,6 +33,13 @@ TELEGRAM: Final = "telegram"
 WHATSAPP: Final = "whatsapp"
 TOKEN_FORMAT: Final = re.compile(r"^\d{6,12}:[A-Za-z0-9_-]{30,64}$")
 MAX_ALLOWED_CHATS: Final = 50
+BOT_REFUSED: Final = (
+    "o Telegram recusou o token ({exc}). Ele pode ter sido trocado no @BotFather: abra o "
+    "@BotFather, envie /mybots, escolha o bot, toque em “API Token” e cole o token aqui de novo"
+)
+HTTPS_REQUIRED: Final = (
+    "o endereço público do sistema (PUBLIC_BASE_URL) precisa ser HTTPS; fale com o suporte"
+)
 
 
 class ChannelError(Exception):
@@ -205,7 +212,7 @@ async def connect_telegram(
     """`getMe` + `setWebhook`: confere o token, prende o bot a esta imobiliária e registra a
     URL pública (HTTPS) com o segredo do cabeçalho."""
     if not public_base_url.startswith("https://"):
-        raise ChannelError("o endereço público (PUBLIC_BASE_URL) precisa ser HTTPS")
+        raise ChannelError(HTTPS_REQUIRED)
     async with tenant_session(sessions, tenant_id) as session:
         row = await channel_row(session, TELEGRAM)
         if row is None:
@@ -217,7 +224,7 @@ async def connect_telegram(
     try:
         bot = await gateway.get_me(token)
     except GatewayError as exc:
-        raise ChannelError(f"o Telegram não aceitou o token ({exc})") from exc
+        raise ChannelError(BOT_REFUSED.format(exc=exc)) from exc
     try:
         async with tenant_session(sessions, tenant_id) as session:
             row = await session.get(TenantChannel, channel_id, with_for_update=True)
@@ -235,7 +242,10 @@ async def connect_telegram(
     try:
         await gateway.set_webhook(token, webhook_url(public_base_url, channel_id), secret)
     except GatewayError as exc:
-        raise ChannelError(f"o Telegram não registrou o webhook ({exc})") from exc
+        raise ChannelError(
+            f"o token está salvo, mas o Telegram não registrou o webhook ({exc}). Tente "
+            "“Conectar e testar” de novo em alguns minutos; se continuar, fale com o suporte"
+        ) from exc
     async with tenant_session(sessions, tenant_id) as session:
         row = await session.get(TenantChannel, channel_id)
         if row is not None:
@@ -245,6 +255,59 @@ async def connect_telegram(
             payload={"channel": TELEGRAM, "bot_username": bot.username},
         )  # fmt: skip
     log.info("telegram_conectado", bot_username=bot.username)
+    return bot
+
+
+async def connect_telegram_in_one_step(
+    sessions: async_sessionmaker[AsyncSession],
+    keyring: Keyring,
+    gateway: TelegramGateway,
+    tenant_id: uuid.UUID,
+    *,
+    token_raw: str,
+    allowed_raw: str | None,
+    public_base_url: str,
+    now: datetime,
+    user_id: uuid.UUID | None,
+) -> BotInfo:
+    """“Conectar e testar” (D069): salva, testa, registra o webhook e liga o canal num POST.
+
+    Token novo é conferido no Telegram (`getMe`) **antes** de ser gravado: recusado, nada muda e
+    o token anterior continua valendo. Token vazio testa de novo o que já está salvo. Se o
+    webhook falhar depois de o token novo ser aceito, ele fica salvo e o canal não é ligado.
+    `allowed_raw=None` (formulário sem o campo) mantém a lista de chats do piloto."""
+    token = _clean_token(token_raw)
+    _clean_chat_ids(allowed_raw or "")  # erro de digitação aparece antes de qualquer chamada
+    if not public_base_url.startswith("https://"):
+        raise ChannelError(HTTPS_REQUIRED)
+    if token is not None:
+        try:
+            await gateway.get_me(token)
+        except GatewayError as exc:
+            raise ChannelError(BOT_REFUSED.format(exc=exc)) from exc
+    async with tenant_session(sessions, tenant_id) as session:
+        row = await channel_row(session, TELEGRAM)
+        if token is None and (row is None or row.credentials_enc is None):
+            raise ChannelError("cole o token do bot (@BotFather) no campo 2")
+        if allowed_raw is None:
+            kept = row.config_json.get("allowed_chat_ids", []) if row else []
+            allowed_raw = ", ".join(str(i) for i in kept)
+        await save_telegram(
+            session, keyring, tenant_id, enabled=row.enabled if row else False,
+            token_raw=token_raw, allowed_raw=allowed_raw, user_id=user_id,
+        )  # fmt: skip
+    bot = await connect_telegram(
+        sessions, keyring, gateway, tenant_id, public_base_url=public_base_url, now=now
+    )
+    async with tenant_session(sessions, tenant_id) as session:
+        row = await channel_row(session, TELEGRAM)
+        if row is not None and not row.enabled:
+            row.enabled = True
+            await append_audit(
+                session, tenant_id=tenant_id, event_type="settings_changed",
+                payload={"user_id": str(user_id) if user_id else None, "channel": TELEGRAM,
+                         "enabled": True},
+            )  # fmt: skip
     return bot
 
 

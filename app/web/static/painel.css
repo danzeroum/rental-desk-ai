@@ -234,6 +234,8 @@ td { padding: 12px; border-top: 1px solid var(--borda); vertical-align: top; }
   table.responsiva tr { display: block; border: 1px solid var(--borda); border-radius: var(--r-lg); margin-bottom: var(--e-3); background: var(--superficie); }
   table.responsiva td { display: grid; grid-template-columns: 7.5rem 1fr; gap: var(--e-2); border-top: 0; padding: 6px 12px; }
   table.responsiva td::before { content: attr(data-rotulo); color: var(--suave); font-size: var(--t-sm); }
+  table.responsiva, table.responsiva tbody { display: block; }
+  table.responsiva td > * { min-width: 0; overflow-wrap: anywhere; }
 }
 
 /* ---------- confirmação perigosa (<dialog>) ---------- */

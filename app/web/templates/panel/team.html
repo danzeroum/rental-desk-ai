@@ -1,0 +1,42 @@
+{% extends "panel/_layout.html" %}
+{#- Equipe e plantão (D069): saiu da página de Configurações. Remover pede confirmação nomeando a
+    pessoa (painel.js); o servidor continua sendo a última barreira. -#}
+{% set atual = "equipe" %}
+{% block title %}Equipe e plantão{% endblock %}
+{% block content %}
+<header class="cabecalho"><div><p class="acima">Configurações</p><h1>Equipe e plantão</h1></div></header>
+<section class="cartao">
+  <div class="tabela"><table class="responsiva">
+    <thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Avisos no WhatsApp</th><th><span class="oculto">Ações</span></th></tr></thead>
+    <tbody>
+    {% for m in members %}
+    <tr><td data-rotulo="Nome"><span>{{ m.name }}{% if m.id == ctx.user_id %} <span class="dica">(você)</span>{% endif %}{% if not m.active %} <span class="selo alerta">Convite pendente</span>{% endif %}</span></td>
+      <td data-rotulo="E-mail"><span>{{ m.email }}</span></td>
+      <td data-rotulo="Papel">{{ "Gestor" if m.role == "gestor" else "Corretor" }}</td>
+      <td data-rotulo="Avisos">{% if m.stopped %}<span class="selo alerta">Saiu (PARAR)</span>{% elif m.alerts %}<span class="selo ok">Aceitos</span>{% else %}<span class="selo sem-ponto">Não aceitos</span>{% endif %}</td>
+      <td data-rotulo=""><div class="acoes">
+        {% if m.role == "corretor" %}<a class="botao secundario" href="/painel/membros/{{ m.id }}/plantao">Editar plantão<span class="oculto"> de {{ m.name }}</span></a>{% endif %}
+        {% if m.id != ctx.user_id %}
+        <form method="post" action="/painel/membros/{{ m.id }}/remover"
+              data-confirmar="Remover {{ m.name }} da equipe?"
+              data-confirmar-detalhe="A pessoa perde o acesso na hora e deixa de receber passagens. Dá para convidar de novo."
+              data-confirmar-botao="Remover">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><button class="terciario">Remover…<span class="oculto"> {{ m.name }}</span></button>
+        </form>{% endif %}
+      </div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="dica">Cada pessoa aceita os avisos na própria página "Meus avisos". Sem aceite, ninguém recebe mensagem ativa.</p>
+</section>
+<section class="cartao">
+  <h2>Convidar</h2>
+  <form method="post" action="/painel/membros" class="linha-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Nome <input name="name" required></label>
+    <label>E-mail <input type="email" name="email" required></label>
+    <label>Papel <select name="role"><option value="corretor">Corretor</option><option value="gestor">Gestor</option></select></label>
+    <button>Enviar convite</button>
+  </form>
+</section>
+{% endblock %}
