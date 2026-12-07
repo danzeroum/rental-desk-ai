@@ -6,6 +6,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D068 (Fase 4 do redesenho): Início com a lista "Para resolver" (do mais urgente para o
+  menos, um botão por item) e a situação geral da imobiliária.
 - D067 (Fase 3 do redesenho): menu lateral por áreas com contagens, barra inferior no celular e
   faixa do modo suporte com motivo e botão para encerrar.
 - D066 (Fase 2 do redesenho): passagens em cartões para o celular, assumir em um toque, tempo de

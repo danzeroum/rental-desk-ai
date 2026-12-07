@@ -1128,6 +1128,33 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Também corrigido:** o comentário antes do `extends` em `_publico.html` e `panel/_layout.html`
   emitia uma linha em branco antes do `<!doctype>`.
 
+## D068 · Redesenho Balcão Certo · Fase 4: Início "Para resolver"
+
+- **Fila montada no servidor e pura:** `app/domain/para_resolver.py` recebe os fatos
+  (`Pendencias`) e devolve itens `{nivel, icone, titulo, detalhe, acao_texto, acao_href,
+  primaria}`; o template só desenha. Um item por tipo de pendência, cada um com **um** botão
+  (primário nos três primeiros). Ordem: erro → alerta → info e, no mesmo nível, ordem fixa.
+- **Níveis escolhidos (seguindo `prototipo/inicio.html`):** erro = canal parado (Telegram ligado
+  sem webhook registrado, o mesmo critério do menu); alerta = passagens abertas (com a espera e o
+  resumo da mais antiga, sem nome nem telefone), datas sem confirmação (`FRESHNESS_LIMIT`, mesma
+  regra do assistente) e versões de planilha aguardando aprovação (uma: botão direto para ela);
+  info = calendário iCal e planilha Google com 3+ falhas seguidas (`ALERT_AFTER_FAILURES`, o mesmo
+  limite das telas de sincronização) e implantação incompleta (passos feitos e o próximo, de
+  `app/domain/onboarding.py`).
+- **Uma fonte para menu e Início:** `app/web/nav.py:load_pendencias` lê os fatos (consultas já
+  existentes, sem tabela nova) e o número ao lado de "Início" passa a ser o tamanho da lista. Com
+  isso o alerta de Datas no menu passa a considerar o calendário só a partir de 3 falhas, como a
+  tela de Calendários (antes bastava 1).
+- **Corretor:** se abrir `/painel`, vê só os itens que pode resolver (passagens e datas) e não vê a
+  situação geral (Resultados, Planilha e Canais são telas de gestor).
+- **Situação geral:** Assistente (pausar continua pedindo confirmação nomeando a imobiliária, agora
+  como botão terciário "Pausar o atendimento…"), Últimos 7 dias (mesma conta de Resultados,
+  `collect_period`), Catálogo (casas, versão e data de aprovação) e Canais (selos com o critério de
+  `/painel/canais`). A linha "Marina · tom descontraído" do protótipo ficou de fora: depende do
+  Perfil da Fase 5, ainda com campos a confirmar.
+- **Alternativas descartadas:** contar no menu a soma de pendências (ruído quando há várias
+  passagens); esconder o alerta de datas sem catálogo aprovado (mudaria a regra atual).
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

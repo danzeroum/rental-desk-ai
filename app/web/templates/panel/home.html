@@ -1,19 +1,41 @@
 {% extends "panel/_layout.html" %}
+{#- Início (D068): lista "Para resolver" montada em routes_panel._overview (sem lógica aqui) e,
+    para o gestor, a situação geral. -#}
 {% set atual = "inicio" %}
-{% from "_icones.html" import icone_aviso %}
+{% from "_icones.html" import icone, icone_aviso %}
 {% block title %}Início{% endblock %}
 {% block content %}
-<h1>{{ o.tenant.name }}</h1>
+<header class="cabecalho">
+  <div><p class="acima">{{ hoje }}</p><h1>Para resolver</h1></div>
+  {% if o.fila %}<span class="dica">{{ o.fila | length }} {{ "item" if o.fila | length == 1 else "itens" }} · do mais urgente para o menos</span>{% endif %}
+</header>
 {% if o.tenant.is_demo %}<p class="aviso alerta">{{ icone_aviso("alerta") }}<span>Imobiliária de demonstração: dados fictícios.</span></p>{% endif %}
+
+{% if o.fila %}
+<section class="fila" aria-label="Itens que precisam de ação">
+  {% for f in o.fila %}
+  <div class="fila-item {{ f.nivel }}">
+    <span class="icone">{{ icone(f.icone) }}</span>
+    <div class="texto"><strong>{{ f.titulo }}</strong><span>{{ f.detalhe }}</span></div>
+    <a class="botao{{ '' if f.primaria else ' secundario' }}" href="{{ f.acao_href }}">{{ f.acao_texto }}</a>
+  </div>
+  {% endfor %}
+</section>
+{% else %}
+<div class="vazio">{{ icone("ok") }}<strong>Tudo em dia</strong><span class="dica">Nada esperando por você agora. Quando algo precisar de ação, aparece aqui.</span></div>
+{% endif %}
+
+{% if ctx.is_manager %}
+<h2>Situação geral</h2>
 <div class="grade">
-  <section class="cartao">
-    <h2>Assistente</h2>
+  <section class="tile">
+    <p class="dica">Assistente</p>
     {% if o.tenant.paused_at %}
-    <p><span class="selo erro">Pausado</span> Os hóspedes não recebem resposta automática.</p>
+    <p><span class="selo erro">Pausado</span></p>
+    <p class="dica">Os clientes não recebem resposta automática.</p>
     {% else %}
     <p><span class="selo ok">Atendendo</span></p>
     {% endif %}
-    {% if ctx.is_manager %}
     <form method="post" action="/painel/pausa"{% if not o.tenant.paused_at %}
           data-confirmar="Pausar o atendimento de {{ o.tenant.name }}?"
           data-confirmar-detalhe="O assistente para de responder aos clientes até alguém retomar. As mensagens continuam chegando."
@@ -22,30 +44,33 @@
       {% if o.tenant.paused_at %}
       <button name="action" value="retomar">Retomar o assistente</button>
       {% else %}
-      <button name="action" value="pausar" class="perigo">Pausar o assistente</button>
+      <button name="action" value="pausar" class="terciario">Pausar o atendimento…</button>
       {% endif %}
     </form>
-    {% endif %}
   </section>
-  <section class="cartao">
-    <h2>Datas das casas</h2>
-    {% if o.stale %}
-    <p><span class="selo alerta">Vencidas</span> Atualizadas em {{ updated }}. Enquanto isso, o assistente diz "disponibilidade a confirmar".</p>
+  <section class="tile">
+    <p class="dica">Últimos 7 dias</p>
+    <p class="numero">{{ o.semana.contacts }}</p>
+    <p class="dica">contatos{% if o.semana.handoffs %} · {{ o.semana.handoffs }} {{ "passagem" if o.semana.handoffs == 1 else "passagens" }}{% endif %}{% if o.semana.close_rate_pct is not none %} · {{ o.semana.close_rate_pct }}% fecharam{% endif %}</p>
+    <a href="/painel/resultados">Ver resultados</a>
+  </section>
+  <section class="tile">
+    <p class="dica">Catálogo</p>
+    {% if o.catalogo %}
+    <p class="numero">{{ o.catalogo.casas }}</p>
+    <p class="dica">{{ "casa" if o.catalogo.casas == 1 else "casas" }} na versão {{ o.catalogo.versao }}, no ar desde {{ o.catalogo.desde }}</p>
+    <a href="/painel/dados">Abrir planilha</a>
     {% else %}
-    <p><span class="selo ok">Em dia</span> Atualizadas em {{ updated }}.</p>
+    <p><span class="selo alerta">Nenhuma versão aprovada</span></p>
+    <a href="/painel/dados">Enviar planilha</a>
     {% endif %}
-    <p><a href="/painel/bloqueios">Conferir e confirmar as datas</a></p>
   </section>
-  <section class="cartao">
-    <h2>Passagens aguardando</h2>
-    <p class="numero">{{ o.open_handoffs }}</p>
-    <p><a href="/painel/passagens">Ver passagens</a></p>
-  </section>
-  <section class="cartao">
-    <h2>Planilha</h2>
-    {% if o.active_version %}<p>Versão {{ o.active_version }} no ar.</p>{% else %}<p><span class="selo alerta">Nenhuma versão aprovada</span></p>{% endif %}
-    {% if o.drafts %}<p><span class="selo alerta">{{ o.drafts }} aguardando aprovação</span></p>{% endif %}
-    {% if ctx.is_manager %}<p><a href="/painel/dados">Enviar ou aprovar planilha</a></p>{% endif %}
+  <section class="tile">
+    <p class="dica">Canais</p>
+    {% for c in o.canais %}<p><span class="selo {{ c.nivel }}">{{ c.texto }}</span></p>
+    {% else %}<p><span class="selo sem-ponto">Nenhum canal ligado</span></p>{% endfor %}
+    <a href="/painel/canais">{{ "Abrir canais" if o.canais else "Ligar um canal" }}</a>
   </section>
 </div>
+{% endif %}
 {% endblock %}

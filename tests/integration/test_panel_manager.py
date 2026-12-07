@@ -36,6 +36,7 @@ from tests.factories import create_tenant
 from tests.integration.panel_client import PanelClient, panel_client, user_with_password
 
 pytestmark = pytest.mark.integration
+DATES_PENDING = re.compile(r"<strong>Datas (sem confirmação há|das casas ainda não)")
 Sessions = async_sessionmaker[AsyncSession]
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -101,7 +102,7 @@ async def test_upload_preview_and_approve(
 ) -> None:
     panel.login(team.gestor_email)
     home = panel.get("/painel")
-    assert "Nenhuma versão aprovada" in home.text and "Vencidas" in home.text
+    assert "Nenhuma versão aprovada" in home.text and DATES_PENDING.search(home.text)
     response = _upload(panel, build_workbook(build_sample(2026)))
     assert response.status_code == 303
     preview = panel.get(response.headers["location"])
@@ -120,7 +121,7 @@ async def test_upload_preview_and_approve(
     approved = panel.post(f"{response.headers['location']}/aprovar")
     assert approved.status_code == 303
     home = panel.get("/painel")
-    assert "Versão 1 no ar" in home.text and "Em dia" in home.text
+    assert "na versão 1, no ar desde" in home.text and not DATES_PENDING.search(home.text)
     again = panel.post(f"{response.headers['location']}/aprovar")
     assert again.status_code == 409 and "não está aguardando aprovação" in again.text
 
@@ -187,9 +188,9 @@ async def test_blocks_add_remove_and_confirm(
     assert await _count(app_sessions, team.tenant_id, Block, Block.source == BlockSource.PANEL) == 0
     panel.clock.advance(hours=25)
     panel.login(team.gestor_email)  # a sessão dura no máximo 12 h
-    assert "Vencidas" in panel.get("/painel").text
+    assert DATES_PENDING.search(panel.get("/painel").text)
     assert panel.post("/painel/bloqueios/confirmar").status_code == 303
-    assert "Em dia" in panel.get("/painel").text
+    assert not DATES_PENDING.search(panel.get("/painel").text)
     events = await _count(
         app_sessions, team.tenant_id, AuditLog,
         AuditLog.event_type.in_(["block_added", "block_removed", "availability_confirmed"]),

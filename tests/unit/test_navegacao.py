@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from datetime import UTC, datetime
 
+from app.domain.para_resolver import Pendencias, montar_fila
 from app.domain.segment import rotulos
 from app.web.auth import PanelSession
 from app.web.nav import Nav
@@ -19,12 +20,13 @@ def test_segment_vocabulary_defaults_to_real_estate() -> None:
     assert rotulos("pousada-que-nao-existe") == rotulos("imobiliaria")
 
 
-def test_para_resolver_counts_kinds_of_pending_items() -> None:
+def test_para_resolver_counts_items_of_the_home_list() -> None:
+    """O número do Início é o tamanho da lista "Para resolver" (D068): tipos, não a soma."""
+    now = datetime(2026, 12, 7, tzinfo=UTC)
+    p = Pendencias(passagens_abertas=7, telegram_parado=True, rascunhos=((2, "r"),),
+                   datas_atualizadas=now)  # fmt: skip
+    assert len(montar_fila(p, now)) == 3
     assert BASE.para_resolver == 0
-    assert replace(BASE, passagens_abertas=7).para_resolver == 1  # tipos, não a soma
-    every = replace(BASE, passagens_abertas=1, planilha_pendentes=2, datas_alerta=True,
-                    canais_erro=True, implantacao_concluida=False)  # fmt: skip
-    assert every.para_resolver == 5
 
 
 def test_support_labels_and_old_sessions_still_load() -> None:

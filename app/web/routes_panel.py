@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Final
 
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import TIMEZONE
 from app.domain.access import parse_reason
 from app.domain.handoff_card import (
     can_contact,
@@ -22,7 +24,8 @@ from app.domain.handoff_card import (
     waiting_long,
 )
 from app.domain.notices import reason_label, summary_text
-from app.domain.search import FRESHNESS_LIMIT
+from app.domain.para_resolver import FilaItem, hoje_por_extenso, montar_fila
+from app.domain.report import WeeklyMetrics
 from app.domain.simulation import is_simulated_phone
 from app.models import (
     AppUser,
@@ -34,7 +37,7 @@ from app.models import (
     SearchResult,
     Tenant,
 )
-from app.models.enums import HandoffOutcome, HandoffStatus, SnapshotStatus
+from app.models.enums import HandoffOutcome, HandoffStatus
 from app.web.auth import AuthError, MissingReasonError
 from app.web.common import (
     SESSION_COOKIE,
@@ -46,9 +49,17 @@ from app.web.common import (
     verify_csrf,
 )
 from app.web.context import ActivePanel, ManagerCtx, TenantContext, TenantCtx
+from app.web.nav import load_pendencias
 from app.web.routes_auth import entry_for
-from app.workers.channels import guest_label
+from app.workers.channels import (
+    TelegramStatus,
+    WhatsAppStatus,
+    guest_label,
+    telegram_status,
+    whatsapp_status,
+)
 from app.workers.handoffs import HandoffPermissionError, HandoffService, HandoffStateError
+from app.workers.reports import collect_period
 
 router = APIRouter(prefix="/painel")
 OUTCOME_LABELS: Final = {
@@ -117,36 +128,57 @@ async def menu_page(request: Request, ctx: TenantCtx) -> Response:
 # --- Início -------------------------------------------------------------------------------
 
 
-@dataclass
+@dataclass(frozen=True)
 class Overview:
     tenant: Tenant
-    active_version: int | None
-    drafts: int
-    open_handoffs: int
-    stale: bool
+    fila: list[FilaItem]
+    catalogo: dict[str, Any] | None
+    """Versão no ar: número, casas e data de aprovação (None sem versão aprovada)."""
+    semana: WeeklyMetrics | None
+    canais: list[dict[str, str]]
+
+
+def _channels(whatsapp: WhatsAppStatus, telegram: TelegramStatus) -> list[dict[str, str]]:
+    """Selos do cartão Canais, com o mesmo critério da tela de canais."""
+    selos = []
+    if whatsapp.display_phone and whatsapp.enabled:
+        selos.append({"nivel": "ok", "texto": "WhatsApp ativo"})
+    if telegram.enabled:
+        ok = telegram.registered
+        selos.append({"nivel": "ok" if ok else "erro",
+                      "texto": "Telegram conectado" if ok else "Telegram parado"})  # fmt: skip
+    return selos
+
+
+async def _catalog(session: AsyncSession, tenant: Tenant) -> dict[str, Any] | None:
+    if tenant.active_snapshot_id is None:
+        return None
+    active = await session.get(DataSnapshot, tenant.active_snapshot_id)
+    if active is None:
+        return None
+    houses = await session.scalar(
+        select(func.count()).select_from(Property).where(Property.snapshot_id == active.id)
+    )
+    return {"versao": active.version, "casas": int(houses or 0),
+            "desde": local_time(active.approved_at, "%d/%m")}  # fmt: skip
 
 
 async def _overview(ctx: TenantContext) -> Overview:
+    """Início: fila "Para resolver" (D068) e, para o gestor, a situação geral."""
+    now = ctx.now()
     async with ctx.db() as session:
         tenant = await session.get(Tenant, ctx.tenant_id)
         if tenant is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND)
-        active = (
-            await session.get(DataSnapshot, tenant.active_snapshot_id)
-            if tenant.active_snapshot_id
-            else None
+        fila = montar_fila(await load_pendencias(session, tenant, now), now, gestor=ctx.is_manager)
+        if not ctx.is_manager:
+            return Overview(tenant, fila, None, None, [])
+        today = now.astimezone(TIMEZONE).date()
+        week = await collect_period(
+            session, tenant, (today - timedelta(days=6), today + timedelta(days=1))
         )
-        drafts = await session.scalar(
-            select(func.count())
-            .select_from(DataSnapshot)
-            .where(DataSnapshot.status == SnapshotStatus.DRAFT)
-        )
-        open_count = await session.scalar(
-            select(func.count()).select_from(Handoff).where(Handoff.status == HandoffStatus.OPEN)
-        )
-    updated = tenant.availability_updated_at
-    stale = updated is None or ctx.now() - updated > FRESHNESS_LIMIT
-    return Overview(tenant, active.version if active else None, drafts or 0, open_count or 0, stale)
+        channels = _channels(await whatsapp_status(session), await telegram_status(session))
+        return Overview(tenant, fila, await _catalog(session, tenant), week.metrics, channels)
 
 
 @router.get("", response_class=HTMLResponse)
@@ -154,7 +186,7 @@ async def home(request: Request, ctx: TenantCtx) -> Response:
     overview = await _overview(ctx)
     return render(
         request, "panel/home.html",
-        {"o": overview, "updated": local(overview.tenant.availability_updated_at), "ctx": ctx},
+        {"o": overview, "hoje": hoje_por_extenso(ctx.now()), "ctx": ctx},
     )  # fmt: skip
 
 

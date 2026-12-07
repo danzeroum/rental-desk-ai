@@ -194,7 +194,7 @@ label.opcao { flex-direction: row; align-items: center; gap: var(--e-2); font-we
 .fila-item .icone { flex: none; width: 36px; height: 36px; border-radius: var(--r-md); display: grid; place-items: center; background: var(--superficie-2); }
 .fila-item.erro .icone { background: var(--erro-suave); color: var(--erro); }
 .fila-item.alerta .icone { background: var(--alerta-suave); color: var(--alerta); }
-.fila-item .texto { flex: 1 1 320px; display: flex; flex-direction: column; gap: 2px; }
+.fila-item .texto { flex: 1 1 320px; max-width: none; display: flex; flex-direction: column; gap: 2px; }
 .fila-item .texto span { color: var(--suave); font-size: var(--t-sm); }
 
 /* ---------- passagens (cartões) ---------- */

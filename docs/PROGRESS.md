@@ -23,6 +23,17 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Redesenho Balcão Certo · Fase 4 (Início "Para resolver") — concluído em 07/12/2026
+
+- **D068:** Início do gestor como lista "Para resolver" ordenada por gravidade (canal parado,
+  passagens, datas, planilha aguardando, calendário e planilha Google falhando, implantação), uma
+  ação por item, "Tudo em dia" quando vazia, e situação geral (assistente com pausa confirmada,
+  últimos 7 dias, catálogo, canais). O número do Início no menu é o tamanho da lista. Testes:
+  `tests/unit/domain/test_para_resolver.py`, `tests/integration/test_inicio_para_resolver.py`.
+- **Próximo:** Fase 5 (configurações e canais).
+
+---
+
 ## Redesenho Balcão Certo · Fase 3 (navegação por áreas) — concluído em 07/12/2026
 
 - **D067:** barra lateral por áreas com contagens, barra inferior no celular, `/painel/menu`,
