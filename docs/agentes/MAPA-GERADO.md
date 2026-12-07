@@ -77,6 +77,7 @@
 | `app/domain/catalog.py` | Catálogo aprovado da imobiliária: imóveis, tarifas e bloqueios. Puro, sem I/O. |
 | `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
+| `app/domain/handoff_card.py` | Cartão de passagem no painel (D066): tempo de espera, canal, link do WhatsApp, estimativa da |
 | `app/domain/health.py` | Saúde de uma imobiliária para o painel do operador (RF23). Puro, sem I/O. |
 | `app/domain/hours.py` | Horário dos corretores e tempo comercial (RF12, RF24, RF29). Puro, sem I/O. |
 | `app/domain/ical.py` | Leitura de calendário iCal (RF26): Airbnb, Booking, Vrbo ou sistema próprio. Puro. |
@@ -341,6 +342,7 @@
 | `tests/unit/domain/test_decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7, e seção 7, item 6). |
 | `tests/unit/domain/test_extraction.py` | — |
 | `tests/unit/domain/test_guardrails.py` | D058: referência citada antes do corretor, comercial só com imóvel/captação explícitos e |
+| `tests/unit/domain/test_handoff_card.py` | D066: regras do cartão de passagem (espera, canal, wa.me, estimativa e permissões). |
 | `tests/unit/domain/test_hours.py` | Horário dos corretores (RF12, RF24) em tempo comercial, fuso America/Sao_Paulo. |
 | `tests/unit/domain/test_modalities.py` | Modalidades (D052): temporada, locação anual e venda, resolvidas pelo código. |
 | `tests/unit/domain/test_polish.py` | Ajustes depois dos testes com o modelo real (D054): cidade no bairro, exigências sem base, |
@@ -423,6 +425,7 @@
 | `tests/integration/test_panel_operator.py` | Painel do operador (RF23) e criação de imobiliária (tarefa global com papel de operação). |
 | `tests/integration/test_panel_results.py` | Painel de resultados (RF30) e escala de plantão (RF29) no painel. |
 | `tests/integration/test_panel_sync.py` | Painel: calendários iCal e ligação da planilha Google. |
+| `tests/integration/test_passagens_cartoes.py` | Fase 2 do redesenho (D066): passagens em cartões, assumir via HTMX, tempo de espera, wa.me e |
 | `tests/integration/test_pipeline.py` | Pipeline de resposta (M5) com banco real: contexto → motor → envio → gravação. |
 | `tests/integration/test_public_and_security.py` | Páginas de produto (RF31) e revisão de segurança automática das rotas (M11). |
 | `tests/integration/test_queue.py` | Fila em Redis real: debounce (RF05), prioridade e limite anti-abuso (RF20). |

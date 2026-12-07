@@ -6,6 +6,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
 from app.core.security import provisioning_uri, qr_svg
+from app.models.enums import MemberRole
 from app.web.auth import AuthError, PanelSession, Stage
 from app.web.common import (
     SESSION_COOKIE,
@@ -29,8 +30,18 @@ async def _pending(request: Request, *stages: Stage) -> PanelSession | None:
     return data if data is not None and data.stage in stages else None
 
 
+CORRETOR_HOME = "/painel/passagens"
+
+
+def entry_for(role: str | None) -> str:
+    """Onde cada papel começa (redesenho, D066): corretor direto nas Passagens."""
+    return CORRETOR_HOME if role == MemberRole.CORRETOR.value else "/painel"
+
+
 def home_for(data: PanelSession) -> str:
-    return "/operador" if data.is_operator and data.tenant_id is None else "/painel"
+    if data.is_operator and data.tenant_id is None:
+        return "/operador"
+    return entry_for(data.role)
 
 
 @router.get("/")
@@ -119,7 +130,7 @@ async def _after_login(request: Request, token: str, data: PanelSession) -> str:
     memberships = await auth(request).memberships(data.user_uuid)
     if len(memberships) == 1 and not data.is_operator:
         await auth(request).choose_tenant(token, data, memberships[0].tenant_id)
-        return "/painel"
+        return entry_for(memberships[0].role)
     return "/operador" if data.is_operator else "/painel/escolher"
 
 

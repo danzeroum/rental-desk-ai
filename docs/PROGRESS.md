@@ -23,6 +23,15 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Redesenho Balcão Certo · Fase 2 (passagens no celular) — concluído em 07/12/2026
+
+- **D066:** cartões, segmentado com contagem, assumir via HTMX, tempo de espera, wa.me, desfecho
+  pelo corretor que assumiu (403 para os outros), corretor entra em Passagens. Testes:
+  `tests/unit/domain/test_handoff_card.py`, `tests/integration/test_passagens_cartoes.py`.
+- **Próximo:** Fase 3 (navegação por áreas).
+
+---
+
 ## Redesenho Balcão Certo · Fase 1 (paleta Maré, componentes, ícones e marca) — concluído em 07/12/2026
 
 - **D065:** `painel.css` do protótipo + compatibilidade, ícones e marca, `_avisos.html`,

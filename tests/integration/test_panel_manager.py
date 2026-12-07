@@ -234,21 +234,22 @@ async def test_handoff_assume_and_outcome(
     handoff_id = await _handoff(app_sessions, team.tenant_id)
     panel.login(team.corretor_email)
     page = panel.get("/painel/passagens")
-    assert (
-        "+5511977776666" in page.text
-        and "8 pessoas" in page.text
-        and "escolheu CASA03" in page.text
-    )
+    # D066: antes de assumir, o corretor vê o pedido e o nome; o telefone só depois.
+    assert "8 pessoas" in page.text and "escolheu CASA03" in page.text
+    assert "+5511977776666" not in page.text
     assert panel.post(f"/painel/passagens/{handoff_id}/assumir").status_code == 303
     again = panel.post(f"/painel/passagens/{handoff_id}/assumir")
     assert again.status_code == 409 and "assumida" in again.text
+    assumed = panel.get("/painel/passagens").text
+    assert "+5511977776666" in assumed and "https://wa.me/5511977776666" in assumed
+    # D066 (decisão 2): quem assumiu marca o desfecho; "pendente" mantém a passagem aberta.
     assert (
-        panel.post(f"/painel/passagens/{handoff_id}/desfecho", {"outcome": "won"}).status_code
-        == 403
+        panel.post(f"/painel/passagens/{handoff_id}/desfecho", {"outcome": "pending"}).status_code
+        == 303
     )
     panel.post("/sair")
     panel.login(team.gestor_email)
-    assert "Corretor" in panel.get("/painel/passagens?show=sem-desfecho").text
+    assert "Assumida por Corretor" in panel.get("/painel/passagens?show=todas").text
     evil = panel.post(
         f"/painel/passagens/{handoff_id}/desfecho",
         {"outcome": "won", "next": "https://evil.example"},

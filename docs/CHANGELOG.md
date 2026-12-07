@@ -6,6 +6,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D066 (Fase 2 do redesenho): passagens em cartões para o celular, assumir em um toque, tempo de
+  espera, botão para abrir a conversa no WhatsApp e desfecho marcado pelo corretor que assumiu.
 - D065 (Fase 1 do redesenho): paleta Maré, componentes, ícones, marca Balcão Certo em todas as telas,
   login e páginas públicas com a casca nova.
 - D064 (Fase 0 do redesenho): confirmação nomeando o alvo antes de remover membro, liberar data,

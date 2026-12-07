@@ -1072,6 +1072,31 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   de rótulos do segmento (`rotulo.cliente`) entra com a casca nova na Fase 3.
 - **Também corrigido:** campo de arquivo da Planilha sem rótulo (axe, WCAG 1.3.1/4.1.2).
 
+## D066 · Redesenho Balcão Certo · Fase 2: passagens em cartões, wa.me e desfecho pelo corretor
+
+- **Decisão 1 do handoff (WhatsApp):** botão "Abrir conversa no WhatsApp"
+  (`https://wa.me/<E.164 sem +>`) no cartão da passagem já assumida, só para canal WhatsApp de
+  verdade (nunca Telegram nem telefone do simulador) e só para quem assumiu ou para o gestor.
+- **Decisão 2 do handoff (desfecho):** `POST /painel/passagens/{id}/desfecho` passa de
+  `ManagerCtx` para `TenantCtx`; o gestor (ou suporte) continua com permissão total, o corretor só
+  marca o desfecho da passagem que **ele** assumiu — outro corretor, ou passagem ainda aberta,
+  recebe 403. A conferência é feita em `HandoffService.record_outcome` com a linha travada, na
+  mesma transação da gravação; a trilha (`handoff_outcome`) guarda `user_id` e `as`
+  (`gestor`/`responsavel`).
+- **Contato no cartão:** o gestor vê telefone/chat de todas as passagens (como antes); o corretor
+  vê o nome do cliente e o pedido, e o telefone e o WhatsApp só depois de assumir (protótipo
+  `passagens.html`). Antes o corretor via o telefone de todas as passagens da imobiliária.
+- **Cartão:** tempo de espera ("Esperando há N min", destaque acima de 30 min), canal, pedido,
+  opção escolhida com título do catálogo aprovado e o valor que a busca mostrou ao cliente
+  (`search_result`), sempre com "Valor estimado, sujeito à confirmação do corretor."; sem busca
+  com o imóvel, só código e título, sem valor. Regras puras em `app/domain/handoff_card.py`.
+- **Assumir via HTMX:** com `HX-Request` a rota devolve só o cartão (já assumido); se outra pessoa
+  assumiu antes, devolve o cartão atual com aviso em vez de 409. Sem JS, segue o POST + redirect.
+- **Entrada por papel:** corretor entra direto em `/painel/passagens` (login com imobiliária única,
+  escolha de imobiliária e `/`); gestor e suporte continuam em `/painel`.
+- **Alternativa descartada:** liberar o desfecho para qualquer corretor da imobiliária (perde o
+  "dono" da negociação e facilita marcar errado a passagem de outro).
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a
