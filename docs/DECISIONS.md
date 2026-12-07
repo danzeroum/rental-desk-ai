@@ -1042,6 +1042,36 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Alternativa descartada:** `confirm()` do navegador (não nomeia o alvo com o estilo do painel,
   não é acessível da mesma forma e não aceita a digitação de "APAGAR" das fases seguintes).
 
+## D065 · Redesenho Balcão Certo · Fase 1: paleta Maré, componentes, ícones e marca
+
+- **Fonte:** handoff v2 de 07/12/2026 (protótipo navegável de 45 telas). `app/web/static/painel.css`
+  passa a ser o CSS do protótipo (tokens Maré + componentes) **seguido de uma seção de
+  compatibilidade** com as classes que as telas de hoje ainda usam e que as fases 2 a 7 substituem
+  (`.topo` com menu, `form.inline`, `.filtros`, `.acesso-suporte`, `.grade.numeros`,
+  `.grafico-rolagem`, `.lista-ajuda`, `td.quebra`, `.fala.hospede`, `.texto`) e com duas regras da
+  Fase 0 que o protótipo não trazia (`[hidden]` e `.htmx-indicator`, necessário porque a CSP desliga
+  o estilo embutido do HTMX).
+- **Ajuste de token (desvio do handoff):** `--borda-forte` ficou `#83867d` no claro e `#6b7672` no
+  escuro. Os valores do handoff (`#8c8f86`/`#68736f`) dão 3,2:1 sobre a superfície, mas 2,9:1 sobre o
+  fundo areia e 2,7:1/3,0:1 sobre a superfície-2 — abaixo dos 3:1 de WCAG 1.4.11 onde há campo
+  sobre esses fundos. O teste de contraste agora cobre também selos e avisos sobre fundo suave,
+  item ativo, faixa de suporte e borda sobre superfície-2.
+- **Casca:** `base.html` ganhou blocos `topo` e `rodape`, favicon e marca; `_avisos.html` é o único
+  lugar de `notice`/`error` (ícone + palavra + papel ARIA); `_publico.html` é a casca simples (marca
+  centrada, rodapé "balcaocerto.com.br · um produto BuildToValue") de ajuda, status, termos,
+  privacidade e erro; `_auth.html` herda dela com o cartão de 420 px. Ícones por sprite
+  (`static/icones.svg`, macros em `_icones.html`); todo `.aviso` dos templates leva ícone, menos os
+  dois do simulador, que o `simulador.js` reescreve por `textContent` (Fase 7).
+- **Marca:** "Rental Desk" sai de toda a camada web (títulos, login, kit de demonstração, acessos
+  do suporte, termos, política); o emissor do TOTP passa a "Balcão Certo" (vale para cadastros
+  novos; os autenticadores já cadastrados continuam funcionando).
+- **Simulador e kit:** casca nos tokens (texto sobre o acento usa `--acento-contraste`); o celular
+  simulado mantém as cores de app de mensagem. O `.vazio` do painel colidia com o fato vazio do
+  simulador (`.fatos div.vazio`): regra própria no `simulador.css`.
+- **"hóspede" × "cliente" (pendência do handoff):** a Fase 1 não muda texto de tela; o dicionário
+  de rótulos do segmento (`rotulo.cliente`) entra com a casca nova na Fase 3.
+- **Também corrigido:** campo de arquivo da Planilha sem rótulo (axe, WCAG 1.3.1/4.1.2).
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

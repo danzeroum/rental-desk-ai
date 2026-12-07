@@ -120,7 +120,7 @@ async def support_accesses(request: Request, ctx: ManagerCtx) -> Response:
     accesses = [
         AccessRow(
             e.created_at,
-            names.get(_user_id(e.payload)) or "Suporte Rental Desk",
+            names.get(_user_id(e.payload)) or "Suporte Balcão Certo",
             ACCESS_ACTIONS[e.event_type],
             describe_payload(e.payload) or "não informado (antes desta versão)",
         )

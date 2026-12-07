@@ -1,11 +1,12 @@
 {% extends "panel/_layout.html" %}
+{% from "_icones.html" import icone_aviso %}
 {% block title %}Calendários{% endblock %}
 {% block content %}
 <h1>Calendários das casas</h1>
 <p class="dica">Cole o link iCal de cada casa (Airbnb, Booking, Vrbo ou o sistema da imobiliária). A cada 15 minutos
 o sistema lê o calendário e bloqueia as datas ocupadas. Quando todas as casas têm calendário funcionando, as datas
 ficam em dia sozinhas, sem precisar do "OK" diário.</p>
-{% if missing and rows %}<p class="aviso alerta">Casas sem calendário: {{ missing | join(", ") }}. Para essas, continue confirmando as datas.</p>{% endif %}
+{% if missing and rows %}<p class="aviso alerta">{{ icone_aviso("alerta") }}<span>Casas sem calendário: {{ missing | join(", ") }}. Para essas, continue confirmando as datas.</span></p>{% endif %}
 <section class="cartao">
   <h2>Adicionar calendário</h2>
   {% if not codes %}<p class="dica">Aprove uma planilha antes.</p>{% else %}

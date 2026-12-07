@@ -1,12 +1,13 @@
 {% extends "panel/_layout.html" %}
+{% from "_icones.html" import icone_aviso %}
 {% block title %}Canais de atendimento{% endblock %}
 {% block content %}
 <h1>Canais de atendimento</h1>
 <p class="dica">A imobiliária pode atender por um canal ou por vários ao mesmo tempo: o catálogo aprovado,
   as regras, o perfil e os corretores são os mesmos em todos. Cada canal liga e desliga aqui.</p>
 {% if connected %}
-<p class="aviso ok">Conectado ao bot <strong>@{{ connected.username }}</strong>. Abra no celular:
-  <a href="{{ connected.link }}" rel="noopener" target="_blank">{{ connected.link }}</a></p>
+<p class="aviso ok">{{ icone_aviso("ok") }}<span>Conectado ao bot <strong>@{{ connected.username }}</strong>. Abra no celular:
+  <a href="{{ connected.link }}" rel="noopener" target="_blank">{{ connected.link }}</a></span></p>
 {% endif %}
 
 <section class="cartao" id="whatsapp">

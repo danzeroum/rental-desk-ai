@@ -11,18 +11,27 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 CSS = (ROOT / "app" / "web" / "static" / "painel.css").read_text(encoding="utf-8")
 TEMPLATES = sorted((ROOT / "app" / "web" / "templates").rglob("*.html"))
-_VAR = re.compile(r"--([a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6})\b")
+_VAR = re.compile(r"--([a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6}\b|var\(--[a-z0-9-]+\))")
 
 
 def _tokens(block: str) -> dict[str, str]:
     return dict(_VAR.findall(block))
 
 
+def _resolve(tokens: dict[str, str]) -> dict[str, str]:
+    """`--cartao: var(--superficie)` → a cor da superfície."""
+    resolved = dict(tokens)
+    for _ in range(5):
+        resolved = {k: resolved.get(v[6:-1], v) if v.startswith("var(") else v
+                    for k, v in resolved.items()}  # fmt: skip
+    return resolved
+
+
 def _themes() -> dict[str, dict[str, str]]:
     light_block = CSS.split("@media (prefers-color-scheme: dark)", 1)[0]
     dark_block = CSS.split("@media (prefers-color-scheme: dark)", 1)[1].split("}", 2)[0]
     light = _tokens(light_block)
-    return {"claro": light, "escuro": {**light, **_tokens(dark_block)}}
+    return {"claro": _resolve(light), "escuro": _resolve({**light, **_tokens(dark_block)})}
 
 
 def _luminance(color: str) -> float:
@@ -45,9 +54,14 @@ TEXT_PAIRS = [  # (texto, fundo): 4,5:1 (WCAG 1.4.3)
     ("acento", "fundo"), ("acento", "cartao"),
     ("ok", "fundo"), ("erro", "fundo"), ("alerta", "fundo"),
     ("ok", "cartao"), ("erro", "cartao"), ("alerta", "cartao"),
+    # Paleta Maré (Fase 1): selos e avisos sobre fundo suave, item ativo, faixa de suporte.
+    ("ok", "ok-suave"), ("alerta", "alerta-suave"), ("erro", "erro-suave"),
+    ("acento-texto", "acento-suave"), ("acento-texto", "fundo"), ("suave", "superficie-2"),
+    ("texto", "superficie-2"), ("suporte-texto", "suporte"), ("acento-contraste", "acento-hover"),
 ]  # fmt: skip
 UI_PAIRS = [  # (contorno/indicador, fundo): 3:1 (WCAG 1.4.11)
     ("borda-forte", "fundo"),
+    ("borda-forte", "superficie-2"),
     ("borda-forte", "cartao"),
     ("foco", "fundo"),
     ("foco", "cartao"),
@@ -71,11 +85,11 @@ def test_controls_contrast_is_aa(theme: str, fg: str, bg: str) -> None:
 
 
 def test_controls_use_the_accessible_tokens() -> None:
-    assert re.search(r"button \{[^}]*color: var\(--acento-contraste\)", CSS)
-    assert re.search(r"button\.perigo \{[^}]*color: var\(--erro-contraste\)", CSS)
+    assert re.search(r"button, \.botao \{[^}]*color: var\(--acento-contraste\)", CSS)
+    assert re.search(r"button\.perigo, \.botao\.perigo \{[^}]*color: var\(--erro-contraste\)", CSS)
     assert re.search(r"input, select, textarea \{[^}]*var\(--borda-forte\)", CSS)
     assert re.search(r":focus-visible \{\s*outline: 2px solid var\(--foco\)", CSS)
-    assert "min-height: var(--alvo)" in CSS and "--alvo: 2.75rem" in CSS  # 44 px
+    assert "min-height: var(--alvo)" in CSS and "--alvo: 44px" in CSS
     # O campo "Digite APAGAR" do diálogo some com `hidden` mesmo sendo um label (display: block).
     assert "[hidden] { display: none !important; }" in CSS
 

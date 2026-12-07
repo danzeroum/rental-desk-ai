@@ -1,0 +1,4 @@
+{# Único lugar dos avisos da casca (notice/error vindos da rota): ícone + palavra, com papel ARIA. #}
+{% from "_icones.html" import icone_aviso %}
+{% if notice %}<p class="aviso ok" role="status">{{ icone_aviso("ok") }}<span>{{ notice }}</span></p>{% endif %}
+{% if error %}<p class="aviso erro" role="alert">{{ icone_aviso("erro") }}<span>{{ error }}</span></p>{% endif %}

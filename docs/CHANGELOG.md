@@ -6,6 +6,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D065 (Fase 1 do redesenho): paleta Maré, componentes, ícones, marca Balcão Certo em todas as telas,
+  login e páginas públicas com a casca nova.
 - D064 (Fase 0 do redesenho): confirmação nomeando o alvo antes de remover membro, liberar data,
   revogar link de demonstração e pausar o assistente; link "Pular para o conteúdo"; foco visível.
 
@@ -25,6 +27,7 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   imóvel em foco, retomada "esse aí"/"o primeiro"/código) e log `turno_processado` por volta.
 
 ### Corrigido
+- D065: campo de arquivo da Planilha sem rótulo; contraste da borda de campo na paleta nova.
 - D064: contraste WCAG AA dos botões no tema escuro, dos links no tema claro e das bordas de campo;
   aviso duplicado na página Canais.
 - D061: o `downgrade` da migração 0015 não apagava as rotas do Telegram (FORCE RLS também vale

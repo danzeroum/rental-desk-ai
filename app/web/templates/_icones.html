@@ -1,0 +1,15 @@
+{# Ícones e marca do Balcão Certo (sprite static/icones.svg, traço 2 px, cor = currentColor).
+   Uso: {% from "_icones.html" import icone, icone_aviso, marca %} … {{ icone("passagem") }}
+   Decorativo por padrão (aria-hidden). Botão só com ícone: icone("enviar", rotulo="Enviar"). #}
+{% macro icone(nome, rotulo="", classe="ic") -%}
+<svg class="{{ classe }}" width="20" height="20" {% if rotulo %}role="img" aria-label="{{ rotulo }}"{% else %}aria-hidden="true" focusable="false"{% endif %}><use href="{{ static_url('icones.svg') }}#{{ nome }}"></use></svg>
+{%- endmacro %}
+
+{# Ícone do aviso pelo tipo: ok → ok, erro e alerta → alerta, qualquer outro → info. #}
+{% macro icone_aviso(tipo) -%}
+{{ icone({"ok": "ok", "erro": "alerta", "alerta": "alerta"}.get(tipo, "info")) }}
+{%- endmacro %}
+
+{% macro marca(tamanho=28) -%}
+<img src="{{ static_url('marca.svg') }}" width="{{ tamanho }}" height="{{ tamanho }}" alt="">
+{%- endmacro %}

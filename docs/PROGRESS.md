@@ -23,6 +23,17 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Redesenho Balcão Certo · Fase 1 (paleta Maré, componentes, ícones e marca) — concluído em 07/12/2026
+
+- **D065:** `painel.css` do protótipo + compatibilidade, ícones e marca, `_avisos.html`,
+  `_publico.html`, login no padrão do protótipo, "Balcão Certo" em toda a camada web. Testes:
+  `tests/integration/test_marca_balcao_certo.py` e contraste ampliado em
+  `tests/unit/test_painel_acessibilidade.py`; capturas de todas as rotas GET em 1440 claro/escuro e
+  390 px, axe sem violações AA.
+- **Próximo:** Fase 2 (passagens no celular).
+
+---
+
 ## Redesenho Balcão Certo · Fase 0 (acessibilidade e confirmações) — concluído em 07/12/2026
 
 - **D064:** contraste AA nos dois temas, borda de campo 3:1, foco visível, alvos de 44 px, "Pular

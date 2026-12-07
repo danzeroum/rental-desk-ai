@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
-  <title>{% block title %}Demonstração{% endblock %} · Rental Desk</title>
+  <title>{% block title %}Demonstração{% endblock %} · Balcão Certo</title>
   <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
   <link rel="stylesheet" href="{{ static_url('demo.css') }}">
   <script src="{{ static_url('htmx-2.0.4.min.js') }}" defer></script>
@@ -12,7 +12,7 @@
 </head>
 <body class="demo" hx-headers='{"x-csrf-token": "{{ csrf }}"}'>
   <header class="demo-topo">
-    <strong>Rental Desk</strong>
+    <strong>Balcão Certo</strong>
     <span class="selo-demo">Demonstração · dados fictícios · nada vai para o WhatsApp</span>
   </header>
   {% block content %}{% endblock %}

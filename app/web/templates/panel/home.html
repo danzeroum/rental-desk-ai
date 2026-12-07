@@ -1,8 +1,9 @@
 {% extends "panel/_layout.html" %}
+{% from "_icones.html" import icone_aviso %}
 {% block title %}Início{% endblock %}
 {% block content %}
 <h1>{{ o.tenant.name }}</h1>
-{% if o.tenant.is_demo %}<p class="aviso alerta">Imobiliária de demonstração: dados fictícios.</p>{% endif %}
+{% if o.tenant.is_demo %}<p class="aviso alerta">{{ icone_aviso("alerta") }}<span>Imobiliária de demonstração: dados fictícios.</span></p>{% endif %}
 <div class="grade">
   <section class="cartao">
     <h2>Assistente</h2>

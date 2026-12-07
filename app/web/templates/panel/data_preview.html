@@ -1,4 +1,5 @@
 {% extends "panel/_layout.html" %}
+{% from "_icones.html" import icone_aviso %}
 {% block title %}Versão {{ snapshot.version }}{% endblock %}
 {% block content %}
 <h1>Versão {{ snapshot.version }} da planilha</h1>
@@ -8,7 +9,7 @@
 <section class="cartao">
   <h2>Mudanças em relação à versão no ar</h2>
   {% if added %}<p>Casas novas: {{ added | join(", ") }}</p>{% endif %}
-  {% if removed %}<p class="aviso alerta">Casas que saem: {{ removed | join(", ") }}</p>{% endif %}
+  {% if removed %}<p class="aviso alerta">{{ icone_aviso("alerta") }}<span>Casas que saem: {{ removed | join(", ") }}</span></p>{% endif %}
 </section>
 {% endif %}
 {% if snapshot.warnings %}
