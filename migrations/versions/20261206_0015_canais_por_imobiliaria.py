@@ -114,7 +114,10 @@ def downgrade() -> None:
     op.drop_column("contact", "channel_id")
     op.drop_column("contact", "channel")
 
+    # FORCE RLS valeria também para o dono: sem tenant no contexto, o DELETE não veria nada.
+    op.execute("ALTER TABLE tenant_route NO FORCE ROW LEVEL SECURITY")
     op.execute("DELETE FROM tenant_route WHERE channel = 'telegram'")
+    op.execute("ALTER TABLE tenant_route FORCE ROW LEVEL SECURITY")
     op.drop_constraint(op.f("ck_tenant_route_channel"), "tenant_route", type_="check")
     op.create_check_constraint(
         op.f("ck_tenant_route_channel"), "tenant_route", "channel IN ('whatsapp', 'slug')"

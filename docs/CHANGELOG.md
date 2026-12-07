@@ -6,6 +6,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D064 (Fase 0 do redesenho): confirmação nomeando o alvo antes de remover membro, liberar data,
+  revogar link de demonstração e pausar o assistente; link "Pular para o conteúdo"; foco visível.
+
 - D063: guia para agentes (`AGENTS.md`, `docs/agentes/`), mapa gerado do código com teste de
   sincronia, `make verificar` (igual ao CI) e `make test-deps-local` (sem Docker).
 - D062: link de fotos do imóvel em foco sem IA; `/start` do Telegram com boas-vindas e aviso de
@@ -22,6 +25,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   imóvel em foco, retomada "esse aí"/"o primeiro"/código) e log `turno_processado` por volta.
 
 ### Corrigido
+- D064: contraste WCAG AA dos botões no tema escuro, dos links no tema claro e das bordas de campo;
+  aviso duplicado na página Canais.
+- D061: o `downgrade` da migração 0015 não apagava as rotas do Telegram (FORCE RLS também vale
+  para o dono) e falhava com elas no banco; teste de ida e volta com dados do Telegram.
 - D055: "qual o mais barato/mais caro" busca ordenado por preço (sem pedir código nem passar ao
   corretor); assunto fora do escopo imobiliário tem resposta fixa, sem corretor e sem mexer no
   pedido; a tela da demonstração se recarrega sozinha quando o JS do servidor muda.

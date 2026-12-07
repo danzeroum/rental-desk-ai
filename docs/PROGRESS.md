@@ -23,6 +23,16 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Redesenho Balcão Certo · Fase 0 (acessibilidade e confirmações) — concluído em 07/12/2026
+
+- **D064:** contraste AA nos dois temas, borda de campo 3:1, foco visível, alvos de 44 px, "Pular
+  para o conteúdo", confirmação em `<dialog>` (remover membro, liberar data, revogar link, pausar),
+  aviso único em Canais. Testes: `tests/unit/test_painel_acessibilidade.py`,
+  `tests/integration/test_confirmacoes.py`; axe sem violações AA em 5 telas (claro e escuro).
+- **Próximo:** Fase 1 (tokens Maré, componentes, ícones e marca Balcão Certo).
+
+---
+
 ## Guia para agentes de código — concluído em 05/12/2026
 
 - **D063:** `AGENTS.md` + `docs/agentes/` (mapa, fluxos, onde mexer, testes, glossário) e

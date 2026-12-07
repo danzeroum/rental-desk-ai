@@ -12,7 +12,10 @@
     <p><span class="selo ok">Atendendo</span></p>
     {% endif %}
     {% if ctx.is_manager %}
-    <form method="post" action="/painel/pausa">
+    <form method="post" action="/painel/pausa"{% if not o.tenant.paused_at %}
+          data-confirmar="Pausar o atendimento de {{ o.tenant.name }}?"
+          data-confirmar-detalhe="O assistente para de responder aos clientes até alguém retomar. As mensagens continuam chegando."
+          data-confirmar-botao="Pausar"{% endif %}>
       <input type="hidden" name="csrf" value="{{ csrf }}">
       {% if o.tenant.paused_at %}
       <button name="action" value="retomar">Retomar o assistente</button>

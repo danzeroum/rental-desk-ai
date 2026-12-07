@@ -1,14 +1,19 @@
 :root {
   --fundo: #f6f7f9; --texto: #1d2330; --suave: #5b6476; --borda: #d8dce3;
-  --cartao: #fff; --acento: #1f6feb; --serie: #1f6feb; --linha-grade: #e6e8ec; --ok: #1a7f37; --erro: #c62828; --alerta: #9a6700;
+  --cartao: #fff; --acento: #1a66db; --serie: #1f6feb; --linha-grade: #e6e8ec; --ok: #1a7f37; --erro: #c62828; --alerta: #9a6700;
+  /* WCAG 2.1 AA (Fase 0 do redesenho): texto sobre botão ≥ 4,5:1, contorno de campo ≥ 3:1. */
+  --acento-contraste: #fff; --erro-contraste: #fff; --borda-forte: #858d99; --foco: #1a66db; --alvo: 2.75rem;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root { --fundo: #14171c; --texto: #e6e9ee; --suave: #a0a8b6; --borda: #303643;
-          --cartao: #1c2027; --acento: #58a6ff; --serie: #4493f8; --linha-grade: #262b33; --ok: #3fb950; --erro: #f85149; --alerta: #d29922; }
+          --cartao: #1c2027; --acento: #58a6ff; --serie: #4493f8; --linha-grade: #262b33; --ok: #3fb950; --erro: #f85149; --alerta: #d29922;
+          --acento-contraste: #0d1117; --erro-contraste: #0d1117; --borda-forte: #6e7681; --foco: #58a6ff; }
 }
 * { box-sizing: border-box; }
+/* `hidden` vence o display das classes (ex.: label { display: block }). */
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--fundo); color: var(--texto); line-height: 1.45; }
 a { color: var(--acento); }
 .topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem;
@@ -23,12 +28,29 @@ h1 { font-size: 1.4rem; margin-top: 0; }
 h2 { font-size: 1.1rem; }
 label { display: block; margin: .75rem 0; font-weight: 500; }
 input, select, textarea { display: block; width: 100%; margin-top: .25rem; padding: .5rem;
-  border: 1px solid var(--borda); border-radius: 6px; background: var(--fundo); color: var(--texto); font: inherit; }
+  border: 1px solid var(--borda-forte); border-radius: 6px; background: var(--fundo); color: var(--texto); font: inherit; }
+input:not([type=checkbox]):not([type=radio]), select { min-height: var(--alvo); }
 input[type=checkbox] { display: inline; width: auto; }
-button { padding: .55rem 1rem; border: 0; border-radius: 6px; background: var(--acento); color: #fff; font: inherit; cursor: pointer; }
+button { padding: .55rem 1rem; min-height: var(--alvo); border: 0; border-radius: 6px; background: var(--acento);
+         color: var(--acento-contraste); font: inherit; cursor: pointer; }
 button.secundario { background: transparent; color: var(--acento); border: 1px solid var(--acento); }
-button.perigo { background: var(--erro); }
-button.link { background: none; color: var(--acento); padding: 0; text-decoration: underline; }
+button.perigo { background: var(--erro); color: var(--erro-contraste); }
+button.link { background: none; color: var(--acento); padding: 0 .25rem; text-decoration: underline; }
+/* Foco sempre visível (teclado), 2 px, em todo controle. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--foco); outline-offset: 2px; }
+/* "Pular para o conteúdo": primeiro item da tabulação, aparece só com foco. */
+.pular { position: absolute; left: .5rem; top: -100px; z-index: 100; padding: .5rem 1rem; background: var(--cartao);
+         color: var(--acento); border: 2px solid var(--foco); border-radius: 6px; }
+.pular:focus { top: .5rem; }
+main:focus { outline: none; }
+/* Confirmação de ação perigosa (painel.js). */
+dialog.confirmar { border: 0; border-radius: 10px; padding: 1.25rem; max-width: 28rem; width: calc(100% - 2rem);
+                   background: var(--cartao); color: var(--texto); }
+dialog.confirmar::backdrop { background: rgb(0 0 0 / .45); }
+dialog.confirmar h2 { margin-top: 0; }
+dialog.confirmar .acoes { justify-content: flex-end; margin-top: 1rem; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
 form.inline { display: inline; }
 .aviso { padding: .6rem .8rem; border-radius: 6px; border: 1px solid; }
 .aviso.ok { color: var(--ok); border-color: var(--ok); }

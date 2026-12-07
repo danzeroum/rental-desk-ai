@@ -381,6 +381,7 @@
 | `tests/unit/test_messages.py` | — |
 | `tests/unit/test_meta_errors.py` | — |
 | `tests/unit/test_onboarding.py` | — |
+| `tests/unit/test_painel_acessibilidade.py` | Fase 0 do redesenho (WCAG 2.1 AA): contraste dos tokens do painel nos temas claro e escuro e |
 | `tests/unit/test_phones.py` | — |
 | `tests/unit/test_reminder.py` | — |
 | `tests/unit/test_report.py` | — |
@@ -405,6 +406,7 @@
 | `tests/integration/test_channels_service.py` | Serviço de canais (D061) direto, sem o painel: estados, mensagens de erro claras e limpeza. |
 | `tests/integration/test_check_isolation.py` | Script de auditoria de isolamento (scripts/check_isolation.sh): roda com o papel da aplicação, |
 | `tests/integration/test_cli.py` | Comandos de administração: operador e redefinição do autenticador. |
+| `tests/integration/test_confirmacoes.py` | Fase 0 do redesenho: as ações perigosas pedem confirmação nomeando o alvo (painel.js lê os |
 | `tests/integration/test_convert_demo.py` | `convert-demo-listings` (D053): catálogo legado de temporada vira venda/locação anual numa |
 | `tests/integration/test_delivery_status.py` | Status de entrega (enviada, entregue, lida, falhou) gravado na mensagem e na trilha imutável. |
 | `tests/integration/test_demo.py` | Modo demonstração (RF25): criar, renovar e ligar o número de teste. |

@@ -7,9 +7,11 @@
   <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
   <link rel="stylesheet" href="{{ static_url('painel.css') }}">
   <script src="{{ static_url('htmx-2.0.4.min.js') }}" defer></script>
+  <script src="{{ static_url('painel.js') }}" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body hx-headers='{"x-csrf-token": "{{ csrf }}"}'>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
   <header class="topo">
     <a class="marca" href="/">Rental Desk</a>
     {% if session %}
@@ -22,7 +24,7 @@
     </nav>
     {% endif %}
   </header>
-  <main class="{% block main_class %}conteudo{% endblock %}">
+  <main id="conteudo" tabindex="-1" class="{% block main_class %}conteudo{% endblock %}">
     {% if notice %}<p class="aviso ok" role="status">{{ notice }}</p>{% endif %}
     {% if error %}<p class="aviso erro" role="alert">{{ error }}</p>{% endif %}
     {% block content %}{% endblock %}

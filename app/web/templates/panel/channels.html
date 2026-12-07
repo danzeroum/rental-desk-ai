@@ -4,8 +4,6 @@
 <h1>Canais de atendimento</h1>
 <p class="dica">A imobiliária pode atender por um canal ou por vários ao mesmo tempo: o catálogo aprovado,
   as regras, o perfil e os corretores são os mesmos em todos. Cada canal liga e desliga aqui.</p>
-{% if notice %}<p class="aviso ok">{{ notice }}</p>{% endif %}
-{% if error %}<p class="aviso erro">{{ error }}</p>{% endif %}
 {% if connected %}
 <p class="aviso ok">Conectado ao bot <strong>@{{ connected.username }}</strong>. Abra no celular:
   <a href="{{ connected.link }}" rel="noopener" target="_blank">{{ connected.link }}</a></p>

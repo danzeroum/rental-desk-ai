@@ -62,7 +62,10 @@
       <td>{{ m.email }}</td><td>{{ m.role }}{% if m.role == "corretor" %}<br><a href="/painel/membros/{{ m.id }}/plantao">plantão</a>{% endif %}</td>
       <td>{% if m.stopped %}<span class="selo alerta">saiu (PARAR)</span>{% elif m.alerts %}<span class="selo ok">aceitos</span>{% else %}<span class="selo">não aceitos</span>{% endif %}</td>
       <td>{% if m.id != ctx.user_id %}
-        <form method="post" action="/painel/membros/{{ m.id }}/remover">
+        <form method="post" action="/painel/membros/{{ m.id }}/remover"
+              data-confirmar="Remover {{ m.name }} da equipe?"
+              data-confirmar-detalhe="A pessoa perde o acesso na hora. Dá para convidar de novo."
+              data-confirmar-botao="Remover">
           <input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Remover</button>
         </form>{% endif %}</td></tr>
     {% endfor %}

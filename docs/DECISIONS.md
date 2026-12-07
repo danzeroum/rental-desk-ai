@@ -1014,6 +1014,34 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   `scripts/test-deps-local.sh` (`make test-deps-local`) sobe Postgres e Redis de teste sem Docker.
 - **Alternativa descartada:** um único documento escrito à mão (desatualiza sem ninguém notar).
 
+## D064 · Redesenho Balcão Certo (handoff de 07/12/2026) e Fase 0: acessibilidade e confirmações
+
+- **Programa:** o painel e a área do operador seguem o handoff de design "Balcão Certo" (ex-Rental
+  Desk): barra lateral por áreas com contagens, Início como lista "Para resolver", barra inferior
+  no celular, paleta Maré, marca Balcão Certo; oito fases, uma por PR e por branch
+  (`claude/balcao-fase-N-…`), na ordem 0 AA → 1 visual/marca → 2 passagens → 3 navegação →
+  4 início → 5 configurações/canais → 6 catálogo → 7 operador. Restrições mantidas: CSP rígida
+  (nada de `style=""`, script ou evento inline), sem SPA, fonte do sistema, WCAG 2.1 AA.
+- **Decisões de produto aprovadas no handoff** (implementadas nas fases indicadas): (1) botão
+  `wa.me` na passagem do canal WhatsApp para quem assumiu e para o gestor (Fase 2); (2) o corretor
+  que assumiu pode marcar o desfecho, com quem alterou na trilha (Fase 2); (3) motivo do suporte
+  guardado na sessão, com "Encerrar modo suporte" e cada consulta/exportação ainda gravando a
+  própria entrada no `audit_log` (Fases 3 e 7).
+- **Fase 0 (esta entrega), sem mudar layout:** tokens `--acento-contraste`/`--erro-contraste`
+  (texto escuro sobre o acento e o vermelho no tema escuro: 2,5:1 → 7,5:1 e 3,4:1 → 5,7:1),
+  `--borda-forte` no contorno de campo (1,3:1 → 3,1:1 claro; 1,5:1 → 3,6:1 escuro), acento claro
+  `#1a66db` (link sobre o fundo 4,3:1 → 4,9:1), foco visível de 2 px, alvos de 44 px, link
+  "Pular para o conteúdo" e `[hidden]` sempre oculto. `app/web/static/painel.js` abre um
+  `<dialog>` que nomeia o alvo antes de remover membro, liberar data, revogar link de demonstração
+  e pausar o assistente (retomar segue em um clique); sem JS o formulário envia como antes. Canais
+  deixa de repetir o aviso que a casca já mostra.
+- **Verificação:** contraste calculado dos tokens em teste (`tests/unit/test_painel_acessibilidade.py`,
+  que também barra estilo/script/evento inline em qualquer template); axe-core 4.14 sem violação
+  WCAG 2.1 AA em Início, Configurações, Datas, Canais e Links de demonstração (claro e escuro);
+  diálogo conferido no Chromium (Cancelar/Esc: nenhuma requisição; Confirmar: uma).
+- **Alternativa descartada:** `confirm()` do navegador (não nomeia o alvo com o estilo do painel,
+  não é acessível da mesma forma e não aceita a digitação de "APAGAR" das fases seguintes).
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

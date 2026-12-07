@@ -32,7 +32,10 @@
     {% for r in rows %}
     <tr><td>{{ r.code }}</td><td>{{ r.start }}</td><td>{{ r.end }}</td><td>{{ r.source }}</td>
       <td>{% if r.removable %}
-        <form method="post" action="/painel/bloqueios/{{ r.id }}/remover">
+        <form method="post" action="/painel/bloqueios/{{ r.id }}/remover"
+              data-confirmar="Liberar {{ r.code }} de {{ r.start }} a {{ r.end }}?"
+              data-confirmar-detalhe="As datas voltam a aparecer como livres para os clientes."
+              data-confirmar-botao="Liberar">
           <input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Liberar</button>
         </form>{% endif %}</td></tr>
     {% endfor %}

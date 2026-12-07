@@ -20,7 +20,7 @@ migrações rodam sozinhas no começo da sessão de testes de integração
 
 | Objetivo | Comando |
 |---|---|
-| Entrega (igual ao CI) | `bash scripts/verificar.sh` |
+| Entrega (igual ao CI) | `bash scripts/test-deps-local.sh --reset` e depois `bash scripts/verificar.sh` (a ida e volta das migrações pressupõe banco limpo) |
 | Sem banco | `bash scripts/verificar.sh --rapido` |
 | Um arquivo | `uv run pytest tests/integration/test_telegram_channel.py -q` |
 | Um teste | `uv run pytest "tests/unit/domain/test_decision.py::test_nome" -q` |

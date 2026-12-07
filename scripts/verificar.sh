@@ -7,6 +7,8 @@
 #   bash scripts/verificar.sh --rapido   # sem banco: lint, mapa, unidade e conjunto de ouro
 #
 # Postgres e Redis de teste: `make test-deps-up` (Docker) ou `bash scripts/test-deps-local.sh`.
+# Como no CI, comece com o banco de teste limpo (`bash scripts/test-deps-local.sh --reset`): a ida e
+# volta das migrações não é feita para um banco cheio de dados de rodadas anteriores.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -38,9 +40,11 @@ fi
 
 step "migrações: ida, volta e ida (banco de teste)"
 export DATABASE_MIGRATION_URL="${TEST_DATABASE_MIGRATION_URL:-postgresql://rentaldesk_owner:owner_pw@localhost:55432/rentaldesk_test}"
-uv run alembic upgrade head
-uv run alembic downgrade base
-uv run alembic upgrade head
+if ! { uv run alembic upgrade head && uv run alembic downgrade base && uv run alembic upgrade head; }; then
+  echo "ERRO nas migrações. Como no CI, a ida e volta pressupõe banco de teste limpo:" >&2
+  echo "  bash scripts/test-deps-local.sh --reset   (ou make test-deps-down test-deps-up)" >&2
+  exit 1
+fi
 uv run alembic check
 step "testes: unidade, integração e sistema (com cobertura)"
 uv run pytest tests/unit tests/integration tests/system -q --cov --cov-report=term

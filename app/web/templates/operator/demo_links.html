@@ -31,7 +31,10 @@
     <td>{{ link.visits }}</td>
     <td>{% if link.revoked_at %}<span class="selo">revogado em {{ fmt(link.revoked_at, "%d/%m %H:%M") }}</span>{% else %}<span class="selo ok">ativo</span>{% endif %}</td>
     <td>{% if not link.revoked_at %}
-      <form method="post" action="/operador/demo/{{ link.id }}/revogar">
+      <form method="post" action="/operador/demo/{{ link.id }}/revogar"
+            data-confirmar="Revogar o link “{{ link.label }}”?"
+            data-confirmar-detalhe="As visitas abertas com este link terminam na hora."
+            data-confirmar-botao="Revogar">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <button class="perigo">Revogar</button>
       </form>{% endif %}</td>
