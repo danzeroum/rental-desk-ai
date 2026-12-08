@@ -1495,6 +1495,13 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   como atributo perguntado (B05, B07, A04) — o pedido de preço vale também pelo atributo anotado
   e vira cotação. E "e para 2 noites?" lido como negociação (S06) recota a duração; só pedido
   explícito de desconto/preço menor (`_NEGOTIATION_CUES`) vai ao corretor.
+- **2ª rodada do ouro com IA real (após as guardas):** S5 117/134, S5-br-sp 118/134,
+  sabiazinho-4 125/134; passagem correta 97% nos três, zero fato fora da base. A diferença do S5
+  estava em duas leituras, ambas corrigidas em código: "casa para 4 de 10/12 a 15/12" sem
+  hóspedes na extração (`guests_in_text`: "para N" sem outra unidade é o grupo; data, noites,
+  quartos, horário não contam; nunca sobrescreve o número da IA) e nomes de atributo ("aceita
+  pet", "capacidade de pessoas", "proximidade da praia") viram sinônimos exatos em
+  `render.ATTRIBUTES` (continua sem casamento aproximado: "piscina aquecida" ≠ "piscina").
 - **Pendente (decisão de negócio):** A08, pedido fora da área atendida (Ubatuba, Guarujá) hoje vai
   ao corretor; o roteiro pede recusar citando a região. Conta como falha no gate até decidir.
 

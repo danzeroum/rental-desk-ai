@@ -260,13 +260,36 @@ _GROUP: Final = re.compile(
 )
 
 
+_FOR_N: Final = re.compile(
+    r"\bpara\s+(\d{1,2})\b(?![/:,.]?\d)(?!\s*(?:h\b|x\b|%|noites?|dias?|diarias?|quartos?|"
+    r"suites?|banheiros?|vagas?|mes|meses|semanas?|anos?|horas?|reais|mil|r\$))"
+)
+""""Casa para 4 de 10/12 a 15/12": o número depois de "para" é o grupo, nunca data/duração."""
+
+
+def guests_in_text(text: str) -> int | None:
+    """Hóspedes ditos como "para N" quando a frase não diz outra unidade."""
+    match = _FOR_N.search(_fold_text(text))
+    if match is None:
+        return None
+    guests = int(match.group(1))
+    return guests if 1 <= guests <= MAX_GUESTS else None
+
+
 def ground_guests(extraction: Extraction, text: str) -> Extraction:
     """Grupo descrito por casais ("2 casal e 3 crianca" = 7): soma em código (D078, suíte
-    A12). Só age quando o texto fala em casal/casais, onde o modelo erra a conta."""
+    A12). Só age quando o texto fala em casal/casais, onde o modelo erra a conta. Sem
+    hóspedes na extração, "casa para 4" preenche o grupo (D078, ouro com IA real)."""
     folded = _fold_text(text)
     groups = _GROUP.findall(folded)
     if not any(kind.startswith("casa") for _, kind in groups):
-        return extraction
+        if extraction.slots_update.guests is not None:
+            return extraction
+        guests = guests_in_text(text)
+        if guests is None:
+            return extraction
+        update = extraction.slots_update.model_copy(update={"guests": guests})
+        return extraction.model_copy(update={"slots_update": update})
     total = sum(
         (int(n) if n.isdigit() else _NUMBER_WORDS[n]) * (2 if kind.startswith("casa") else 1)
         for n, kind in groups

@@ -359,13 +359,32 @@ def test_city_of_the_tenant_is_not_a_neighborhood() -> None:
 @pytest.mark.parametrize(
     ("text", "guests"),
     [("tamo indo em 2 casal e 3 crianca na sexta", 7), ("um casal e 2 filhos", 4),
-     ("somos 3 casais", 6), ("casa para 5 pessoas", None), ("2 adultos e 1 criança", None)],
+     ("somos 3 casais", 6), ("casa para 5 pessoas", 5), ("2 adultos e 1 criança", None)],
 )  # fmt: skip
 def test_couples_are_counted_in_code(text: str, guests: int | None) -> None:
     """D078 (suíte A12): "2 casal e 3 criança" são 7 hóspedes; a IA somava 5. Sem casal no
     texto, a guarda não mexe no que a IA extraiu."""
     grounded = ground_guests(ext(IntentKind.SEARCH), text)
     assert grounded.slots_update.guests == guests
+
+
+@pytest.mark.parametrize(
+    ("text", "guests"),
+    [("Casa para 4 de 10/12 a 15/12", 4), ("casa para 6 com churrasqueira", 6),
+     ("Meu CPF é [CPF], casa para 4 de 10/12 a 15/12", 4), ("para 10/12 a 15/12", None),
+     ("e para 3 noites?", None), ("casa para 2 quartos", None), ("para 2027", None),
+     ("até R$ 500 para 2 dias", None), ("chego para 14h", None), ("para 0", None)],
+)  # fmt: skip
+def test_para_n_fills_missing_guests(text: str, guests: int | None) -> None:
+    """D078 (ouro com IA real, A19/A27/F25): o S5 às vezes deixa os hóspedes vazios em "casa
+    para 4 de 10/12 a 15/12" e a resposta perguntava de novo. "para N" sem outra unidade é o
+    grupo; data, noites, quartos e horários não contam."""
+    assert ground_guests(ext(IntentKind.SEARCH), text).slots_update.guests == guests
+
+
+def test_para_n_does_not_override_ai_guests() -> None:
+    extraction = ext(IntentKind.SEARCH).model_copy(update={"slots_update": SlotsUpdate(guests=5)})
+    assert ground_guests(extraction, "casa para 4 de 10/12 a 15/12").slots_update.guests == 5
 
 
 @pytest.mark.parametrize(

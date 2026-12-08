@@ -5,6 +5,7 @@ from datetime import date
 
 import pytest
 
+from app.domain import render
 from app.domain.catalog import PropertyData
 from app.domain.pricing import Flag, PackageInfo, Quote
 from app.domain.render import (
@@ -171,3 +172,15 @@ class TestRegraDePetNoRenderD067:
         regras = {"regras para animais": "Permitido apenas até 1 animal."}
         got = answer_rule(regras, "pet")
         assert got == "Regras para animais: Permitido apenas até 1 animal."
+
+
+@pytest.mark.parametrize(
+    ("asked", "field"),
+    [("aceita pet", "accepts_pets"), ("capacidade de pessoas", "max_guests"),
+     ("capacidade máxima", "max_guests"), ("proximidade da praia", "beach_distance_m"),
+     ("perto da praia", "beach_distance_m")],
+)  # fmt: skip
+def test_attribute_synonyms_from_real_ai(asked: str, field: str) -> None:
+    """D078 (ouro com IA real, F28/F51/F52): nomes que o S5 escreve para o mesmo atributo."""
+    spec = render.attribute_spec(asked)
+    assert spec is not None and spec.field == field
