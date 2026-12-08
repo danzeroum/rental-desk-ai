@@ -241,6 +241,8 @@ class TurnResult:
     """Dígito escolhido no menu numérico (F2), quando houve."""
     menu_fallback: bool = False
     """True quando o dígito inválido levou à reexibição compacta do menu (F2)."""
+    focused_quote: bool = False
+    """A cotação determinística do imóvel citado/em foco respondeu (D068), não a ação decidida."""
     llm_calls: list[dict[str, Any]] = field(default_factory=list)
     """Uma entrada por chamada ao LLM: modelo que respondeu, fallback, tokens, latência."""
 
@@ -691,7 +693,9 @@ class ConversationEngine:
             or stay_from(decision.state) is not None
         ):
             return None
-        return TurnResult(render.QUESTIONS["dates"], with_focus(decision.state, prop.code))
+        return TurnResult(
+            render.QUESTIONS["dates"], with_focus(decision.state, prop.code), focused_quote=True
+        )
 
     @staticmethod
     def _asks_quote(
@@ -764,7 +768,7 @@ class ConversationEngine:
             for b in ctx.catalog.blocks
         )
         if blocked:
-            return TurnResult(render.QUOTE_UNAVAILABLE, state)
+            return TurnResult(render.QUOTE_UNAVAILABLE, state, focused_quote=True)
         text = render.render_quote_card(prop, calculated, stay, confirmed=ctx.data_fresh)
         state = record_offer(state, [prop.code])
         query_json = {
@@ -780,7 +784,7 @@ class ConversationEngine:
         # S05 (D068): o mesmo resultado estruturado da busca, para painel, rastreio e E2E.
         offer = Offer(prop, calculated, over_budget=False, availability_confirmed=ctx.data_fresh)
         outcome = SearchOutcome(offers=(offer,), data_stale=not ctx.data_fresh, over_budget=False)
-        return TurnResult(text, state, search_query=query_json, search=outcome)
+        return TurnResult(text, state, search_query=query_json, search=outcome, focused_quote=True)
 
     async def _search(
         self, ctx: TurnContext, state: ConversationState, calls: list[dict[str, Any]]

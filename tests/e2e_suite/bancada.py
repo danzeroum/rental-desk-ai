@@ -89,7 +89,9 @@ class Turn:
 
     @property
     def action(self) -> str | None:
-        return ((self.payload or {}).get("decision") or {}).get("action")
+        """Ação que de fato respondeu (`effective`, D078); a decidida se o registro for antigo."""
+        decision = (self.payload or {}).get("decision") or {}
+        return decision.get("effective") or decision.get("action")
 
     @property
     def handoff_reason(self) -> str | None:

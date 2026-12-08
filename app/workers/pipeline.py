@@ -286,6 +286,10 @@ class ResponsePipeline:
             "extraction": result.extraction,
             "decision": {
                 "action": str(decision.action) if decision else None,
+                # D078: o que de fato respondeu (a cotação focada passa por cima da ação decidida).
+                "effective": "quote"
+                if result.focused_quote
+                else (str(decision.action) if decision else None),
                 "reason": str(decision.reason) if decision and decision.reason else None,
                 "missing": list(decision.missing) if decision else [],
                 **(

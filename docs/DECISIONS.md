@@ -1487,6 +1487,10 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   - *Idioma (A06, A24, F19):* inglês/espanhol claros passam como outro idioma; "sei lá" marcado
     como outro idioma pela IA volta a conversa comum (`ground_language`: palavra que só existe no
     outro idioma + três marcadores).
+- **Ação efetiva na auditoria:** `response_sent.decision.effective` registra o que de fato
+  respondeu (`quote` quando a cotação focada passa por cima da ação decidida); `action` continua
+  com a decisão (contrato do conjunto de ouro). Na 1ª rodada com k>1, preços e imóveis foram
+  idênticos em todas as repetições e só o rótulo da ação variava com a leitura da IA.
 - **Pendente (decisão de negócio):** A08, pedido fora da área atendida (Ubatuba, Guarujá) hoje vai
   ao corretor; o roteiro pede recusar citando a região. Conta como falha no gate até decidir.
 

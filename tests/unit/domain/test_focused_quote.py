@@ -224,7 +224,7 @@ def test_cotacao_focada_preenche_o_resultado_estruturado() -> None:
     """S05: o card da cotação focada vai também em `search` (painel, rastreio e E2E)."""
     state = st(ci=date(2027, 2, 5), co=date(2027, 2, 13), guests=4)
     result = run_quote(state, text="quanto fica o AP265?", code="AP265")
-    assert result is not None and result.search is not None
+    assert result is not None and result.search is not None and result.focused_quote
     (offer,) = result.search.offers
     assert offer.property.code == "AP265" and offer.availability_confirmed
     assert offer.quote.total_cents == 960_000  # 8 noites x R$ 1.200,00
