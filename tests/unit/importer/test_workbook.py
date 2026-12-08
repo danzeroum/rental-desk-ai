@@ -135,3 +135,18 @@ def test_generated_sheet_uses_last_night_and_checkout_columns() -> None:
     assert [c.value for c in wb["Bloqueios"][1]] == ["codigo", "entrada", "saida"]
     block = next(wb["Bloqueios"].iter_rows(min_row=2, values_only=True))
     assert (as_date(block[1]), as_date(block[2])) == (date(2026, 12, 28), date(2027, 1, 2))
+
+
+def test_photo_link_accepts_listing_url_headers() -> None:
+    """D079: planilha montada fora do modelo ("Link do anúncio", "URL") não perde o link."""
+    for header in ("Link do anúncio", "URL", "link_fotos"):
+        wb = Workbook()
+        ws = wb.active
+        assert ws is not None
+        ws.title = "Imóveis"
+        ws.append(["Código", "Título_Curto", "capacidade_max", header])
+        ws.append(["casa01", "Casa", 4, "https://exemplo.com.br/anuncio/casa01"])
+        out = io.BytesIO()
+        wb.save(out)
+        report = analyze_workbook(out.getvalue(), today=TODAY)
+        assert report.data.properties[0].photos_url == "https://exemplo.com.br/anuncio/casa01"

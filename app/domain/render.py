@@ -122,6 +122,9 @@ Taxa de limpeza: {{ cleaning | brl }}.
 {% endif %}
 {% if not confirmed %}
 Disponibilidade a confirmar com o corretor.
+{% endif %}
+{% if p.photos_url %}
+Fotos: {{ p.photos_url }}
 {% endif %}"""
 )
 
@@ -213,7 +216,10 @@ _BRIEF = _env.from_string(
 {% endif %}
 {% for line in prices %}
 {{ line }}
-{% endfor %}"""
+{% endfor %}
+{% if p.photos_url %}
+Fotos: {{ p.photos_url }}
+{% endif %}"""
 )
 SEASON_PRICE_LINE: Final = "Temporada: o valor depende das datas; o corretor confirma."
 

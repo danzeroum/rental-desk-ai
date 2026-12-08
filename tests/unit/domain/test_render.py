@@ -7,7 +7,8 @@ import pytest
 
 from app.domain import render
 from app.domain.catalog import PropertyData
-from app.domain.pricing import Flag, PackageInfo, Quote
+from app.domain.modality import Modality
+from app.domain.pricing import Flag, PackageInfo, Quote, Stay
 from app.domain.render import (
     ATTRIBUTE_UNKNOWN,
     LEGAL_NOTICE,
@@ -17,7 +18,9 @@ from app.domain.render import (
     brl,
     intro,
     question_for,
+    render_brief,
     render_offers,
+    render_quote_card,
 )
 from app.domain.search import Offer, SearchOutcome
 
@@ -184,3 +187,15 @@ def test_attribute_synonyms_from_real_ai(asked: str, field: str) -> None:
     """D078 (ouro com IA real, F28/F51/F52): nomes que o S5 escreve para o mesmo atributo."""
     spec = render.attribute_spec(asked)
     assert spec is not None and spec.field == field
+
+
+def test_season_cards_show_the_photo_link_only_when_registered() -> None:
+    """D079 (Telegram, Lindo): o card da cotação focada (código citado) e o resumo do imóvel
+    citado não mostravam o link; agora mostram quando existe e nunca inventam."""
+    quote = Quote("CASA12", 5, 1_530_000, 30_000, frozenset(), None, None)
+    with_link = render_quote_card(PROP, quote, Stay(IN, OUT))
+    assert "Fotos: https://f/casa12" in with_link
+    no_link = replace(PROP, photos_url=None)
+    assert "Fotos:" not in render_quote_card(no_link, quote, Stay(IN, OUT))
+    assert "Fotos: https://f/casa12" in render_brief(PROP, (Modality.TEMPORADA,))
+    assert "Fotos:" not in render_brief(no_link, (Modality.TEMPORADA,))

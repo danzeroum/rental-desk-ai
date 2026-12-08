@@ -220,6 +220,7 @@ def _check_container(content: bytes) -> None:
 
 def _header_map(sheet: Sheet, header: tuple[object, ...], issues: list[Issue]) -> dict[int, str]:
     known = {normalize_name(c.name): c.name for c in sheet.columns}
+    known |= {normalize_name(a): c.name for c in sheet.columns for a in c.aliases}
     mapping: dict[int, str] = {}
     for index, title in enumerate(header):
         if title is None or not str(title).strip():

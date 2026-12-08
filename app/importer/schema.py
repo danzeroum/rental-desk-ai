@@ -30,6 +30,8 @@ class Column:
     help: str
     max_length: int = 120
     min_value: int = 0
+    aliases: tuple[str, ...] = ()
+    """Outros cabeçalhos aceitos para a mesma coluna (planilhas montadas fora do modelo)."""
 
 
 @dataclass(frozen=True)
@@ -68,8 +70,20 @@ IMOVEIS: Final = Sheet(
             "link_fotos",
             Kind.URL,
             False,
-            "Link público das fotos (começa com https://).",
+            "Link público das fotos ou do anúncio (começa com https://).",
             max_length=500,
+            aliases=(
+                "link",
+                "url",
+                "fotos",
+                "link_do_anuncio",
+                "link_anuncio",
+                "url_anuncio",
+                "url_do_anuncio",
+                "anuncio",
+                "link_das_fotos",
+                "url_fotos",
+            ),
         ),
         Column(
             "capacidade_max",
