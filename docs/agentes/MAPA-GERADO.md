@@ -345,6 +345,7 @@
 | `tests/unit/domain/test_decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7, e seção 7, item 6). |
 | `tests/unit/domain/test_extraction.py` | — |
 | `tests/unit/domain/test_f1_fixes.py` | D064 (F1): regressões fixadas — áudio sem transcrição, reação curta nunca abre |
+| `tests/unit/domain/test_focused_quote.py` | — |
 | `tests/unit/domain/test_guardrails.py` | D058: referência citada antes do corretor, comercial só com imóvel/captação explícitos e |
 | `tests/unit/domain/test_holidays.py` | Suíte dedicada ao resolvedor determinístico de datas relativas e feriados (D067). |
 | `tests/unit/domain/test_hours.py` | Horário dos corretores (RF12, RF24) em tempo comercial, fuso America/Sao_Paulo. |

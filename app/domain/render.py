@@ -19,7 +19,7 @@ from app.domain.catalog import TYPE_LABELS, PropertyData, PropertyType
 from app.domain.institutional import institutional_lines
 from app.domain.listing import ListingOffer, ListingOutcome, monthly_total_cents
 from app.domain.modality import CLIENT_WORDS, LABELS, Modality, join_options
-from app.domain.pricing import Flag
+from app.domain.pricing import Flag, Quote, Stay
 from app.domain.search import Offer, SearchOutcome
 
 LEGAL_NOTICE: Final = "Valores estimados e disponibilidade sujeitos à confirmação do corretor."
@@ -104,6 +104,43 @@ def render_offers(outcome: SearchOutcome, check_in: date, check_out: date) -> st
     if outcome.data_stale:
         header.append("O calendário das casas ainda não foi atualizado hoje pela imobiliária.")
     return "\n\n".join([*header, *blocks, LEGAL_NOTICE])
+
+
+_QUOTE_CARD = _env.from_string(
+    """*{{ p.title }}* ({{ p.code }})
+{{ details }}{% if p.neighborhood %} · {{ p.neighborhood }}{% endif %}
+{% if pkg %}
+Pacote *{{ pkg.name }}*: {{ pkg.start_date | br_date }} a {{ pkg.end_date | br_date }}, {{ pkg.total_cents | brl }}
+{% endif %}
+Estimativa: {{ q.total_cents | brl }} ({{ nights }}, {{ check_in | br_date }} a {{ check_out | br_date }})
+{% if min_nights %}
+Mínimo de {{ min_nights }} noites neste período.
+{% endif %}
+{% if cleaning %}
+Taxa de limpeza: {{ cleaning | brl }}.
+{% endif %}"""
+)
+
+
+def render_quote_card(prop: PropertyData, quote_: Quote, stay: Stay) -> str:
+    """Card determinístico da cotação por código citado (D068): valores só do cálculo, nome e valor
+    do pacote quando houver, taxa de limpeza quando existir e aviso legal sempre."""
+    details = _listing_details(prop)
+    if prop.max_guests is not None:
+        capacity = f"Até {prop.max_guests} pessoas"
+        details = f"{details} · {capacity}" if details else capacity
+    text = _QUOTE_CARD.render(
+        p=prop,
+        q=quote_,
+        pkg=quote_.package,
+        min_nights=quote_.min_nights_required,
+        nights=plural(quote_.nights, "noite", "noites"),
+        check_in=stay.check_in,
+        check_out=stay.check_out,
+        cleaning=quote_.cleaning_fee_cents if quote_.cleaning_fee_cents else None,
+        details=details,
+    ).strip()
+    return f"{text}\n\n{LEGAL_NOTICE}"
 
 
 # --- Venda e locação anual (D052) ----------------------------------------------------
@@ -375,6 +412,10 @@ NO_RESULTS: Final = (
     "pessoas ou os itens que precisa, ou peça para falar com um corretor."
 )
 ATTRIBUTE_UNKNOWN: Final = "Essa informação eu vou confirmar com o corretor."
+QUOTE_UNAVAILABLE: Final = (
+    "Esse imóvel já está reservado nessas datas. Quer que eu veja outra opção parecida "
+    "ou outro período?"
+)
 NEED_REFERENCE: Final = (
     "De qual casa você está falando? Pode me dizer o número da opção ou o código."
 )

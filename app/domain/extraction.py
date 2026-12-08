@@ -331,6 +331,20 @@ def third_party_referral(text: str) -> bool:
     return any(cue in folded for cue in _THIRD_PARTY_CUES)
 
 
+_NIGHTS: Final = re.compile(r"\b(\d{1,2})\s*noites?\b")
+_MAX_PLAUSIBLE_NIGHTS: Final = 30
+
+
+def nights_from_text(text: str) -> int | None:
+    """Número de noites dito explicitamente ("por 6 noites", "ficar 5 noites"); só vale dentro
+    de limites plausíveis (D068, recálculo do imóvel em foco)."""
+    match = _NIGHTS.search(_fold_text(text))
+    if match is None:
+        return None
+    nights = int(match.group(1))
+    return nights if 1 <= nights <= _MAX_PLAUSIBLE_NIGHTS else None
+
+
 # --- Busca vale mais que "institucional" sem pergunta cadastral (D059) ---------------------
 
 _SEARCH_CUES: Final = re.compile(

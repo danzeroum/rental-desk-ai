@@ -8,9 +8,10 @@ gravação. O conjunto de ouro chama o motor direto.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Final
 
 from app.adapters.llm import LLMClient, LLMUnavailableError, loads_object
@@ -26,6 +27,7 @@ from app.domain.extraction import (
     ground_reference,
     ground_required,
     ground_sort,
+    nights_from_text,
     parse_extraction,
     photos_extraction,
     reaction_only,
@@ -48,6 +50,7 @@ from app.domain.menu import (
     options_for as menu_options,
 )
 from app.domain.modality import DEFAULT_MODALITIES, LISTING_MODALITIES, Modality
+from app.domain.pricing import InvalidStayError, Stay, quote
 from app.domain.prompts import (
     EXTRACTION_SCHEMA,
     EXTRACTION_SYSTEM,
@@ -64,11 +67,36 @@ from app.domain.state import (
     record_offer,
     resolve_reference,
     stay_from,
+    with_focus,
 )
 from app.domain.validator import validate_phrase
 
 MAX_WRITER_ATTEMPTS: Final = 2
 log = get_logger(__name__)
+
+
+# Pistas determinísticas de pedido de preço/cotação (D068): "quantos quartos" etc. ficam fora.
+_PRICE_CUES: Final = (
+    "quanto fica",
+    "quanto custa",
+    "quanto sai",
+    "quanto e",
+    "valor",
+    "preco",
+    "prec",
+    "custa",
+    "diaria",
+    "fech",
+    "reserv",
+)
+
+
+def _wants_price(text: str) -> bool:
+    """Cues deterministicas de pedido de preco/cotacao (D068): sem elas, perguntas sobre
+    atributos seguem a resposta de atribuicao como sempre."""
+    folded = unicodedata.normalize("NFKD", text.lower())
+    folded = "".join(c for c in folded if not unicodedata.combining(c))
+    return any(cue in folded for cue in _PRICE_CUES)
 
 
 @dataclass(frozen=True)
@@ -246,7 +274,8 @@ class ConversationEngine:
             return TurnResult(render.CONTINGENCY, ctx.state, handoff=plan, llm_unavailable=True)
         extraction, state, cited = self._cite_from_catalog(ctx, extraction)
         decision = decide(extraction, state, today=ctx.today, enabled=ctx.modalities)
-        result = await self._act(ctx, decision, calls)
+        focused = self._focused_quote(ctx, decision)
+        result = focused if focused is not None else await self._act(ctx, decision, calls)
         if cited is not None and result.handoff is not None and decision.property_code == cited:
             brief = render.render_brief(cited_property(ctx, cited), ctx.modalities)
             result.text = f"{brief}\n\n{result.text}"
@@ -546,6 +575,72 @@ class ConversationEngine:
         questions = list(dict.fromkeys([*decision.state.pending_questions, pending]))[-10:]
         state = decision.state.model_copy(update={"pending_questions": questions})
         return TurnResult(render.ATTRIBUTE_UNKNOWN, state)
+
+    def _quote_target(
+        self, ctx: TurnContext, decision: Decision
+    ) -> tuple[PropertyData | None, Stay | None]:
+        """Imóvel e estadia da cotação focada (D068): código citado com datas válidas, ou
+        recálculo pelo imóvel em foco quando o cliente muda só a duração ("e se fossem 6
+        noites?")."""
+        if ctx.catalog is None:
+            return None, None
+        state = decision.state
+        if decision.property_code is not None:
+            stay = stay_from(state)
+            if stay is None:
+                return None, None  # faltam datas: o fluxo normal pergunta
+            return ctx.catalog.property(decision.property_code), stay
+        # Recálculo sem citar o código: exige imóvel em foco, entrada vigente e noites novas.
+        code = state.active_listing_code
+        nights = nights_from_text(ctx.new_text or "")
+        if code is None or nights is None or state.slots.check_in is None:
+            return None, None
+        try:
+            stay = Stay(state.slots.check_in, state.slots.check_in + timedelta(days=nights))
+        except InvalidStayError:
+            return None, None
+        return ctx.catalog.property(code), stay
+
+    def _focused_quote(self, ctx: TurnContext, decision: Decision) -> TurnResult | None:
+        """Cotação determinística por código citado ou recálculo (D068): o valor vem só do
+        cálculo — sem cair em "confirmo com o corretor" nem depender de busca genérica que
+        esconde a casa citada. `None` quando não é o caso; o fluxo normal continua."""
+        if (
+            ctx.catalog is None
+            or decision.state.slots.modality is not Modality.TEMPORADA
+            or decision.action not in {Action.ASK, Action.SEARCH, Action.ANSWER_ATTRIBUTE}
+            # Com código citado, exige pedido explícito de preço/valor (D068); perguntas de
+            # atributo seguem a resposta de atributo como sempre.
+            or (decision.property_code is not None and not _wants_price(ctx.new_text or ""))
+        ):
+            return None
+        prop, stay = self._quote_target(ctx, decision)
+        if prop is None or stay is None or not prop.offers(Modality.TEMPORADA):
+            return None
+        rates = [r for r in ctx.catalog.rates if r.property_code == prop.code]
+        calculated = quote(stay, rates)
+        if calculated is None:
+            return None  # sem tarifa para as noites: segue o fluxo existente (nada de inventar)
+        state = with_focus(decision.state, prop.code)
+        blocked = any(
+            b.property_code == prop.code and b.overlaps(stay.check_in, stay.check_out)
+            for b in ctx.catalog.blocks
+        )
+        if blocked:
+            return TurnResult(render.QUOTE_UNAVAILABLE, state)
+        text = render.render_quote_card(prop, calculated, stay)
+        state = record_offer(state, [prop.code])
+        query_json = {
+            "modality": str(Modality.TEMPORADA),
+            "check_in": stay.check_in.isoformat(),
+            "check_out": stay.check_out.isoformat(),
+            "guests": decision.state.slots.guests,
+            "property_code": prop.code,
+            "sort_order": (
+                str(decision.state.slots.sort_order) if decision.state.slots.sort_order else None
+            ),
+        }
+        return TurnResult(text, state, search_query=query_json)
 
     async def _search(
         self, ctx: TurnContext, state: ConversationState, calls: list[dict[str, Any]]

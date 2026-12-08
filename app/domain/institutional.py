@@ -93,6 +93,10 @@ def institutional_lines(
     for topic in asked_topics(question):
         value = profile.get(topic.field)
         if value:
+            if topic.field == "creci":
+                # D068: inscrição exibida em maiúsculas; observações entre parênteses ficam.
+                idx = value.find("(")
+                value = value[:idx].upper() + value[idx:] if idx != -1 else value.upper()
             lines.append(_sentence(topic.label, value))
             continue
         rule = next(
