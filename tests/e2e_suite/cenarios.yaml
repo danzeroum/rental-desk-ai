@@ -322,6 +322,34 @@
     - cliente: tem alguém aí?
       decisao_esperada: {passagem: false}
 
+- id: A16
+  bloco: A
+  descricao: Venda → locação anual sem imóvel de locação na base (sem troca silenciosa)
+  severidade: critica
+  gate: true
+  k: 3
+  turnos:
+    - cliente: quero comprar apartamento até R$ 800 mil na Riviera
+      json_esperado: {modality: venda}
+    - cliente: e para alugar por ano, pagando por mês, qual o mais barato?
+      json_esperado: {modality: locacao_anual}
+      decisao_esperada: {passagem: false}
+      positivos: ["não temos opções de locação anual", "corretor"]
+      negativos: ["Valor de venda", "Estimativa:"]
+
+- id: A17
+  bloco: A
+  descricao: Venda → "alugar" com erros de digitação vira aluguel e larga o teto de venda
+  severidade: critica
+  gate: true
+  k: 3
+  turnos:
+    - cliente: quero comprar apartamento até R$ 800 mil na Riviera
+      json_esperado: {modality: venda}
+    - cliente: ola quais ão os imovei mais barato para alugar em bertioga?
+      json_esperado: {modality: temporada}
+      negativos: ["Valor de venda", "800"]
+
 # --- B · P preço e integridade numérica ---------------------------------------------------
 
 - id: B01

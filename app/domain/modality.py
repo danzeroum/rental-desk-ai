@@ -7,6 +7,7 @@ conversa é o código (`decision.py`), nunca a IA: a IA só diz o que o cliente 
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from collections.abc import Iterable, Sequence
 from enum import StrEnum
@@ -98,3 +99,47 @@ def join_options(items: Sequence[str], conjunction: str = "ou") -> str:
 
 def labels(modalities: Iterable[Modality]) -> list[str]:
     return [LABELS[m] for m in modalities]
+
+
+# --- Modalidade dita pelo cliente (D079) ---------------------------------------------------
+
+_RENT: Final = re.compile(r"\b(?:alu+g\w*|algu(?:el|ar)|locac(?:ao|oes)|locasao|locaca|locar)\b")
+"""Aluguel, com os erros de digitação comuns: "alugar", "aluguel", "alugel", "locaçao", "locar"."""
+_ANNUAL: Final = re.compile(
+    r"\b(?:anual|mensal|por mes|ao mes|12 meses|longo prazo|morar|residencial|fixo)\b"
+)
+_SEASON: Final = re.compile(
+    r"\b(?:temporada|diarias?|noites?|feriado|fim de semana|final de semana|reveillon|"
+    r"ano novo|natal|carnaval|ferias|pacote)\b|\b\d{1,2}/\d{1,2}\b"
+)
+_BUY: Final = re.compile(r"\b(?:compr\w*|a venda|financ\w*)\b")
+
+
+def rental_in_text(
+    text: str, enabled: Sequence[Modality], current: Modality | None = None
+) -> Modality | None:
+    """Aluguel dito pelo cliente → modalidade de aluguel, nunca venda (D079). "Anual", "por mês"
+    → locação anual; datas, noites, feriado → temporada. "Alugar" sozinho: a conversa já em
+    aluguel continua; senão locação anual (ou temporada, se a imobiliária só tem temporada).
+    `None`: o texto não fala em aluguel ou também fala em compra (ambíguo, decide a IA)."""
+    folded = _fold(text)
+    if not _RENT.search(folded) or _BUY.search(folded):
+        return None
+    if _ANNUAL.search(folded):
+        return Modality.LOCACAO_ANUAL
+    if _SEASON.search(folded):
+        return Modality.TEMPORADA
+    if current in (Modality.TEMPORADA, Modality.LOCACAO_ANUAL):
+        return current
+    if Modality.LOCACAO_ANUAL in enabled or Modality.TEMPORADA not in enabled:
+        return Modality.LOCACAO_ANUAL
+    return Modality.TEMPORADA
+
+
+def stocked(enabled: Sequence[Modality], offered: Iterable[Modality]) -> tuple[Modality, ...]:
+    """Modalidades habilitadas que têm imóvel no catálogo (D079): pedir locação anual numa
+    imobiliária sem nenhum imóvel de locação diz que não há opções, em vez de cair noutra
+    modalidade. Catálogo sem imóvel nenhum: fica o cadastro (o motor já trata a falta de dados)."""
+    have = set(offered)
+    kept = tuple(m for m in enabled if m in have)
+    return kept or tuple(enabled)

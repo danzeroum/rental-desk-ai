@@ -150,7 +150,7 @@ def _decide_search(
     if missing == ("modality",) and useful_criteria(merged):
         # D064 (opção C): há filtro útil (bairro, tipo, quartos, valor…), então vale consultar
         # o catálogo já; a modalidade fica implícita e a resposta oferece refinar.
-        partial = with_modality(merged, next(iter(enabled)))
+        partial = with_modality(merged, next(iter(enabled)), implicit=True)
         return Decision(Action.SEARCH, _with_attempts(partial, 0), search_partial=True)
     if not missing and extraction.intent is IntentKind.SMALLTALK and merged.last_offered:
         return Decision(Action.ACKNOWLEDGE, _with_attempts(merged, 0))

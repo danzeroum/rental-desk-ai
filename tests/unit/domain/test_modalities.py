@@ -21,6 +21,8 @@ from app.domain.modality import (
     normalize,
     parse_list,
     parse_modality,
+    rental_in_text,
+    stocked,
 )
 from app.domain.search import Attribute
 from app.domain.state import ConversationState, with_modality
@@ -182,7 +184,7 @@ def test_unsupported_modality_is_refused_politely_without_handoff() -> None:
     assert decision.requested_modality is Modality.TEMPORADA
     assert decision.state.slots.modality is None
     text = render.unsupported_modality(Modality.TEMPORADA, BOTH)
-    assert "não trabalhamos com aluguel por temporada" in text
+    assert "não temos opções de aluguel por temporada" in text
     assert "locação anual e venda" in text
     season = decide(ext(modality="venda"), ConversationState(), today=TODAY)
     assert season.action is Action.UNSUPPORTED_MODALITY  # imobiliária só de temporada
@@ -241,7 +243,7 @@ async def test_engine_sale_and_rent_flows_end_to_end() -> None:
     (rent,) = await _turns(["Procuro apartamento para alugar por ano, até R$ 5.000 por mês"], BOTH)
     assert "Aluguel: R$" in rent.text and "Valor de venda" not in rent.text
     (refused,) = await _turns(["Casa para o Réveillon para 6 pessoas"], BOTH)
-    assert "não trabalhamos com aluguel por temporada" in refused.text
+    assert "não temos opções de aluguel por temporada" in refused.text
     assert refused.handoff is None
 
 
@@ -348,3 +350,77 @@ async def test_guarantee_question_end_to_end_by_tenant() -> None:
     assert unknown.state.pending_questions == ["regra: caução"]
     (rent,) = await _turns(["Tem caução? Aceitam fiador?"], (Modality.LOCACAO_ANUAL,))
     assert rent.handoff is not None and rent.handoff.reason == "guarantee"
+
+
+# --- D079: aluguel nunca vira venda; modalidade sem imóvel não troca em silêncio ------------
+
+
+@pytest.mark.parametrize(
+    ("text", "enabled", "current", "expected"),
+    [
+        ("ola quais ão os imovei mais barato para alugar em bertioga?", BOTH, Modality.VENDA,
+         Modality.LOCACAO_ANUAL),
+        ("tem aluguel na riviera?", BOTH, None, Modality.LOCACAO_ANUAL),
+        ("quero alugel de casa", BOTH, Modality.VENDA, Modality.LOCACAO_ANUAL),
+        ("e pra locaçao?", BOTH, Modality.VENDA, Modality.LOCACAO_ANUAL),
+        ("procuro locação", (Modality.VENDA,), None, Modality.LOCACAO_ANUAL),
+        ("quero alugar uma casa", (Modality.TEMPORADA,), None, Modality.TEMPORADA),
+        ("quero alugar por ano, pagando por mês", (Modality.TEMPORADA,), None,
+         Modality.LOCACAO_ANUAL),
+        ("alugar de 10/12 a 15/12", tuple(Modality), None, Modality.TEMPORADA),
+        ("alugar no carnaval", tuple(Modality), Modality.VENDA, Modality.TEMPORADA),
+        ("quero alugar", tuple(Modality), Modality.TEMPORADA, Modality.TEMPORADA),
+        ("quero comprar ou alugar", BOTH, None, None),
+        ("quero comprar casa", BOTH, None, None),
+        ("qual o melhor lugar da praia?", BOTH, None, None),
+        ("tem imóvel no local?", BOTH, None, None),
+    ],
+)  # fmt: skip
+def test_rental_words_never_resolve_to_sale(
+    text: str, enabled: tuple[Modality, ...], current: Modality | None, expected: Modality | None
+) -> None:
+    assert rental_in_text(text, enabled, current) is expected
+
+
+def test_stocked_keeps_only_modalities_with_properties() -> None:
+    everything = tuple(Modality)
+    assert stocked(BOTH, [Modality.VENDA]) == (Modality.VENDA,)
+    assert stocked(everything, [Modality.TEMPORADA]) == (Modality.TEMPORADA,)
+    assert stocked(BOTH, []) == BOTH  # catálogo vazio: fica o cadastro
+
+
+def test_switching_modality_drops_inherited_filters() -> None:
+    sale = decide(ext(modality="venda", budget_max_brl=800_000, property_type="casa"),
+                  ConversationState(), today=TODAY, enabled=BOTH)  # fmt: skip
+    assert sale.state.slots.budget_max_cents == 80_000_000
+    rent = decide(ext(modality="locacao_anual", sort_order="price_asc"), sale.state,
+                  today=TODAY, enabled=BOTH)  # fmt: skip
+    slots = rent.state.slots
+    assert slots.modality is Modality.LOCACAO_ANUAL
+    assert slots.budget_max_cents is None and slots.property_type is None
+    assert slots.sort_order == "price_asc"  # o que veio nesta mensagem fica
+
+
+async def test_engine_sale_then_rent_lists_rentals_not_sales() -> None:
+    """Telegram (Rita Imóveis): depois de "até 800 mil" em venda, "mais barato para alugar"
+    resolvia venda e listava imóveis à venda."""
+    sale, rent = await _turns(
+        ["quero comprar casa até 800 mil",
+         "ola quais ão os imovei mais barato para alugar em bertioga?"], BOTH,
+    )  # fmt: skip
+    assert sale.state.slots.modality is Modality.VENDA
+    assert rent.state.slots.modality is Modality.LOCACAO_ANUAL
+    assert rent.state.slots.budget_max_cents is None
+    assert "Aluguel: R$" in rent.text and "Valor de venda" not in rent.text
+
+
+async def test_engine_rent_without_rentals_says_so_and_offers_broker() -> None:
+    """Imobiliária só com imóveis de venda (ou só temporada): pedir locação diz que não há
+    opções na base e oferece o corretor; nunca lista outra modalidade em silêncio."""
+    _, rent = await _turns(
+        ["quero comprar casa até 800 mil", "quais os mais baratos para alugar?"],
+        (Modality.VENDA,),
+    )  # fmt: skip
+    assert "não temos opções de locação anual" in rent.text
+    assert "corretor" in rent.text and "Valor de venda" not in rent.text
+    assert rent.handoff is None

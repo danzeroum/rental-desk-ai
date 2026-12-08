@@ -53,7 +53,12 @@ from app.domain.menu import (
 from app.domain.menu import (
     options_for as menu_options,
 )
-from app.domain.modality import DEFAULT_MODALITIES, LISTING_MODALITIES, Modality
+from app.domain.modality import (
+    DEFAULT_MODALITIES,
+    LISTING_MODALITIES,
+    Modality,
+    rental_in_text,
+)
 from app.domain.pricing import InvalidStayError, Stay, quote
 from app.domain.prompts import (
     EXTRACTION_SCHEMA,
@@ -448,6 +453,21 @@ class ConversationEngine:
         return replace(result, text=f"{note}\n\n{result.text}")
 
     @staticmethod
+    def _ground_modality(ctx: TurnContext, extraction: Extraction) -> Extraction:
+        """Aluguel dito pelo cliente nunca vira venda (D079): "imóveis mais baratos para alugar"
+        depois de uma busca de venda resolvia venda e listava imóveis à venda."""
+        rental = rental_in_text(ctx.new_text or "", ctx.modalities, ctx.state.slots.modality)
+        if rental is None or rental is extraction.slots_update.modality:
+            return extraction
+        log.info(
+            "modalidade_do_texto",
+            ia=str(extraction.slots_update.modality or ""),
+            resolvida=str(rental),
+        )
+        slots = extraction.slots_update.model_copy(update={"modality": rental})
+        return extraction.model_copy(update={"slots_update": slots})
+
+    @staticmethod
     def _modality_from_code(
         ctx: TurnContext, state: ConversationState, extraction: Extraction | None
     ) -> Extraction | None:
@@ -488,6 +508,7 @@ class ConversationEngine:
         extraction = ground_payment(extraction, ctx.new_text or "")
         extraction = ground_language(extraction, ctx.new_text or "")
         extraction = ground_other_guest_data(extraction, ctx.new_text or "")
+        extraction = self._ground_modality(ctx, extraction)
         extraction = ground_intent(extraction, ctx.new_text or "")
         extraction = self._ground_institutional(ctx, extraction)
         extraction = ground_reference(extraction, ctx.new_text or "")

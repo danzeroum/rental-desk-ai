@@ -34,6 +34,7 @@ def test_initial_json_from_spec_round_trips() -> None:
     state = load_state(INITIAL_JSON)
     new_slots = {
         "modality": None,
+        "modality_implicit": False,  # D079
         "property_type": None,
         "bedrooms_min": None,  # D052
         "sort_order": None,

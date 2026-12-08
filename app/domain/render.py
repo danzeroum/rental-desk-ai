@@ -262,13 +262,15 @@ def ask_modality(enabled: Sequence[Modality]) -> str:
 
 
 def unsupported_modality(requested: Modality, enabled: Sequence[Modality]) -> str:
-    """Pediu o que a imobiliária não faz: diz o que ela faz, sem passar ao corretor."""
+    """Pediu modalidade que a imobiliária não faz ou em que não tem imóvel cadastrado (D079):
+    diz que não há opções na base, o que ela atende e oferece o corretor, sem trocar de
+    modalidade nem abrir passagem sozinho."""
     wanted = {Modality.TEMPORADA: "aluguel por temporada", Modality.LOCACAO_ANUAL: "locação anual",
-              Modality.VENDA: "venda de imóveis"}[requested]  # fmt: skip
+              Modality.VENDA: "compra"}[requested]  # fmt: skip
     works = join_options([LABELS[m].lower() for m in enabled], "e")
     return (
-        f"Aqui nós não trabalhamos com {wanted}: atendemos {works}. "
-        "Se quiser, me conte o que procura dentro disso que eu te mostro as opções."
+        f"No momento não temos opções de {wanted} na nossa base: atendemos {works}. "
+        "Se quiser, me conte o que procura dentro disso, ou peça para falar com um corretor."
     )
 
 

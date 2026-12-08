@@ -35,6 +35,9 @@ class Slots(BaseModel):
     pets: bool | None = None
     modality: Modality | None = None
     """Resolvida pelo código (decisão): pedida pelo cliente ou a única da imobiliária."""
+    modality_implicit: bool = False
+    """Modalidade presumida pela busca parcial (D064), não dita: confirmá-la ou trocá-la não
+    descarta os filtros (D079)."""
     property_type: PropertyType | None = None
     bedrooms_min: int | None = Field(default=None, ge=1)
     sort_order: SortOrder | None = None
@@ -88,13 +91,19 @@ def merge_extraction(state: ConversationState, extraction: Extraction) -> Conver
         # Par impossível (entrada nova depois da saída antiga, ou saída nova antes da entrada):
         # a saída deixa de valer e volta a ser perguntada.
         check_out = None
-    required = _merge_required(slots.required, list(update.required))
     modality = update.modality or slots.modality
+    implicit = slots.modality_implicit and update.modality is None
+    if slots.modality and modality != slots.modality and not slots.modality_implicit:
+        # D079: troca de modalidade é pedido novo ("até 800 mil" de venda não vale para
+        # aluguel): os filtros da busca anterior saem; ficam só os ditos nesta mensagem.
+        slots = slots.model_copy(update={
+            "budget_max_cents": None, "neighborhood": None, "required": [], "pets": None,
+            "property_type": None, "bedrooms_min": None, "sort_order": None,
+        })  # fmt: skip
+    required = _merge_required(slots.required, list(update.required))
     budget = (
         update.budget_max_brl * 100 if update.budget_max_brl is not None else slots.budget_max_cents
     )
-    if update.budget_max_brl is None and slots.modality and modality != slots.modality:
-        budget = None  # orçamento de temporada (estadia) não vale para compra, e vice-versa
     new_slots = slots.model_copy(
         update={
             "check_in": check_in,
@@ -105,6 +114,7 @@ def merge_extraction(state: ConversationState, extraction: Extraction) -> Conver
             "required": required,
             "pets": True if Attribute.PET in required else slots.pets,
             "modality": modality,
+            "modality_implicit": implicit,
             "property_type": update.property_type or slots.property_type,
             "bedrooms_min": update.bedrooms_min or slots.bedrooms_min,
             "sort_order": update.sort_order or slots.sort_order,
@@ -139,8 +149,11 @@ def useful_criteria(state: ConversationState) -> bool:
     return any(getattr(state.slots, name) for name in USEFUL_CRITERIA)
 
 
-def with_modality(state: ConversationState, modality: Modality | None) -> ConversationState:
-    return state.model_copy(update={"slots": state.slots.model_copy(update={"modality": modality})})
+def with_modality(
+    state: ConversationState, modality: Modality | None, *, implicit: bool = False
+) -> ConversationState:
+    slots = state.slots.model_copy(update={"modality": modality, "modality_implicit": implicit})
+    return state.model_copy(update={"slots": slots})
 
 
 def stay_from(state: ConversationState) -> Stay | None:

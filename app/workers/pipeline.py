@@ -27,7 +27,7 @@ from app.domain.catalog import BlockData, RateData
 from app.domain.decision import HandoffReason
 from app.domain.extraction import SCHEMA_VERSION
 from app.domain.institutional import profile_from
-from app.domain.modality import normalize
+from app.domain.modality import normalize, stocked
 from app.domain.prompts import HistoryItem
 from app.domain.search import is_data_stale
 from app.domain.state import ConversationState, load_state
@@ -92,6 +92,9 @@ async def build_turn_context(
         select(PrivacyNotice.version).order_by(PrivacyNotice.version.desc()).limit(1)
     )
     hours = hours_of(tenant)
+    catalog = await load_catalog(session, tenant)
+    enabled = normalize(tenant.modalities or ())
+    offered = {m for p in catalog.properties for m in p.modalities} if catalog else set()
     return TurnContext(
         today=now.astimezone(TIMEZONE).date(),
         tenant_name=tenant.name,
@@ -102,11 +105,12 @@ async def build_turn_context(
         state=state,
         history=history,
         new_text=new_text,
-        catalog=await load_catalog(session, tenant),
+        catalog=catalog,
         data_fresh=not is_data_stale(tenant.availability_updated_at, now),
         audio_not_understood=audio_not_understood,
         brokers_back=None if hours.is_open(now) else hours.describe_next_opening(now),
-        modalities=normalize(tenant.modalities or ()),
+        # D079: só as modalidades com imóvel no catálogo; as outras dizem que não há opções.
+        modalities=stocked(enabled, offered) if catalog and catalog.properties else enabled,
         institutional_profile=profile_from(tenant.institutional_profile),
         menu_config=dict(tenant.menu_config or {}),
     )

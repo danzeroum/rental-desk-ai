@@ -151,7 +151,7 @@ async def test_refused_season_is_shown_as_requested(
     _say(panel, CLIENT_3.phone, "Quero casa para o Réveillon para 6 pessoas")
     await worker.drain()
     state = _state(panel, CLIENT_3.phone)
-    assert "não trabalhamos com aluguel por temporada" in state["messages"][-1]["text"]
+    assert "não temos opções de aluguel por temporada" in state["messages"][-1]["text"]
     assert state["handoffs"] == [] and state["decision"]["action"] == (
         "Informar o que a imobiliária atende"
     )
@@ -234,13 +234,12 @@ async def test_cheapest_rent_out_of_scope_and_clean_payload(
     version = re.search(r'data-versao="([^"]+)"', page)
     assert version and version.group(1).startswith("/static/simulador.js?v=")
 
-    # D064: "mais barato" + tipo aproveitável fazem a busca parcial acontecer já nesta
-    # primeira resposta (modalidade implícita, ordenada por preço).
+    # D079: "aluguel" já é locação anual (nunca venda), ordenada por preço, na 1ª resposta.
     _say(panel, CLIENT_1.phone, "Qual é o aluguel mais barato de casa?")
     await worker.drain()
     state = _state(panel, CLIENT_1.phone)
     facts = {f["label"]: f["value"] for f in state["facts"]}
-    assert "Encontrei estas opções" in state["messages"][-1]["text"]  # busca parcial direta
+    assert facts["Modalidade"] == "Locação anual"
     assert facts["Ordem"] == "mais barato primeiro" and state["handoffs"] == []
     _say(panel, CLIENT_1.phone, "locação anual")
     await worker.drain()
@@ -312,3 +311,29 @@ async def test_session_memory_resume_after_lateral_questions(
     assert (
         "undefined" not in raw and "Simulador WhatsApp" not in panel.get("/operador/simulador").text
     )
+
+
+async def test_sale_then_rent_resolves_annual_rent_with_clean_filters(
+    panel: PanelClient, app_sessions: Sessions, ops_sessions: Sessions, redis: Redis,
+    keyring: Keyring,
+) -> None:  # fmt: skip
+    """D079 (Telegram, Rita Imóveis): depois de uma busca de venda "até 800 mil", "os imovei
+    mais barato para alugar" (com erros de digitação) resolvia venda e listava imóveis à venda.
+    Agora resolve locação anual, sem o teto de venda, ordenada pelo menor preço."""
+    tenant_id = await _listing_tenant(app_sessions, ops_sessions)
+    worker = Worker(app_sessions, redis, keyring)
+    _enter(panel, await _operator(app_sessions), tenant_id)
+    panel.post("/operador/simulador/resetar", {"phone": CLIENT_3.phone})
+
+    _say(panel, CLIENT_3.phone, "quero comprar casa até 800 mil")
+    await worker.drain()
+    _say(panel, CLIENT_3.phone, "ola quais ão os imovei mais barato para alugar em bertioga?")
+    await worker.drain()
+    state = _state(panel, CLIENT_3.phone)
+    facts = {f["label"]: f["value"] for f in state["facts"]}
+    assert facts["Modalidade"] == "Locação anual"
+    cards = state["search"]["properties"]
+    assert cards and all(c["price_label"].startswith("Aluguel: R$") for c in cards)
+    assert "Valor de venda" not in state["messages"][-1]["text"]
+    assert "800" not in state["search"]["criteria"]
+    assert "mais barato primeiro" in state["search"]["criteria"]
