@@ -22,6 +22,7 @@ from app.domain.decision import LISTING_CRITERIA, Action, Decision, HandoffReaso
 from app.domain.extraction import (
     THIRD_PARTY_NOTE,
     Extraction,
+    ground_central,
     ground_guests,
     ground_institutional,
     ground_intent,
@@ -59,6 +60,7 @@ from app.domain.modality import (
     Modality,
     rental_in_text,
 )
+from app.domain.places import catalog_name, neighborhood_terms
 from app.domain.pricing import InvalidStayError, Stay, quote
 from app.domain.prompts import (
     EXTRACTION_SCHEMA,
@@ -537,6 +539,7 @@ class ConversationEngine:
             return None
         extraction = ground_dates(extraction, ctx.new_text or "", ctx.today)
         extraction = ground_guests(extraction, ctx.new_text or "")
+        extraction = ground_central(extraction, ctx.new_text or "")
         extraction = ground_payment(extraction, ctx.new_text or "")
         extraction = ground_language(extraction, ctx.new_text or "")
         extraction = ground_other_guest_data(extraction, ctx.new_text or "")
@@ -871,17 +874,23 @@ class ConversationEngine:
         if ctx.catalog is None or stay is None or state.slots.guests is None:
             plan = self._handoff_plan(state, HandoffReason.HUMAN, None)
             return TurnResult(render.HANDOFF, state, handoff=plan)
+        terms = neighborhood_terms(
+            state.slots.neighborhood, profile_cities(ctx.institutional_profile)
+        )
         query = SearchQuery(
             stay=stay,
             guests=state.slots.guests,
             required=frozenset(Attribute(a) for a in state.slots.required),
             budget_max_cents=state.slots.budget_max_cents,
             sort_order=state.slots.sort_order,
+            neighborhoods=tuple(terms),
         )
         outcome = search(
             query, ctx.catalog.properties, ctx.catalog.rates, ctx.catalog.blocks,
             data_fresh=ctx.data_fresh,
         )  # fmt: skip
+        if terms and not outcome.offers:
+            return self._none_in_neighborhood(ctx, state, query)
         query_json = {
             "modality": str(Modality.TEMPORADA),
             "check_in": stay.check_in.isoformat(),
@@ -891,6 +900,7 @@ class ConversationEngine:
             "budget_max_cents": query.budget_max_cents,
             "data_fresh": ctx.data_fresh,
             "sort_order": str(query.sort_order) if query.sort_order else None,
+            "neighborhood": state.slots.neighborhood,
         }
         if not outcome.offers:
             return TurnResult(render.NO_RESULTS, state, search_query=query_json, search=outcome)
@@ -905,6 +915,28 @@ class ConversationEngine:
         )  # fmt: skip
         text = f"{opening}\n\n{cards}\n\n{closing}"
         return TurnResult(text, state, search_query=query_json, search=outcome, validator=validator)
+
+    @staticmethod
+    def _none_in_neighborhood(
+        ctx: TurnContext, state: ConversationState, query: SearchQuery
+    ) -> TurnResult:
+        """Nada no bairro pedido para as datas e o grupo (D079): diz isso, cita os bairros que
+        têm opção para o mesmo pedido (fato do catálogo) e oferece o corretor; nunca lista outro
+        bairro sem avisar. O bairro sai do estado: "pode ser outro" busca em todos."""
+        assert ctx.catalog is not None  # noqa: S101 - chamado só com catálogo
+        wider = search(
+            replace(query, neighborhoods=()), ctx.catalog.properties, ctx.catalog.rates,
+            ctx.catalog.blocks, data_fresh=ctx.data_fresh,
+        )  # fmt: skip
+        others = list(
+            dict.fromkeys(o.property.neighborhood for o in wider.offers if o.property.neighborhood)
+        )
+        cleared = state.model_copy(
+            update={"slots": state.slots.model_copy(update={"neighborhood": None})}
+        )
+        asked = catalog_name(list(query.neighborhoods), list(ctx.catalog.properties))
+        text = render.none_in_neighborhood(asked or state.slots.neighborhood or "", others)
+        return TurnResult(text, cleared)
 
     async def _phrases(
         self, ctx: TurnContext, calls: list[dict[str, Any]], *, options: int, flags: list[str],

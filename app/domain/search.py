@@ -18,6 +18,7 @@ from typing import Final
 
 from app.domain.catalog import BlockData, PropertyData, RateData, SortOrder
 from app.domain.modality import Modality
+from app.domain.places import in_neighborhood
 from app.domain.pricing import Quote, Stay, quote
 
 MAX_OFFERS: Final = 3
@@ -64,6 +65,8 @@ class SearchQuery:
     budget_max_cents: int | None = None
     sort_order: SortOrder | None = None
     """"Mais barato/mais caro": ordena só pelo total da estadia (D055)."""
+    neighborhoods: tuple[str, ...] = ()
+    """Bairros pedidos, já normalizados (`places.neighborhood_terms`); vazio = todos (D079)."""
 
 
 @dataclass(frozen=True)
@@ -91,6 +94,8 @@ def _matches(prop: PropertyData, query: SearchQuery) -> bool:
     if not prop.offers(Modality.TEMPORADA):
         return False
     if prop.max_guests is None or prop.max_guests < query.guests:
+        return False
+    if not in_neighborhood(prop, list(query.neighborhoods)):
         return False
     return all(attribute_value(prop, a) is True for a in query.required)
 

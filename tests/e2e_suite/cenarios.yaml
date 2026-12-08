@@ -356,6 +356,33 @@
       json_esperado: {modality: temporada}
       negativos: ["Valor de venda", "800"]
 
+- id: A18
+  bloco: A
+  descricao: Bairro sem opção para o grupo avisa em vez de listar outro bairro
+  severidade: alta
+  gate: true
+  turnos:
+    - cliente: tem casa no Indaiá para 8 pessoas de 20/01/2027 a 25/01/2027?
+      decisao_esperada: {passagem: false}
+      positivos: ["Não encontrei opções disponíveis em Indaiá", "corretor"]
+      negativos: ["Estimativa:", "(CA0496B)"]
+    - cliente: pode ser em outro bairro então
+      cards_min: 1
+      negativos: ["Não encontrei opções disponíveis"]
+
+- id: A19
+  bloco: A
+  descricao: Busca pela Riviera mostra só a Riviera; "região central" é o Centro
+  severidade: alta
+  gate: true
+  turnos:
+    - cliente: apartamento na Riviera para 4 pessoas de 20/01/2027 a 25/01/2027
+      cards_min: 1
+      negativos: ["(AP090)", "(CA312)", "(CA0496B)", "· Centro", "· Indaiá"]
+    - cliente: e na região central, para 6 pessoas?
+      cards_min: 1
+      negativos: ["· Riviera de São Lourenço", "· Indaiá"]
+
 # --- B · P preço e integridade numérica ---------------------------------------------------
 
 - id: B01

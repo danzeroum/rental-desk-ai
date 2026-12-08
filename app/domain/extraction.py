@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from app.core.masking import mask_pii
 from app.domain.catalog import PropertyType, SortOrder
 from app.domain.modality import UNDEFINED, Modality
+from app.domain.places import central_in_text
 from app.domain.search import Attribute
 
 SCHEMA_VERSION: Final = 1
@@ -595,3 +596,12 @@ def reaction_only(text: str | None) -> bool:
     if any(char.isalnum() for char in stripped):
         return stripped.lower() in _REACTION_WORDS
     return any(unicodedata.category(char) in _SYMBOL_CATS for char in stripped)
+
+
+def ground_central(extraction: Extraction, text: str) -> Extraction:
+    """ "Na região central" é o Centro (D079): o modelo às vezes não extrai o bairro e a busca
+    herdava o bairro anterior."""
+    if not central_in_text(text) or extraction.slots_update.neighborhood == "Centro":
+        return extraction
+    update = extraction.slots_update.model_copy(update={"neighborhood": "Centro"})
+    return extraction.model_copy(update={"slots_update": update})

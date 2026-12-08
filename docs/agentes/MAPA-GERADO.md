@@ -94,6 +94,7 @@
 | `app/domain/onboarding.py` | Assistente de implantação (RF28): os 7 passos e quanto já foi feito. Puro. |
 | `app/domain/para_resolver.py` | Lista "Para resolver" do Início do gestor (D073). Puro: recebe fatos, devolve itens. |
 | `app/domain/phones.py` | Telefone digitado no painel → E.164 (`+5511988887777`). Puro, sem I/O. |
+| `app/domain/places.py` | Bairros pedidos pelo cliente comparados ao bairro do cadastro (D054, D079). Puro, sem I/O. |
 | `app/domain/pricing.py` | Valor estimado de uma estadia (SPEC, seção 6). Puro, sem I/O. |
 | `app/domain/privacy.py` | Aviso de privacidade padrão (RF02, SPEC seção 9). Puro, sem I/O. |
 | `app/domain/prompts.py` | Prompts e esquemas JSON enviados ao LLM (SPEC, seção 3, passos 5 e 9). Puro. |
@@ -364,6 +365,7 @@
 | `tests/unit/domain/test_hours.py` | Horário dos corretores (RF12, RF24) em tempo comercial, fuso America/Sao_Paulo. |
 | `tests/unit/domain/test_menu.py` | D064: cardápio numérico determinístico — navegação sem IA, preservação de contexto |
 | `tests/unit/domain/test_modalities.py` | Modalidades (D052): temporada, locação anual e venda, resolvidas pelo código. |
+| `tests/unit/domain/test_neighborhood.py` | Bairro na busca de temporada (D079): filtro estrito, aviso sem opções no bairro e sinônimos. |
 | `tests/unit/domain/test_para_resolver.py` | Fase 4 (D073): lista "Para resolver" do Início. Um teste por tipo de item, depois a ordem. |
 | `tests/unit/domain/test_polish.py` | Ajustes depois dos testes com o modelo real (D054): cidade no bairro, exigências sem base, |
 | `tests/unit/domain/test_price_order_and_scope.py` | D055: "mais barato/mais caro" vira busca ordenada por preço; assunto fora do escopo |

@@ -315,6 +315,20 @@ def out_of_region(cities: Sequence[str], service_region: str) -> str:
     )
 
 
+def none_in_neighborhood(neighborhood: str, others: Sequence[str]) -> str:
+    """Temporada sem opção no bairro pedido (D079): avisa, cita os bairros com opção para o
+    mesmo pedido (do catálogo) e oferece o corretor, sem listar outro bairro por conta própria."""
+    where = neighborhood.strip().rstrip(".") or "esse bairro"
+    if others:
+        tail = (
+            f"Para essas datas e esse grupo tenho opções em {join_options(list(others), 'e')}: "
+            "se quiser, eu te mostro. Ou, se preferir, peço para um corretor procurar com você."
+        )
+    else:
+        tail = "Se quiser, mude as datas ou peça para falar com um corretor."
+    return f"Não encontrei opções disponíveis em {where} para esse pedido. {tail}"
+
+
 def listing_no_results(service_region: str | None) -> str:
     """Sem resultados na busca de venda/locação anual (C14/D064): além do texto padrão, cita a
     região atendida cadastrada, sem inventar imóveis nem prometer fora do escopo."""
