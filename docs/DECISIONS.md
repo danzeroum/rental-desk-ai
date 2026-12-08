@@ -1508,8 +1508,56 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   na IA entre fora de escopo e reclamação (as duas sem vazar dado). `ground_other_guest_data`
   fixa em código: fora de escopo, sem imóvel em foco. "Quem reservou comigo foi minha esposa"
   (o próprio cliente) não é afetado.
-- **Pendente (decisão de negócio):** A08, pedido fora da área atendida (Ubatuba, Guarujá) hoje vai
-  ao corretor; o roteiro pede recusar citando a região. Conta como falha no gate até decidir.
+- **A08 (fora da área atendida):** decidido e implementado no D079 (recusa citando a região, sem
+  corretor).
+
+## D079 · Ajustes dos testes reais no Telegram (modalidade, região, bairro, links, Compose)
+
+Contexto: com o commit `9c0de1a` em produção (Maritaca `S5-br-sp`), os testes ao vivo nos bots da
+Lindo Imóveis, Rita Imóveis e Demo Rodrigues mostraram seis pontos. Todos foram resolvidos em
+código determinístico, com teste.
+
+- **Aluguel nunca vira venda (`modality.rental_in_text`):** "alugar", "aluguel", "locação" (com
+  erros comuns: "alugel", "locaçao", "imovei") resolvem uma modalidade de aluguel no código,
+  nunca venda. "Anual", "por mês", "morar" → locação anual; datas, noites, feriado, "temporada"
+  → temporada; "alugar" sozinho continua a modalidade de aluguel da conversa e, se não houver,
+  vira locação anual — ou temporada, quando a imobiliária só tem temporada (lá "alugar" quer
+  dizer temporada). Com "comprar" na mesma frase, decide a IA. *Alternativa descartada:* sempre
+  locação anual, que recusaria "quero alugar uma casa" numa imobiliária só de temporada.
+- **Troca limpa:** mudar de modalidade descarta os filtros herdados (teto de valor, bairro, tipo,
+  quartos, exigências, ordem); valem só os ditos na mensagem. A modalidade presumida pela busca
+  parcial (D064) é marcada (`modality_implicit`) e confirmá-la não descarta nada.
+- **Sem troca silenciosa (`modality.stocked`):** as modalidades do atendimento são as
+  habilitadas que têm imóvel no catálogo aprovado. Pedir locação anual numa imobiliária sem
+  imóvel de locação responde "No momento não temos opções de locação anual na nossa base:
+  atendemos …" e oferece o corretor, sem abrir passagem e sem listar outra modalidade.
+- **Fora da região (A08, `institutional.cities_out_of_region`):** cidade conhecida citada com
+  preposição ("em Ubatuba", "ou Caraguatatuba") que não está na `service_region`/endereço do
+  perfil nem nos bairros do catálogo → recusa educada citando a região, sem corretor, com a
+  conversa aberta (ação `out_of_region`). Citar também um lugar atendido segue a busca; sem
+  região cadastrada, nada muda. Pedido explícito de corretor, reclamação etc. continuam passagem.
+- **Bairro na temporada (`places.py`):** a busca de temporada filtra pelo bairro pedido (antes
+  ignorava). Sem opção no bairro para as datas e o grupo: "Não encontrei opções disponíveis em
+  Indaiá…", com os bairros que têm opção para o mesmo pedido (do catálogo) e o corretor; o bairro
+  sai do estado, e "pode ser outro" busca em todos. Comparação por palavra inteira ("Módulo 1"
+  não casa com "Módulo 10"), nas três modalidades; "região central"/"área central" = Centro
+  (também no texto, quando a IA não extrai).
+- **Links:** o card da cotação focada (código citado) e o resumo do imóvel citado mostram
+  `Fotos:` quando o cadastro tem link; nunca inventam. O importador aceita "Link do anúncio",
+  "URL", "Fotos" etc. como `link_fotos` (antes a coluna era ignorada com aviso).
+- **Compose:** `LLM_BASE_URL`, `LLM_REASONING_EFFORT`, `LLM_TIMEOUT_SECONDS` e
+  `LLM_REFUSAL_FALLBACK` chegam a `app`, `worker` e `scheduler`; um teste exige que todo campo
+  `llm_*` da configuração esteja no Compose e no `.env.example`.
+- **Polimento:** "mais barato" desempata pelo total mensal (aluguel + condomínio + IPTU); região
+  sem ponto duplo ("Boracéia.. Se quiser"); o aviso "O calendário … não foi atualizado hoje pela
+  imobiliária" saiu (cada card já diz "Disponibilidade a confirmar com o corretor."); busca
+  parcial abre com "Encontrei estas opções para o seu pedido:"; "Olá!" só na apresentação (a
+  frase da IA perde o cumprimento no código e o prompt pede para não cumprimentar; o cardápio
+  não cumprimenta).
+- **Suíte:** A08 deixa de ser pendente; novos A16–A19 (venda → locação sem estoque, venda →
+  "alugar" com erros, bairro sem opção, Riviera/região central). A planilha completa da Rita
+  (`rita-imoveis.xlsx`) não chegou ao ambiente de desenvolvimento; o caso venda + locação está
+  coberto pelo teste de integração com a demo de venda/locação.
 
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 

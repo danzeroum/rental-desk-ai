@@ -6,6 +6,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D079: pedido em cidade fora da região atendida recebe recusa educada citando a região, sem
+  corretor; busca de temporada filtra pelo bairro pedido e avisa quando não há opção nele; card da
+  cotação focada e do imóvel citado mostram o link das fotos; importador aceita "Link do anúncio"/
+  "URL" como link das fotos; cenários A16–A19 na suíte.
 - D078: suíte de validação S/A/B (54 cenários) em trilha dupla (FakeLLM no CI, IA real com
   `make e2e-live`), com bancada de banco e fila reais, oráculo do catálogo e gate de release.
 - D077: provedor de IA compatível com OpenAI (Maritaca `S5`/`S5-br-sp`), conjunto de ouro com
@@ -68,6 +72,14 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   imóvel em foco, retomada "esse aí"/"o primeiro"/código) e log `turno_processado` por volta.
 
 ### Corrigido
+- D079: "alugar"/"aluguel"/"locação" (com erros de digitação) depois de uma busca de venda listava
+  imóveis à venda; agora resolve aluguel e descarta os filtros da venda. Modalidade sem imóvel no
+  catálogo diz que não há opções e oferece o corretor, sem trocar de modalidade em silêncio.
+- D079: `docker-compose.yml` não repassava `LLM_BASE_URL`, `LLM_REASONING_EFFORT`,
+  `LLM_TIMEOUT_SECONDS` e `LLM_REFUSAL_FALLBACK` (o contêiner com `openai_compatible` não subia).
+- D079: "mais barato" desempata pelo total mensal; sem ponto duplo depois da região; "região
+  central" é o Centro; sem o aviso de calendário desatualizado, sem "pelos dados que você já me
+  deu" e sem "Olá!" repetido no meio da conversa; "Módulo 1" não casa mais com "Módulo 10".
 - D078: cotação respeita a lotação; passagem aberta não duplica; "quero a 2" leva a casa ao
   corretor; check-in/out vêm da aba Regras; data inexistente não vira cotação; diária sem período
   pede as datas; "e se formos 6?" recota o mesmo imóvel; "2 casal e 3 criança" = 7 hóspedes.

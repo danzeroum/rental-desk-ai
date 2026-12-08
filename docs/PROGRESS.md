@@ -23,6 +23,17 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Ajustes dos testes reais no Telegram (D079) — 08/12/2026
+
+- **D079:** aluguel nunca vira venda e troca de modalidade descarta os filtros herdados;
+  modalidade sem imóvel avisa em vez de trocar; A08 (fora da região) recusa citando a região sem
+  corretor; bairro estrito na temporada; links de fotos nos cards de temporada; Compose repassa
+  as variáveis `LLM_*`; polimento de ordenação e copy. Testes: `test_modalities.py`,
+  `test_neighborhood.py`, `test_guardrails.py`, `test_render.py`, `test_compose.py`,
+  `test_workbook.py`, integração `test_modalities.py`; suíte A08, A16–A19.
+
+---
+
 ## Suíte de validação S/A/B em trilha dupla (D078) — 08/12/2026
 
 - **D078:** 54 cenários (S01–S13, A01–A15, B01–B26) com bancada de banco, fila e worker reais,
@@ -36,7 +47,7 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
   guardas: S5 127/134 (95%), S5-br-sp 128/134 (96%), passagem correta 97%, zero fato fora da
   base (`docs/golden/comparacao-maritaca-2026-12-08.md`). `verificar.sh`: 1.690 testes + 107 do
   ouro verdes.
-- **Pendente (decisão de negócio):** A08 (pedido fora da área atendida).
+- **A08:** decidido no D079.
 - **Pendente (humano):** trocar a VPS de Ollama para Maritaca e rodar `make e2e-live` lá.
 
 ---
