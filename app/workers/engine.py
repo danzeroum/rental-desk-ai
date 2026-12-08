@@ -891,7 +891,7 @@ class ConversationEngine:
             data_fresh=ctx.data_fresh,
         )  # fmt: skip
         if terms and not outcome.offers:
-            return self._none_in_neighborhood(ctx, state, query)
+            return self._none_in_neighborhood(ctx, ctx.catalog, state, query)
         query_json = {
             "modality": str(Modality.TEMPORADA),
             "check_in": stay.check_in.isoformat(),
@@ -919,15 +919,14 @@ class ConversationEngine:
 
     @staticmethod
     def _none_in_neighborhood(
-        ctx: TurnContext, state: ConversationState, query: SearchQuery
+        ctx: TurnContext, catalog: Catalog, state: ConversationState, query: SearchQuery
     ) -> TurnResult:
         """Nada no bairro pedido para as datas e o grupo (D079): diz isso, cita os bairros que
         têm opção para o mesmo pedido (fato do catálogo) e oferece o corretor; nunca lista outro
         bairro sem avisar. O bairro sai do estado: "pode ser outro" busca em todos."""
-        assert ctx.catalog is not None  # noqa: S101 - chamado só com catálogo
         wider = search(
-            replace(query, neighborhoods=()), ctx.catalog.properties, ctx.catalog.rates,
-            ctx.catalog.blocks, data_fresh=ctx.data_fresh,
+            replace(query, neighborhoods=()), catalog.properties, catalog.rates, catalog.blocks,
+            data_fresh=ctx.data_fresh,
         )  # fmt: skip
         others = list(
             dict.fromkeys(o.property.neighborhood for o in wider.offers if o.property.neighborhood)
@@ -935,7 +934,7 @@ class ConversationEngine:
         cleared = state.model_copy(
             update={"slots": state.slots.model_copy(update={"neighborhood": None})}
         )
-        asked = catalog_name(list(query.neighborhoods), list(ctx.catalog.properties))
+        asked = catalog_name(list(query.neighborhoods), list(catalog.properties))
         text = render.none_in_neighborhood(asked or state.slots.neighborhood or "", others)
         return TurnResult(text, cleared)
 
