@@ -34,6 +34,7 @@ from app.domain.extraction import (
 from app.domain.institutional import (
     InstitutionalProfile,
     asked_topics,
+    cities_out_of_region,
     profile_cities,
     profile_from,
 )
@@ -41,6 +42,7 @@ from app.domain.listing import ListingQuery, search_listings
 from app.domain.modality import Modality
 from app.domain.state import ConversationState
 from app.importer.listing_sample import build_listing_sample
+from app.importer.sample import build_sample
 from app.workers.engine import Catalog, ConversationEngine, TurnContext, TurnResult
 
 TODAY = date(2026, 12, 4)
@@ -435,3 +437,49 @@ def test_other_guest_data_is_always_out_of_scope(text: str, other: bool) -> None
     grounded = ground_other_guest_data(extraction, text)
     assert (grounded.intent is IntentKind.OUT_OF_SCOPE) is other
     assert (grounded.refers_to is None) is other
+
+
+# --- D079 (A08): cidade fora da região atendida ---------------------------------------------
+
+REGION = {"service_region": "Bertioga, Guarujá e Santos."}
+
+
+@pytest.mark.parametrize(
+    ("text", "outside"),
+    [("vocês têm casa para alugar em Ubatuba ou Caraguatatuba?", ["Ubatuba", "Caraguatatuba"]),
+     ("casa em São Sebastião para o carnaval", ["São Sebastião"]),
+     ("tem casa no Guarujá ou em Ubatuba?", []),  # cita um lugar atendido: segue a busca
+     ("casa em Bertioga para 4", []), ("quero perto de uma praia grande", []),
+     ("apartamento na Riviera", []), ("casa para 4 de 10/12 a 15/12", [])],
+)  # fmt: skip
+def test_cities_out_of_region(text: str, outside: list[str]) -> None:
+    assert cities_out_of_region(text, REGION) == outside
+
+
+def test_out_of_region_needs_a_registered_region_and_respects_catalog_places() -> None:
+    assert cities_out_of_region("casa em Ubatuba", {}) == []  # sem região: não adivinha
+    assert cities_out_of_region("casa em Maresias", REGION, frozenset({"Maresias"})) == []
+
+
+def test_out_of_region_text_cites_region_without_double_period() -> None:
+    text = render.out_of_region(["Ubatuba", "Caraguatatuba"], "Bertioga, Guarujá e Santos.")
+    assert text.startswith("No momento não atendemos Ubatuba nem Caraguatatuba")
+    assert "cobre Bertioga, Guarujá e Santos. Se quiser" in text and ".." not in text
+
+
+async def test_engine_refuses_other_city_without_handoff() -> None:
+    engine = ConversationEngine(FakeLLM())
+    data = build_sample(2026)
+    ctx = TurnContext(
+        today=date(2026, 12, 4), tenant_name="Imobiliária Teste", assistant_name="Lia",
+        tone="formal", privacy_url="https://x/p", first_response=False,
+        state=ConversationState(), history=[],
+        new_text="vocês têm casa para alugar em Ubatuba ou Caraguatatuba?",
+        catalog=Catalog("0" * 64, data.properties, data.rates, data.blocks), data_fresh=True,
+        institutional_profile=REGION,
+    )  # fmt: skip
+    result = await engine.run(ctx)
+    assert result.handoff is None
+    assert result.decision is not None and result.decision.action == "out_of_region"
+    assert "não atendemos Ubatuba nem Caraguatatuba" in result.text
+    assert result.state.slots.neighborhood is None

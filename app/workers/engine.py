@@ -39,7 +39,7 @@ from app.domain.extraction import (
     third_party_referral,
 )
 from app.domain.holidays import ground_dates
-from app.domain.institutional import profile_cities
+from app.domain.institutional import cities_out_of_region, profile_cities
 from app.domain.listing import ListingOutcome, ListingQuery, search_listings
 from app.domain.menu import (
     MenuOption,
@@ -83,6 +83,16 @@ from app.domain.validator import validate_phrase
 
 MAX_WRITER_ATTEMPTS: Final = 2
 log = get_logger(__name__)
+
+_REGION_REROUTABLE: Final = frozenset({
+    Action.SEARCH, Action.ASK, Action.ACKNOWLEDGE, Action.UNSUPPORTED_MODALITY,
+    Action.OUT_OF_SCOPE, Action.ANSWER_INFO,
+})  # fmt: skip
+"""Ações que um pedido noutra cidade troca pela recusa da região (D079)."""
+_REFERENCE_TEXTS: Final = {
+    Action.ASK_REFERENCE: render.NEED_REFERENCE,
+    Action.UNKNOWN_REFERENCE: render.UNKNOWN_REFERENCE,
+}
 
 
 # Pistas determinísticas de pedido de preço/cotação (D068): "quantos quartos" etc. ficam fora.
@@ -321,6 +331,7 @@ class ConversationEngine:
         extraction, state, cited = self._cite_from_catalog(ctx, extraction)
         extraction = self._modality_from_code(ctx, state, extraction)
         decision = decide(extraction, state, today=ctx.today, enabled=ctx.modalities)
+        decision = self._outside_region(ctx, state, decision)
         dates = extraction.slots_update if extraction else None
         focused = self._focused_quote(
             ctx, decision, refers_to=extraction.refers_to if extraction else None,
@@ -335,6 +346,27 @@ class ConversationEngine:
         result.decision = decision
         result.extraction = extraction.model_dump(mode="json") if extraction else None
         return result
+
+    @staticmethod
+    def _outside_region(ctx: TurnContext, state: ConversationState, decision: Decision) -> Decision:
+        """Pedido numa cidade fora da região atendida (D079, A08): recusa citando a região, sem
+        passar ao corretor; o estado não guarda a cidade (o próximo pedido começa limpo).
+        Pedido explícito de corretor, reclamação, pagamento etc. seguem como passagem."""
+        reroutable = decision.action in _REGION_REROUTABLE or (
+            decision.action is Action.HANDOFF and decision.reason is HandoffReason.COMMERCIAL
+        )
+        if not reroutable:
+            return decision
+        places = frozenset(
+            p.neighborhood
+            for p in (ctx.catalog.properties if ctx.catalog else [])
+            if p.neighborhood
+        )
+        outside = cities_out_of_region(ctx.new_text or "", ctx.institutional_profile, places)
+        if not outside:
+            return decision
+        log.info("fora_da_regiao", cidades=len(outside))
+        return Decision(Action.OUT_OF_REGION, state, attribute=", ".join(outside))
 
     @staticmethod
     def _audio_fallback(ctx: TurnContext) -> TurnResult:
@@ -557,6 +589,7 @@ class ConversationEngine:
                 | Action.ACKNOWLEDGE
                 | Action.OUT_OF_SCOPE
                 | Action.UNKNOWN_REFERENCE
+                | Action.OUT_OF_REGION
             ):
                 return TurnResult(self._fixed_text(ctx, decision), state)
             case Action.ANSWER_ATTRIBUTE | Action.ANSWER_RULE | Action.ANSWER_INFO:
@@ -577,12 +610,13 @@ class ConversationEngine:
             case Action.UNSUPPORTED_MODALITY:
                 requested = decision.requested_modality or Modality.TEMPORADA
                 return render.unsupported_modality(requested, ctx.modalities)
-            case Action.ASK_REFERENCE:
-                return render.NEED_REFERENCE
+            case Action.ASK_REFERENCE | Action.UNKNOWN_REFERENCE:
+                return _REFERENCE_TEXTS[decision.action]
+            case Action.OUT_OF_REGION:
+                region = ctx.institutional_profile.get("service_region") or ""
+                return render.out_of_region((decision.attribute or "").split(", "), region)
             case Action.OUT_OF_SCOPE:
                 return render.out_of_scope(ctx.modalities)
-            case Action.UNKNOWN_REFERENCE:
-                return render.UNKNOWN_REFERENCE
             case Action.ACKNOWLEDGE:
                 return render.LISTING_ACKNOWLEDGE if listing else render.ACKNOWLEDGE
         return cls._question(ctx, decision)

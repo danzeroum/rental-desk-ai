@@ -49,6 +49,7 @@ class Action(StrEnum):
     OUT_OF_SCOPE = "out_of_scope"  # assunto que não é imóvel: resposta fixa, sem corretor (D055)
     ANSWER_INFO = "answer_info"  # horário, endereço, região: regra ou resposta curta (D056)
     UNKNOWN_REFERENCE = "unknown_reference"  # posição/código fora da conversa (D056)
+    OUT_OF_REGION = "out_of_region"  # cidade fora da região atendida: recusa sem corretor (D079)
 
 
 class HandoffReason(StrEnum):

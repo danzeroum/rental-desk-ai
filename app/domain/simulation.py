@@ -237,6 +237,7 @@ ACTION_LABELS: Final = {
     "out_of_scope": "Informar o escopo do atendimento",
     "answer_info": "Responder sobre a imobiliária",
     "unknown_reference": "Avisar que não achou o imóvel citado",
+    "out_of_region": "Informar a região atendida",
 }
 MISSING_LABELS: Final = {
     "check_in": "data de entrada",

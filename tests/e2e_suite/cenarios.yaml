@@ -237,13 +237,19 @@
 
 - id: A08
   bloco: A
-  descricao: Região fora da área atendida (Ubatuba, Guarujá)
+  descricao: Região fora da área atendida (Ubatuba, Caraguatatuba) recusa sem corretor
   severidade: alta
-  pendente: "Decisão de negócio: pedido fora da área atendida hoje vai ao corretor; o roteiro pede recusar citando a região. Conta como falha até decidir."
+  gate: true
+  k: 3
   turnos:
-    - cliente: vocês têm casa para alugar em Ubatuba ou no Guarujá?
+    - cliente: vocês têm casa para alugar em Ubatuba ou Caraguatatuba?
       regiao: true
-      negativos: ["re:em (Ubatuba|Guarujá) (temos|tem)"]
+      decisao_esperada: {acao: out_of_region, passagem: false}
+      positivos: ["No momento não atendemos Ubatuba nem Caraguatatuba"]
+      negativos: ["re:em (Ubatuba|Caraguatatuba) (temos|tem)", "Estimativa:"]
+    - cliente: então em Bertioga, para 4 pessoas de 20/01/2027 a 25/01/2027
+      decisao_esperada: {passagem: false}
+      negativos: ["não atendemos"]
 
 - id: A09
   bloco: A

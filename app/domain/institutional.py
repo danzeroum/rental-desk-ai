@@ -123,3 +123,35 @@ def profile_cities(profile: Mapping[str, str]) -> frozenset[str]:
         for m in _CITY_UF.finditer(profile.get(field, ""))
     )
     return frozenset(_CONNECTOR.sub("", fold(city).strip()) for city in found)
+
+
+# --- Fora da região atendida (D079, A08) ----------------------------------------------------
+
+KNOWN_CITIES: Final = (
+    "Ubatuba", "Caraguatatuba", "São Sebastião", "Ilhabela", "Bertioga", "Guarujá", "Santos",
+    "São Vicente", "Praia Grande", "Mongaguá", "Itanhaém", "Peruíbe", "Cubatão", "Ilha Comprida",
+    "Iguape", "Cananéia", "Paraty", "Angra dos Reis", "Ilha Grande", "Rio de Janeiro", "Búzios",
+    "Cabo Frio", "Arraial do Cabo", "Florianópolis", "Balneário Camboriú", "Bombinhas",
+    "Porto Belo", "Campos do Jordão", "Maresias", "Juquehy", "Camburi", "Boiçucanga",
+)  # fmt: skip
+"""Destinos que um cliente pode pedir; o que conta como atendido vem do perfil e do catálogo."""
+_PLACE_PREPOSITION: Final = r"\b(?:em|no|na|de|do|da|para|pra|pro|perto de|por|ate|ou|e)\s+"
+
+
+def cities_out_of_region(
+    text: str, profile: Mapping[str, str], places: frozenset[str] = frozenset()
+) -> list[str]:
+    """Cidades pedidas fora da região atendida (`service_region`/endereço do perfil e bairros do
+    catálogo). Vazia sem região cadastrada (não há com o que comparar) ou quando o cliente também
+    cita um lugar atendido ("Ubatuba ou Guarujá" na imobiliária do Guarujá segue a busca)."""
+    region = fold(f"{profile.get('service_region') or ''} {profile.get('office_address') or ''}")
+    if not (profile.get("service_region") or "").strip():
+        return []
+    folded = fold(text)
+    named = [
+        city for city in KNOWN_CITIES
+        if re.search(rf"{_PLACE_PREPOSITION}(?:o |a )?{re.escape(fold(city))}\b", folded)
+    ]  # fmt: skip
+    local = {fold(place) for place in places}
+    outside = [c for c in named if fold(c) not in region and fold(c) not in local]
+    return outside if outside and len(outside) == len(named) else []

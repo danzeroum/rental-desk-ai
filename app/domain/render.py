@@ -299,13 +299,23 @@ LISTING_NO_RESULTS: Final = (
 )
 
 
+def out_of_region(cities: Sequence[str], service_region: str) -> str:
+    """Cidade fora da região atendida (D079, A08): recusa educada citando a região cadastrada,
+    sem abrir passagem e com a conversa aberta para um pedido dentro dela."""
+    return (
+        f"No momento não atendemos {join_options(list(cities), 'nem')}: nosso atendimento cobre "
+        f"{service_region.strip().rstrip('.')}. Se quiser, me conte o que procura na nossa região "
+        "que eu te mostro as opções."
+    )
+
+
 def listing_no_results(service_region: str | None) -> str:
     """Sem resultados na busca de venda/locação anual (C14/D064): além do texto padrão, cita a
     região atendida cadastrada, sem inventar imóveis nem prometer fora do escopo."""
     if not service_region:
         return LISTING_NO_RESULTS
     return (
-        f"{LISTING_NO_RESULTS} Meus atendimentos cobrem {service_region}. "
+        f"{LISTING_NO_RESULTS} Meus atendimentos cobrem {service_region.strip().rstrip('.')}. "
         "Se quiser, me diga outro bairro ou outra faixa dentro dessa área."
     )
 
