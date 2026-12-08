@@ -6,6 +6,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D070 (Fase 6 do redesenho): Datas e calendários em abas; Planilha com a versão no ar e a
+  aguardando no topo; conferência com resumo, barra de aprovação fixa e confirmação nomeando as
+  casas que saem do catálogo.
 - D069 (Fase 5 do redesenho): Configurações em abas com um Salvar cada, página Equipe e
   plantão, Telegram ligado em um passo ("Conectar e testar") e WhatsApp conectado em Canais.
 - D068 (Fase 4 do redesenho): Início com a lista "Para resolver" (do mais urgente para o

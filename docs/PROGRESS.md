@@ -23,6 +23,16 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Redesenho Balcão Certo · Fase 6 (catálogo) — concluído em 08/12/2026
+
+- **D070:** Datas e calendários com abas e confirmação no fim da lista; Planilha com versões no
+  topo, envio como zona de arraste e Planilha Google recolhível; conferência com resumo e barra de
+  aprovação fixa, e confirmação nomeando as casas que saem. Testes:
+  `tests/integration/test_catalogo_telas.py`.
+- **Próximo:** Fase 7 (operador e demonstração).
+
+---
+
 ## Redesenho Balcão Certo · Fase 5 (configurações e canais) — concluído em 07/12/2026
 
 - **D069:** Configurações em abas (Assistente · Horário e modalidades · Perfil), um Salvar por

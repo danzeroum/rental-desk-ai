@@ -1,15 +1,15 @@
 {% extends "panel/_layout.html" %}
 {% set atual = "planilha" %}
+{% from "_icones.html" import icone_aviso %}
 {% block title %}Planilha com erros{% endblock %}
 {% block content %}
-<h1>A planilha tem erros</h1>
-<p>Nada foi gravado. Corrija os pontos abaixo em <strong>{{ file_name }}</strong> e envie de novo.</p>
-<ul class="cartao">
-  {% for issue in report.errors %}<li>{{ issue.describe() }}</li>{% endfor %}
-</ul>
+<header class="cabecalho"><div><p class="acima"><a href="/painel/dados">← Planilha</a></p><h1>A planilha tem erros</h1></div></header>
+<p class="aviso erro" role="alert">{{ icone_aviso("erro") }}<span><strong>Nada foi gravado.</strong> Corrija os pontos abaixo em <strong>{{ file_name }}</strong> e envie de novo.</span></p>
+<section class="cartao"><h2>Erros (impedem a importação)</h2>
+  <ul>{% for issue in report.errors %}<li>{{ issue.describe() }}</li>{% endfor %}</ul></section>
 {% if report.warnings %}
-<h2>Avisos (não impedem a importação)</h2>
-<ul class="cartao">{% for issue in report.warnings %}<li>{{ issue.describe() }}</li>{% endfor %}</ul>
+<section class="cartao"><h2>Avisos (não impedem)</h2>
+  <ul>{% for issue in report.warnings %}<li>{{ issue.describe() }}</li>{% endfor %}</ul></section>
 {% endif %}
-<p><a href="/painel/dados">Voltar</a></p>
+<a class="botao" href="/painel/dados">Enviar de novo</a>
 {% endblock %}

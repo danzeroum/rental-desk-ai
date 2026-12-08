@@ -1,18 +1,21 @@
 {% extends "panel/_layout.html" %}
+{#- Conferência de uma versão (D070): resumo no topo, avisos, casas e barra de aprovação fixa.
+    Com casas saindo, Aprovar pede confirmação nomeando as casas. -#}
 {% set atual = "planilha" %}
-{% from "_icones.html" import icone_aviso %}
 {% block title %}Versão {{ snapshot.version }}{% endblock %}
 {% block content %}
-<h1>Versão {{ snapshot.version }} da planilha</h1>
-<p class="dica">Arquivo {{ snapshot.file_name or "—" }} · código de conferência <code>{{ snapshot.content_hash[:12] }}</code>
-{% if snapshot.approved_at %} · aprovada em {{ snapshot.approved_at | local("%d/%m/%Y %H:%M") }}{% endif %}</p>
-{% if added or removed %}
-<section class="cartao">
-  <h2>Mudanças em relação à versão no ar</h2>
-  {% if added %}<p>Casas novas: {{ added | join(", ") }}</p>{% endif %}
-  {% if removed %}<p class="aviso alerta">{{ icone_aviso("alerta") }}<span>Casas que saem: {{ removed | join(", ") }}</span></p>{% endif %}
-</section>
-{% endif %}
+<header class="cabecalho"><div><p class="acima"><a href="/painel/dados">← Planilha</a></p>
+  <h1>{% if is_draft %}Conferir versão {{ snapshot.version }}{% else %}Versão {{ snapshot.version }} da planilha{% endif %}</h1>
+  <p class="dica">{{ snapshot.file_name or "—" }} · código de conferência <code>{{ snapshot.content_hash[:12] }}</code>
+  {% if snapshot.approved_at %} · aprovada em {{ snapshot.approved_at | local("%d/%m/%Y %H:%M") }}{% endif %}</p></div></header>
+<div class="resumo">
+  <div class="tile"><p class="dica">Casas novas</p><p class="numero{% if added %} mais{% endif %}">+{{ added | length }}</p>
+    <p class="dica">{{ added | join(", ") if added else "nenhuma" }}</p></div>
+  <div class="tile"><p class="dica">Saem do catálogo</p><p class="numero{% if removed %} menos{% endif %}">−{{ removed | length }}</p>
+    <p class="dica">{{ removed | join(", ") if removed else "nenhuma" }}</p></div>
+  <div class="tile"><p class="dica">Avisos</p><p class="numero">{{ snapshot.warnings | length }}</p>
+    <p class="dica">{{ "não impedem aprovar" if snapshot.warnings else "nenhum" }}</p></div>
+</div>
 {% if snapshot.warnings %}
 <section class="cartao">
   <h2>Avisos</h2>
@@ -21,12 +24,14 @@
 {% endif %}
 <section class="cartao">
   <h2>{{ properties | length }} casas · {{ snapshot.blocks | length }} bloqueios na planilha</h2>
-  <div class="tabela"><table>
+  <div class="tabela"><table class="responsiva">
     <thead><tr><th>Código</th><th>Casa</th><th>Bairro</th><th>Pessoas</th><th>Diária</th></tr></thead>
     <tbody>
     {% for p in properties %}
-    <tr><td>{{ p.code }}</td><td>{{ p.title }}</td><td>{{ p.neighborhood or "—" }}</td><td>{{ p.max_guests or "—" }}</td>
-        <td>{{ ranges.get(p.code, "sem tarifa") }}</td></tr>
+    <tr><td data-rotulo="Código">{{ p.code }}</td>
+      <td data-rotulo="Casa"><span>{{ p.title }}{% if p.code in added %} <span class="selo ok sem-ponto">nova</span>{% endif %}</span></td>
+      <td data-rotulo="Bairro">{{ p.neighborhood or "—" }}</td><td data-rotulo="Pessoas">{{ p.max_guests or "—" }}</td>
+      <td data-rotulo="Diária">{{ ranges.get(p.code, "sem tarifa") }}</td></tr>
     {% endfor %}
     </tbody>
   </table></div>
@@ -37,14 +42,19 @@
 </section>
 {% endif %}
 {% if is_draft %}
-<div class="acoes">
-  <form method="post" action="/painel/dados/{{ snapshot.id }}/aprovar">
-    <input type="hidden" name="csrf" value="{{ csrf }}"><button>Aprovar e pôr no ar</button>
-  </form>
-  <form method="post" action="/painel/dados/{{ snapshot.id }}/recusar">
-    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="secundario">Recusar</button>
-  </form>
+<div class="barra-acao">
+  <span class="dica">Aprovar põe a versão {{ snapshot.version }} no ar na hora. A versão anterior fica guardada.</span>
+  <div class="acoes">
+    <form method="post" action="/painel/dados/{{ snapshot.id }}/recusar">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button class="secundario">Recusar</button>
+    </form>
+    <form method="post" action="/painel/dados/{{ snapshot.id }}/aprovar"{% if removed %}
+          data-confirmar="Aprovar a versão {{ snapshot.version }} e tirar {{ removed | join(', ') }} do catálogo?"
+          data-confirmar-detalhe="O assistente para de oferecer {{ 'essas casas' if removed | length > 1 else 'essa casa' }} agora."
+          data-confirmar-botao="Aprovar e pôr no ar"{% endif %}>
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button>Aprovar e pôr no ar</button>
+    </form>
+  </div>
 </div>
 {% endif %}
-<p><a href="/painel/dados">Voltar</a></p>
 {% endblock %}

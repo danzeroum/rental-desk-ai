@@ -1198,6 +1198,27 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Fora desta fase:** contador "1 alteração não salva" e "Descartar" do Perfil (precisariam de
   JavaScript novo) e a linha "última mensagem" do WhatsApp (não há consulta pronta para isso).
 
+## D070 · Redesenho Balcão Certo · Fase 6: Datas e calendários e Planilha
+
+- **Só telas:** nenhuma rota nova. Bloqueios ganhou dois campos no contexto (`ago`, `stale`) para o
+  aviso "Última confirmação há N h", com o mesmo `FRESHNESS_LIMIT` do assistente; o "há N h" vem de
+  `app/domain/para_resolver.py:tempo_desde` (o mesmo do Início).
+- **Datas e calendários:** cabeçalho comum (`panel/_datas_cab.html`) com abas Bloqueios |
+  Calendários (iCal); o corretor vê só Bloqueios (Calendários segue `ManagerCtx`). "As datas acima
+  estão certas" foi para o fim da lista, numa `.barra-acao`. "Liberar…" e "Remover…" (calendário)
+  pedem confirmação nomeando a casa; remover calendário avisa que os bloqueios dele saem junto.
+  Sem calendários, a aba mostra o estado vazio já com a ajuda do iCal; com calendários, a ajuda
+  fica recolhida em "Onde acho o link iCal?".
+- **Planilha:** versão no ar e versão aguardando (com "Conferir e aprovar") no topo; envio como zona
+  de arraste (o `input type=file` estilizado; sem JS, um texto aparece por CSS quando há arquivo
+  escolhido); Planilha Google recolhível, aberta quando já ligada; "Desligar…" pede confirmação.
+- **Conferência:** resumo no topo (+N casas novas, −N saem, N avisos), tabela responsiva e barra
+  de ação fixa com Recusar e "Aprovar e pôr no ar". Com casas saindo, Aprovar pede confirmação
+  nomeando as casas ("Aprovar a versão 2 e tirar CASA09 do catálogo?"); sem casas saindo, aprova
+  direto, como antes.
+- **Fora desta fase:** o número de casas da versão no ar no topo da Planilha (exigiria consulta nova
+  na rota) e "Casa · título" no seletor de bloqueio (a rota só entrega os códigos).
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

@@ -80,7 +80,8 @@ def _hora(moment: datetime, now: datetime) -> str:
     return local.strftime("%H:%M") if local.date() == today else local.strftime("%d/%m, %H:%M")
 
 
-def _espera(created: datetime, now: datetime) -> str:
+def tempo_desde(created: datetime, now: datetime) -> str:
+    """ "18 min", "26 h", "3 dias" (horas até 48 h): usado no Início e em Bloqueios."""
     minutes = max(int((now - created).total_seconds() // 60), 0)
     if minutes < 60:  # noqa: PLR2004
         return f"{minutes} min"
@@ -109,7 +110,7 @@ def _passagens(p: Pendencias, now: datetime) -> FilaItem | None:
     detalhe = "Ninguém assumiu ainda."
     if p.passagem_mais_antiga is not None:
         quem = "A mais antiga" if p.passagens_abertas > 1 else "Chegou"
-        detalhe = f"{quem} há {_espera(p.passagem_mais_antiga, now)}"
+        detalhe = f"{quem} há {tempo_desde(p.passagem_mais_antiga, now)}"
         detalhe += f": {p.passagem_resumo}." if p.passagem_resumo else "."
     return FilaItem(
         "alerta", "passagem", f"{titulo} {p.pessoa_equipe}", detalhe, "Ver passagens",
@@ -122,7 +123,7 @@ def _datas(p: Pendencias, now: datetime) -> FilaItem | None:
     if updated is not None and now - updated <= FRESHNESS_LIMIT:
         return None
     titulo = (
-        f"Datas sem confirmação há {_espera(updated, now)}"
+        f"Datas sem confirmação há {tempo_desde(updated, now)}"
         if updated
         else "Datas das casas ainda não confirmadas"
     )

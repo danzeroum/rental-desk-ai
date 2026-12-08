@@ -15,7 +15,9 @@ from starlette.datastructures import UploadFile
 from app.core.audit import append_audit
 from app.core.config import TIMEZONE
 from app.core.logging import get_logger
+from app.domain.para_resolver import tempo_desde
 from app.domain.render import br_date, brl
+from app.domain.search import FRESHNESS_LIMIT
 from app.importer.model import ImportReport
 from app.importer.service import (
     SnapshotStateError,
@@ -205,6 +207,8 @@ async def blocks_page(request: Request, ctx: TenantCtx, error: str | None = None
         {
             "rows": rows, "codes": codes, "today": today.isoformat(), "error": error,
             "updated": local_time(updated) if updated else None,
+            "ago": tempo_desde(updated, ctx.now()) if updated else None,
+            "stale": updated is None or ctx.now() - updated > FRESHNESS_LIMIT,
         },
     )  # fmt: skip
 

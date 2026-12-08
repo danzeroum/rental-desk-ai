@@ -417,6 +417,7 @@
 | `tests/integration/test_alerts.py` | Alertas ao operador: plataforma (fila, disco, backup) e imobiliárias, sem repetir. |
 | `tests/integration/test_audit_log.py` | Trilha de auditoria: só inclusão, encadeada por hash, detecta adulteração. |
 | `tests/integration/test_calendar_sync.py` | Calendários iCal (RF26): bloqueios do Airbnb em até 15 min, falhas e validade das datas. |
+| `tests/integration/test_catalogo_telas.py` | Fase 6 do redesenho (D070): Datas e calendários com abas e Planilha com resumo no topo e barra |
 | `tests/integration/test_channels_service.py` | Serviço de canais (D061) direto, sem o painel: estados, mensagens de erro claras e limpeza. |
 | `tests/integration/test_check_isolation.py` | Script de auditoria de isolamento (scripts/check_isolation.sh): roda com o papel da aplicação, |
 | `tests/integration/test_cli.py` | Comandos de administração: operador e redefinição do autenticador. |

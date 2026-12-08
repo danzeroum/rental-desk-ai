@@ -303,7 +303,7 @@ table.horario input { min-height: 40px; }
 .envio strong { font-size: var(--t-lg); }
 
 /* resumo de mudanças da planilha */
-.resumo { display: flex; gap: var(--e-3); flex-wrap: wrap; }
+.resumo { display: flex; gap: var(--e-3); flex-wrap: wrap; margin-bottom: var(--e-4); }
 .resumo .tile { flex: 1 1 10rem; }
 .mais { color: var(--ok); } .menos { color: var(--erro); }
 
@@ -432,3 +432,8 @@ td.quebra { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 40rem; }
 .acesso-suporte { display: grid; gap: var(--e-1); min-width: 12rem; }
 .acesso-suporte label { margin: 0; font-size: var(--t-sm); }
 .fala.hospede { align-self: flex-end; background: var(--superficie-2); }
+
+/* Fase 6 (D070): zona de envio confirma o arquivo escolhido sem JS. */
+.envio .escolhido { display: none; color: var(--ok); font-weight: 600; }
+.envio:has(input:valid) .escolhido { display: block; }
+details.cartao > summary { font-size: var(--t-lg); }
