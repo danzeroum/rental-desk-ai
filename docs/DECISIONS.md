@@ -1468,7 +1468,9 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
     busca só oferece o que comporta o grupo e a resposta abre com a lotação do cadastro
     (`render.capacity_exceeded`).
   - *A15:* com passagem aberta, "tem alguém aí?" abria outra e avisava o corretor de novo. O
-    pipeline não cria passagem quando a conversa já tem uma aberta ou assumida.
+    pipeline não cria passagem de motivo genérico (humano, esclarecimento) quando a conversa já tem
+    uma aberta ou assumida; pedido específico novo (visita depois de financiamento) abre outra, e
+    o mesmo pedido específico repetido não duplica.
   - *S13:* "quero a 2" sem referência da IA passava ao corretor sem a casa escolhida;
     `choice_in_text` lê a posição (artigo/ordinal, nunca número solto como "2 pessoas").
   - *A07:* "qual o horário de check-in?" respondia o horário de atendimento da imobiliária; check-in,

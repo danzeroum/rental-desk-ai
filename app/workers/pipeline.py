@@ -24,6 +24,7 @@ from app.core.crypto import Keyring
 from app.core.logging import get_logger
 from app.core.rls import tenant_session
 from app.domain.catalog import BlockData, RateData
+from app.domain.decision import HandoffReason
 from app.domain.extraction import SCHEMA_VERSION
 from app.domain.institutional import profile_from
 from app.domain.modality import normalize
@@ -51,6 +52,9 @@ from app.workers.responder import send_reply
 
 HISTORY_LIMIT: Final = 10
 log = get_logger(__name__)
+
+_GENERIC_HANDOFF_REASONS: Final = frozenset({HandoffReason.HUMAN, HandoffReason.CLARIFICATION})
+"""Motivos que não trazem pedido novo: com qualquer passagem aberta, não abrem outra (D078)."""
 
 Clock = Callable[[], datetime]
 
@@ -333,15 +337,16 @@ class ResponsePipeline:
         log.info("resposta_sombra_registrada")
 
     @staticmethod
-    async def _open_handoff(session: AsyncSession, conversation_id: uuid.UUID) -> bool:
-        found = await session.scalar(
-            select(Handoff.id)
-            .where(
-                Handoff.conversation_id == conversation_id,
-                Handoff.status.in_((HandoffStatus.OPEN, HandoffStatus.ASSUMED)),
-            )
-            .limit(1)
+    async def _open_handoff(session: AsyncSession, conversation_id: uuid.UUID, reason: str) -> bool:
+        """Já existe passagem aberta ou assumida que cobre esta: qualquer uma, para motivo
+        genérico ("alô?", "quero um corretor"); a do mesmo motivo, para pedido específico."""
+        query = select(Handoff.id).where(
+            Handoff.conversation_id == conversation_id,
+            Handoff.status.in_((HandoffStatus.OPEN, HandoffStatus.ASSUMED)),
         )
+        if reason not in _GENERIC_HANDOFF_REASONS:
+            query = query.where(Handoff.reason == reason)
+        found = await session.scalar(query.limit(1))
         return found is not None
 
     async def _persist(
@@ -376,9 +381,10 @@ class ResponsePipeline:
                 )
             if result.handoff is None or not create_handoff:
                 return None
-            if await self._open_handoff(session, batch.conversation_id):
+            if await self._open_handoff(session, batch.conversation_id, str(result.handoff.reason)):
                 # D078 (suíte A15): "alô?", "tem alguém aí?" com a passagem já aberta não abrem
-                # outra nem avisam o corretor de novo; a conversa já está na fila dele.
+                # outra nem avisam o corretor de novo; a conversa já está na fila dele. Motivo
+                # novo (visita depois de financiamento) abre outra: é pedido diferente.
                 log.info("passagem_ja_aberta", reason=result.handoff.reason)
                 return None
             handoff = Handoff(
