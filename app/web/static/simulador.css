@@ -3,11 +3,13 @@
 .sim-pagina { max-width: 92rem; margin: 0 auto; padding: 1rem 1.25rem 2rem; }
 .sim {
   --wa-topo: #075e54; --wa-topo-texto: #fff; --wa-fundo: #efeae2; --wa-meu: #dcf8c6; --wa-dele: #fff;
-  --wa-texto: #111b21; --wa-suave: #667781; --wa-lido: #34b7f1; --wa-verde: #25d366; --wa-verde-escuro: #128c7e;
+  --wa-texto: #111b21; --wa-suave: #54656f; --wa-lido: #34b7f1; --wa-verde: #25d366; --wa-verde-escuro: #128c7e;
+  --wa-hora-meu: var(--wa-suave);
 }
 @media (prefers-color-scheme: dark) {
   .sim { --wa-topo: #1f2c34; --wa-fundo: #0b141a; --wa-meu: #005c4b; --wa-dele: #202c33;
-         --wa-texto: #e9edef; --wa-suave: #8696a0; --wa-verde: #00a884; --wa-verde-escuro: #00a884; }
+         --wa-texto: #e9edef; --wa-suave: #8696a0; --wa-verde: #00a884; --wa-verde-escuro: #00a884;
+         --wa-hora-meu: #b3d1cb; }
 }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .sim-barra { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: .75rem 1.5rem; margin-bottom: .75rem; }
@@ -53,6 +55,7 @@
 .wa-meu::after { right: -8px; background: linear-gradient(to bottom right, var(--wa-meu) 50%, transparent 50%); }
 .wa-dele::after { left: -8px; background: linear-gradient(to bottom left, var(--wa-dele) 50%, transparent 50%); }
 .wa-hora { float: right; margin: .35rem 0 -.1rem .6rem; font-size: .68rem; color: var(--wa-suave); white-space: nowrap; }
+.wa-meu .wa-hora { color: var(--wa-hora-meu); } /* contraste AA no balão verde do tema escuro */
 .wa-lido { color: var(--wa-lido); letter-spacing: -.25em; margin-left: .2rem; padding-right: .25em; }
 .wa-enviando { opacity: .75; }
 .wa-sim { display: block; clear: both; font-size: .66rem; color: var(--wa-suave); text-align: right; }
@@ -73,7 +76,7 @@
 .cenarios .dica { width: 100%; text-align: center; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
 .chip { padding: .4rem .75rem; border-radius: 999px; background: var(--cartao); color: var(--texto); border: 1px solid var(--borda);
         font-size: .85rem; }
-.chip:hover, .chip:focus-visible { border-color: var(--acento); color: var(--acento); }
+.chip:hover, .chip:focus-visible { background: var(--cartao); border-color: var(--acento); color: var(--acento-texto); }
 
 /* --- Painel ao vivo ---------------------------------------------------------------------- */
 .sim-titulo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .5rem; }
@@ -135,3 +138,13 @@
   .wa-balao, .wa-digitando span, .pulso { animation: none; }
   .wa-conversa { scroll-behavior: auto; }
 }
+
+/* Modo apresentação (Fase 7, D071): classe body.apresentando, ligada por simulador.js (botão,
+   tecla F; Esc sai). Some a casca do operador e o que é só dele; texto maior para o telão. */
+.marca-apresentacao { display: none; }
+body.apresentando .topo-operador, body.apresentando [data-so-operador], body.apresentando .lateral,
+body.apresentando .faixa-suporte, body.apresentando .barra-inferior, body.apresentando .pular { display: none !important; }
+body.apresentando .marca-apresentacao { display: flex; align-items: center; gap: .5rem; margin: 0 0 .5rem; font-weight: 700; color: var(--suave); }
+body.apresentando .marca-apresentacao svg { width: 22px; height: 22px; }
+body.apresentando .sim { font-size: 125%; }
+body.apresentando .sim-pagina { max-width: none; }

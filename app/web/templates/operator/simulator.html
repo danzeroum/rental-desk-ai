@@ -1,30 +1,33 @@
-{% extends "base.html" %}
+{% extends "operator/_layout.html" %}
+{% set atual = "demo" %}
 {% block title %}Atendimento WhatsApp ao Vivo · {{ tenant.name }}{% endblock %}
 {% block head %}
   <link rel="stylesheet" href="{{ static_url('simulador.css') }}">
   <script src="{{ static_url('simulador.js') }}" defer></script>
 {% endblock %}
-{% block nav %}{% include "operator/_nav.html" %}{% endblock %}
 {% block main_class %}sim-pagina{% endblock %}
+{% from "_icones.html" import icone_aviso, marca %}
 {% block content %}
 {% set initials = (tenant.name.split() | map("first") | join)[:2] | upper %}
 <div class="sim" id="simulador" data-csrf="{{ csrf }}" data-versao="{{ static_url('simulador.js') }}">
+  <p class="marca-apresentacao">{{ marca() }} Balcão Certo</p>
   <div class="sim-barra">
     <div>
       <h1>Atendimento WhatsApp ao Vivo · {{ tenant.name }}</h1>
       <p class="dica">Demonstração interativa do assistente comercial com consulta real ao catálogo e passagem ao corretor.</p>
       <p class="badges" aria-label="O que a imobiliária atende"><span class="dica">Atende:</span>
         {% for label in tenant.modality_labels %}<span class="badge">{{ label }}</span>{% endfor %}
-        <a class="dica" href="/painel/configuracoes">ajustar</a></p>
+        <a class="dica" href="/painel/configuracoes" data-so-operador>ajustar</a></p>
     </div>
     <div class="sim-controles">
-      <label class="sim-persona">
+      <button type="button" class="secundario" data-apresentar aria-pressed="false">Modo apresentação (F)</button>
+      <label class="sim-persona" data-so-operador>
         <span class="dica">Cliente de teste</span>
         <select id="persona">
           {% for p in personas %}<option value="{{ p.phone }}">{{ p.label }} · {{ p.display }}</option>{% endfor %}
         </select>
       </label>
-      <div class="sim-reset" id="reset">
+      <div class="sim-reset" id="reset" data-so-operador>
         <button type="button" class="secundario" data-reset="pedir">Resetar conversa</button>
         <span class="sim-confirmar" hidden>
           <span>Apagar a conversa deste cliente de teste?</span>
@@ -34,8 +37,8 @@
       </div>
     </div>
   </div>
-  <p class="aviso alerta" id="aviso" role="status" {% if not tenant.warning %}hidden{% endif %}>{{ tenant.warning or "" }}</p>
-  <p class="aviso erro" id="erro" role="alert" hidden></p>
+  <p class="aviso alerta" id="aviso" role="status" {% if not tenant.warning %}hidden{% endif %}>{{ icone_aviso("alerta") }}<span id="aviso-texto">{{ tenant.warning or "" }}</span></p>
+  <p class="aviso erro" id="erro" role="alert" hidden>{{ icone_aviso("erro") }}<span id="erro-texto"></span></p>
 
   <div class="sim-grade">
     <section class="sim-esq" aria-label="Conversa do cliente no WhatsApp">
@@ -47,10 +50,10 @@
             <small id="status" aria-live="polite">online</small>
           </span>
         </header>
-        <div class="wa-conversa" id="conversa">
+        <div class="wa-conversa" id="conversa" tabindex="0" role="region" aria-label="Conversa">
           <div class="wa-data"><span>Hoje</span></div>
           <ol class="wa-mensagens" id="mensagens" aria-live="polite"></ol>
-          <div class="wa-balao wa-dele wa-digitando" id="digitando" hidden aria-label="digitando">
+          <div class="wa-balao wa-dele wa-digitando" id="digitando" hidden role="status" aria-label="digitando">
             <span></span><span></span><span></span>
           </div>
           <p class="wa-vazio" id="vazio">Escreva como um cliente escreveria, ou use um cenário pronto abaixo.</p>
@@ -93,7 +96,7 @@
         </div>
         <details class="linha-tempo" open>
           <summary>Linha do tempo do atendimento</summary>
-          <ol id="linha"></ol>
+          <ol id="linha" tabindex="0" aria-label="Linha do tempo do atendimento"></ol>
         </details>
       </article>
 
@@ -106,7 +109,7 @@
       <article class="cartao bloco">
         <h3><span class="num">3</span> Passagens ao corretor</h3>
         <div id="passagens"><p class="dica">Nenhuma passagem aberta nesta conversa.</p></div>
-        <p class="dica">Nas conversas de teste o corretor não recebe aviso no WhatsApp; a passagem também aparece em
+        <p class="dica" data-so-operador>Nas conversas de teste o corretor não recebe aviso no WhatsApp; a passagem também aparece em
           <a href="/painel/passagens">Passagens</a>.</p>
       </article>
     </section>

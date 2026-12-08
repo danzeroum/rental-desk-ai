@@ -90,3 +90,78 @@
     for (var i = 0; i < marcados.length; i++) delete marcados[i].dataset.confirmado;
   });
 })();
+
+// Saúde do operador · "Entrar…" (Fase 7, D071). Cada linha tem o formulário de entrada como
+// suporte (motivo + detalhe), que funciona sem JS. Com JS, o formulário vira um botão "Entrar…"
+// que abre um <dialog> com uma cópia dele: mesmo POST /painel/escolher, mesmos campos.
+(function () {
+  "use strict";
+
+  function abrir(form) {
+    var d = document.createElement("dialog");
+    d.className = "confirmar";
+    d.setAttribute("aria-labelledby", "entrar-titulo");
+    var titulo = document.createElement("h2");
+    titulo.id = "entrar-titulo";
+    titulo.textContent = form.dataset.entrar;
+    var dica = document.createElement("p");
+    dica.className = "dica";
+    dica.textContent = "O acesso e o motivo ficam na trilha da imobiliária; o gestor vê em Privacidade › Acessos do suporte.";
+    var copia = form.cloneNode(true);
+    copia.removeAttribute("data-entrar");
+    copia.classList.remove("com-dialogo");
+    var acoes = document.createElement("div");
+    acoes.className = "acoes";
+    var cancelar = document.createElement("button");
+    cancelar.type = "button";
+    cancelar.className = "secundario";
+    cancelar.textContent = "Cancelar";
+    cancelar.onclick = function () { d.close(); };
+    var enviar = copia.querySelector("button");
+    acoes.appendChild(cancelar);
+    acoes.appendChild(enviar);
+    copia.appendChild(acoes);
+    d.appendChild(titulo);
+    d.appendChild(dica);
+    d.appendChild(copia);
+    d.addEventListener("close", function () { d.remove(); });
+    document.body.appendChild(d);
+    d.showModal();
+    copia.querySelector("select").focus();
+  }
+
+  function preparar() {
+    if (typeof HTMLDialogElement !== "function") return;
+    var forms = document.querySelectorAll("form[data-entrar]");
+    for (var i = 0; i < forms.length; i++) {
+      var form = forms[i];
+      var botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = form.querySelector("button").className;
+      botao.textContent = "Entrar…";
+      botao.setAttribute("aria-label", form.dataset.entrar);
+      botao.onclick = abrir.bind(null, form);
+      form.classList.add("com-dialogo");
+      form.parentNode.insertBefore(botao, form);
+    }
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", preparar);
+  else preparar();
+})();
+
+// Links de demonstração · "Copiar" (Fase 7, D071): só aparece com JS e Clipboard API.
+(function () {
+  "use strict";
+  var botoes = document.querySelectorAll("[data-copiar]");
+  if (!navigator.clipboard) return;
+  for (var i = 0; i < botoes.length; i++) {
+    var botao = botoes[i];
+    botao.hidden = false;
+    botao.addEventListener("click", function (ev) {
+      var alvo = document.getElementById(ev.currentTarget.dataset.copiar);
+      var b = ev.currentTarget;
+      navigator.clipboard.writeText(alvo.textContent.trim()).then(function () { b.textContent = "Copiado"; });
+    });
+  }
+})();

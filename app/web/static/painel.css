@@ -437,3 +437,11 @@ td.quebra { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 40rem; }
 .envio .escolhido { display: none; color: var(--ok); font-weight: 600; }
 .envio:has(input:valid) .escolhido { display: block; }
 details.cartao > summary { font-size: var(--t-lg); }
+
+/* Fase 7 (D071): área do operador. */
+form.com-dialogo { display: none; }
+dialog.confirmar form label { display: flex; }
+.motivos { display: block; margin-top: 4px; }
+.sair-operador button { color: #fffdf8; }
+.evento-trilha { align-self: center; text-align: center; margin: var(--e-1) 0; }
+.fala .meta .selo { font-size: var(--t-xs); }

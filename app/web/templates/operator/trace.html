@@ -1,20 +1,24 @@
-{% extends "base.html" %}
+{% extends "operator/_layout.html" %}
+{% set atual = "rastreio" %}
 {% from "operator/_reason.html" import reason_fields %}
+{% from "_icones.html" import icone_aviso %}
 {% block title %}Rastreio{% endblock %}
-{% block nav %}{% include "operator/_nav.html" %}{% endblock %}
 {% block content %}
-<h1>Rastreio</h1>
-<p class="dica">Tudo o que aconteceu numa imobiliária, na trilha imutável (cada evento leva o hash do anterior:
-  nada pode ser alterado nem apagado sem quebrar a cadeia). Use para comprovar a um cliente o que chegou, o que o
-  assistente respondeu e se a Meta entregou. Cada consulta fica registrada.</p>
+<header class="cabecalho"><div><h1>Rastreio</h1>
+  <p class="dica">Tudo o que aconteceu numa imobiliária, na trilha imutável (cada evento leva o hash do anterior:
+  nada pode ser alterado nem apagado sem quebrar a cadeia). Cada consulta fica registrada com o motivo.</p></div></header>
 
 <form method="post" action="/operador/rastreio" class="cartao filtros">
   <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="grade-2">
   <label>Imobiliária
     <select name="imobiliaria" required>
       <option value="">Escolha…</option>
-      {% for t in tenants %}<option value="{{ t.id }}" {% if filters.tenant_id == t.id %}selected{% endif %}>{{ t.name }}{% if t.is_demo %} (demonstração){% endif %}</option>{% endfor %}
+      {% set escolhida = filters.tenant_id | string if filters.tenant_id else session_tenant %}
+      {% for t in tenants %}<option value="{{ t.id }}" {% if escolhida == t.id | string %}selected{% endif %}>{{ t.name }}{% if t.is_demo %} (demonstração){% endif %}</option>{% endfor %}
     </select></label>
+  <label>Telefone do cliente (opcional)
+    <input name="telefone" value="{{ filters.phone }}" inputmode="numeric" placeholder="ex.: 11999990000"></label>
   <label>Período
     <select name="periodo">
       {% for p in periods %}<option value="{{ p }}" {% if filters.period == p %}selected{% endif %}>{{ 'últimas 24 horas' if p == '24h' else 'últimos ' ~ (p | replace('d', ' dias')) }}</option>{% endfor %}
@@ -24,22 +28,27 @@
       <option value="">todos (exceto acessos)</option>
       {% for g in groups %}<option value="{{ g }}" {% if filters.group == g %}selected{% endif %}>{{ group_labels[g] }}</option>{% endfor %}
     </select></label>
-  <label>Telefone do hóspede (opcional)
-    <input name="telefone" value="{{ filters.phone }}" inputmode="numeric" placeholder="ex.: 11999990000"></label>
-  {{ reason_fields(reasons, filters.reason.code if filters.reason else "") }}
-  <button>Consultar</button>
+  </div>
+  {% if session_reason %}
+  <p class="dica">Motivo desta sessão de suporte: <strong>{{ filters.reason.label }}{% if filters.reason.detail %} · {{ filters.reason.detail }}{% endif %}</strong></p>
+  <details><summary>Trocar o motivo desta consulta</summary><div class="grade-2">{{ reason_fields(reasons, filters.reason.code, detail=filters.reason.detail) }}</div></details>
+  {% else %}
+  <div class="grade-2">{{ reason_fields(reasons, filters.reason.code if filters.reason else "") }}</div>
+  {% endif %}
+  <div class="acoes"><button>Consultar</button></div>
 </form>
 
 {% if missing_reason %}
-<p class="cartao aviso">Escolha o <strong>motivo da consulta</strong> e clique em Consultar. O motivo fica registrado na
-  trilha da imobiliária, e o gestor dela vê quem consultou e por quê.</p>
+<p class="aviso alerta" role="status">{{ icone_aviso("alerta") }}<span>Escolha o <strong>motivo da consulta</strong> e clique em Consultar. O motivo fica registrado na
+  trilha da imobiliária, e o gestor dela vê quem consultou e por quê.</span></p>
 {% elif filters.tenant_id %}
 <section class="cartao">
   {% set total, broken = chain %}
+  <div class="cartao-cab">
   {% if broken is none %}
-  <p><span class="selo ok">cadeia íntegra</span> {{ total }} evento(s) conferidos no banco agora; nenhum foi alterado ou apagado.</p>
+  <p><span class="selo ok">Cadeia íntegra</span> {{ total }} evento(s) conferidos no banco agora; nenhum foi alterado ou apagado.</p>
   {% else %}
-  <p><span class="selo erro">cadeia QUEBRADA</span> no evento nº {{ broken }}. Isso não acontece em uso normal: avise o responsável técnico e não apague nada.</p>
+  <p><span class="selo erro">Cadeia QUEBRADA</span> no evento nº {{ broken }}. Isso não acontece em uso normal: avise o responsável técnico e não apague nada.</p>
   {% endif %}
   <form method="post" action="/operador/rastreio/exportar">
     <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -49,26 +58,27 @@
     <input type="hidden" name="telefone" value="{{ filters.phone }}">
     <input type="hidden" name="motivo" value="{{ filters.reason.code }}">
     <input type="hidden" name="detalhe" value="{{ filters.reason.detail }}">
-    <button class="secundario">Exportar CSV (com o hash de cada evento{% if not filters.group %}, incluindo os acessos{% endif %})</button>
+    <button class="secundario">Exportar CSV com hash{% if not filters.group %} (inclui os acessos){% endif %}</button>
   </form>
-</section>
+  </div>
 
-<div class="tabela"><table>
+<div class="tabela"><table class="responsiva">
   <thead><tr><th>Nº</th><th>Quando</th><th>Evento</th><th>Detalhes</th><th>Conversa</th></tr></thead>
   <tbody>
   {% for r in rows %}
   <tr>
-    <td>{{ r.seq }}</td>
-    <td>{{ local(r.at, "%d/%m %H:%M:%S") }}</td>
-    <td>{% if r.failed %}<span class="selo erro">{{ r.label }}</span>{% else %}{{ r.label }}{% endif %}</td>
-    <td>{{ r.detail }}</td>
-    <td>{% if r.conversation_id %}<a href="/operador/rastreio/conversa/{{ r.conversation_id }}?imobiliaria={{ filters.tenant_id }}&motivo={{ filters.reason.code }}">ver conversa</a>{% endif %}</td>
+    <td data-rotulo="Nº" class="trilha">{{ r.seq }}</td>
+    <td data-rotulo="Quando">{{ local(r.at, "%d/%m %H:%M:%S") }}</td>
+    <td data-rotulo="Evento">{% if r.failed %}<span class="selo erro">{{ r.label }}</span>{% else %}{{ r.label }}{% endif %}</td>
+    <td data-rotulo="Detalhes"><span>{{ r.detail }}</span></td>
+    <td data-rotulo="Conversa">{% if r.conversation_id %}<a href="/operador/rastreio/conversa/{{ r.conversation_id }}?imobiliaria={{ filters.tenant_id }}&motivo={{ filters.reason.code }}">ver conversa</a>{% endif %}</td>
   </tr>
   {% else %}
   <tr><td colspan="5">Nenhum evento nesse filtro.</td></tr>
   {% endfor %}
   </tbody>
 </table></div>
+</section>
 {% if rows | length >= max_rows %}<p class="dica">Mostrando os {{ max_rows }} mais recentes. Use o filtro ou exporte o CSV para ver todos.</p>{% endif %}
 {% endif %}
 {% endblock %}

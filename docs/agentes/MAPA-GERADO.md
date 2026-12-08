@@ -436,6 +436,7 @@
 | `tests/integration/test_migrations.py` | Migrações: modelos e banco sem divergência; ida e volta limpas. |
 | `tests/integration/test_modalities.py` | Modalidades (D052) ponta a ponta: demo de venda e locação anual, simulador do operador, |
 | `tests/integration/test_navegacao_areas.py` | Fase 3 do redesenho (D067): barra lateral por áreas com contagens, barra inferior no celular, |
+| `tests/integration/test_operador_fase7.py` | Fase 7 do redesenho (D071): casca do operador, Saúde com "Entrar…", Rastreio com o motivo da |
 | `tests/integration/test_panel_auth.py` | Acesso ao painel (SPEC, seção 5): e-mail + senha + TOTP obrigatório para todos. |
 | `tests/integration/test_panel_manager.py` | Painel do gestor: planilha, datas, passagens, pausa, configurações e avisos (RF13-RF19, RF24). |
 | `tests/integration/test_panel_operator.py` | Painel do operador (RF23) e criação de imobiliária (tarefa global com papel de operação). |

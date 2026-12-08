@@ -6,6 +6,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D071 (Fase 7 do redesenho): área do operador com topo próprio, Saúde com "Entrar…" em
+  diálogo, Rastreio com o motivo da sessão de suporte, conversa em balões e modo apresentação na
+  Demonstração ao Vivo.
 - D070 (Fase 6 do redesenho): Datas e calendários em abas; Planilha com a versão no ar e a
   aguardando no topo; conferência com resumo, barra de aprovação fixa e confirmação nomeando as
   casas que saem do catálogo.
@@ -38,6 +41,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   imóvel em foco, retomada "esse aí"/"o primeiro"/código) e log `turno_processado` por volta.
 
 ### Corrigido
+- D071: contraste dos chips de cenário e da hora no balão da Demonstração ao Vivo; conversa e
+  linha do tempo do simulador alcançáveis pelo teclado.
 - D069: tabela da Equipe cortava e-mails longos no celular.
 - D065: campo de arquivo da Planilha sem rótulo; contraste da borda de campo na paleta nova.
 - D064: contraste WCAG AA dos botões no tema escuro, dos links no tema claro e das bordas de campo;

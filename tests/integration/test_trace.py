@@ -67,7 +67,7 @@ async def test_trace_shows_chain_delivery_and_conversation(
     assert "motivo da consulta" in no_reason.text and "<tbody>" not in no_reason.text
     page = panel.post("/operador/rastreio", {**search, "telefone": GUEST})
     assert page.status_code == 200, page.text
-    assert "cadeia íntegra" in page.text
+    assert "Cadeia íntegra" in page.text
     assert (
         "Mensagem recebida do hóspede" in page.text
         and "NÃO ENTREGUE: código 130497: a Meta bloqueou" in page.text

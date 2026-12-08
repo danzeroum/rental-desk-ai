@@ -23,6 +23,16 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Redesenho Balcão Certo · Fase 7 (operador e demonstração) — concluído em 08/12/2026
+
+- **D071:** casca própria do operador, Saúde com "Entrar…" em diálogo, Rastreio com o motivo da
+  sessão de suporte (cada consulta e exportação grava a própria linha na trilha), conversa em
+  balões e modo apresentação (F/Esc) na Demonstração ao Vivo. Testes:
+  `tests/integration/test_operador_fase7.py`.
+- **Redesenho concluído:** Fases 0 a 7 (D064 a D071), um PR empilhado por fase.
+
+---
+
 ## Redesenho Balcão Certo · Fase 6 (catálogo) — concluído em 08/12/2026
 
 - **D070:** Datas e calendários com abas e confirmação no fim da lista; Planilha com versões no

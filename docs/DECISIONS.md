@@ -1219,6 +1219,45 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Fora desta fase:** o número de casas da versão no ar no topo da Planilha (exigiria consulta nova
   na rota) e "Casa · título" no seletor de bloqueio (a rota só entrega os códigos).
 
+## D071 · Redesenho Balcão Certo · Fase 7: área do operador e Demonstração ao Vivo
+
+- **Casca do operador (`operator/_layout.html`):** topo escuro com Saúde · Rastreio · Demonstração ao
+  Vivo · Links de demo, busca "Rastrear telefone…" e Sair (o esqueleto do handoff não tinha o
+  Sair; ficou). "Minhas imobiliárias" saiu do menu: entrar numa conta é pelo "Entrar…" da Saúde.
+- **Telefone nunca na URL (mantido):** o handoff pedia `GET /operador/rastreio?telefone=`, mas a
+  revisão LGPD (Risco-002, já coberta por `test_phone_never_travels_in_the_url`) proíbe telefone na
+  URL, que vai para o log de acesso do Caddy. A regra do `CLAUDE.md` ("sem dados pessoais nos
+  logs") prevalece: a busca do topo é um `POST` com CSRF (leva a imobiliária da sessão de suporte,
+  se houver) e o GET aceita só `imobiliaria`, período, tipo, conversa e motivo.
+- **Motivo da sessão no rastreio (decisão 3 do handoff):** dentro de uma conta como suporte, o
+  motivo declarado ao entrar (`PanelSession.support_reason`/`support_detail`) preenche o rastreio
+  **daquela** imobiliária (`with_session_reason`). Ele só preenche o filtro: cada consulta,
+  conversa aberta e exportação continua gravando a própria linha (`trace_viewed`,
+  `trace_exported`) com esse motivo, e o operador pode trocá-lo para uma consulta. Em outra
+  imobiliária, ou fora do modo suporte, o motivo continua obrigatório como antes. Com o motivo da
+  sessão e a imobiliária na URL, a consulta roda ao abrir a página (uma linha na trilha por
+  abertura).
+- **Saúde:** nível com palavra (Erro, Alerta, Ok), situação em texto, Rastrear
+  (`/operador/rastreio?imobiliaria=<id>`) e "Entrar…". O formulário de entrada continua na linha
+  (funciona sem JS); com JS, `painel.js` troca por um botão que abre um `<dialog>` com uma cópia do
+  formulário (mesmo POST `/painel/escolher`, motivo obrigatório).
+- **Conversa em balões:** falas do cliente e do assistente com hora e selo de entrega; eventos da
+  trilha entre elas, discretos.
+- **Modo apresentação:** botão "Modo apresentação (F)", tecla F (fora de campo de texto) e Esc
+  para sair, em `simulador.js`. Esconde a casca do operador e tudo marcado com
+  `data-so-operador` (ajustar, cliente de teste, resetar, a nota de Passagens), aumenta o texto a
+  125% e mostra a marca pequena no topo; tela cheia quando o navegador deixa.
+- **Também:** avisos do simulador ganharam ícone (pendência da Fase 1); Links de demo com tabela
+  responsiva, "Revogar…" com confirmação e botão Copiar (só com JS e Clipboard API).
+- **Acessibilidade da Demonstração ao Vivo (axe AA):** o `button:hover` do painel pintava o fundo
+  dos chips de cenário de azul escuro com texto escuro (1,2:1; defeito desde a Fase 1); a hora no
+  balão do cliente tinha 4,0:1 no claro e 2,6:1 no escuro (agora 5,3:1 e 4,9:1, com
+  `--wa-hora-meu`); o indicador "digitando" ganhou `role="status"` e as áreas roláveis (conversa e
+  linha do tempo) passaram a receber foco pelo teclado. O celular simulado continua com as cores
+  de app de mensagem.
+- **Fora desta fase:** lembrar a última imobiliária escolhida na Demonstração ao Vivo (opcional no
+  handoff).
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a
