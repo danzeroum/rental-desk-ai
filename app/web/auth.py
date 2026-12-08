@@ -77,7 +77,7 @@ class PanelSession:
     """Papel na imobiliária escolhida: gestor, corretor ou operador (suporte)."""
     tenant_name: str | None = None
     support_reason: str | None = None
-    """Suporte dentro da conta (decisão 3 do redesenho, D067): motivo declarado ao entrar."""
+    """Suporte dentro da conta (decisão 3 do redesenho, D072): motivo declarado ao entrar."""
     support_detail: str | None = None
     support_since: float | None = None
     """Início (epoch) do modo suporte nesta conta."""
@@ -415,7 +415,7 @@ class AuthService:
         await self.update_session(token, data)
 
     async def end_support(self, token: str, data: PanelSession) -> bool:
-        """Encerra o modo suporte (decisão 3, D067): grava o fim na trilha da imobiliária e tira
+        """Encerra o modo suporte (decisão 3, D072): grava o fim na trilha da imobiliária e tira
         imobiliária e motivo da sessão. Para voltar, o operador declara um motivo de novo.
         `False` se a sessão não estava em modo suporte (nada a encerrar)."""
         tenant_id = data.tenant_uuid

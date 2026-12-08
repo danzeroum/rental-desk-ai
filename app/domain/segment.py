@@ -1,4 +1,4 @@
-"""Vocabulário do segmento (D067): a casca do painel é neutra de setor e as palavras do ramo
+"""Vocabulário do segmento (D072): a casca do painel é neutra de setor e as palavras do ramo
 vêm daqui. Hoje só existe o segmento imobiliária; pousada, restaurante ou clínica entram como
 novas linhas, sem mexer nos templates. Puro, sem I/O."""
 

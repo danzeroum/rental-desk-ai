@@ -235,7 +235,7 @@ async def test_handoff_assume_and_outcome(
     handoff_id = await _handoff(app_sessions, team.tenant_id)
     panel.login(team.corretor_email)
     page = panel.get("/painel/passagens")
-    # D066: antes de assumir, o corretor vê o pedido e o nome; o telefone só depois.
+    # D071: antes de assumir, o corretor vê o pedido e o nome; o telefone só depois.
     assert "8 pessoas" in page.text and "escolheu CASA03" in page.text
     assert "+5511977776666" not in page.text
     assert panel.post(f"/painel/passagens/{handoff_id}/assumir").status_code == 303
@@ -243,7 +243,7 @@ async def test_handoff_assume_and_outcome(
     assert again.status_code == 409 and "assumida" in again.text
     assumed = panel.get("/painel/passagens").text
     assert "+5511977776666" in assumed and "https://wa.me/5511977776666" in assumed
-    # D066 (decisão 2): quem assumiu marca o desfecho; "pendente" mantém a passagem aberta.
+    # D071 (decisão 2): quem assumiu marca o desfecho; "pendente" mantém a passagem aberta.
     assert (
         panel.post(f"/painel/passagens/{handoff_id}/desfecho", {"outcome": "pending"}).status_code
         == 303
@@ -306,7 +306,7 @@ async def test_settings_saved_and_validated(
         "+554833334444",
     )
     assert tenant.broker_hours["5"] == [["09:00", "13:00"]] and "6" not in tenant.broker_hours
-    # Formulário antigo (assistente + horário num POST só) continua aceito (D069).
+    # Formulário antigo (assistente + horário num POST só) continua aceito (D074).
     assert 'value="19:00"' in panel.get("/painel/configuracoes/horario").text
     assert "Descontraído" in panel.get("/painel/configuracoes").text
     for bad, message in [

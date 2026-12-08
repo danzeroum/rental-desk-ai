@@ -1,5 +1,5 @@
 # ruff: noqa: F811 - a fixture `team` vem de test_panel_manager
-"""Fase 2 do redesenho (D066): passagens em cartões, assumir via HTMX, tempo de espera, wa.me e
+"""Fase 2 do redesenho (D071): passagens em cartões, assumir via HTMX, tempo de espera, wa.me e
 desfecho pelo corretor que assumiu. O foco é o limite de permissão do desfecho."""
 
 from __future__ import annotations

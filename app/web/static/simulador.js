@@ -309,7 +309,7 @@
     }
   });
 
-  // Modo apresentação (D071): esconde a casca do operador e o que é só dele ([data-so-operador]),
+  // Modo apresentação (D076): esconde a casca do operador e o que é só dele ([data-so-operador]),
   // texto maior para o telão. Botão ou tecla F liga/desliga (fora de campo de texto); Esc sai.
   var apresentar = raiz.querySelector("[data-apresentar]");
   function modoApresentacao(ligar) {

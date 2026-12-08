@@ -1,4 +1,4 @@
-"""D069: selo do cartão do Telegram em Canais (mesmo critério de "parado" do menu e do Início)."""
+"""D074: selo do cartão do Telegram em Canais (mesmo critério de "parado" do menu e do Início)."""
 
 from __future__ import annotations
 

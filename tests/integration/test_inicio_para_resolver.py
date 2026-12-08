@@ -1,5 +1,5 @@
 # ruff: noqa: F811 - a fixture `team` vem de test_panel_manager
-"""Fase 4 do redesenho (D068): Início do gestor como lista "Para resolver" + situação geral."""
+"""Fase 4 do redesenho (D073): Início do gestor como lista "Para resolver" + situação geral."""
 
 from __future__ import annotations
 

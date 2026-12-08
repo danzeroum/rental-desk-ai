@@ -100,7 +100,7 @@ def _gateway(request: Request) -> TelegramGateway:
 
 @router.post("/canais/telegram/conectar")
 async def connect_telegram_route(request: Request, ctx: ManagerCtx) -> Response:
-    """“Conectar e testar” (D069): salva o token (se veio), testa, registra o webhook e liga o
+    """“Conectar e testar” (D074): salva o token (se veio), testa, registra o webhook e liga o
     canal. Sem o campo do token (formulário antigo), testa o token já salvo."""
     form = await verify_csrf(request)
     allowed = form.get("allowed_chat_ids")

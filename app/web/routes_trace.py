@@ -152,7 +152,7 @@ PostedFiltersDep = Annotated[Filters, Depends(_posted_filters)]
 
 
 def with_session_reason(filters: Filters, operator: PanelSession) -> Filters:
-    """Decisão 3 do redesenho (D071): dentro de uma conta como suporte, o motivo declarado ao
+    """Decisão 3 do redesenho (D076): dentro de uma conta como suporte, o motivo declarado ao
     entrar vale para o rastreio *daquela* imobiliária. Ele só preenche o filtro: cada consulta e
     exportação continua gravando a própria linha na trilha, com esse motivo."""
     same_tenant = filters.tenant_id is not None and str(filters.tenant_id) == operator.tenant_id

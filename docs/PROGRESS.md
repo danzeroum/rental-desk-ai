@@ -25,17 +25,17 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ## Redesenho Balcão Certo · Fase 7 (operador e demonstração) — concluído em 08/12/2026
 
-- **D071:** casca própria do operador, Saúde com "Entrar…" em diálogo, Rastreio com o motivo da
+- **D076:** casca própria do operador, Saúde com "Entrar…" em diálogo, Rastreio com o motivo da
   sessão de suporte (cada consulta e exportação grava a própria linha na trilha), conversa em
   balões e modo apresentação (F/Esc) na Demonstração ao Vivo. Testes:
   `tests/integration/test_operador_fase7.py`.
-- **Redesenho concluído:** Fases 0 a 7 (D064 a D071), um PR empilhado por fase.
+- **Redesenho concluído:** Fases 0 a 7 (D069 a D076), um PR empilhado por fase.
 
 ---
 
 ## Redesenho Balcão Certo · Fase 6 (catálogo) — concluído em 08/12/2026
 
-- **D070:** Datas e calendários com abas e confirmação no fim da lista; Planilha com versões no
+- **D075:** Datas e calendários com abas e confirmação no fim da lista; Planilha com versões no
   topo, envio como zona de arraste e Planilha Google recolhível; conferência com resumo e barra de
   aprovação fixa, e confirmação nomeando as casas que saem. Testes:
   `tests/integration/test_catalogo_telas.py`.
@@ -45,7 +45,7 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ## Redesenho Balcão Certo · Fase 5 (configurações e canais) — concluído em 07/12/2026
 
-- **D069:** Configurações em abas (Assistente · Horário e modalidades · Perfil), um Salvar por
+- **D074:** Configurações em abas (Assistente · Horário e modalidades · Perfil), um Salvar por
   aba; Equipe e plantão em `/painel/equipe`; Telegram em um passo ("Conectar e testar"), com o
   token anterior preservado quando o novo é recusado; WhatsApp conectado dentro de Canais. Testes:
   `tests/integration/test_configuracoes_canais.py`, `tests/integration/test_channels_service.py`,
@@ -56,7 +56,7 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ## Redesenho Balcão Certo · Fase 4 (Início "Para resolver") — concluído em 07/12/2026
 
-- **D068:** Início do gestor como lista "Para resolver" ordenada por gravidade (canal parado,
+- **D073:** Início do gestor como lista "Para resolver" ordenada por gravidade (canal parado,
   passagens, datas, planilha aguardando, calendário e planilha Google falhando, implantação), uma
   ação por item, "Tudo em dia" quando vazia, e situação geral (assistente com pausa confirmada,
   últimos 7 dias, catálogo, canais). O número do Início no menu é o tamanho da lista. Testes:
@@ -67,7 +67,7 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ## Redesenho Balcão Certo · Fase 3 (navegação por áreas) — concluído em 07/12/2026
 
-- **D067:** barra lateral por áreas com contagens, barra inferior no celular, `/painel/menu`,
+- **D072:** barra lateral por áreas com contagens, barra inferior no celular, `/painel/menu`,
   faixa do modo suporte com motivo e "Encerrar modo suporte", vocabulário do segmento, abas de
   Datas, Privacidade e Implantação. Testes: `tests/integration/test_navegacao_areas.py`,
   `tests/unit/test_navegacao.py`.
@@ -77,7 +77,7 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ## Redesenho Balcão Certo · Fase 2 (passagens no celular) — concluído em 07/12/2026
 
-- **D066:** cartões, segmentado com contagem, assumir via HTMX, tempo de espera, wa.me, desfecho
+- **D071:** cartões, segmentado com contagem, assumir via HTMX, tempo de espera, wa.me, desfecho
   pelo corretor que assumiu (403 para os outros), corretor entra em Passagens. Testes:
   `tests/unit/domain/test_handoff_card.py`, `tests/integration/test_passagens_cartoes.py`.
 - **Próximo:** Fase 3 (navegação por áreas).
@@ -86,7 +86,7 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ## Redesenho Balcão Certo · Fase 1 (paleta Maré, componentes, ícones e marca) — concluído em 07/12/2026
 
-- **D065:** `painel.css` do protótipo + compatibilidade, ícones e marca, `_avisos.html`,
+- **D070:** `painel.css` do protótipo + compatibilidade, ícones e marca, `_avisos.html`,
   `_publico.html`, login no padrão do protótipo, "Balcão Certo" em toda a camada web. Testes:
   `tests/integration/test_marca_balcao_certo.py` e contraste ampliado em
   `tests/unit/test_painel_acessibilidade.py`; capturas de todas as rotas GET em 1440 claro/escuro e
@@ -97,7 +97,7 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ## Redesenho Balcão Certo · Fase 0 (acessibilidade e confirmações) — concluído em 07/12/2026
 
-- **D064:** contraste AA nos dois temas, borda de campo 3:1, foco visível, alvos de 44 px, "Pular
+- **D069:** contraste AA nos dois temas, borda de campo 3:1, foco visível, alvos de 44 px, "Pular
   para o conteúdo", confirmação em `<dialog>` (remover membro, liberar data, revogar link, pausar),
   aviso único em Canais. Testes: `tests/unit/test_painel_acessibilidade.py`,
   `tests/integration/test_confirmacoes.py`; axe sem violações AA em 5 telas (claro e escuro).

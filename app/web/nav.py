@@ -1,7 +1,7 @@
-"""Contagens e estado do menu lateral do painel (D067), calculados uma vez por requisição.
+"""Contagens e estado do menu lateral do painel (D072), calculados uma vez por requisição.
 
 Consultas baratas, sob RLS da imobiliária da sessão. `load_pendencias` lê os fatos da lista "Para
-resolver" do Início (D068) e o menu conta os itens dessa mesma lista: o número ao lado de "Início"
+resolver" do Início (D073) e o menu conta os itens dessa mesma lista: o número ao lado de "Início"
 e a lista nunca discordam."""
 
 from __future__ import annotations

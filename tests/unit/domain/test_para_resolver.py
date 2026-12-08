@@ -1,4 +1,4 @@
-"""Fase 4 (D068): lista "Para resolver" do Início. Um teste por tipo de item, depois a ordem."""
+"""Fase 4 (D073): lista "Para resolver" do Início. Um teste por tipo de item, depois a ordem."""
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 # ruff: noqa: F811 - a fixture `team` vem de test_panel_manager
-"""Fase 1 do redesenho (D065): marca Balcão Certo e casca nova nas telas de acesso, públicas e
+"""Fase 1 do redesenho (D070): marca Balcão Certo e casca nova nas telas de acesso, públicas e
 do painel, com avisos sempre acompanhados de ícone; nenhum estilo inline (CSP)."""
 
 from __future__ import annotations

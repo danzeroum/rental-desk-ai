@@ -139,7 +139,7 @@
   .wa-conversa { scroll-behavior: auto; }
 }
 
-/* Modo apresentação (Fase 7, D071): classe body.apresentando, ligada por simulador.js (botão,
+/* Modo apresentação (Fase 7, D076): classe body.apresentando, ligada por simulador.js (botão,
    tecla F; Esc sai). Some a casca do operador e o que é só dele; texto maior para o telão. */
 .marca-apresentacao { display: none; }
 body.apresentando .topo-operador, body.apresentando [data-so-operador], body.apresentando .lateral,

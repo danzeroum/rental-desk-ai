@@ -1014,7 +1014,7 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   `scripts/test-deps-local.sh` (`make test-deps-local`) sobe Postgres e Redis de teste sem Docker.
 - **Alternativa descartada:** um único documento escrito à mão (desatualiza sem ninguém notar).
 
-## D064 · Redesenho Balcão Certo (handoff de 07/12/2026) e Fase 0: acessibilidade e confirmações
+## D069 · Redesenho Balcão Certo (handoff de 07/12/2026) e Fase 0: acessibilidade e confirmações
 
 - **Programa:** o painel e a área do operador seguem o handoff de design "Balcão Certo" (ex-Rental
   Desk): barra lateral por áreas com contagens, Início como lista "Para resolver", barra inferior
@@ -1042,7 +1042,7 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Alternativa descartada:** `confirm()` do navegador (não nomeia o alvo com o estilo do painel,
   não é acessível da mesma forma e não aceita a digitação de "APAGAR" das fases seguintes).
 
-## D065 · Redesenho Balcão Certo · Fase 1: paleta Maré, componentes, ícones e marca
+## D070 · Redesenho Balcão Certo · Fase 1: paleta Maré, componentes, ícones e marca
 
 - **Fonte:** handoff v2 de 07/12/2026 (protótipo navegável de 45 telas). `app/web/static/painel.css`
   passa a ser o CSS do protótipo (tokens Maré + componentes) **seguido de uma seção de
@@ -1072,7 +1072,7 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   de rótulos do segmento (`rotulo.cliente`) entra com a casca nova na Fase 3.
 - **Também corrigido:** campo de arquivo da Planilha sem rótulo (axe, WCAG 1.3.1/4.1.2).
 
-## D066 · Redesenho Balcão Certo · Fase 2: passagens em cartões, wa.me e desfecho pelo corretor
+## D071 · Redesenho Balcão Certo · Fase 2: passagens em cartões, wa.me e desfecho pelo corretor
 
 - **Decisão 1 do handoff (WhatsApp):** botão "Abrir conversa no WhatsApp"
   (`https://wa.me/<E.164 sem +>`) no cartão da passagem já assumida, só para canal WhatsApp de
@@ -1097,7 +1097,7 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Alternativa descartada:** liberar o desfecho para qualquer corretor da imobiliária (perde o
   "dono" da negociação e facilita marcar errado a passagem de outro).
 
-## D067 · Redesenho Balcão Certo · Fase 3: navegação por áreas e modo suporte na sessão
+## D072 · Redesenho Balcão Certo · Fase 3: navegação por áreas e modo suporte na sessão
 
 - **Casca do painel:** `panel/_layout.html` troca o topo com 15 links pela barra lateral do
   handoff: contexto (imobiliária + "Assistente atendendo/pausado"), Início, Implantação (no topo
@@ -1128,7 +1128,7 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Também corrigido:** o comentário antes do `extends` em `_publico.html` e `panel/_layout.html`
   emitia uma linha em branco antes do `<!doctype>`.
 
-## D068 · Redesenho Balcão Certo · Fase 4: Início "Para resolver"
+## D073 · Redesenho Balcão Certo · Fase 4: Início "Para resolver"
 
 - **Fila montada no servidor e pura:** `app/domain/para_resolver.py` recebe os fatos
   (`Pendencias`) e devolve itens `{nivel, icone, titulo, detalhe, acao_texto, acao_href,
@@ -1155,7 +1155,7 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Alternativas descartadas:** contar no menu a soma de pendências (ruído quando há várias
   passagens); esconder o alerta de datas sem catálogo aprovado (mudaria a regra atual).
 
-## D069 · Redesenho Balcão Certo · Fase 5: Configurações em abas, Equipe e Canais
+## D074 · Redesenho Balcão Certo · Fase 5: Configurações em abas, Equipe e Canais
 
 - **Configurações em três abas, um Salvar cada:** Assistente (`GET/POST /painel/configuracoes`:
   nome, tom em cartões de rádio, telefone de contato), Horário e modalidades (`GET/POST
@@ -1198,7 +1198,7 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Fora desta fase:** contador "1 alteração não salva" e "Descartar" do Perfil (precisariam de
   JavaScript novo) e a linha "última mensagem" do WhatsApp (não há consulta pronta para isso).
 
-## D070 · Redesenho Balcão Certo · Fase 6: Datas e calendários e Planilha
+## D075 · Redesenho Balcão Certo · Fase 6: Datas e calendários e Planilha
 
 - **Só telas:** nenhuma rota nova. Bloqueios ganhou dois campos no contexto (`ago`, `stale`) para o
   aviso "Última confirmação há N h", com o mesmo `FRESHNESS_LIMIT` do assistente; o "há N h" vem de
@@ -1219,7 +1219,7 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Fora desta fase:** o número de casas da versão no ar no topo da Planilha (exigiria consulta nova
   na rota) e "Casa · título" no seletor de bloqueio (a rota só entrega os códigos).
 
-## D071 · Redesenho Balcão Certo · Fase 7: área do operador e Demonstração ao Vivo
+## D076 · Redesenho Balcão Certo · Fase 7: área do operador e Demonstração ao Vivo
 
 - **Casca do operador (`operator/_layout.html`):** topo escuro com Saúde · Rastreio · Demonstração ao
   Vivo · Links de demo, busca "Rastrear telefone…" e Sair (o esqueleto do handoff não tinha o

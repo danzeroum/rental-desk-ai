@@ -1,4 +1,4 @@
-"""Cartão de passagem no painel (D066): tempo de espera, canal, link do WhatsApp, estimativa da
+"""Cartão de passagem no painel (D071): tempo de espera, canal, link do WhatsApp, estimativa da
 opção escolhida e quem pode ver o contato ou marcar o desfecho. Puro, sem I/O."""
 
 from __future__ import annotations

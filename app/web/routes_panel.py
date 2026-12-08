@@ -121,7 +121,7 @@ async def choose(request: Request, panel: ActivePanel) -> Response:
 
 @router.get("/menu", response_class=HTMLResponse)
 async def menu_page(request: Request, ctx: TenantCtx) -> Response:
-    """O menu lateral inteiro como página (D067): é o "Menu" da barra inferior no celular."""
+    """O menu lateral inteiro como página (D072): é o "Menu" da barra inferior no celular."""
     return render(request, "panel/menu.html", {"ctx": ctx})
 
 
@@ -164,7 +164,7 @@ async def _catalog(session: AsyncSession, tenant: Tenant) -> dict[str, Any] | No
 
 
 async def _overview(ctx: TenantContext) -> Overview:
-    """Início: fila "Para resolver" (D068) e, para o gestor, a situação geral."""
+    """Início: fila "Para resolver" (D073) e, para o gestor, a situação geral."""
     now = ctx.now()
     async with ctx.db() as session:
         tenant = await session.get(Tenant, ctx.tenant_id)
@@ -317,7 +317,7 @@ def _card(
     chat: str | None,
     profile_name: str | None,
 ) -> dict[str, Any]:
-    """Dados do cartão (D066). Contato e WhatsApp só para o gestor ou quem assumiu."""
+    """Dados do cartão (D071). Contato e WhatsApp só para o gestor ou quem assumiu."""
     mine = h.assumed_by == ctx.user_id
     contact_ok = can_contact(is_manager=ctx.is_manager, assumed_by_me=mine)
     simulated = is_simulated_phone(phone)
@@ -385,7 +385,7 @@ async def assume(request: Request, handoff_id: uuid.UUID, ctx: TenantCtx) -> Res
 
 @router.post("/passagens/{handoff_id}/desfecho")
 async def outcome(request: Request, handoff_id: uuid.UUID, ctx: TenantCtx) -> Response:
-    """Gestor: qualquer passagem. Corretor: só a que ele assumiu (D066); outra → 403."""
+    """Gestor: qualquer passagem. Corretor: só a que ele assumiu (D071); outra → 403."""
     form = await verify_csrf(request)
     try:
         value = HandoffOutcome(str(form.get("outcome", "")))

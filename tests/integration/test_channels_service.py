@@ -187,7 +187,7 @@ async def _row(app: Sessions, tenant_id: uuid.UUID) -> TenantChannel | None:
 async def test_one_step_saves_tests_registers_and_enables(
     app_sessions: Sessions, ops_sessions: Sessions, keyring: Keyring
 ) -> None:
-    """D069: um POST faz o que antes eram dois (salvar e depois testar)."""
+    """D074: um POST faz o que antes eram dois (salvar e depois testar)."""
     tenant_id = await _tenant(ops_sessions)
     fake = FakeTelegramGateway(bots={TOKEN: BotInfo(_bot_id(), "umpasso_bot")})
     bot = await _one_step(app_sessions, keyring, fake, tenant_id, TOKEN, "7, 8")

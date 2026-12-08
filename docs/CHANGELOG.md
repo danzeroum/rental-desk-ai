@@ -6,23 +6,23 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
-- D071 (Fase 7 do redesenho): área do operador com topo próprio, Saúde com "Entrar…" em
+- D076 (Fase 7 do redesenho): área do operador com topo próprio, Saúde com "Entrar…" em
   diálogo, Rastreio com o motivo da sessão de suporte, conversa em balões e modo apresentação na
   Demonstração ao Vivo.
-- D070 (Fase 6 do redesenho): Datas e calendários em abas; Planilha com a versão no ar e a
+- D075 (Fase 6 do redesenho): Datas e calendários em abas; Planilha com a versão no ar e a
   aguardando no topo; conferência com resumo, barra de aprovação fixa e confirmação nomeando as
   casas que saem do catálogo.
-- D069 (Fase 5 do redesenho): Configurações em abas com um Salvar cada, página Equipe e
+- D074 (Fase 5 do redesenho): Configurações em abas com um Salvar cada, página Equipe e
   plantão, Telegram ligado em um passo ("Conectar e testar") e WhatsApp conectado em Canais.
-- D068 (Fase 4 do redesenho): Início com a lista "Para resolver" (do mais urgente para o
+- D073 (Fase 4 do redesenho): Início com a lista "Para resolver" (do mais urgente para o
   menos, um botão por item) e a situação geral da imobiliária.
-- D067 (Fase 3 do redesenho): menu lateral por áreas com contagens, barra inferior no celular e
+- D072 (Fase 3 do redesenho): menu lateral por áreas com contagens, barra inferior no celular e
   faixa do modo suporte com motivo e botão para encerrar.
-- D066 (Fase 2 do redesenho): passagens em cartões para o celular, assumir em um toque, tempo de
+- D071 (Fase 2 do redesenho): passagens em cartões para o celular, assumir em um toque, tempo de
   espera, botão para abrir a conversa no WhatsApp e desfecho marcado pelo corretor que assumiu.
-- D065 (Fase 1 do redesenho): paleta Maré, componentes, ícones, marca Balcão Certo em todas as telas,
+- D070 (Fase 1 do redesenho): paleta Maré, componentes, ícones, marca Balcão Certo em todas as telas,
   login e páginas públicas com a casca nova.
-- D064 (Fase 0 do redesenho): confirmação nomeando o alvo antes de remover membro, liberar data,
+- D069 (Fase 0 do redesenho): confirmação nomeando o alvo antes de remover membro, liberar data,
   revogar link de demonstração e pausar o assistente; link "Pular para o conteúdo"; foco visível.
 
 - D063: guia para agentes (`AGENTS.md`, `docs/agentes/`), mapa gerado do código com teste de
@@ -41,11 +41,11 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   imóvel em foco, retomada "esse aí"/"o primeiro"/código) e log `turno_processado` por volta.
 
 ### Corrigido
-- D071: contraste dos chips de cenário e da hora no balão da Demonstração ao Vivo; conversa e
+- D076: contraste dos chips de cenário e da hora no balão da Demonstração ao Vivo; conversa e
   linha do tempo do simulador alcançáveis pelo teclado.
-- D069: tabela da Equipe cortava e-mails longos no celular.
-- D065: campo de arquivo da Planilha sem rótulo; contraste da borda de campo na paleta nova.
-- D064: contraste WCAG AA dos botões no tema escuro, dos links no tema claro e das bordas de campo;
+- D074: tabela da Equipe cortava e-mails longos no celular.
+- D070: campo de arquivo da Planilha sem rótulo; contraste da borda de campo na paleta nova.
+- D069: contraste WCAG AA dos botões no tema escuro, dos links no tema claro e das bordas de campo;
   aviso duplicado na página Canais.
 - D061: o `downgrade` da migração 0015 não apagava as rotas do Telegram (FORCE RLS também vale
   para o dono) e falhava com elas no banco; teste de ida e volta com dados do Telegram.

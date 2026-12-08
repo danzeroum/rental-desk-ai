@@ -77,7 +77,7 @@ async def _whatsapp_error(request: Request, ctx: TenantContext, message: str) ->
 @router.post("/whatsapp")
 async def connect_whatsapp(request: Request, ctx: ManagerCtx) -> Response:
     """Passo 1: dados do número vindos do cadastro no parceiro (coexistência); testa antes.
-    O formulário fica em Canais (D069); a rota é a mesma de antes."""
+    O formulário fica em Canais (D074); a rota é a mesma de antes."""
     form = await verify_csrf(request)
     pnid = "".join(ch for ch in str(form.get("phone_number_id", "")) if ch.isdigit())
     token = str(form.get("access_token", "")).strip()

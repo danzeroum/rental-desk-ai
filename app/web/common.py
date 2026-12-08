@@ -83,7 +83,7 @@ def render(
     values = {
         "csrf": csrf_token(request),
         "session": getattr(request.state, "panel", None),
-        "nav": getattr(request.state, "nav", None),  # menu lateral do painel (D067)
+        "nav": getattr(request.state, "nav", None),  # menu lateral do painel (D072)
     }
     values.update(context or {})
     response = templates.TemplateResponse(request, name, values, status_code=status_code)

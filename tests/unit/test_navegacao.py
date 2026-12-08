@@ -1,4 +1,4 @@
-"""D067: vocabulário do segmento, contagem do Início no menu e rótulos do modo suporte."""
+"""D072: vocabulário do segmento, contagem do Início no menu e rótulos do modo suporte."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ def test_segment_vocabulary_defaults_to_real_estate() -> None:
 
 
 def test_para_resolver_counts_items_of_the_home_list() -> None:
-    """O número do Início é o tamanho da lista "Para resolver" (D068): tipos, não a soma."""
+    """O número do Início é o tamanho da lista "Para resolver" (D073): tipos, não a soma."""
     now = datetime(2026, 12, 7, tzinfo=UTC)
     p = Pendencias(passagens_abertas=7, telegram_parado=True, rascunhos=((2, "r"),),
                    datas_atualizadas=now)  # fmt: skip

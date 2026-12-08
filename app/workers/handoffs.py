@@ -387,7 +387,7 @@ class HandoffService:
         as_manager: bool = True,
     ) -> Handoff:
         """Desfecho (RF17). Gestor: qualquer passagem. Corretor (`as_manager=False`): só a que ele
-        mesmo assumiu (decisão 2 do redesenho, D066); a conferência é feita com a linha travada,
+        mesmo assumiu (decisão 2 do redesenho, D071); a conferência é feita com a linha travada,
         na mesma transação da gravação. A trilha guarda quem alterou e em que papel."""
         now = self.clock()
         async with tenant_session(self.sessions, tenant_id, user_id=user_id) as session:

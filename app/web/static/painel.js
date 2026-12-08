@@ -91,7 +91,7 @@
   });
 })();
 
-// Saúde do operador · "Entrar…" (Fase 7, D071). Cada linha tem o formulário de entrada como
+// Saúde do operador · "Entrar…" (Fase 7, D076). Cada linha tem o formulário de entrada como
 // suporte (motivo + detalhe), que funciona sem JS. Com JS, o formulário vira um botão "Entrar…"
 // que abre um <dialog> com uma cópia dele: mesmo POST /painel/escolher, mesmos campos.
 (function () {
@@ -150,7 +150,7 @@
   else preparar();
 })();
 
-// Links de demonstração · "Copiar" (Fase 7, D071): só aparece com JS e Clipboard API.
+// Links de demonstração · "Copiar" (Fase 7, D076): só aparece com JS e Clipboard API.
 (function () {
   "use strict";
   var botoes = document.querySelectorAll("[data-copiar]");

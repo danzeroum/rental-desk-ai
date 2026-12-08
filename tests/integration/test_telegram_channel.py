@@ -73,7 +73,7 @@ async def _connect(
 ) -> tuple[uuid.UUID, str]:
     """Pelo painel, como o gestor faria; devolve (id do canal, segredo registrado)."""
     _enter(panel, await _operator(app), tenant_id)
-    # D069: um POST só ("Conectar e testar") salva, testa, registra o webhook e liga.
+    # D074: um POST só ("Conectar e testar") salva, testa, registra o webhook e liga.
     done = panel.post(
         "/painel/canais/telegram/conectar", {"token": token, "allowed_chat_ids": allowed}
     )

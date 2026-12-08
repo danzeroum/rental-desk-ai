@@ -270,7 +270,7 @@ async def connect_telegram_in_one_step(
     now: datetime,
     user_id: uuid.UUID | None,
 ) -> BotInfo:
-    """“Conectar e testar” (D069): salva, testa, registra o webhook e liga o canal num POST.
+    """“Conectar e testar” (D074): salva, testa, registra o webhook e liga o canal num POST.
 
     Token novo é conferido no Telegram (`getMe`) **antes** de ser gravado: recusado, nada muda e
     o token anterior continua valendo. Token vazio testa de novo o que já está salvo. Se o

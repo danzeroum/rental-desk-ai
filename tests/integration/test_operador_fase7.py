@@ -1,5 +1,5 @@
 # ruff: noqa: F811 - as fixtures `redis` e `keyring` vêm de test_pipeline
-"""Fase 7 do redesenho (D071): casca do operador, Saúde com "Entrar…", Rastreio com o motivo da
+"""Fase 7 do redesenho (D076): casca do operador, Saúde com "Entrar…", Rastreio com o motivo da
 sessão de suporte (cada consulta e exportação grava a própria linha), conversa em balões e modo
 apresentação na Demonstração ao Vivo.
 

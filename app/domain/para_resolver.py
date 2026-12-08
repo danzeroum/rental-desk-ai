@@ -1,4 +1,4 @@
-"""Lista "Para resolver" do Início do gestor (D068). Puro: recebe fatos, devolve itens.
+"""Lista "Para resolver" do Início do gestor (D073). Puro: recebe fatos, devolve itens.
 
 Cada tipo de pendência vira no máximo um item, com exatamente uma ação. A ordem é por gravidade
 (erro → alerta → info) e, dentro do mesmo nível, a ordem fixa de `_BUILDERS`. Os três primeiros

@@ -1,4 +1,4 @@
-"""D066: regras do cartão de passagem (espera, canal, wa.me, estimativa e permissões)."""
+"""D071: regras do cartão de passagem (espera, canal, wa.me, estimativa e permissões)."""
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
 # ruff: noqa: F811 - a fixture `team` vem de test_panel_manager
-"""Fase 6 do redesenho (D070): Datas e calendários com abas e Planilha com resumo no topo e barra
+"""Fase 6 do redesenho (D075): Datas e calendários com abas e Planilha com resumo no topo e barra
 de aprovação fixa. Só telas: as rotas são as de antes."""
 
 from __future__ import annotations

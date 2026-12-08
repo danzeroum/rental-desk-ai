@@ -1,5 +1,5 @@
 # ruff: noqa: F811 - a fixture `team` vem de test_panel_manager
-"""Fase 3 do redesenho (D067): barra lateral por áreas com contagens, barra inferior no celular,
+"""Fase 3 do redesenho (D072): barra lateral por áreas com contagens, barra inferior no celular,
 /painel/menu e faixa do modo suporte com motivo e "Encerrar modo suporte"."""
 
 from __future__ import annotations

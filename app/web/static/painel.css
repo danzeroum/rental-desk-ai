@@ -433,12 +433,12 @@ td.quebra { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 40rem; }
 .acesso-suporte label { margin: 0; font-size: var(--t-sm); }
 .fala.hospede { align-self: flex-end; background: var(--superficie-2); }
 
-/* Fase 6 (D070): zona de envio confirma o arquivo escolhido sem JS. */
+/* Fase 6 (D075): zona de envio confirma o arquivo escolhido sem JS. */
 .envio .escolhido { display: none; color: var(--ok); font-weight: 600; }
 .envio:has(input:valid) .escolhido { display: block; }
 details.cartao > summary { font-size: var(--t-lg); }
 
-/* Fase 7 (D071): área do operador. */
+/* Fase 7 (D076): área do operador. */
 form.com-dialogo { display: none; }
 dialog.confirmar form label { display: flex; }
 .motivos { display: block; margin-top: 4px; }

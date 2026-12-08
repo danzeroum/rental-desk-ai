@@ -1,5 +1,5 @@
 # ruff: noqa: F811 - a fixture `team` vem de test_panel_manager
-"""Fase 5 do redesenho (D069): Configurações em abas (um Salvar cada), Equipe e plantão em página
+"""Fase 5 do redesenho (D074): Configurações em abas (um Salvar cada), Equipe e plantão em página
 própria, Canais com Telegram em um passo e o WhatsApp conectado dentro de Canais."""
 
 from __future__ import annotations

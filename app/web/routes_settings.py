@@ -106,7 +106,7 @@ async def _settings(
     request: Request, ctx: TenantContext, tab: str, *, error: str | None = None,
     notice: str | None = None,
 ) -> Response:  # fmt: skip
-    """Uma aba de Configurações (D069): cada aba tem um formulário e um Salvar."""
+    """Uma aba de Configurações (D074): cada aba tem um formulário e um Salvar."""
     tenant = await _tenant(ctx)
     active_modalities = normalize(tenant.modalities or ())
     values = {
@@ -190,7 +190,7 @@ def _parse_modalities(chosen: list[str]) -> list[str]:
 
 @router.post("/configuracoes/horario")
 async def save_hours(request: Request, ctx: ManagerCtx) -> Response:
-    """Aba Horário e modalidades: um Salvar para os dois (D069)."""
+    """Aba Horário e modalidades: um Salvar para os dois (D074)."""
     form = await verify_csrf(request)
     try:
         hours = _parse_hours(form)
@@ -248,7 +248,7 @@ async def save_profile(request: Request, ctx: ManagerCtx) -> Response:
 async def _team(
     request: Request, ctx: TenantContext, *, error: str | None = None, notice: str | None = None
 ) -> Response:
-    """Página Equipe e plantão (D069): membros, avisos aceitos, plantão e convite."""
+    """Página Equipe e plantão (D074): membros, avisos aceitos, plantão e convite."""
     async with ctx.db() as session:
         members = (
             await session.execute(

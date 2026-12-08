@@ -34,7 +34,7 @@ CORRETOR_HOME = "/painel/passagens"
 
 
 def entry_for(role: str | None) -> str:
-    """Onde cada papel começa (redesenho, D066): corretor direto nas Passagens."""
+    """Onde cada papel começa (redesenho, D071): corretor direto nas Passagens."""
     return CORRETOR_HOME if role == MemberRole.CORRETOR.value else "/painel"
 
 

@@ -112,7 +112,7 @@ async def overview(request: Request, operator: Operator) -> Response:
 
 @router.post("/encerrar-suporte")
 async def end_support(request: Request, operator: Operator) -> Response:
-    """Decisão 3 do redesenho (D067): sai da conta da imobiliária, grava o fim do modo suporte
+    """Decisão 3 do redesenho (D072): sai da conta da imobiliária, grava o fim do modo suporte
     na trilha dela e volta para a área do operador. Entrar de novo exige outro motivo."""
     await verify_csrf(request)
     token = request.cookies.get(SESSION_COOKIE, "")

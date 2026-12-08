@@ -75,7 +75,7 @@ async def test_new_agency_reaches_active_following_the_panel(
         == 303
     )
     assert _progress(panel) == "1"
-    # D069: o Telegram liga em um POST ("Conectar e testar"), sem passar pela Implantação.
+    # D074: o Telegram liga em um POST ("Conectar e testar"), sem passar pela Implantação.
     token = "777777777:GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG"
     panel.app.state.telegram = FakeTelegramGateway(
         bots={token: BotInfo(10_000_000 + uuid.uuid4().int % 89_999_999, "praia_bot")}
