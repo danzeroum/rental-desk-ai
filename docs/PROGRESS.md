@@ -30,6 +30,12 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
   Trilha FakeLLM no CI (`tests/integration/test_suite_validacao.py`); IA real com
   `make e2e-live MODELO=S5`. Oito defeitos de motor e duas guardas (pagamento, idioma) corrigidos
   com teste.
+- **Resultado final (08/12/2026):** gate verde nas duas trilhas (FakeLLM e S5): blocos A, D, J,
+  M, P, S 100%; zero violação crítica; pass^k e consistência 11/11; passagem correta 14/14;
+  S5 p50/p95 com IA 3,9 s / 7,6 s; R$ 0,95 por 1.000 mensagens. Ouro com IA real depois das
+  guardas: S5 127/134 (95%), S5-br-sp 128/134 (96%), passagem correta 97%, zero fato fora da
+  base (`docs/golden/comparacao-maritaca-2026-12-08.md`). `verificar.sh`: 1.690 testes + 107 do
+  ouro verdes.
 - **Pendente (decisão de negócio):** A08 (pedido fora da área atendida).
 - **Pendente (humano):** trocar a VPS de Ollama para Maritaca e rodar `make e2e-live` lá.
 

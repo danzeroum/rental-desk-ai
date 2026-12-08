@@ -71,6 +71,11 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 - D078: cotação respeita a lotação; passagem aberta não duplica; "quero a 2" leva a casa ao
   corretor; check-in/out vêm da aba Regras; data inexistente não vira cotação; diária sem período
   pede as datas; "e se formos 6?" recota o mesmo imóvel; "2 casal e 3 criança" = 7 hóspedes.
+- D078 (IA real): "casa para 4" sem hóspedes na extração preenche o grupo; nomes de atributo da
+  IA ("aceita pet", "capacidade de pessoas") respondem com o dado; cartão/Pix na mensagem vai ao
+  corretor como pagamento; inglês/espanhol claros vão como outro idioma; pedido de dados de outro
+  cliente é sempre fora de escopo; "valor"/"e para 2 noites?" com imóvel em foco recotam; passagem
+  com motivo novo (visita depois de financiamento) não é engolida.
 - D068/D077: borda de bloqueio ("e o AP1096 de 15/01 a 20/01?" e "e de 18/01 a 22/01?") cota
   em vez de pedir o número de pessoas; código só de temporada não pergunta a modalidade; card da
   cotação sem bairro repetido.
