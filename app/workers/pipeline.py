@@ -43,7 +43,7 @@ from app.models import (
     SearchResult,
     Tenant,
 )
-from app.models.enums import Direction, TenantStatus
+from app.models.enums import Direction, HandoffStatus, TenantStatus
 from app.workers.engine import Catalog, ConversationEngine, TurnContext, TurnResult
 from app.workers.handoffs import HandoffService, hours_of
 from app.workers.processor import InboundBatch, TurnSupersededError
@@ -328,6 +328,18 @@ class ResponsePipeline:
             )
         log.info("resposta_sombra_registrada")
 
+    @staticmethod
+    async def _open_handoff(session: AsyncSession, conversation_id: uuid.UUID) -> bool:
+        found = await session.scalar(
+            select(Handoff.id)
+            .where(
+                Handoff.conversation_id == conversation_id,
+                Handoff.status.in_((HandoffStatus.OPEN, HandoffStatus.ASSUMED)),
+            )
+            .limit(1)
+        )
+        return found is not None
+
     async def _persist(
         self, batch: InboundBatch, loaded: _Loaded, result: TurnResult, *, create_handoff: bool
     ) -> uuid.UUID | None:
@@ -359,6 +371,11 @@ class ResponsePipeline:
                     )
                 )
             if result.handoff is None or not create_handoff:
+                return None
+            if await self._open_handoff(session, batch.conversation_id):
+                # D078 (suíte A15): "alô?", "tem alguém aí?" com a passagem já aberta não abrem
+                # outra nem avisam o corretor de novo; a conversa já está na fila dele.
+                log.info("passagem_ja_aberta", reason=result.handoff.reason)
                 return None
             handoff = Handoff(
                 tenant_id=batch.tenant_id,

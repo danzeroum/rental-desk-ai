@@ -365,7 +365,26 @@ def wrong_kind(phrase: str, kind: str | None) -> list[str]:
 RULE_TOPICS: Final = {
     "caução": ("caucao", "garantia", "deposito", "fiador", "seguro"),
     "pet": ("pet", "animal", "animais", "cachorro", "gato"),
+    # D078 (suíte A07): perguntas de check-in/out, cancelamento e pagamento vêm da aba Regras
+    # (antes "horário de check-in" caía no horário de atendimento da imobiliária).
+    "check-in": ("check-in", "checkin", "check in"),
+    "check-out": ("check-out", "checkout", "check out"),
+    "cancelamento": ("cancelamento", "cancelar"),
+    "pagamento": ("pagamento", "formas de pagar", "forma de pagar"),
 }
+OPERATIONAL_TOPICS: Final = ("check-in", "check-out", "cancelamento", "pagamento")
+
+
+def operational_rule(rules: Mapping[str, str], question: str | None) -> str | None:
+    """Regra operacional da aba Regras citada na pergunta (check-in, check-out, cancelamento,
+    pagamento); `None` se a pergunta não cita nenhuma ou a imobiliária não cadastrou."""
+    folded = _fold(question or "")
+    for topic in OPERATIONAL_TOPICS:
+        if any(word in folded for word in RULE_TOPICS[topic]):
+            answer = answer_rule(rules, topic)
+            if answer is not None:
+                return answer
+    return None
 
 
 def answer_rule(rules: Mapping[str, str], topic: str | None) -> str | None:
@@ -420,6 +439,13 @@ NO_RESULTS: Final = (
     "pessoas ou os itens que precisa, ou peça para falar com um corretor."
 )
 ATTRIBUTE_UNKNOWN: Final = "Essa informação eu vou confirmar com o corretor."
+
+
+def capacity_exceeded(code: str, max_guests: int) -> str:
+    """Imóvel citado não comporta o grupo (D078): a lotação vem do cadastro."""
+    return f"O {code} acomoda até {plural(max_guests, 'pessoa', 'pessoas')}, então não dá para esse grupo."
+
+
 QUOTE_UNAVAILABLE: Final = (
     "Esse imóvel já está reservado nessas datas. Quer que eu veja outra opção parecida "
     "ou outro período?"

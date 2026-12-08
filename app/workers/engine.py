@@ -22,8 +22,11 @@ from app.domain.decision import LISTING_CRITERIA, Action, Decision, HandoffReaso
 from app.domain.extraction import (
     THIRD_PARTY_NOTE,
     Extraction,
+    ground_guests,
     ground_institutional,
     ground_intent,
+    ground_language,
+    ground_payment,
     ground_reference,
     ground_required,
     ground_sort,
@@ -98,6 +101,15 @@ def _wants_price(text: str) -> bool:
     folded = unicodedata.normalize("NFKD", text.lower())
     folded = "".join(c for c in folded if not unicodedata.combining(c))
     return any(cue in folded for cue in _PRICE_CUES)
+
+
+def _over_capacity(prop: PropertyData | None, guests: int | None) -> bool:
+    return (
+        prop is not None
+        and guests is not None
+        and prop.max_guests is not None
+        and guests > prop.max_guests
+    )
 
 
 def _follow_up(text: str) -> bool:
@@ -287,8 +299,10 @@ class ConversationEngine:
         focused = self._focused_quote(
             ctx, decision, refers_to=extraction.refers_to if extraction else None,
             new_dates=bool(dates and dates.check_in and dates.check_out),
+            new_guests=bool(dates and dates.guests),
         )  # fmt: skip
         result = focused if focused is not None else await self._act(ctx, decision, calls)
+        result = self._capacity_note(ctx, decision, extraction, result)
         if cited is not None and result.handoff is not None and decision.property_code == cited:
             brief = render.render_brief(cited_property(ctx, cited), ctx.modalities)
             result.text = f"{brief}\n\n{result.text}"
@@ -397,6 +411,22 @@ class ConversationEngine:
         return grounded, cite_from_catalog(ctx.state, prop.code), prop.code
 
     @staticmethod
+    def _capacity_note(
+        ctx: TurnContext, decision: Decision, extraction: Extraction | None, result: TurnResult
+    ) -> TurnResult:
+        """Código citado que não comporta o grupo (D078, suíte A05): a resposta começa dizendo
+        a lotação do cadastro; o imóvel não é cotado nem oferecido (a busca filtra por lotação)."""
+        refers = extraction.refers_to if extraction else None
+        code = decision.property_code or (
+            resolve_reference(decision.state, refers) if refers else None
+        )
+        prop = ctx.catalog.property(code) if ctx.catalog and code else None
+        if prop is None or not _over_capacity(prop, decision.state.slots.guests):
+            return result
+        note = render.capacity_exceeded(prop.code, prop.max_guests or 0)
+        return replace(result, text=f"{note}\n\n{result.text}")
+
+    @staticmethod
     def _modality_from_code(
         ctx: TurnContext, state: ConversationState, extraction: Extraction | None
     ) -> Extraction | None:
@@ -433,6 +463,9 @@ class ConversationEngine:
             log.warning("extracao_invalida")  # RF03: não chega à decisão
             return None
         extraction = ground_dates(extraction, ctx.new_text or "", ctx.today)
+        extraction = ground_guests(extraction, ctx.new_text or "")
+        extraction = ground_payment(extraction, ctx.new_text or "")
+        extraction = ground_language(extraction, ctx.new_text or "")
         extraction = ground_intent(extraction, ctx.new_text or "")
         extraction = self._ground_institutional(ctx, extraction)
         extraction = ground_reference(extraction, ctx.new_text or "")
@@ -587,6 +620,9 @@ class ConversationEngine:
         ou resposta curta; nunca corretor, e o pedido e o imóvel em foco ficam como estavam."""
         question = f"{decision.attribute or ''} {ctx.new_text or ''}"
         rules = ctx.catalog.rules if ctx.catalog else {}
+        operational = render.operational_rule(rules, ctx.new_text)
+        if operational is not None:
+            return TurnResult(operational, decision.state)
         answer = render.answer_info(rules, question, ctx.institutional_profile)
         return TurnResult(answer or render.INFO_FALLBACK, decision.state)
 
@@ -639,9 +675,29 @@ class ConversationEngine:
         return ctx.catalog.property(code), stay
 
     @staticmethod
+    def _ask_dates_for(
+        ctx: TurnContext, decision: Decision, cited: str | None
+    ) -> TurnResult | None:
+        """Preço de um imóvel citado sem período ("qual a diária do AP1371?", ou datas que não
+        existem): pergunta as datas com o imóvel em foco, em vez de "confirmo com o corretor"
+        (D078, suíte B03/B02). O valor só sai com as datas: nada de diária solta inventada."""
+        text = ctx.new_text or ""
+        prop = ctx.catalog.property(cited) if ctx.catalog and cited else None
+        if (
+            prop is None
+            or not prop.offers(Modality.TEMPORADA)
+            or not _wants_price(text)
+            or nights_from_text(text) is not None
+            or stay_from(decision.state) is not None
+        ):
+            return None
+        return TurnResult(render.QUESTIONS["dates"], with_focus(decision.state, prop.code))
+
+    @staticmethod
     def _asks_quote(
-        ctx: TurnContext, decision: Decision, cited: str | None, *, new_dates: bool
-    ) -> bool:
+        ctx: TurnContext, decision: Decision, cited: str | None, *, new_dates: bool,
+        new_guests: bool = False,
+    ) -> bool:  # fmt: skip
         """O cliente pede valor deste imóvel? Com código citado: pista de preço, noites ditas ou
         as datas na mesma frase. Sem código: noites ditas ou a continuação com datas novas
         (`_follow_up`); uma busca nova com datas não prende o cliente ao imóvel em foco."""
@@ -651,11 +707,11 @@ class ConversationEngine:
         nights = nights_from_text(text) is not None
         if cited is not None:
             return _wants_price(text) or nights or new_dates
-        return nights or (new_dates and _follow_up(text))
+        return nights or ((new_dates or new_guests) and _follow_up(text))
 
     def _focused_quote(
         self, ctx: TurnContext, decision: Decision, *, refers_to: str | None = None,
-        new_dates: bool = False,
+        new_dates: bool = False, new_guests: bool = False,
     ) -> TurnResult | None:  # fmt: skip
         """Cotação determinística por código citado ou recálculo (D068): o valor vem só do
         cálculo — sem cair em "confirmo com o corretor" nem depender de busca genérica que
@@ -681,11 +737,22 @@ class ConversationEngine:
             or not (
                 decision.action in {Action.ASK, Action.SEARCH, Action.ANSWER_ATTRIBUTE} or unclear
             )
-            or not self._asks_quote(ctx, decision, cited, new_dates=new_dates)
+            or not self._asks_quote(
+                ctx, decision, cited, new_dates=new_dates, new_guests=new_guests
+            )
         ):
             return None
-        prop, stay = self._quote_target(ctx, decision, cited, new_dates=new_dates)
-        if prop is None or stay is None or not prop.offers(Modality.TEMPORADA):
+        asked = self._ask_dates_for(ctx, decision, cited)
+        if asked is not None:
+            return asked
+        prop, stay = self._quote_target(ctx, decision, cited, new_dates=new_dates or new_guests)
+        if (
+            prop is None
+            or stay is None
+            or not prop.offers(Modality.TEMPORADA)
+            # D078: acima da lotação, a busca normal oferece só o que comporta o grupo.
+            or _over_capacity(prop, decision.state.slots.guests)
+        ):
             return None
         rates = [r for r in ctx.catalog.rates if r.property_code == prop.code]
         calculated = quote(stay, rates)

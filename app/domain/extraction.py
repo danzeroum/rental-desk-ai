@@ -15,6 +15,7 @@ from typing import Annotated, Any, Final
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from app.core.masking import mask_pii
 from app.domain.catalog import PropertyType, SortOrder
 from app.domain.modality import UNDEFINED, Modality
 from app.domain.search import Attribute
@@ -233,6 +234,49 @@ def code_in_text(text: str) -> str | None:
     return bare
 
 
+_CHOICE: Final = re.compile(
+    r"\b(?:(?:a|o|opcao|numero|n[o.]?)\s+([1-3])(?![\d/])(?!\s*(?:pessoa|hospede|noite|dia|quarto))"
+    r"|(primeir|segund|terceir)[oa])\b"
+)
+_ORDINAL_WORDS: Final = {"primeir": "1", "segund": "2", "terceir": "3"}
+_CHOICE_INTENTS: Final = frozenset({
+    IntentKind.CHOOSE, IntentKind.VISIT, IntentKind.PROPOSAL, IntentKind.ASK_ATTRIBUTE,
+})  # fmt: skip
+
+
+def choice_in_text(text: str) -> str | None:
+    """Posição escolhida da lista ("quero a 2", "a segunda", "opção 3"), sem número solto."""
+    match = _CHOICE.search(_fold_text(text))
+    if match is None:
+        return None
+    return match.group(1) or _ORDINAL_WORDS[match.group(2)]
+
+
+_NUMBER_WORDS: Final = {"um": 1, "uma": 1, "dois": 2, "duas": 2, "tres": 3, "quatro": 4,
+                        "cinco": 5, "seis": 6}  # fmt: skip
+_GROUP: Final = re.compile(
+    r"\b(\d{1,2}|um|uma|dois|duas|tres|quatro|cinco|seis)\s+"
+    r"(casa(?:l|is)|adultos?|criancas?|filhos?|filhas?|bebes?|pessoas?)\b"
+)
+
+
+def ground_guests(extraction: Extraction, text: str) -> Extraction:
+    """Grupo descrito por casais ("2 casal e 3 crianca" = 7): soma em código (D078, suíte
+    A12). Só age quando o texto fala em casal/casais, onde o modelo erra a conta."""
+    folded = _fold_text(text)
+    groups = _GROUP.findall(folded)
+    if not any(kind.startswith("casa") for _, kind in groups):
+        return extraction
+    total = sum(
+        (int(n) if n.isdigit() else _NUMBER_WORDS[n]) * (2 if kind.startswith("casa") else 1)
+        for n, kind in groups
+    )
+    if not 1 <= total <= MAX_GUESTS:
+        return extraction
+    update = extraction.slots_update.model_copy(update={"guests": total})
+    return extraction.model_copy(update={"slots_update": update})
+
+
 def ground_reference(extraction: Extraction, text: str) -> Extraction:
     """O código citado no texto vale mais que o palpite da IA: o modelo pequeno às vezes deixa
     `refers_to` vazio e a decisão caía no imóvel em foco, passando ao corretor o imóvel errado.
@@ -240,6 +284,12 @@ def ground_reference(extraction: Extraction, text: str) -> Extraction:
     Na busca, sem código no texto, o `refers_to` da IA é descartado (seria palpite)."""
     code = code_in_text(text)
     if code is None and extraction.intent is not IntentKind.SEARCH:
+        if extraction.refers_to is None and extraction.intent in _CHOICE_INTENTS:
+            # D078: "quero a 2" sem referência da IA; posição dita com artigo/ordinal, nunca
+            # um número solto ("com 2 pessoas").
+            position = choice_in_text(text)
+            if position is not None:
+                return extraction.model_copy(update={"refers_to": position})
         return extraction
     if code == extraction.refers_to:
         return extraction
@@ -323,6 +373,57 @@ def ground_intent(extraction: Extraction, text: str) -> Extraction:
     bare = all(word in _FILLER for word in _words(folded))
     intent = IntentKind.SEARCH if bare else IntentKind.OUT_OF_SCOPE
     return extraction.model_copy(update={"intent": intent})
+
+
+_PAYMENT_MASKS: Final = ("[CARTAO]", "[CHAVE_PIX]")
+_PAYMENT_WORDS: Final = ("pix", "cartao", "credito", "debito", "deposito", "transferencia")
+_PAYMENT_DATA_MASKS: Final = ("[TELEFONE]", "[EMAIL]", "[CPF]", "[CNPJ]")
+
+
+def ground_payment(extraction: Extraction, text: str) -> Extraction:
+    """Dado de pagamento na mensagem (cartão, chave Pix) é passagem por pagamento (D078): o texto
+    chega mascarado à IA (LGPD) e ela não via o pagamento. Os mesmos padrões da máscara."""
+    masked = mask_pii(text)
+    folded = _fold_text(text)
+    card_or_key = any(m in masked for m in _PAYMENT_MASKS)
+    pix_with_data = any(w in folded for w in _PAYMENT_WORDS) and any(
+        m in masked for m in _PAYMENT_DATA_MASKS
+    )
+    if not (card_or_key or pix_with_data) or extraction.intent is IntentKind.PAYMENT:
+        return extraction
+    return extraction.model_copy(update={"intent": IntentKind.PAYMENT})
+
+
+_FOREIGN_MARKERS: Final = frozenset({
+    # inglês
+    "hello", "hi", "the", "do", "you", "have", "house", "people", "please", "help", "can",
+    "we", "are", "is", "how", "much", "rent", "want", "looking", "for", "with", "thanks",
+    # espanhol (só palavras que não existem em português)
+    "hola", "quiero", "alquiler", "personas", "gracias", "necesito", "tienen", "cuanto",
+    "busco", "una",
+})  # fmt: skip
+_FOREIGN_ONLY: Final = frozenset({
+    "hola", "alquiler", "personas", "gracias", "necesito", "tienen",
+    "hello", "please", "people", "house", "thanks",
+})  # fmt: skip
+
+
+def foreign_language(text: str) -> bool:
+    """Mensagem em outro idioma (inglês ou espanhol): ao menos uma palavra que só existe lá e três
+    marcadores no total. "sei lá", gírias e erros de digitação em português não contam."""
+    words = set(re.findall(r"[a-z]+", _fold_text(text)))
+    return bool(words & _FOREIGN_ONLY) and len(words & _FOREIGN_MARKERS) >= 3  # noqa: PLR2004
+
+
+def ground_language(extraction: Extraction, text: str) -> Extraction:
+    """Idioma decidido no código (D078): inglês/espanhol claros viram `other_language`; texto em
+    português que a IA marcou como outro idioma ("sei lá") volta a ser conversa comum."""
+    foreign = foreign_language(text)
+    if foreign and extraction.intent is not IntentKind.OTHER_LANGUAGE:
+        return extraction.model_copy(update={"intent": IntentKind.OTHER_LANGUAGE})
+    if not foreign and extraction.intent is IntentKind.OTHER_LANGUAGE:
+        return extraction.model_copy(update={"intent": IntentKind.SMALLTALK})
+    return extraction
 
 
 def third_party_referral(text: str) -> bool:

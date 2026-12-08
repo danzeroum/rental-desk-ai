@@ -6,6 +6,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D078: suíte de validação S/A/B (54 cenários) em trilha dupla (FakeLLM no CI, IA real com
+  `make e2e-live`), com bancada de banco e fila reais, oráculo do catálogo e gate de release.
 - D077: provedor de IA compatível com OpenAI (Maritaca `S5`/`S5-br-sp`), conjunto de ouro com
   qualquer provedor e relatório volta a volta, e bateria E2E da lindo-imoveis-litoral versionada
   (`make e2e`, `make e2e-live`).
@@ -66,6 +68,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   imóvel em foco, retomada "esse aí"/"o primeiro"/código) e log `turno_processado` por volta.
 
 ### Corrigido
+- D078: cotação respeita a lotação; passagem aberta não duplica; "quero a 2" leva a casa ao
+  corretor; check-in/out vêm da aba Regras; data inexistente não vira cotação; diária sem período
+  pede as datas; "e se formos 6?" recota o mesmo imóvel; "2 casal e 3 criança" = 7 hóspedes.
 - D068/D077: borda de bloqueio ("e o AP1096 de 15/01 a 20/01?" e "e de 18/01 a 22/01?") cota
   em vez de pedir o número de pessoas; código só de temporada não pergunta a modalidade; card da
   cotação sem bairro repetido.

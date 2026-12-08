@@ -202,6 +202,23 @@ async def test_handoff_is_recorded_with_summary(
     assert "corretor" in world.gateway.sent[-1].body
 
 
+async def test_open_handoff_is_not_duplicated(
+    app_sessions: Sessions, ops_sessions: Sessions, redis: Redis, keyring: Keyring
+) -> None:
+    """D078 (suíte A15): com a passagem aberta, "alô?" e "tem alguém aí?" não abrem outra."""
+    tenant_id, pnid = await setup_tenant(app_sessions, ops_sessions, keyring)
+    world = World(app_sessions, redis, keyring, FakeLLM())
+    for text in ("quero falar com um corretor", "alô?", "tem alguém aí?", "quero um corretor"):
+        await world.say(pnid, text)
+    async with tenant_session(app_sessions, tenant_id) as session:
+        reasons = list(await session.scalars(select(Handoff.reason)))
+        await session.execute(update(Handoff).values(status="closed"))
+    assert reasons == ["human"]
+    await world.say(pnid, "quero falar com um corretor de novo")  # encerrada: pode abrir outra
+    async with tenant_session(app_sessions, tenant_id) as session:
+        assert int(await session.scalar(select(func.count()).select_from(Handoff)) or 0) == 2
+
+
 async def test_llm_down_sends_contingency_and_hands_off(
     app_sessions: Sessions, ops_sessions: Sessions, redis: Redis, keyring: Keyring
 ) -> None:

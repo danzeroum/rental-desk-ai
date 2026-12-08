@@ -466,6 +466,7 @@
 | `tests/integration/test_shadow.py` | Modo sombra (SPEC seção 11): registrar sem enviar, sem passagem real, conferir e ativar. |
 | `tests/integration/test_sheet_sync.py` | Planilha Google (RF27): bloqueios entram direto; mudança de preço pede aprovação. |
 | `tests/integration/test_subject_rights.py` | Direitos do titular (RF21): PARAR/VOLTAR, exportar e apagar; aviso de privacidade público. |
+| `tests/integration/test_suite_validacao.py` | Suíte de validação na trilha FakeLLM (D078): o motor, o banco e a fila de verdade, sem IA. |
 | `tests/integration/test_telegram_channel.py` | Canal Telegram ponta a ponta (D061): painel de canais → webhook com segredo → mesmo worker, |
 | `tests/integration/test_tenant_isolation.py` | Isolamento entre imobiliárias (M1): RLS no banco + filtro na aplicação. |
 | `tests/integration/test_trace.py` | Rastreio do operador: trilha por imobiliária, cadeia de hash conferida, CSV e linha do tempo. |
@@ -533,7 +534,7 @@
 | `make test-deps-down` | — |
 | `make golden` | Conjunto de ouro com o FakeLLM determinístico |
 | `make golden-live` | Compara modelos no conjunto de ouro (LLM_API_KEY; Maritaca: LLM_PROVIDER=openai_compatible MODELS=S5,sabiazinho-4) |
-| `make e2e` | Bateria E2E da lindo-imoveis-litoral com o FakeLLM (cenários ci) |
-| `make e2e-live` | Bateria E2E com IA real: MODELO=S5 [CENARIOS="S05 S10"] [PLANILHA=arquivo.xlsx] |
+| `make e2e` | Suíte de validação (D078) na trilha FakeLLM, com banco e fila reais (make test-deps-up) |
+| `make e2e-live` | Suíte com IA real: MODELO=S5 [CENARIOS="S05 B06"] [RUNS=3] [GATE=1] [PLANILHA=arquivo.xlsx] |
 | `make load` | Teste de carga: 200 conversas em 10 imobiliárias (precisa de make test-deps-up) |
 | `make security` | Auditoria de dependências, SAST e segredos no histórico (gitleaks via Docker) |

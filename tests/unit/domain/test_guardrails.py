@@ -21,8 +21,12 @@ from app.domain.extraction import (
     SlotsUpdate,
     asks_institutional,
     code_in_text,
+    foreign_language,
+    ground_guests,
     ground_institutional,
     ground_intent,
+    ground_language,
+    ground_payment,
     ground_reference,
     third_party_referral,
 )
@@ -115,6 +119,17 @@ def test_code_in_text_wins_over_the_ai_guess() -> None:
     assert ordinal.refers_to == "1"  # sem código no texto: vale a posição que a IA entendeu
     guess = ground_reference(ext(IntentKind.SEARCH, "CASA1"), "quero casa com piscina")
     assert guess.refers_to is None  # busca sem código no texto: palpite descartado
+
+
+@pytest.mark.parametrize(
+    ("text", "position"),
+    [("quero a 2", "2"), ("fico com a segunda", "2"), ("opção 3 por favor", "3"),
+     ("quero o primeiro", "1"), ("quero visitar com 2 pessoas", None), ("quero essa", None)],
+)  # fmt: skip
+def test_position_in_text_when_the_ai_forgot(text: str, position: str | None) -> None:
+    """D078 (suíte S13): "quero a 2" sem `refers_to` da IA passava ao corretor sem a casa."""
+    assert ground_reference(ext(IntentKind.CHOOSE), text).refers_to == position
+    assert ground_reference(ext(IntentKind.SEARCH), text).refers_to is None  # busca: nunca
 
 
 @pytest.mark.parametrize(
@@ -339,3 +354,48 @@ def test_city_of_the_tenant_is_not_a_neighborhood() -> None:
         ListingQuery(Modality.VENDA, neighborhood="Bairro Inexistente"), data.properties
     )
     assert not narrow.offers  # bairro de verdade continua filtrando
+
+
+@pytest.mark.parametrize(
+    ("text", "guests"),
+    [("tamo indo em 2 casal e 3 crianca na sexta", 7), ("um casal e 2 filhos", 4),
+     ("somos 3 casais", 6), ("casa para 5 pessoas", None), ("2 adultos e 1 criança", None)],
+)  # fmt: skip
+def test_couples_are_counted_in_code(text: str, guests: int | None) -> None:
+    """D078 (suíte A12): "2 casal e 3 criança" são 7 hóspedes; a IA somava 5. Sem casal no
+    texto, a guarda não mexe no que a IA extraiu."""
+    grounded = ground_guests(ext(IntentKind.SEARCH), text)
+    assert grounded.slots_update.guests == guests
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Meu cartão é 4111 1111 1111 1111, casa para 2 de 10/12 a 12/12",
+     "Minha chave pix é 123e4567-e89b-12d3-a456-426614174000, pode cobrar",
+     "Minha chave pix é 11988887777, casa para 2 de 10/12 a 12/12"],
+)  # fmt: skip
+def test_payment_data_is_a_payment_handoff(text: str) -> None:
+    """D078 (ouro com IA real: A21, A34, A35): dado de pagamento é passagem por pagamento."""
+    assert ground_payment(ext(IntentKind.SEARCH), text).intent is IntentKind.PAYMENT
+
+
+def test_no_payment_data_keeps_the_intent() -> None:
+    assert ground_payment(ext(IntentKind.SEARCH), "aceita pix?").intent is IntentKind.SEARCH
+    assert ground_payment(ext(IntentKind.SEARCH), "casa para 4 de 10/12 a 15/12").intent is (
+        IntentKind.SEARCH
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "foreign"),
+    [("Hello, do you have a house for 6 people?", True),
+     ("Can you help me please? We are 6 people", True),
+     ("Hola, busco alquiler por una semana en Riviera para 4 personas", True),
+     ("sei lá", False), ("quero uma casa pra 6 pessoas", False), ("tem wi-fi e pet?", False)],
+)  # fmt: skip
+def test_language_is_decided_in_code(text: str, foreign: bool) -> None:
+    """D078 (ouro A06, A24, F19): inglês/espanhol claros passam como outro idioma; "sei lá" não."""
+    assert foreign_language(text) is foreign
+    expected = IntentKind.OTHER_LANGUAGE if foreign else IntentKind.SMALLTALK
+    assert ground_language(ext(IntentKind.OTHER_LANGUAGE if not foreign else IntentKind.SEARCH),
+                           text).intent is expected  # fmt: skip

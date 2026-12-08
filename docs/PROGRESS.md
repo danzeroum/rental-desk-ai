@@ -23,6 +23,18 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Suíte de validação S/A/B em trilha dupla (D078) — 08/12/2026
+
+- **D078:** 54 cenários (S01–S13, A01–A15, B01–B26) com bancada de banco, fila e worker reais,
+  oráculo do catálogo, detectores críticos, `--runs/--suite/--gate`, pass^k e gate de release.
+  Trilha FakeLLM no CI (`tests/integration/test_suite_validacao.py`); IA real com
+  `make e2e-live MODELO=S5`. Oito defeitos de motor e duas guardas (pagamento, idioma) corrigidos
+  com teste.
+- **Pendente (decisão de negócio):** A08 (pedido fora da área atendida).
+- **Pendente (humano):** trocar a VPS de Ollama para Maritaca e rodar `make e2e-live` lá.
+
+---
+
 ## IA Maritaca, ouro com IA real e bateria E2E versionada (D077) — 08/12/2026
 
 - **D077:** adaptador `openai_compatible` (Maritaca), comparação de modelos no ouro com relatório

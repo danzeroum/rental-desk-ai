@@ -539,6 +539,22 @@ def date_range_from_text(text: str, today: date) -> RelativeResult:  # noqa: PLR
     return RelativeResult()
 
 
+_DAY_MONTH: Final = re.compile(r"\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b")
+
+
+def impossible_date_in_text(text: str) -> bool:
+    """Data escrita que não existe no calendário (30/02, 31/04, 29/02 fora de ano bissexto)."""
+    for day, month, year in _DAY_MONTH.findall(text):
+        d, m = int(day), int(month)
+        if not 1 <= m <= 12:  # noqa: PLR2004
+            return True
+        y = int(year) if year else 2028  # sem ano: aceita 29/02 (algum ano bissexto)
+        y = y + 2000 if y < 100 else y  # noqa: PLR2004
+        if not 1 <= d <= calendar.monthrange(y, m)[1]:
+            return True
+    return False
+
+
 def ground_dates(extraction: Extraction, text: str, today: date) -> Extraction:
     """Guarda determinística de datas (D067): se o texto tem datas resolvidas em código,
     elas prevalecem sobre o palpite do LLM (mesmo padrão de `ground_reference`).
@@ -547,7 +563,9 @@ def ground_dates(extraction: Extraction, text: str, today: date) -> Extraction:
     única às datas exatas.
     """
     result = date_range_from_text(text, today)
-    if result.ambiguous:
+    if result.ambiguous or impossible_date_in_text(text):
+        # D078 (suíte B02): "30/02" não existe; o LLM costuma "corrigir" para outra data e a
+        # cotação saía com datas que o cliente não pediu. Sem datas, o motor pergunta de novo.
         update = extraction.slots_update.model_copy(update={"check_in": None, "check_out": None})
         return extraction.model_copy(update={"slots_update": update})
     if result.check_in is None and result.check_out is None:

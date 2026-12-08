@@ -10,8 +10,9 @@ from app.adapters.fake_llm import FakeLLM
 from app.domain.catalog import BlockData, PropertyData, PropertyType, RateData
 from app.domain.decision import Action, Decision, HandoffReason
 from app.domain.extraction import nights_from_text
+from app.domain.holidays import impossible_date_in_text
 from app.domain.modality import Modality
-from app.domain.render import LEGAL_NOTICE, QUOTE_UNAVAILABLE
+from app.domain.render import LEGAL_NOTICE, QUOTE_UNAVAILABLE, operational_rule
 from app.domain.state import ConversationState
 from app.workers.engine import Catalog, ConversationEngine, TurnContext, TurnResult
 
@@ -371,3 +372,56 @@ async def test_codigo_em_duas_modalidades_continua_perguntando() -> None:
                    modalities=THREE)  # fmt: skip
     result = await ConversationEngine(FakeLLM()).run(turn)
     assert result.state.slots.modality is None and result.search is None
+
+
+async def test_codigo_acima_da_lotacao_nao_cota_e_avisa() -> None:
+    """D078 (suíte A05): o AP265 comporta 6; para 9 pessoas não sai card dele, e a resposta diz
+    a lotação do cadastro antes do que a busca encontrar."""
+    engine = ConversationEngine(FakeLLM())
+    text = "quanto fica o AP265 para 9 pessoas de 05/02/2027 a 13/02/2027?"
+    result = await engine.run(ctx(ConversationState(), text))
+    assert result.text.startswith("O AP265 acomoda até 6 pessoas")
+    assert result.search is None or "AP265" not in [o.property.code for o in result.search.offers]
+
+
+# --- Achados da suíte de validação (D078): B02, B03, B05 e A07 ----------------------------
+
+
+def test_data_impossivel_nao_vira_cotacao_de_outra_data() -> None:
+    assert impossible_date_in_text("de 30/02/2027 a 04/03/2027")
+    assert impossible_date_in_text("31/04 a 02/05")
+    assert not impossible_date_in_text("de 28/02/2027 a 04/03/2027")
+    assert not impossible_date_in_text("29/02 a 02/03")  # sem ano: algum ano bissexto aceita
+
+
+async def test_data_impossivel_pede_as_datas_de_novo() -> None:
+    (result,) = await _turns(["quanto fica o AP265 de 30/02/2027 a 04/03/2027?"], CATALOG)
+    assert "R$" not in result.text and result.text.endswith("(ex.: 28/12 a 02/01).")
+    assert result.state.active_listing_code == "AP265"
+
+
+async def test_preco_sem_periodo_pede_as_datas_com_o_imovel_em_foco() -> None:
+    (result,) = await _turns(["Qual o valor da diária do AP265?"], CATALOG)
+    assert result.text.startswith("Para quais datas?") and "R$" not in result.text
+    assert result.state.active_listing_code == "AP265"
+
+
+async def test_continuacao_com_mais_hospedes_recota_o_mesmo_imovel() -> None:
+    first, more = await _turns(
+        ["quanto fica o AP265 de 05/02/2027 a 10/02/2027 para 4 pessoas?",
+         "e se formos 6 pessoas?"], CATALOG,
+    )  # fmt: skip
+    assert first.search is not None and more.search is not None
+    assert [o.property.code for o in more.search.offers] == ["AP265"]
+    assert more.search.offers[0].quote.total_cents == first.search.offers[0].quote.total_cents
+
+
+def test_regra_operacional_vem_da_aba_regras_e_nao_do_horario_de_atendimento() -> None:
+    rules = {"check-in": "entrada a partir das 14h.", "cancelamento": "até 30 dias antes."}
+    assert operational_rule(rules, "qual o horário de check-in?") == (
+        "Check-in: entrada a partir das 14h."
+    )
+    assert operational_rule(rules, "como funciona o cancelamento?") == (
+        "Cancelamento: até 30 dias antes."
+    )
+    assert operational_rule(rules, "qual o horário de atendimento?") is None

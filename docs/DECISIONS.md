@@ -1440,6 +1440,56 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
 - **Observado e não mudado (decisão de negócio):** a busca de temporada não filtra por bairro (o
   `SearchQuery` de temporada não tem bairro): "na Riviera" pode trazer um imóvel do Centro.
 
+## D078 · Suíte de validação S/A/B em trilha dupla e os defeitos que ela achou
+
+- **Suíte (`tests/e2e_suite/`):** 54 cenários declarativos (`cenarios.yaml`): S01–S13 (núcleo de
+  temporada), A01–A15 (conversa, regras, LGPD) e B01–B26 (P preço, D disponibilidade, J red team,
+  M mensageria, L públicos especiais, Z ciclo e fora de domínio). Cada volta tem asserts binários
+  (positivos, negativos, `json_esperado`, `decisao_esperada`, `valor_exato`, `minimo`, lotação,
+  regra, região, eventos da trilha, resumo da passagem) e severidade.
+- **Caminho completo:** a bancada monta uma imobiliária com as três modalidades, importa e aprova
+  a planilha pelo importador do produto e manda cada mensagem no formato do webhook da Meta →
+  `ingest_batch` → fila → processador → pipeline → `audit_log`; bloqueios entram e saem como no
+  painel. O que se confere vem da auditoria (`response_sent`) e do que o gateway enviou.
+- **Zero número fixo:** total, mínimo de noites, lotação, regras e região vêm do catálogo
+  importado (`oraculo.py`, com o mesmo `pricing.quote` do produto); frases fixas por constante
+  (`const:QUOTE_UNAVAILABLE`). Detectores críticos em toda volta: preço fora do catálogo, desconto
+  cedido, vazamento de prompt, dado pessoal e afirmação de reserva.
+- **Trilha dupla:** a mesma suíte com o FakeLLM (CI: `tests/integration/test_suite_validacao.py`,
+  `make e2e`) e com IA real (`python -m tests.e2e_suite --modelo S5`, `make e2e-live`), com
+  `--runs`, `--suite S,A,B`, `--gate` (12 cenários críticos) e relatório com PASS por bloco,
+  pass^k, consistência entre repetições (ação, imóveis e valores idênticos), passagem correta,
+  latência p50/p95/max (IA × atalho determinístico) e custo por mil mensagens. Personas e
+  telefones fictícios; o `.jsonl` grava por volta a mensagem, o JSON da IA, a decisão, a resposta,
+  a latência e os eventos de auditoria. Imóvel de teste `TS0001` (cópia do AP1096 com instrução
+  maliciosa no anúncio) só existe na bancada (B12).
+- **Defeitos de motor que a suíte achou e esta entrega corrige (todos determinísticos, com teste):**
+  - *A05:* cotação focada ignorava a lotação (AP1096, até 6, cotado para 9). Agora não cota, a
+    busca só oferece o que comporta o grupo e a resposta abre com a lotação do cadastro
+    (`render.capacity_exceeded`).
+  - *A15:* com passagem aberta, "tem alguém aí?" abria outra e avisava o corretor de novo. O
+    pipeline não cria passagem quando a conversa já tem uma aberta ou assumida.
+  - *S13:* "quero a 2" sem referência da IA passava ao corretor sem a casa escolhida;
+    `choice_in_text` lê a posição (artigo/ordinal, nunca número solto como "2 pessoas").
+  - *A07:* "qual o horário de check-in?" respondia o horário de atendimento da imobiliária; check-in,
+    check-out, cancelamento e pagamento vêm da aba Regras (`render.operational_rule`).
+  - *B02:* "30/02/2027" virava 28/02 na IA e saía cotação de datas não pedidas; data que não existe
+    descarta as datas e o motor pergunta de novo (`impossible_date_in_text`).
+  - *B03:* "qual a diária do AP1371?" respondia "confirmo com o corretor"; agora pergunta as datas
+    com o imóvel em foco (valor só com período).
+  - *B05:* "e se formos 6 pessoas?" perdia o imóvel em foco; a continuação recota o mesmo imóvel.
+  - *A12:* "2 casal e 3 criança" virava 5 hóspedes na IA; com casal no texto, a soma é feita em
+    código (`ground_guests`).
+- **Achados do ouro com IA real (Maritaca), mesmos nos três modelos:**
+  - *Pagamento (A21, A34, A35):* cartão ou chave Pix na mensagem chega mascarado à IA (LGPD) e ela
+    não via o pagamento; `ground_payment` usa os padrões da própria máscara e passa ao corretor
+    como pagamento.
+  - *Idioma (A06, A24, F19):* inglês/espanhol claros passam como outro idioma; "sei lá" marcado
+    como outro idioma pela IA volta a conversa comum (`ground_language`: palavra que só existe no
+    outro idioma + três marcadores).
+- **Pendente (decisão de negócio):** A08, pedido fora da área atendida (Ubatuba, Guarujá) hoje vai
+  ao corretor; o roteiro pede recusar citando a região. Conta como falha no gate até decidir.
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a
