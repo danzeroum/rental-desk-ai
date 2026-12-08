@@ -178,6 +178,7 @@ Regras obrigatórias:
 - Sem números, sem algarismos, sem datas, sem valores, sem códigos de casa, sem links.
 - Nunca diga que algo está confirmado, garantido ou reservado, e nunca fale em desconto ou promessa.
 - Não invente características das casas.
+- Não cumprimente (nada de "Olá", "Oi" ou "Bom dia"): a conversa já começou.
 - O fechamento convida o cliente a escolher uma opção, tirar dúvidas ou pedir uma visita."""
 
 TONES: Final = {

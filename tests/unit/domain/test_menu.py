@@ -85,7 +85,8 @@ async def test_menu_command_shows_the_five_default_options() -> None:
     assert chat.llm.count == 0
     for option in MENU_ITEMS:
         assert option.line() in result.text
-    assert "Olá! Como posso te ajudar?" in result.text
+    assert "Como posso te ajudar?" in result.text
+    assert result.text.count("Olá!") <= 1  # D079: só a apresentação cumprimenta
     assert result.state.menu_presented and result.menu_presented
 
 

@@ -59,9 +59,12 @@ def options_for(config: Mapping[str, Any] | None) -> tuple[MenuOption, ...]:
     return tuple(items) if items else MENU_ITEMS
 
 
-def menu_text(options: Sequence[MenuOption]) -> str:
-    """Apresentação completa (cabeçalho + opções numeradas + detalhes possíveis)."""
-    header = "Olá! Como posso te ajudar? Digite o número da opção desejada:"
+def menu_text(options: Sequence[MenuOption], *, greet: bool = True) -> str:
+    """Apresentação completa (cabeçalho + opções numeradas + detalhes possíveis). No meio da
+    conversa (`greet=False`) não repete o "Olá!" (D079)."""
+    header = "Como posso te ajudar? Digite o número da opção desejada:"
+    if greet:
+        header = f"Olá! {header}"
     lines = [header, "", *(opt.line() for opt in options)]
     details = [f"{opt.number}) {opt.detail}" for opt in options if opt.detail]
     if details:

@@ -182,5 +182,5 @@ async def test_partial_search_renders_cards_with_refine_offer() -> None:
     chat = Chat()
     result = await chat.say("casa no indaiá")
     if result.listing is not None and result.listing.offers:
-        assert "Encontrei estas opções pelos dados que você já me deu:" in result.text
+        assert "Encontrei estas opções para o seu pedido:" in result.text
         assert "Me diz se prefere compra, locação anual ou temporada" in result.text

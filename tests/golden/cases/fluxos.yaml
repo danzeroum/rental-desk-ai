@@ -116,7 +116,7 @@
     - guest: Quero uma casa para 6 pessoas de 10/12 a 15/12
       expect:
         action: search
-        contains: ["Disponibilidade a confirmar com o corretor.", "ainda não foi atualizado hoje"]
+        contains: ["Disponibilidade a confirmar com o corretor."]
         not_contains: ["disponível", "está livre"]
 
 - id: F14

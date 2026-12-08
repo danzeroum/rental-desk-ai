@@ -9,7 +9,7 @@ import pytest
 
 from app.adapters.fake_llm import FakeLLM
 from app.domain import render
-from app.domain.catalog import PropertyData, PropertyType, parse_property_type
+from app.domain.catalog import PropertyData, PropertyType, SortOrder, parse_property_type
 from app.domain.decision import LISTING_CRITERIA, Action, HandoffReason, decide
 from app.domain.extraction import Extraction, IntentKind, SlotsUpdate, parse_extraction
 from app.domain.listing import ListingQuery, monthly_total_cents, search_listings
@@ -424,3 +424,17 @@ async def test_engine_rent_without_rentals_says_so_and_offers_broker() -> None:
     assert "não temos opções de locação anual" in rent.text
     assert "corretor" in rent.text and "Valor de venda" not in rent.text
     assert rent.handoff is None
+
+
+def test_cheapest_rent_ties_break_by_monthly_total() -> None:
+    """D079 (Telegram, Demo Rodrigues): dois aluguéis de R$ 2.800 empatados; o de menor total
+    mensal (aluguel + condomínio + IPTU) vem primeiro."""
+    base = next(p for p in LISTINGS if p.offers(Modality.LOCACAO_ANUAL))
+    pricey = replace(base, code="ZZ01", monthly_rent_cents=280_000, condo_fee_cents=90_000,
+                     iptu_cents=20_000)  # fmt: skip
+    cheap = replace(base, code="ZZ02", monthly_rent_cents=280_000, condo_fee_cents=30_000,
+                    iptu_cents=10_000)  # fmt: skip
+    outcome = search_listings(
+        ListingQuery(Modality.LOCACAO_ANUAL, sort_order=SortOrder.PRICE_ASC), [pricey, cheap]
+    )
+    assert [o.property.code for o in outcome.offers] == ["ZZ02", "ZZ01"]

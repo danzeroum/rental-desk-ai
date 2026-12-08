@@ -94,7 +94,7 @@ def test_below_min_nights() -> None:
 def test_stale_data_never_claims_availability() -> None:
     text = render_offers(outcome(offer(confirmed=False), stale=True), IN, OUT)
     assert "Disponibilidade a confirmar com o corretor." in text
-    assert "ainda não foi atualizado hoje" in text
+    assert "ainda não foi atualizado hoje" not in text  # D079: o card já avisa, sem culpar ninguém
     for claim in ("disponível", "livre", "está vaga"):
         assert claim not in text.lower()
 
@@ -199,3 +199,21 @@ def test_season_cards_show_the_photo_link_only_when_registered() -> None:
     assert "Fotos:" not in render_quote_card(no_link, quote, Stay(IN, OUT))
     assert "Fotos: https://f/casa12" in render_brief(PROP, (Modality.TEMPORADA,))
     assert "Fotos:" not in render_brief(no_link, (Modality.TEMPORADA,))
+
+
+@pytest.mark.parametrize(
+    ("phrase", "expected"),
+    [("Olá! Separei algumas opções para você.", "Separei algumas opções para você."),
+     ("Oi, separei estas opções.", "Separei estas opções."),
+     ("Boa tarde! Veja as opções.", "Veja as opções."),
+     ("Separei algumas opções.", "Separei algumas opções."), ("Olá!", "Olá!")],
+)  # fmt: skip
+def test_writer_greeting_is_removed(phrase: str, expected: str) -> None:
+    """D079 (Telegram): "Olá!" repetido no meio da conversa."""
+    assert render.without_greeting(phrase) == expected
+
+
+def test_listing_no_results_has_no_double_period() -> None:
+    """D079 (Telegram): "...Boracéia.. Se quiser"."""
+    text = render.listing_no_results("Bertioga, Riviera e Boracéia.")
+    assert "Boracéia. Se quiser" in text and ".." not in text

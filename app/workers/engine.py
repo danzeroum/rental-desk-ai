@@ -383,7 +383,8 @@ class ConversationEngine:
         options = menu_options(ctx.menu_config)
         if is_menu_command(text):
             shown = ctx.state.model_copy(update={"menu_presented": True})
-            return TurnResult(format_menu_text(options), shown, menu_presented=True)
+            menu = format_menu_text(options, greet=False)  # a 1ª resposta já tem a apresentação
+            return TurnResult(menu, shown, menu_presented=True)
         chosen = choice_by_digit(text, options)
         # Dígito só vale como escolha de cardápio depois que o menu apareceu na conversa
         # (senão "2" continuaria significando quartos/pessoas, como sempre significou).
@@ -967,7 +968,7 @@ class ConversationEngine:
             ] + [r for phrase in (opening, closing) for r in render.wrong_kind(phrase, kind)]
             if not reasons:
                 return (
-                    opening.strip(),
+                    render.without_greeting(opening),
                     closing.strip(),
                     {"attempts": len(rejections) + 1, "rejections": rejections, "fallback": False},
                 )

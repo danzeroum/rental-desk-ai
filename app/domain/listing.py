@@ -115,12 +115,19 @@ def _bedrooms_then_price(wanted: int | None) -> RankKey:
     return lambda c: _no_budget_rank(c, wanted)
 
 
+def _monthly_total(candidate: Candidate) -> int:
+    """Desempate no mesmo preço (D079): aluguel + condomínio + IPTU; encargo sem cadastro conta
+    zero (o aluguel já é o mesmo, então só o encargo cadastrado separa os empatados)."""
+    prop, price = candidate
+    return price + (prop.condo_fee_cents or 0) + (prop.iptu_cents or 0)
+
+
 def _price_rank(order: SortOrder | None) -> RankKey | None:
     """Pedido de "mais barato" (menor preço primeiro) ou "mais caro" (maior primeiro)."""
     if order is SortOrder.PRICE_ASC:
-        return lambda c: (c[1], c[0].code)
+        return lambda c: (c[1], _monthly_total(c), c[0].code)
     if order is SortOrder.PRICE_DESC:
-        return lambda c: (-c[1], c[0].code)
+        return lambda c: (-c[1], -_monthly_total(c), c[0].code)
     return None
 
 

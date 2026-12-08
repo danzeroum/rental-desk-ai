@@ -101,8 +101,8 @@ def render_offers(outcome: SearchOutcome, check_in: date, check_out: date) -> st
     header = []
     if outcome.over_budget:
         header.append("Não encontrei casas dentro do orçamento; estas são as mais próximas:")
-    if outcome.data_stale:
-        header.append("O calendário das casas ainda não foi atualizado hoje pela imobiliária.")
+    # D079: com o calendário do dia não atualizado, cada card já diz "Disponibilidade a
+    # confirmar com o corretor."; o aviso geral sobre a imobiliária saiu (soava como falha).
     return "\n\n".join([*header, *blocks, LEGAL_NOTICE])
 
 
@@ -348,7 +348,7 @@ def partial_search_cards(outcome: ListingOutcome) -> str:
     normais (já com o aviso legal) e o convite de refino."""
     return "\n\n".join(
         [
-            "Encontrei estas opções pelos dados que você já me deu:",
+            "Encontrei estas opções para o seu pedido:",
             render_listings(outcome),
             PARTIAL_SEARCH_REFINE,
         ]
@@ -666,3 +666,18 @@ def answer_attribute(prop: PropertyData, asked: str | None) -> str | None:
         return None
     subject = f"{prop.title} ({prop.code})"  # sem artigo: o título pode ser "Sobrado", "Chalé"…
     return _ANSWERS[spec.kind](subject, spec, value)
+
+
+_GREETING: Final = re.compile(
+    r"^\s*(?:ol[aá]|oi|bom dia|boa tarde|boa noite|seja bem[- ]vind[oa])\b[^.!?\n]*?[!,.]?\s*",
+    re.IGNORECASE,
+)
+
+
+def without_greeting(phrase: str) -> str:
+    """Tira o "Olá!" do começo da frase da IA (D079): a apresentação da 1ª resposta já
+    cumprimenta, e no meio da conversa o cumprimento repetido soa como recomeço."""
+    rest = _GREETING.sub("", phrase, count=1).strip()
+    if not rest or rest == phrase.strip():
+        return phrase.strip()
+    return rest[:1].upper() + rest[1:]
