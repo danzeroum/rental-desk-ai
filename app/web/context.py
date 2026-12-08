@@ -18,9 +18,11 @@ from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.rls import tenant_session
+from app.models import Tenant
 from app.models.enums import MemberRole
 from app.web.auth import PanelSession
 from app.web.common import panel_session
+from app.web.nav import load_nav
 
 OPERATOR_ROLE: Final = "operador"
 MANAGER_ROLES: Final = frozenset({MemberRole.GESTOR.value, OPERATOR_ROLE})
@@ -58,7 +60,13 @@ ActivePanel = Annotated[PanelSession, Depends(panel_session)]
 async def tenant_context(request: Request, panel: ActivePanel) -> TenantContext:
     if panel.tenant_uuid is None:
         raise HTTPException(status.HTTP_303_SEE_OTHER, headers={"Location": "/painel/escolher"})
-    return TenantContext(request, panel, panel.tenant_uuid)
+    ctx = TenantContext(request, panel, panel.tenant_uuid)
+    if not request.headers.get("hx-request"):  # parcial HTMX não leva a casca
+        async with ctx.db() as session:
+            tenant = await session.get(Tenant, ctx.tenant_id)
+            if tenant is not None:
+                request.state.nav = await load_nav(session, tenant, ctx.now())
+    return ctx
 
 
 TenantCtx = Annotated[TenantContext, Depends(tenant_context)]

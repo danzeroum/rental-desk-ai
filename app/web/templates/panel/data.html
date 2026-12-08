@@ -1,58 +1,78 @@
 {% extends "panel/_layout.html" %}
+{#- Planilha (D075): versão no ar e versão aguardando no topo, envio como zona de arraste (o
+    input file estilizado, sem JS) e a Planilha Google recolhível. -#}
+{% set atual = "planilha" %}
+{% from "_icones.html" import icone, icone_aviso %}
+{% set no_ar = snapshots | selectattr("status", "equalto", "approved") | first %}
+{% set aguardando = snapshots | selectattr("status", "equalto", "draft") | list %}
 {% block title %}Planilha{% endblock %}
 {% block content %}
-<h1>Planilha das casas</h1>
+<header class="cabecalho"><div><h1>Planilha</h1><p class="dica">O catálogo que o assistente usa. Nada vai ao ar sem a sua aprovação.</p></div>
+  <a class="botao secundario" href="/painel/dados/modelo">Baixar a planilha modelo</a></header>
+<div class="resumo">
+  <div class="tile"><p class="dica">No ar</p>
+    {% if no_ar %}<p class="numero">Versão {{ no_ar.version }}</p><p class="dica">desde {{ no_ar.approved_at | local("%d/%m") }}</p>
+    {% else %}<p><span class="selo alerta">Nenhuma versão aprovada</span></p>{% endif %}</div>
+  {% if aguardando %}
+  <div class="tile cartao destaque"><p class="dica">Aguardando aprovação</p><p class="numero">Versão {{ aguardando[0].version }}</p>
+    <a class="botao" href="/painel/dados/{{ aguardando[0].id }}">Conferir e aprovar</a></div>
+  {% endif %}
+</div>
 <section class="cartao">
   <h2>Enviar nova versão</h2>
-  <p class="dica">Nada vai ao ar sem a sua aprovação. <a href="/painel/dados/modelo">Baixar a planilha modelo</a>.</p>
-  <form method="post" action="/painel/dados" enctype="multipart/form-data" class="acoes">
+  <form method="post" action="/painel/dados" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <input type="file" name="arquivo" accept=".xlsx" required>
-    <button>Enviar e conferir</button>
+    <label class="envio">{{ icone("planilha") }}<strong>Arraste o arquivo .xlsx aqui</strong>
+      <span class="dica">ou clique para escolher no computador</span>
+      <span class="escolhido dica">Arquivo escolhido. Agora clique em “Enviar e conferir”.</span>
+      <input type="file" name="arquivo" accept=".xlsx" required></label>
+    <div class="acoes"><button>Enviar e conferir</button></div>
   </form>
 </section>
-<section class="cartao">
-  <h2>Planilha Google (opcional)</h2>
+<details class="cartao"{% if sheet %} open{% endif %}><summary>{% if sheet %}Planilha Google ligada{% else %}Usar Planilha Google em vez de arquivo{% endif %}</summary>
   {% if not service_email %}
   <p class="dica">A ligação com o Google ainda não foi configurada pelo operador. Use o envio do arquivo acima.</p>
   {% elif sheet %}
-  <p>Ligada. {% if sheet.failing %}<span class="selo erro">falhando ({{ sheet.failures }}x)</span>{% elif sheet.ok %}<span class="selo ok">em dia</span>{% else %}<span class="selo">aguardando</span>{% endif %}
+  <p>{% if sheet.failing %}<span class="selo erro">Falhando ({{ sheet.failures }} leituras)</span>{% elif sheet.ok %}<span class="selo ok">Em dia</span>{% else %}<span class="selo sem-ponto">Aguardando</span>{% endif %}
   {% if sheet.last_success %}<span class="dica">última leitura {{ sheet.last_success }}</span>{% endif %}</p>
-  {% if sheet.error %}<p class="aviso alerta">{{ sheet.error }}</p>{% endif %}
-  <p class="dica">A cada 15 minutos: bloqueios entram direto; mudança de casa, tarifa ou regra vira uma nova versão que espera a sua aprovação aqui embaixo.</p>
+  {% if sheet.error %}<p class="aviso alerta">{{ icone_aviso("alerta") }}<span>{{ sheet.error }}</span></p>{% endif %}
+  <p class="dica">A cada 15 minutos: bloqueios entram direto; mudança de casa, tarifa ou regra vira uma nova versão que espera a sua aprovação.</p>
   <div class="acoes">
     <form method="post" action="/painel/planilha-google/sincronizar"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secundario">Sincronizar agora</button></form>
-    <form method="post" action="/painel/planilha-google/desligar"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Desligar</button></form>
+    <form method="post" action="/painel/planilha-google/desligar"
+          data-confirmar="Desligar a Planilha Google?" data-confirmar-detalhe="A versão no ar continua; as próximas mudanças voltam a ser pelo envio do arquivo."
+          data-confirmar-botao="Desligar"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="terciario">Desligar…</button></form>
   </div>
   {% else %}
-  <p class="dica">Em vez de enviar o arquivo, use a planilha modelo no Google Planilhas: compartilhe com
-  <code>{{ service_email }}</code> (só leitura) e cole o link aqui.</p>
-  <form method="post" action="/painel/planilha-google" class="acoes">
+  <p class="dica">Compartilhe a planilha modelo com <code>{{ service_email }}</code> (só leitura) e cole o link. A cada 15 minutos,
+    bloqueios entram direto; mudanças de casa, tarifa ou regra viram uma versão para aprovar.</p>
+  <form method="post" action="/painel/planilha-google" class="linha-form">
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <input name="link" placeholder="https://docs.google.com/spreadsheets/d/..." required>
+    <label>Link da planilha <input name="link" placeholder="https://docs.google.com/spreadsheets/d/..." required></label>
     <button>Ligar planilha</button>
   </form>
   {% endif %}
-</section>
+</details>
 <section class="cartao">
   <h2>Versões</h2>
-  {% if not snapshots %}<p class="dica">Nenhuma planilha enviada ainda.</p>{% endif %}
-  <div class="tabela"><table>
-    <thead><tr><th>Versão</th><th>Arquivo</th><th>Situação</th><th>Enviada</th><th></th></tr></thead>
+  {% if not snapshots %}<p class="dica">Nenhuma planilha enviada ainda.</p>{% else %}
+  <div class="tabela"><table class="responsiva">
+    <thead><tr><th>Versão</th><th>Arquivo</th><th>Situação</th><th>Enviada</th><th><span class="oculto">Ações</span></th></tr></thead>
     <tbody>
     {% for s in snapshots %}
     <tr>
-      <td>{{ s.version }}</td>
-      <td>{{ s.file_name or "—" }}{% if s.source == "google_sheet" %} <span class="selo">Google</span>{% endif %}</td>
-      <td>{% if s.status == "draft" %}<span class="selo alerta">Aguardando aprovação</span>
+      <td data-rotulo="Versão">{{ s.version }}</td>
+      <td data-rotulo="Arquivo"><span>{{ s.file_name or "—" }}{% if s.source == "google_sheet" %} <span class="selo sem-ponto">Google</span>{% endif %}</span></td>
+      <td data-rotulo="Situação">{% if s.status == "draft" %}<span class="selo alerta">Aguardando aprovação</span>
           {% elif s.status == "approved" %}<span class="selo ok">No ar</span>
-          {% elif s.status == "rejected" %}<span class="selo">Recusada</span>
-          {% else %}<span class="selo">Substituída</span>{% endif %}</td>
-      <td>{{ s.created_at | local("%d/%m/%Y") }}</td>
-      <td><a href="/painel/dados/{{ s.id }}">{% if s.status == "draft" %}Conferir e aprovar{% else %}Ver{% endif %}</a></td>
+          {% elif s.status == "rejected" %}<span class="selo sem-ponto">Recusada</span>
+          {% else %}<span class="selo sem-ponto">Substituída</span>{% endif %}</td>
+      <td data-rotulo="Enviada">{{ s.created_at | local("%d/%m/%Y") }}</td>
+      <td data-rotulo=""><a href="/painel/dados/{{ s.id }}">{% if s.status == "draft" %}Conferir e aprovar{% else %}Ver{% endif %}<span class="oculto"> a versão {{ s.version }}</span></a></td>
     </tr>
     {% endfor %}
     </tbody>
   </table></div>
+  {% endif %}
 </section>
 {% endblock %}

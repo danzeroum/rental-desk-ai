@@ -77,6 +77,7 @@
 | `app/domain/catalog.py` | Catálogo aprovado da imobiliária: imóveis, tarifas e bloqueios. Puro, sem I/O. |
 | `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
+| `app/domain/handoff_card.py` | Cartão de passagem no painel (D071): tempo de espera, canal, link do WhatsApp, estimativa da |
 | `app/domain/health.py` | Saúde de uma imobiliária para o painel do operador (RF23). Puro, sem I/O. |
 | `app/domain/holidays.py` | Calendário determinístico: feriados BR/SP e resolução de datas relativas. |
 | `app/domain/hours.py` | Horário dos corretores e tempo comercial (RF12, RF24, RF29). Puro, sem I/O. |
@@ -90,6 +91,7 @@
 | `app/domain/modality.py` | Modalidades de negócio: temporada, locação anual e venda (D052). Puro, sem I/O. |
 | `app/domain/notices.py` | Avisos ativos por WhatsApp (templates aprovados na Meta) e textos ao hóspede da passagem. |
 | `app/domain/onboarding.py` | Assistente de implantação (RF28): os 7 passos e quanto já foi feito. Puro. |
+| `app/domain/para_resolver.py` | Lista "Para resolver" do Início do gestor (D073). Puro: recebe fatos, devolve itens. |
 | `app/domain/phones.py` | Telefone digitado no painel → E.164 (`+5511988887777`). Puro, sem I/O. |
 | `app/domain/pricing.py` | Valor estimado de uma estadia (SPEC, seção 6). Puro, sem I/O. |
 | `app/domain/privacy.py` | Aviso de privacidade padrão (RF02, SPEC seção 9). Puro, sem I/O. |
@@ -100,6 +102,7 @@
 | `app/domain/retention.py` | Retenção dos dados do hóspede (SPEC, seção 9; política de privacidade). Puro, sem I/O. |
 | `app/domain/rotation.py` | Rodízio de corretores de plantão (RF29). Puro, sem I/O. |
 | `app/domain/search.py` | Busca e ranking de casas (SPEC, seção 6). Puro, sem I/O. |
+| `app/domain/segment.py` | Vocabulário do segmento (D072): a casca do painel é neutra de setor e as palavras do ramo |
 | `app/domain/simulation.py` | Simulador comercial do operador (`/operador/simulador`): regras puras, sem I/O. |
 | `app/domain/state.py` | Estado da conversa (`conversation.state_json`, SPEC seção 6) e mescla da extração. |
 | `app/domain/trace.py` | Regras do rastreio (área do operador), sem I/O: rótulos, grupos, filtros, resumos e CSV. |
@@ -168,6 +171,7 @@
 | `app/web/common.py` | Peças comuns do painel: templates, CSRF, sessão exigida e cabeçalhos de segurança. |
 | `app/web/context.py` | Contexto de uma requisição do painel dentro de uma imobiliária. |
 | `app/web/markdown.py` | Markdown mínimo e seguro para a central de ajuda e as páginas de produto (RF31). |
+| `app/web/nav.py` | Contagens e estado do menu lateral do painel (D072), calculados uma vez por requisição. |
 | `app/web/panel.py` | Instala o painel na aplicação: arquivos estáticos, rotas, erros e cabeçalhos. |
 | `app/web/routes_auth.py` | Rotas de acesso ao painel: login, TOTP, convite, nova senha e saída. |
 | `app/web/routes_channels.py` | Painel: canais de atendimento da imobiliária (D061) — WhatsApp, Telegram e Web (em breve). |
@@ -239,6 +243,7 @@
 | GET | `/operador/demo` | `app/web/routes_demo.py:links_page` |
 | POST | `/operador/demo` | `app/web/routes_demo.py:create_link` |
 | POST | `/operador/demo/{link_id}/revogar` | `app/web/routes_demo.py:revoke_link` |
+| POST | `/operador/encerrar-suporte` | `app/web/routes_operator.py:end_support` |
 | GET | `/operador/rastreio` | `app/web/routes_trace.py:trace_page` |
 | POST | `/operador/rastreio` | `app/web/routes_trace.py:trace_search` |
 | GET | `/operador/rastreio/conversa/{conversation_id}` | `app/web/routes_trace.py:conversation_timeline` |
@@ -268,14 +273,19 @@
 | POST | `/painel/canais/whatsapp` | `app/web/routes_channels.py:whatsapp_route` |
 | GET | `/painel/configuracoes` | `app/web/routes_settings.py:settings_page` |
 | POST | `/painel/configuracoes` | `app/web/routes_settings.py:save_settings` |
+| GET | `/painel/configuracoes/horario` | `app/web/routes_settings.py:hours_page` |
+| POST | `/painel/configuracoes/horario` | `app/web/routes_settings.py:save_hours` |
+| GET | `/painel/configuracoes/menu` | `app/web/routes_settings.py:menu_page` |
 | POST | `/painel/configuracoes/menu` | `app/web/routes_settings.py:save_menu` |
 | POST | `/painel/configuracoes/modalidades` | `app/web/routes_settings.py:save_modalities` |
+| GET | `/painel/configuracoes/perfil` | `app/web/routes_settings.py:profile_page` |
 | POST | `/painel/configuracoes/perfil` | `app/web/routes_settings.py:save_profile` |
 | GET | `/painel/dados` | `app/web/routes_data.py:data_page` |
 | POST | `/painel/dados` | `app/web/routes_data.py:upload` |
 | GET | `/painel/dados/modelo` | `app/web/routes_data.py:download_template` |
 | GET | `/painel/dados/{snapshot_id}` | `app/web/routes_data.py:preview` |
 | POST | `/painel/dados/{snapshot_id}/{action}` | `app/web/routes_data.py:decide` |
+| GET | `/painel/equipe` | `app/web/routes_settings.py:team_page` |
 | GET | `/painel/escolher` | `app/web/routes_panel.py:choose_page` |
 | POST | `/painel/escolher` | `app/web/routes_panel.py:choose` |
 | GET | `/painel/implantacao` | `app/web/routes_onboarding.py:onboarding_page` |
@@ -283,6 +293,7 @@
 | GET | `/painel/membros/{user_id}/plantao` | `app/web/routes_settings.py:duty_page` |
 | POST | `/painel/membros/{user_id}/plantao` | `app/web/routes_settings.py:save_duty` |
 | POST | `/painel/membros/{user_id}/remover` | `app/web/routes_settings.py:remove_member` |
+| GET | `/painel/menu` | `app/web/routes_panel.py:menu_page` |
 | GET | `/painel/passagens` | `app/web/routes_panel.py:handoff_list` |
 | POST | `/painel/passagens/{handoff_id}/assumir` | `app/web/routes_panel.py:assume` |
 | POST | `/painel/passagens/{handoff_id}/desfecho` | `app/web/routes_panel.py:outcome` |
@@ -347,10 +358,12 @@
 | `tests/unit/domain/test_f1_fixes.py` | D064 (F1): regressões fixadas — áudio sem transcrição, reação curta nunca abre |
 | `tests/unit/domain/test_focused_quote.py` | — |
 | `tests/unit/domain/test_guardrails.py` | D058: referência citada antes do corretor, comercial só com imóvel/captação explícitos e |
+| `tests/unit/domain/test_handoff_card.py` | D071: regras do cartão de passagem (espera, canal, wa.me, estimativa e permissões). |
 | `tests/unit/domain/test_holidays.py` | Suíte dedicada ao resolvedor determinístico de datas relativas e feriados (D067). |
 | `tests/unit/domain/test_hours.py` | Horário dos corretores (RF12, RF24) em tempo comercial, fuso America/Sao_Paulo. |
 | `tests/unit/domain/test_menu.py` | D064: cardápio numérico determinístico — navegação sem IA, preservação de contexto |
 | `tests/unit/domain/test_modalities.py` | Modalidades (D052): temporada, locação anual e venda, resolvidas pelo código. |
+| `tests/unit/domain/test_para_resolver.py` | Fase 4 (D073): lista "Para resolver" do Início. Um teste por tipo de item, depois a ordem. |
 | `tests/unit/domain/test_polish.py` | Ajustes depois dos testes com o modelo real (D054): cidade no bairro, exigências sem base, |
 | `tests/unit/domain/test_price_order_and_scope.py` | D055: "mais barato/mais caro" vira busca ordenada por preço; assunto fora do escopo |
 | `tests/unit/domain/test_pricing.py` | Cálculo do valor estimado (SPEC, seção 6, "Valor estimado"). |
@@ -369,6 +382,7 @@
 | `tests/unit/importer/test_workbook.py` | — |
 | `tests/unit/test_access.py` | — |
 | `tests/unit/test_agent_docs.py` | O guia dos agentes (`AGENTS.md`, `docs/agentes/`) não pode mentir: todo caminho, função e alvo |
+| `tests/unit/test_canais_selo.py` | D074: selo do cartão do Telegram em Canais (mesmo critério de "parado" do menu e do Início). |
 | `tests/unit/test_capture_webhook.py` | — |
 | `tests/unit/test_charts.py` | — |
 | `tests/unit/test_compose.py` | O docker-compose leva ao contêiner as variáveis de que a aplicação depende (D061/D062). |
@@ -388,7 +402,9 @@
 | `tests/unit/test_masking.py` | — |
 | `tests/unit/test_messages.py` | — |
 | `tests/unit/test_meta_errors.py` | — |
+| `tests/unit/test_navegacao.py` | D072: vocabulário do segmento, contagem do Início no menu e rótulos do modo suporte. |
 | `tests/unit/test_onboarding.py` | — |
+| `tests/unit/test_painel_acessibilidade.py` | Fase 0 do redesenho (WCAG 2.1 AA): contraste dos tokens do painel nos temas claro e escuro e |
 | `tests/unit/test_phones.py` | — |
 | `tests/unit/test_reminder.py` | — |
 | `tests/unit/test_report.py` | — |
@@ -410,24 +426,32 @@
 | `tests/integration/test_alerts.py` | Alertas ao operador: plataforma (fila, disco, backup) e imobiliárias, sem repetir. |
 | `tests/integration/test_audit_log.py` | Trilha de auditoria: só inclusão, encadeada por hash, detecta adulteração. |
 | `tests/integration/test_calendar_sync.py` | Calendários iCal (RF26): bloqueios do Airbnb em até 15 min, falhas e validade das datas. |
+| `tests/integration/test_catalogo_telas.py` | Fase 6 do redesenho (D075): Datas e calendários com abas e Planilha com resumo no topo e barra |
 | `tests/integration/test_channels_service.py` | Serviço de canais (D061) direto, sem o painel: estados, mensagens de erro claras e limpeza. |
 | `tests/integration/test_check_isolation.py` | Script de auditoria de isolamento (scripts/check_isolation.sh): roda com o papel da aplicação, |
 | `tests/integration/test_cli.py` | Comandos de administração: operador e redefinição do autenticador. |
+| `tests/integration/test_configuracoes_canais.py` | Fase 5 do redesenho (D074): Configurações em abas (um Salvar cada), Equipe e plantão em página |
+| `tests/integration/test_confirmacoes.py` | Fase 0 do redesenho: as ações perigosas pedem confirmação nomeando o alvo (painel.js lê os |
 | `tests/integration/test_convert_demo.py` | `convert-demo-listings` (D053): catálogo legado de temporada vira venda/locação anual numa |
 | `tests/integration/test_delivery_status.py` | Status de entrega (enviada, entregue, lida, falhou) gravado na mensagem e na trilha imutável. |
 | `tests/integration/test_demo.py` | Modo demonstração (RF25): criar, renovar e ligar o número de teste. |
 | `tests/integration/test_handoffs.py` | Passagem ao corretor (M6): aviso, rodízio, escalonamento, assumir, desfecho e pausa. |
 | `tests/integration/test_import_service.py` | Importação e aprovação no banco (M2): rascunho, aprovação registrada, bloqueios. |
 | `tests/integration/test_infra.py` | Integração com Postgres e Redis reais: health, papéis do banco e heartbeat. |
+| `tests/integration/test_inicio_para_resolver.py` | Fase 4 do redesenho (D073): Início do gestor como lista "Para resolver" + situação geral. |
 | `tests/integration/test_institutional_profile.py` | D058 ponta a ponta: perfil institucional no painel, na CLI e na resposta do simulador. |
 | `tests/integration/test_live_simulator.py` | Simulador comercial do operador (`/operador/simulador`): acesso, pipeline real, saída |
+| `tests/integration/test_marca_balcao_certo.py` | Fase 1 do redesenho (D070): marca Balcão Certo e casca nova nas telas de acesso, públicas e |
 | `tests/integration/test_migrations.py` | Migrações: modelos e banco sem divergência; ida e volta limpas. |
 | `tests/integration/test_modalities.py` | Modalidades (D052) ponta a ponta: demo de venda e locação anual, simulador do operador, |
+| `tests/integration/test_navegacao_areas.py` | Fase 3 do redesenho (D072): barra lateral por áreas com contagens, barra inferior no celular, |
+| `tests/integration/test_operador_fase7.py` | Fase 7 do redesenho (D076): casca do operador, Saúde com "Entrar…", Rastreio com o motivo da |
 | `tests/integration/test_panel_auth.py` | Acesso ao painel (SPEC, seção 5): e-mail + senha + TOTP obrigatório para todos. |
 | `tests/integration/test_panel_manager.py` | Painel do gestor: planilha, datas, passagens, pausa, configurações e avisos (RF13-RF19, RF24). |
 | `tests/integration/test_panel_operator.py` | Painel do operador (RF23) e criação de imobiliária (tarefa global com papel de operação). |
 | `tests/integration/test_panel_results.py` | Painel de resultados (RF30) e escala de plantão (RF29) no painel. |
 | `tests/integration/test_panel_sync.py` | Painel: calendários iCal e ligação da planilha Google. |
+| `tests/integration/test_passagens_cartoes.py` | Fase 2 do redesenho (D071): passagens em cartões, assumir via HTMX, tempo de espera, wa.me e |
 | `tests/integration/test_pipeline.py` | Pipeline de resposta (M5) com banco real: contexto → motor → envio → gravação. |
 | `tests/integration/test_public_and_security.py` | Páginas de produto (RF31) e revisão de segurança automática das rotas (M11). |
 | `tests/integration/test_queue.py` | Fila em Redis real: debounce (RF05), prioridade e limite anti-abuso (RF20). |

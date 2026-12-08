@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.mailer import Mailer, MailError
 from app.core.audit import append_audit
+from app.core.config import TIMEZONE
 from app.core.crypto import Keyring
 from app.core.logging import get_logger
 from app.core.rls import global_session, tenant_session
@@ -33,7 +34,7 @@ from app.core.security import (
     verify_password,
     verify_totp,
 )
-from app.domain.access import AccessReason
+from app.domain.access import REASONS, AccessReason
 from app.models import AppUser, Tenant, TenantMember
 
 MAX_FAILED_LOGINS: Final = 5
@@ -75,6 +76,21 @@ class PanelSession:
     role: str | None = None
     """Papel na imobiliária escolhida: gestor, corretor ou operador (suporte)."""
     tenant_name: str | None = None
+    support_reason: str | None = None
+    """Suporte dentro da conta (decisão 3 do redesenho, D072): motivo declarado ao entrar."""
+    support_detail: str | None = None
+    support_since: float | None = None
+    """Início (epoch) do modo suporte nesta conta."""
+
+    @property
+    def support_reason_label(self) -> str | None:
+        return REASONS.get(self.support_reason or "")
+
+    @property
+    def support_since_label(self) -> str | None:
+        if self.support_since is None:
+            return None
+        return datetime.fromtimestamp(self.support_since, tz=TIMEZONE).strftime("%H:%M")
 
     @property
     def user_uuid(self) -> uuid.UUID:
@@ -392,7 +408,30 @@ class AuthService:
             data.tenant_name = tenant.name
         data.tenant_id = str(tenant_id)
         data.role = member.role if member else "operador"
+        support = member is None and reason is not None
+        data.support_reason = reason.code if support and reason else None
+        data.support_detail = reason.detail if support and reason else None
+        data.support_since = self.clock().timestamp() if support else None
         await self.update_session(token, data)
+
+    async def end_support(self, token: str, data: PanelSession) -> bool:
+        """Encerra o modo suporte (decisão 3, D072): grava o fim na trilha da imobiliária e tira
+        imobiliária e motivo da sessão. Para voltar, o operador declara um motivo de novo.
+        `False` se a sessão não estava em modo suporte (nada a encerrar)."""
+        tenant_id = data.tenant_uuid
+        if not data.is_operator or data.role != "operador" or tenant_id is None:
+            return False
+        async with tenant_session(self.db, tenant_id, user_id=data.user_uuid) as session:
+            await append_audit(
+                session, tenant_id=tenant_id, event_type="support_ended",
+                payload={"user_id": data.user_id, "reason": data.support_reason or "",
+                         "since": data.support_since or 0},
+            )  # fmt: skip
+        data.tenant_id = data.tenant_name = data.role = None
+        data.support_reason = data.support_detail = None
+        data.support_since = None
+        await self.update_session(token, data)
+        return True
 
     async def tenant_names(
         self, tenant_ids: list[uuid.UUID], user_id: uuid.UUID

@@ -175,7 +175,7 @@ async def test_settings_change_modalities_and_keep_at_least_one(
 ) -> None:
     tenant_id = await _listing_tenant(app_sessions, ops_sessions)
     _enter(panel, await _operator(app_sessions), tenant_id)
-    page = panel.get("/painel/configuracoes").text
+    page = panel.get("/painel/configuracoes/horario").text
     assert 'name="modalidades" value="venda" checked' in page
     assert 'name="modalidades" value="temporada" >' in page
     before = await _settings_changes(app_sessions, tenant_id)

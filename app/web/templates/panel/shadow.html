@@ -1,7 +1,10 @@
 {% extends "panel/_layout.html" %}
+{% set atual = "implantacao" %}
+{% from "panel/_abas.html" import abas %}
 {% block title %}Modo sombra{% endblock %}
 {% block content %}
 <h1>Situação e modo sombra</h1>
+{{ abas([("passos", "/painel/implantacao", "Passos"), ("sombra", "/painel/sombra", "Situação e modo sombra")], "sombra", "Implantação") }}
 <section class="cartao">
   <p><strong>{{ status_label }}</strong>{% if tenant.status == "shadow" and since %} · desde {{ since }}{% endif %}</p>
   <p class="dica">No modo sombra o assistente lê as conversas reais e registra o que responderia, sem enviar nada.

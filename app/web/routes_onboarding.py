@@ -17,6 +17,7 @@ from app.domain.phones import InvalidPhoneError, to_e164
 from app.models import AuditLog, DataSnapshot, SheetLink, Tenant, TenantRoute, WhatsAppAccount
 from app.web.common import redirect, render, verify_csrf
 from app.web.context import ManagerCtx, TenantContext
+from app.web.routes_channels import channels_page_with
 from app.workers.channel import seal_token
 from app.workers.simulator import Simulator
 
@@ -56,7 +57,7 @@ async def _tenant(ctx: TenantContext, session: AsyncSession) -> Tenant:
 
 
 @router.get("/implantacao", response_class=HTMLResponse)
-async def onboarding_page(request: Request, ctx: ManagerCtx, error: str | None = None) -> Response:
+async def onboarding_page(request: Request, ctx: ManagerCtx) -> Response:
     async with ctx.db() as session:
         tenant = await _tenant(ctx, session)
         facts = await onboarding_facts(session, tenant)
@@ -64,33 +65,35 @@ async def onboarding_page(request: Request, ctx: ManagerCtx, error: str | None =
     all_steps = steps(facts, ctx.now())
     return render(
         request, "panel/onboarding.html",
-        {"steps": all_steps, "current": current(all_steps), "account": account, "error": error,
+        {"steps": all_steps, "current": current(all_steps), "account": account,
          "done": sum(s.done for s in all_steps)},
-        status_code=400 if error else 200,
     )  # fmt: skip
+
+
+async def _whatsapp_error(request: Request, ctx: TenantContext, message: str) -> Response:
+    return await channels_page_with(request, ctx, status_code=400, error=message, wa_aberto=True)
 
 
 @router.post("/whatsapp")
 async def connect_whatsapp(request: Request, ctx: ManagerCtx) -> Response:
-    """Passo 1: dados do número vindos do cadastro no parceiro (coexistência); testa antes."""
+    """Passo 1: dados do número vindos do cadastro no parceiro (coexistência); testa antes.
+    O formulário fica em Canais (D074); a rota é a mesma de antes."""
     form = await verify_csrf(request)
     pnid = "".join(ch for ch in str(form.get("phone_number_id", "")) if ch.isdigit())
     token = str(form.get("access_token", "")).strip()
     try:
         display = to_e164(str(form.get("display_phone", "")))
     except InvalidPhoneError as exc:
-        return await onboarding_page(request, ctx, error=f"Telefone do número: {exc}.")
+        return await _whatsapp_error(request, ctx, f"Telefone do número: {exc}.")
     if not pnid or not token:
-        return await onboarding_page(
-            request, ctx, error="Informe o ID do número e o token do parceiro."
-        )
+        return await _whatsapp_error(request, ctx, "Informe o ID do número e o token do parceiro.")
     gateway: WhatsAppGateway = request.app.state.gateway
     try:
         quality = await gateway.phone_quality(Channel(phone_number_id=pnid, access_token=token))
     except GatewayError as exc:
         detail = exc.status or "de rede"
         message = f"O parceiro recusou a conexão (erro {detail}). Confira o ID e o token."
-        return await onboarding_page(request, ctx, error=message)
+        return await _whatsapp_error(request, ctx, message)
     keyring = request.app.state.keyring
     try:
         async with ctx.db() as session:
@@ -114,10 +117,10 @@ async def connect_whatsapp(request: Request, ctx: ManagerCtx) -> Response:
                 payload={"user_id": str(ctx.user_id), "phone_number_id": pnid},
             )  # fmt: skip
     except IntegrityError:
-        return await onboarding_page(
-            request, ctx, error="Esse número já está ligado a outra imobiliária."
+        return await _whatsapp_error(
+            request, ctx, "Esse número já está ligado a outra imobiliária."
         )
-    return redirect("/painel/implantacao")
+    return redirect("/painel/canais?ok=whatsapp-conectado")
 
 
 # --- Simulador ---------------------------------------------------------------------------

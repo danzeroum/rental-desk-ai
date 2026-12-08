@@ -1,16 +1,13 @@
 {% extends "_auth.html" %}
 {% block title %}Entrar{% endblock %}
 {% block content %}
-<h1>Entrar no painel</h1>
+<h1>Entrar</h1>
 <form method="post" action="/login">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <label>E-mail <input type="email" name="email" autocomplete="username" required autofocus></label>
-  <label>Senha <input type="password" name="password" autocomplete="current-password" required></label>
-  <button>Continuar</button>
+  <label>E-mail <input type="email" name="email" autocomplete="username" required autofocus{% if error %} aria-invalid="true"{% endif %}></label>
+  <label><span class="linha-topo"><span>Senha</span><a href="/senha/esqueci">Esqueci a senha</a></span>
+    <input type="password" name="password" autocomplete="current-password" required{% if error %} aria-invalid="true"{% endif %}></label>
+  <button class="largo">Continuar</button>
 </form>
-<p><a href="/senha/esqueci">Esqueci a senha</a></p>
-<p class="dica">Um só login para todos: o gestor e os corretores entram na própria imobiliária; a equipe de
-  suporte do Rental Desk cai na área do operador e, de lá, entra numa imobiliária como suporte (com motivo,
-  que o gestor vê). Primeiro acesso? Use o link do convite que chegou por e-mail.</p>
-<p class="dica"><a href="/ajuda">Ajuda</a> · <a href="/termos">Termos</a> · <a href="/politica-de-privacidade">Privacidade</a> · <a href="/status">Status</a></p>
+<p class="dica">Um login para toda a equipe. Primeiro acesso? Use o link do convite que chegou por e-mail.</p>
 {% endblock %}

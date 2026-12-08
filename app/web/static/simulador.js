@@ -34,7 +34,7 @@
   }
 
   function mostrarErro(msg) {
-    erro.textContent = msg || "";
+    el("erro-texto").textContent = msg || "";
     erro.hidden = !msg;
   }
 
@@ -230,9 +230,8 @@
   function desenhar(estado) {
     if (versaoNova(estado)) return;
     ultimoEstado = estado;
-    var aviso = el("aviso");
-    aviso.textContent = estado.warning || "";
-    aviso.hidden = !estado.warning;
+    el("aviso-texto").textContent = estado.warning || "";
+    el("aviso").hidden = !estado.warning;
     desenharConversa(estado);
     desenharPedido(estado);
     desenharDecisao(estado);
@@ -308,6 +307,35 @@
         .catch(function (e) { mostrarErro(e.message); })
         .then(function () { ev.target.disabled = false; confirmar.hidden = true; pedirReset.hidden = false; });
     }
+  });
+
+  // Modo apresentação (D076): esconde a casca do operador e o que é só dele ([data-so-operador]),
+  // texto maior para o telão. Botão ou tecla F liga/desliga (fora de campo de texto); Esc sai.
+  var apresentar = raiz.querySelector("[data-apresentar]");
+  function modoApresentacao(ligar) {
+    document.body.classList.toggle("apresentando", ligar);
+    apresentar.setAttribute("aria-pressed", ligar ? "true" : "false");
+    apresentar.textContent = ligar ? "Sair da apresentação (Esc)" : "Modo apresentação (F)";
+    var tela = document.documentElement;
+    if (ligar && tela.requestFullscreen && !document.fullscreenElement) {
+      tela.requestFullscreen().catch(function () {});
+    } else if (!ligar && document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+  }
+  apresentar.addEventListener("click", function () {
+    modoApresentacao(!document.body.classList.contains("apresentando"));
+  });
+  document.addEventListener("keydown", function (ev) {
+    var alvo = document.activeElement;
+    var digitando = alvo && /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName);
+    if (ev.key === "Escape" && document.body.classList.contains("apresentando")) modoApresentacao(false);
+    if ((ev.key === "f" || ev.key === "F") && !digitando && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+      modoApresentacao(!document.body.classList.contains("apresentando"));
+    }
+  });
+  document.addEventListener("fullscreenchange", function () {
+    if (!document.fullscreenElement && document.body.classList.contains("apresentando")) modoApresentacao(false);
   });
 
   atualizar();

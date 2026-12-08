@@ -48,7 +48,7 @@ async def test_calendar_page(
     assert panel.post("/painel/calendarios", {"codigo": "CASA01", "url": URL}).status_code == 303
     page = panel.get("/painel/calendarios").text
     assert "www.airbnb.com.br" in page and "token-secreto" not in page
-    assert "falhou 1x" in page  # nos testes nada sai para a internet
+    assert "Falhou 1x" in page  # nos testes nada sai para a internet
     async with tenant_session(app_sessions, tenant_id) as session:
         feed = await session.scalar(select(CalendarFeed))
     assert feed is not None
@@ -71,7 +71,7 @@ async def test_google_sheet_link(
     assert bad.status_code == 400
     link = f"https://docs.google.com/spreadsheets/d/{SHEET}/edit#gid=0"
     assert panel.post("/painel/planilha-google", {"link": link}).status_code == 303
-    assert "em dia" in panel.get("/painel/dados").text
+    assert "Em dia" in panel.get("/painel/dados").text
     async with tenant_session(app_sessions, tenant_id) as session:
         stored = await session.scalar(select(SheetLink))
     assert stored is not None and stored.sheet_id == SHEET and stored.last_success_at is not None

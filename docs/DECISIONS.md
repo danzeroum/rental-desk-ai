@@ -1126,6 +1126,254 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   para um cálculo direto e ainda precisaria das convenções de pacote; (c) tratar datas só na resposta
   — o problema nasce na extração, e guarda tardia deixaria estados inconsistentes.
 
+## D069 · Redesenho Balcão Certo (handoff de 07/12/2026) e Fase 0: acessibilidade e confirmações
+
+- **Programa:** o painel e a área do operador seguem o handoff de design "Balcão Certo" (ex-Rental
+  Desk): barra lateral por áreas com contagens, Início como lista "Para resolver", barra inferior
+  no celular, paleta Maré, marca Balcão Certo; oito fases, uma por PR e por branch
+  (`claude/balcao-fase-N-…`), na ordem 0 AA → 1 visual/marca → 2 passagens → 3 navegação →
+  4 início → 5 configurações/canais → 6 catálogo → 7 operador. Restrições mantidas: CSP rígida
+  (nada de `style=""`, script ou evento inline), sem SPA, fonte do sistema, WCAG 2.1 AA.
+- **Decisões de produto aprovadas no handoff** (implementadas nas fases indicadas): (1) botão
+  `wa.me` na passagem do canal WhatsApp para quem assumiu e para o gestor (Fase 2); (2) o corretor
+  que assumiu pode marcar o desfecho, com quem alterou na trilha (Fase 2); (3) motivo do suporte
+  guardado na sessão, com "Encerrar modo suporte" e cada consulta/exportação ainda gravando a
+  própria entrada no `audit_log` (Fases 3 e 7).
+- **Fase 0 (esta entrega), sem mudar layout:** tokens `--acento-contraste`/`--erro-contraste`
+  (texto escuro sobre o acento e o vermelho no tema escuro: 2,5:1 → 7,5:1 e 3,4:1 → 5,7:1),
+  `--borda-forte` no contorno de campo (1,3:1 → 3,1:1 claro; 1,5:1 → 3,6:1 escuro), acento claro
+  `#1a66db` (link sobre o fundo 4,3:1 → 4,9:1), foco visível de 2 px, alvos de 44 px, link
+  "Pular para o conteúdo" e `[hidden]` sempre oculto. `app/web/static/painel.js` abre um
+  `<dialog>` que nomeia o alvo antes de remover membro, liberar data, revogar link de demonstração
+  e pausar o assistente (retomar segue em um clique); sem JS o formulário envia como antes. Canais
+  deixa de repetir o aviso que a casca já mostra.
+- **Verificação:** contraste calculado dos tokens em teste (`tests/unit/test_painel_acessibilidade.py`,
+  que também barra estilo/script/evento inline em qualquer template); axe-core 4.14 sem violação
+  WCAG 2.1 AA em Início, Configurações, Datas, Canais e Links de demonstração (claro e escuro);
+  diálogo conferido no Chromium (Cancelar/Esc: nenhuma requisição; Confirmar: uma).
+- **Alternativa descartada:** `confirm()` do navegador (não nomeia o alvo com o estilo do painel,
+  não é acessível da mesma forma e não aceita a digitação de "APAGAR" das fases seguintes).
+
+## D070 · Redesenho Balcão Certo · Fase 1: paleta Maré, componentes, ícones e marca
+
+- **Fonte:** handoff v2 de 07/12/2026 (protótipo navegável de 45 telas). `app/web/static/painel.css`
+  passa a ser o CSS do protótipo (tokens Maré + componentes) **seguido de uma seção de
+  compatibilidade** com as classes que as telas de hoje ainda usam e que as fases 2 a 7 substituem
+  (`.topo` com menu, `form.inline`, `.filtros`, `.acesso-suporte`, `.grade.numeros`,
+  `.grafico-rolagem`, `.lista-ajuda`, `td.quebra`, `.fala.hospede`, `.texto`) e com duas regras da
+  Fase 0 que o protótipo não trazia (`[hidden]` e `.htmx-indicator`, necessário porque a CSP desliga
+  o estilo embutido do HTMX).
+- **Ajuste de token (desvio do handoff):** `--borda-forte` ficou `#83867d` no claro e `#6b7672` no
+  escuro. Os valores do handoff (`#8c8f86`/`#68736f`) dão 3,2:1 sobre a superfície, mas 2,9:1 sobre o
+  fundo areia e 2,7:1/3,0:1 sobre a superfície-2 — abaixo dos 3:1 de WCAG 1.4.11 onde há campo
+  sobre esses fundos. O teste de contraste agora cobre também selos e avisos sobre fundo suave,
+  item ativo, faixa de suporte e borda sobre superfície-2.
+- **Casca:** `base.html` ganhou blocos `topo` e `rodape`, favicon e marca; `_avisos.html` é o único
+  lugar de `notice`/`error` (ícone + palavra + papel ARIA); `_publico.html` é a casca simples (marca
+  centrada, rodapé "balcaocerto.com.br · um produto BuildToValue") de ajuda, status, termos,
+  privacidade e erro; `_auth.html` herda dela com o cartão de 420 px. Ícones por sprite
+  (`static/icones.svg`, macros em `_icones.html`); todo `.aviso` dos templates leva ícone, menos os
+  dois do simulador, que o `simulador.js` reescreve por `textContent` (Fase 7).
+- **Marca:** "Rental Desk" sai de toda a camada web (títulos, login, kit de demonstração, acessos
+  do suporte, termos, política); o emissor do TOTP passa a "Balcão Certo" (vale para cadastros
+  novos; os autenticadores já cadastrados continuam funcionando).
+- **Simulador e kit:** casca nos tokens (texto sobre o acento usa `--acento-contraste`); o celular
+  simulado mantém as cores de app de mensagem. O `.vazio` do painel colidia com o fato vazio do
+  simulador (`.fatos div.vazio`): regra própria no `simulador.css`.
+- **"hóspede" × "cliente" (pendência do handoff):** a Fase 1 não muda texto de tela; o dicionário
+  de rótulos do segmento (`rotulo.cliente`) entra com a casca nova na Fase 3.
+- **Também corrigido:** campo de arquivo da Planilha sem rótulo (axe, WCAG 1.3.1/4.1.2).
+
+## D071 · Redesenho Balcão Certo · Fase 2: passagens em cartões, wa.me e desfecho pelo corretor
+
+- **Decisão 1 do handoff (WhatsApp):** botão "Abrir conversa no WhatsApp"
+  (`https://wa.me/<E.164 sem +>`) no cartão da passagem já assumida, só para canal WhatsApp de
+  verdade (nunca Telegram nem telefone do simulador) e só para quem assumiu ou para o gestor.
+- **Decisão 2 do handoff (desfecho):** `POST /painel/passagens/{id}/desfecho` passa de
+  `ManagerCtx` para `TenantCtx`; o gestor (ou suporte) continua com permissão total, o corretor só
+  marca o desfecho da passagem que **ele** assumiu — outro corretor, ou passagem ainda aberta,
+  recebe 403. A conferência é feita em `HandoffService.record_outcome` com a linha travada, na
+  mesma transação da gravação; a trilha (`handoff_outcome`) guarda `user_id` e `as`
+  (`gestor`/`responsavel`).
+- **Contato no cartão:** o gestor vê telefone/chat de todas as passagens (como antes); o corretor
+  vê o nome do cliente e o pedido, e o telefone e o WhatsApp só depois de assumir (protótipo
+  `passagens.html`). Antes o corretor via o telefone de todas as passagens da imobiliária.
+- **Cartão:** tempo de espera ("Esperando há N min", destaque acima de 30 min), canal, pedido,
+  opção escolhida com título do catálogo aprovado e o valor que a busca mostrou ao cliente
+  (`search_result`), sempre com "Valor estimado, sujeito à confirmação do corretor."; sem busca
+  com o imóvel, só código e título, sem valor. Regras puras em `app/domain/handoff_card.py`.
+- **Assumir via HTMX:** com `HX-Request` a rota devolve só o cartão (já assumido); se outra pessoa
+  assumiu antes, devolve o cartão atual com aviso em vez de 409. Sem JS, segue o POST + redirect.
+- **Entrada por papel:** corretor entra direto em `/painel/passagens` (login com imobiliária única,
+  escolha de imobiliária e `/`); gestor e suporte continuam em `/painel`.
+- **Alternativa descartada:** liberar o desfecho para qualquer corretor da imobiliária (perde o
+  "dono" da negociação e facilita marcar errado a passagem de outro).
+
+## D072 · Redesenho Balcão Certo · Fase 3: navegação por áreas e modo suporte na sessão
+
+- **Casca do painel:** `panel/_layout.html` troca o topo com 15 links pela barra lateral do
+  handoff: contexto (imobiliária + "Assistente atendendo/pausado"), Início, Implantação (no topo
+  até a imobiliária ficar ativa; depois em Configurações), grupos Atendimento · Catálogo ·
+  Resultados · Configurações e rodapé (Meus avisos, Ajuda, Área do operador, Sair). O corretor vê
+  só Atendimento + rodapé; o menu não muda permissão nenhuma (as rotas seguem `ManagerCtx`).
+  Abaixo de 640 px a lateral some e entra a barra inferior (corretor: Passagens · Datas · Eu;
+  gestor: Passagens · Datas · Início · Menu, com `/painel/menu` mostrando a lateral como página).
+- **Contagens (`app/web/nav.py`):** calculadas uma vez por requisição no `tenant_context` (pulado
+  em parcial HTMX), sob RLS: passagens abertas, versões de planilha aguardando, alerta de datas
+  (confirmação vencida ou calendário iCal falhando), canal parado (Telegram ligado sem webhook
+  registrado), implantação concluída (`status = active`) e pausa. O número do Início conta os
+  **tipos** de pendência — a lista "Para resolver" da Fase 4.
+- **Decisão 3 do handoff:** `PanelSession` guarda `support_reason`, `support_detail` e
+  `support_since` quando o operador entra como suporte (campos com padrão: sessões abertas
+  antes continuam valendo). A faixa "Modo suporte em {imobiliária} · motivo · desde HH:MM" fica no
+  topo de todas as páginas do painel, com "Encerrar modo suporte" (`POST
+  /operador/encerrar-suporte`): grava `support_ended` na trilha da imobiliária, tira imobiliária,
+  papel e motivo da sessão e volta a `/operador`; entrar de novo pede outro motivo. Membro ou
+  operador fora de uma conta: nada a encerrar (redireciona; membro recebe 403).
+- **Vocabulário do segmento (`app/domain/segment.py`):** `rotulo.cliente = "cliente"` (não
+  "hóspede": a casca serve temporada, locação anual e venda), `pessoa_equipe`, `item_catalogo`,
+  `passagem`; injetado em `nav.rotulo`. Fecha a pendência "hóspede × cliente" do handoff.
+- **Nenhuma página órfã entre fases:** como Calendários, Acessos do suporte e a Situação (modo
+  sombra) saem do menu, `panel/_abas.html` entra já nesta fase (Bloqueios | Calendários,
+  Titulares | Acessos do suporte, Passos | Situação e modo sombra); "Equipe e plantão" aponta
+  para a seção da página de Configurações até a Fase 5 criar `/painel/equipe`.
+- **Também corrigido:** o comentário antes do `extends` em `_publico.html` e `panel/_layout.html`
+  emitia uma linha em branco antes do `<!doctype>`.
+
+## D073 · Redesenho Balcão Certo · Fase 4: Início "Para resolver"
+
+- **Fila montada no servidor e pura:** `app/domain/para_resolver.py` recebe os fatos
+  (`Pendencias`) e devolve itens `{nivel, icone, titulo, detalhe, acao_texto, acao_href,
+  primaria}`; o template só desenha. Um item por tipo de pendência, cada um com **um** botão
+  (primário nos três primeiros). Ordem: erro → alerta → info e, no mesmo nível, ordem fixa.
+- **Níveis escolhidos (seguindo `prototipo/inicio.html`):** erro = canal parado (Telegram ligado
+  sem webhook registrado, o mesmo critério do menu); alerta = passagens abertas (com a espera e o
+  resumo da mais antiga, sem nome nem telefone), datas sem confirmação (`FRESHNESS_LIMIT`, mesma
+  regra do assistente) e versões de planilha aguardando aprovação (uma: botão direto para ela);
+  info = calendário iCal e planilha Google com 3+ falhas seguidas (`ALERT_AFTER_FAILURES`, o mesmo
+  limite das telas de sincronização) e implantação incompleta (passos feitos e o próximo, de
+  `app/domain/onboarding.py`).
+- **Uma fonte para menu e Início:** `app/web/nav.py:load_pendencias` lê os fatos (consultas já
+  existentes, sem tabela nova) e o número ao lado de "Início" passa a ser o tamanho da lista. Com
+  isso o alerta de Datas no menu passa a considerar o calendário só a partir de 3 falhas, como a
+  tela de Calendários (antes bastava 1).
+- **Corretor:** se abrir `/painel`, vê só os itens que pode resolver (passagens e datas) e não vê a
+  situação geral (Resultados, Planilha e Canais são telas de gestor).
+- **Situação geral:** Assistente (pausar continua pedindo confirmação nomeando a imobiliária, agora
+  como botão terciário "Pausar o atendimento…"), Últimos 7 dias (mesma conta de Resultados,
+  `collect_period`), Catálogo (casas, versão e data de aprovação) e Canais (selos com o critério de
+  `/painel/canais`). A linha "Marina · tom descontraído" do protótipo ficou de fora: depende do
+  Perfil da Fase 5, ainda com campos a confirmar.
+- **Alternativas descartadas:** contar no menu a soma de pendências (ruído quando há várias
+  passagens); esconder o alerta de datas sem catálogo aprovado (mudaria a regra atual).
+
+## D074 · Redesenho Balcão Certo · Fase 5: Configurações em abas, Equipe e Canais
+
+- **Configurações em três abas, um Salvar cada:** Assistente (`GET/POST /painel/configuracoes`:
+  nome, tom em cartões de rádio, telefone de contato), Horário e modalidades (`GET/POST
+  /painel/configuracoes/horario`: horário da equipe e modalidades juntos) e Perfil da imobiliária
+  (`GET/POST /painel/configuracoes/perfil`, campos de `INFO_TOPICS`). Cada POST volta para a
+  própria aba com "Alterações salvas."; erro volta na mesma aba (400). Uma aba nunca grava campo
+  de outra (o Perfil não mexe em nome nem tom).
+- **Menu de atendimento (D064) como quarta aba:** ao integrar com a `main`, o cardápio numérico
+  (`POST /painel/configuracoes/menu`, mesma rota) ganhou a aba própria `GET
+  /painel/configuracoes/menu`, com um Salvar que volta para ela; o rótulo de cada opção ganhou
+  nome acessível ("Rótulo da opção N").
+- **Rotas antigas continuam respondendo:** `POST /painel/configuracoes` com os campos de horário
+  (formulário antigo) ainda salva os dois; `POST /painel/configuracoes/modalidades` salva só as
+  modalidades e volta para a aba Horário.
+- **Descrição dos tons:** o protótipo dizia que o Formal "trata o cliente por senhor(a)", mas o
+  redator (`app/domain/prompts.py:TONES`) usa "você" nos dois tons. A tela descreve o que o código
+  faz: Descontraído "leve e simpático, como uma conversa de WhatsApp"; Formal "cordial e
+  profissional, trata o cliente por “você”".
+- **Equipe e plantão em página própria (`GET /painel/equipe`):** tabela responsiva (nome, e-mail,
+  papel, avisos, "Editar plantão", "Remover…" com confirmação nomeando a pessoa) e convite. Convidar,
+  remover e salvar plantão voltam para `/painel/equipe`; o plantão ganha o link de volta.
+- **Telegram em um passo:** "Conectar e testar" (`POST /painel/canais/telegram/conectar`, mesma
+  rota) chama `connect_telegram_in_one_step`: confere o token novo no Telegram (`getMe`) **antes**
+  de gravar, salva token e chats de teste, registra o webhook e liga o canal; redireciona para
+  `/painel/canais?ok=conectado` (um recarregamento). Token recusado: nada muda e o token anterior
+  continua valendo. Falha parcial (token aceito, webhook recusado): o token novo fica salvo, o canal
+  fica desligado e a mensagem diz para tentar de novo. Sem o campo do token, testa o salvo; sem o
+  campo de chats (formulário antigo), mantém a lista. `POST /painel/canais/telegram` (só salvar)
+  continua existindo.
+- **Erros do Telegram com o próximo passo** (no `.aviso.erro` da casca): token recusado manda ao
+  @BotFather (/mybots → API Token); webhook recusado manda tentar de novo; endereço sem HTTPS manda
+  falar com o suporte.
+- **WhatsApp dentro de Canais:** o formulário de número/ID/token saiu da Implantação para o cartão
+  do WhatsApp em Canais ("Conectar o número" aberto sem número; "Trocar número ou token" recolhido
+  com número). A rota `POST /painel/whatsapp` é a mesma; agora volta para Canais. O passo 1 da
+  Implantação aponta para `/painel/canais#whatsapp`.
+- **Cartões de canal:** selo Ativo, Parado (ligado sem webhook: o mesmo critério do menu e do
+  Início), Desligado, Não conectado ou Em breve. Segredos nunca voltam no HTML: campos de token
+  ficam vazios, com "Salvo · cole outro para trocar" quando já existe um. "Desconectar bot…" pede
+  confirmação.
+- **Também corrigido:** no celular a tabela responsiva da Equipe cortava e-mails e nomes longos
+  à direita (o protótipo tem o mesmo defeito; falha de refluxo, WCAG 1.4.10). `table.responsiva`
+  vira bloco abaixo de 640 px e o texto da célula quebra.
+- **Fora desta fase:** contador "1 alteração não salva" e "Descartar" do Perfil (precisariam de
+  JavaScript novo) e a linha "última mensagem" do WhatsApp (não há consulta pronta para isso).
+
+## D075 · Redesenho Balcão Certo · Fase 6: Datas e calendários e Planilha
+
+- **Só telas:** nenhuma rota nova. Bloqueios ganhou dois campos no contexto (`ago`, `stale`) para o
+  aviso "Última confirmação há N h", com o mesmo `FRESHNESS_LIMIT` do assistente; o "há N h" vem de
+  `app/domain/para_resolver.py:tempo_desde` (o mesmo do Início).
+- **Datas e calendários:** cabeçalho comum (`panel/_datas_cab.html`) com abas Bloqueios |
+  Calendários (iCal); o corretor vê só Bloqueios (Calendários segue `ManagerCtx`). "As datas acima
+  estão certas" foi para o fim da lista, numa `.barra-acao`. "Liberar…" e "Remover…" (calendário)
+  pedem confirmação nomeando a casa; remover calendário avisa que os bloqueios dele saem junto.
+  Sem calendários, a aba mostra o estado vazio já com a ajuda do iCal; com calendários, a ajuda
+  fica recolhida em "Onde acho o link iCal?".
+- **Planilha:** versão no ar e versão aguardando (com "Conferir e aprovar") no topo; envio como zona
+  de arraste (o `input type=file` estilizado; sem JS, um texto aparece por CSS quando há arquivo
+  escolhido); Planilha Google recolhível, aberta quando já ligada; "Desligar…" pede confirmação.
+- **Conferência:** resumo no topo (+N casas novas, −N saem, N avisos), tabela responsiva e barra
+  de ação fixa com Recusar e "Aprovar e pôr no ar". Com casas saindo, Aprovar pede confirmação
+  nomeando as casas ("Aprovar a versão 2 e tirar CASA09 do catálogo?"); sem casas saindo, aprova
+  direto, como antes.
+- **Fora desta fase:** o número de casas da versão no ar no topo da Planilha (exigiria consulta nova
+  na rota) e "Casa · título" no seletor de bloqueio (a rota só entrega os códigos).
+
+## D076 · Redesenho Balcão Certo · Fase 7: área do operador e Demonstração ao Vivo
+
+- **Casca do operador (`operator/_layout.html`):** topo escuro com Saúde · Rastreio · Demonstração ao
+  Vivo · Links de demo, busca "Rastrear telefone…" e Sair (o esqueleto do handoff não tinha o
+  Sair; ficou). "Minhas imobiliárias" saiu do menu: entrar numa conta é pelo "Entrar…" da Saúde.
+- **Telefone nunca na URL (mantido):** o handoff pedia `GET /operador/rastreio?telefone=`, mas a
+  revisão LGPD (Risco-002, já coberta por `test_phone_never_travels_in_the_url`) proíbe telefone na
+  URL, que vai para o log de acesso do Caddy. A regra do `CLAUDE.md` ("sem dados pessoais nos
+  logs") prevalece: a busca do topo é um `POST` com CSRF (leva a imobiliária da sessão de suporte,
+  se houver) e o GET aceita só `imobiliaria`, período, tipo, conversa e motivo.
+- **Motivo da sessão no rastreio (decisão 3 do handoff):** dentro de uma conta como suporte, o
+  motivo declarado ao entrar (`PanelSession.support_reason`/`support_detail`) preenche o rastreio
+  **daquela** imobiliária (`with_session_reason`). Ele só preenche o filtro: cada consulta,
+  conversa aberta e exportação continua gravando a própria linha (`trace_viewed`,
+  `trace_exported`) com esse motivo, e o operador pode trocá-lo para uma consulta. Em outra
+  imobiliária, ou fora do modo suporte, o motivo continua obrigatório como antes. Com o motivo da
+  sessão e a imobiliária na URL, a consulta roda ao abrir a página (uma linha na trilha por
+  abertura).
+- **Saúde:** nível com palavra (Erro, Alerta, Ok), situação em texto, Rastrear
+  (`/operador/rastreio?imobiliaria=<id>`) e "Entrar…". O formulário de entrada continua na linha
+  (funciona sem JS); com JS, `painel.js` troca por um botão que abre um `<dialog>` com uma cópia do
+  formulário (mesmo POST `/painel/escolher`, motivo obrigatório).
+- **Conversa em balões:** falas do cliente e do assistente com hora e selo de entrega; eventos da
+  trilha entre elas, discretos.
+- **Modo apresentação:** botão "Modo apresentação (F)", tecla F (fora de campo de texto) e Esc
+  para sair, em `simulador.js`. Esconde a casca do operador e tudo marcado com
+  `data-so-operador` (ajustar, cliente de teste, resetar, a nota de Passagens), aumenta o texto a
+  125% e mostra a marca pequena no topo; tela cheia quando o navegador deixa.
+- **Também:** avisos do simulador ganharam ícone (pendência da Fase 1); Links de demo com tabela
+  responsiva, "Revogar…" com confirmação e botão Copiar (só com JS e Clipboard API).
+- **Acessibilidade da Demonstração ao Vivo (axe AA):** o `button:hover` do painel pintava o fundo
+  dos chips de cenário de azul escuro com texto escuro (1,2:1; defeito desde a Fase 1); a hora no
+  balão do cliente tinha 4,0:1 no claro e 2,6:1 no escuro (agora 5,3:1 e 4,9:1, com
+  `--wa-hora-meu`); o indicador "digitando" ganhou `role="status"` e as áreas roláveis (conversa e
+  linha do tempo) passaram a receber foco pelo teclado. O celular simulado continua com as cores
+  de app de mensagem.
+- **Fora desta fase:** lembrar a última imobiliária escolhida na Demonstração ao Vivo (opcional no
+  handoff).
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

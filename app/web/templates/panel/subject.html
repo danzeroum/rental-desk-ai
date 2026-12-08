@@ -1,7 +1,11 @@
 {% extends "panel/_layout.html" %}
+{% set atual = "privacidade" %}
+{% from "panel/_abas.html" import abas %}
+{% from "_icones.html" import icone_aviso %}
 {% block title %}Direitos do titular{% endblock %}
 {% block content %}
 <h1>Direitos do titular</h1>
+{{ abas([("titulares", "/painel/titular", "Titulares"), ("acessos", "/painel/acessos", "Acessos do suporte")], "titulares", "Privacidade") }}
 <p class="dica">Um hóspede pediu para ver ou apagar os dados dele? Busque pelo telefone (WhatsApp) ou por <code>telegram:</code> e o número do chat, como aparece nas passagens (Telegram). Responda em até 15 dias.
 Quem escreve PARAR na conversa já deixa de receber mensagens automáticas sozinho.</p>
 <form method="post" action="/painel/titular" class="cartao acoes">
@@ -9,14 +13,14 @@ Quem escreve PARAR na conversa já deixa de receber mensagens automáticas sozin
   <label>Telefone ou chat do Telegram <input name="phone" value="{{ phone or '' }}" placeholder="(11) 98888-7777 ou telegram:123456789" required></label>
   <button name="action" value="buscar">Buscar</button>
 </form>
-{% if not_found %}<p class="aviso alerta">Nenhum dado com esse telefone ou chat.</p>{% endif %}
+{% if not_found %}<p class="aviso alerta">{{ icone_aviso("alerta") }}<span>Nenhum dado com esse telefone ou chat.</span></p>{% endif %}
 {% if summary %}
 <section class="cartao">
   <h2>{{ phone }}</h2>
   <p>{{ summary.conversations }} conversa(s), {{ summary.messages }} mensagem(ns)
   {% if summary.first_at %}de {{ summary.first_at | local("%d/%m/%Y") }} a {{ summary.last_at | local("%d/%m/%Y") }}{% endif %}.
   {% if summary.opted_out %}<span class="selo">pediu PARAR</span>{% endif %}</p>
-  {% if summary.open_handoffs %}<p class="aviso alerta">Há {{ summary.open_handoffs }} passagem(ns) em andamento com este hóspede.</p>{% endif %}
+  {% if summary.open_handoffs %}<p class="aviso alerta">{{ icone_aviso("alerta") }}<span>Há {{ summary.open_handoffs }} passagem(ns) em andamento com este hóspede.</span></p>{% endif %}
   <form method="post" action="/painel/titular" class="acoes">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <input type="hidden" name="phone" value="{{ phone }}">

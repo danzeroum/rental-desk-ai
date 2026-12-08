@@ -1,0 +1,57 @@
+{# Cartão de passagem (D071). Renderizado na lista e devolvido sozinho pelo POST
+   /painel/passagens/{id}/assumir quando a requisição vem do HTMX (cabeçalho HX-Request).
+   Contato e WhatsApp só para o gestor ou quem assumiu; desfecho idem (routes_panel._card). #}
+{% from "_icones.html" import icone, icone_aviso %}
+<article class="passagem{% if r.status == 'open' and r.waiting_long %} espera-longa{% endif %}" id="passagem-{{ r.id }}">
+  {% if conflict %}<p class="aviso alerta" role="alert">{{ icone_aviso("alerta") }}<span>{{ conflict }}</span></p>{% endif %}
+  <div class="linha-topo">
+    {% if r.status == "open" %}
+      <span class="selo{% if r.waiting_long %} alerta{% endif %}">{{ r.waiting_label }}</span>
+    {% elif r.status == "assumed" %}
+      <span class="selo info sem-ponto">{% if r.assumed_by_me %}Assumida por você{% else %}Assumida por {{ r.assumed_by or "alguém da equipe" }}{% endif %} · {{ r.assumed }}</span>
+    {% else %}
+      <span class="selo sem-ponto">{{ r.status_label }}</span>
+    {% endif %}
+    <span class="dica">{{ r.channel_label }}</span>
+  </div>
+
+  <div>
+    <p class="pedido">{{ r.summary }}</p>
+    <p class="dica">{{ r.guest_name }}{% if r.guest %} · {{ r.guest }}{% endif %} · {{ r.reason }}
+      {% if r.opted_out %} · <span class="selo alerta" title="O cliente escreveu PARAR; só ele reativa, escrevendo VOLTAR.">saiu (PARAR)</span>{% endif %}</p>
+  </div>
+
+  {% if r.option %}
+  <div class="opcao">
+    <strong>{{ r.option.code }}{% if r.option.title %} · {{ r.option.title }}{% endif %}</strong>
+    {% if r.option.estimate_label %}<br>{{ r.option.estimate_label }}<br>
+    <span class="aviso-valor">Valor estimado, sujeito à confirmação do corretor.</span>{% endif %}
+  </div>
+  {% endif %}
+
+  {% if r.status == "open" %}
+  <form method="post" action="/painel/passagens/{{ r.id }}/assumir"
+        hx-post="/painel/passagens/{{ r.id }}/assumir" hx-target="#passagem-{{ r.id }}" hx-swap="outerHTML">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="largo">Assumir</button>
+  </form>
+  {% else %}
+    {% if r.wa_link %}
+    <a class="botao largo" href="{{ r.wa_link }}" target="_blank" rel="noopener">{{ icone("conversa") }} Abrir conversa no WhatsApp</a>
+    {% endif %}
+    {% if r.can_set_outcome %}
+    <form method="post" action="/painel/passagens/{{ r.id }}/desfecho">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="next" value="/painel/passagens?show={{ show }}">
+      <fieldset class="sem-borda">
+        <legend>Como terminou?</legend>
+        <div class="desfecho">
+          {% for value, label in outcomes.items() %}
+          <button name="outcome" value="{{ value }}" class="secundario"{% if r.outcome == label %} aria-pressed="true"{% endif %}>{{ label }}</button>
+          {% endfor %}
+        </div>
+      </fieldset>
+    </form>
+    {% elif r.outcome %}<span class="selo sem-ponto">{{ r.outcome }}</span>{% endif %}
+  {% endif %}
+</article>

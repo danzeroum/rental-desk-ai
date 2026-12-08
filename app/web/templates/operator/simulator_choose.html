@@ -1,12 +1,13 @@
-{% extends "base.html" %}
+{% extends "operator/_layout.html" %}
+{% set atual = "demo" %}
+{% from "_icones.html" import icone_aviso %}
 {% from "operator/_reason.html" import reason_fields %}
 {% block title %}Demonstração ao Vivo{% endblock %}
-{% block nav %}{% include "operator/_nav.html" %}{% endblock %}
 {% block content %}
-<h1>Demonstração ao Vivo</h1>
+<header class="cabecalho"><div><h1>Demonstração ao Vivo</h1>
 <p class="dica">Demonstração interativa do assistente comercial com consulta real ao catálogo e passagem ao corretor. De um lado, a conversa do cliente no WhatsApp; do outro, o que o assistente anotou e
-  decidiu. Os clientes são telefones de teste: nenhuma resposta é enviada ao WhatsApp.</p>
-{% if problem %}<p class="aviso alerta" role="alert">{{ problem }}</p>{% endif %}
+  decidiu. Os clientes são telefones de teste: nenhuma resposta é enviada ao WhatsApp.</p></div></header>
+{% if problem %}<p class="aviso alerta" role="alert">{{ icone_aviso("alerta") }}<span>{{ problem }}</span></p>{% endif %}
 <h2>Escolha a imobiliária da demonstração</h2>
 {% if not eligible %}
 <p class="cartao">Nenhuma imobiliária pode receber conversas de teste agora. O simulador abre em imobiliárias de

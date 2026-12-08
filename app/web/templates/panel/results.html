@@ -1,4 +1,6 @@
 {% extends "panel/_layout.html" %}
+{% set atual = "resultados" %}
+{% from "_icones.html" import icone_aviso %}
 {% block title %}Resultados{% endblock %}
 {% macro tile(label, value, hint="") %}
 <div class="cartao"><p class="dica">{{ label }}</p><p class="numero">{{ value }}</p>{% if hint %}<p class="dica">{{ hint }}</p>{% endif %}</div>
@@ -18,7 +20,7 @@
   {{ tile("Taxa de fechamento", (m.close_rate_pct ~ "%") if m.close_rate_pct is not none else "—", m.won ~ " fecharam · " ~ m.lost ~ " perderam · " ~ m.without_outcome ~ " sem desfecho") }}
   {{ tile("Valor das opções enviadas", value, "soma das estimativas") }}
 </div>
-{% if m.without_outcome %}<p class="aviso alerta">{{ m.without_outcome }} passagem(ns) sem desfecho. <a href="/painel/passagens?show=sem-desfecho">Marcar agora</a> deixa a taxa de fechamento certa.</p>{% endif %}
+{% if m.without_outcome %}<p class="aviso alerta">{{ icone_aviso("alerta") }}<span>{{ m.without_outcome }} passagem(ns) sem desfecho. <a href="/painel/passagens?show=sem-desfecho">Marcar agora</a> deixa a taxa de fechamento certa.</span></p>{% endif %}
 {% if chart %}
 <section class="cartao">
   <h2>Contatos por dia</h2>

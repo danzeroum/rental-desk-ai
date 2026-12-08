@@ -1,66 +1,93 @@
 {% extends "panel/_layout.html" %}
+{#- Canais (D074): um cartão por canal. Avisos e erros vêm da casca (_avisos.html). Token e
+    segredos nunca voltam no HTML: os campos de segredo ficam sempre vazios. -#}
+{% set atual = "canais" %}
+{% from "_icones.html" import icone %}
 {% block title %}Canais de atendimento{% endblock %}
 {% block content %}
-<h1>Canais de atendimento</h1>
-<p class="dica">A imobiliária pode atender por um canal ou por vários ao mesmo tempo: o catálogo aprovado,
-  as regras, o perfil e os corretores são os mesmos em todos. Cada canal liga e desliga aqui.</p>
-{% if notice %}<p class="aviso ok">{{ notice }}</p>{% endif %}
-{% if error %}<p class="aviso erro">{{ error }}</p>{% endif %}
-{% if connected %}
-<p class="aviso ok">Conectado ao bot <strong>@{{ connected.username }}</strong>. Abra no celular:
-  <a href="{{ connected.link }}" rel="noopener" target="_blank">{{ connected.link }}</a></p>
-{% endif %}
+<header class="cabecalho"><div><p class="acima">Configurações</p><h1>Canais</h1>
+  <p class="dica">Mesmo assistente, catálogo e equipe em todos os canais. Cada canal liga e desliga aqui.</p></div></header>
 
-<section class="cartao" id="whatsapp">
-  <h2>WhatsApp</h2>
-  {% if whatsapp.display_phone %}
-  <p>Número conectado: <strong>{{ whatsapp.display_phone }}</strong> ·
-    {% if whatsapp.enabled %}<span class="selo ok">Ativo</span>{% else %}<span class="selo alerta">Desativado</span>{% endif %}</p>
-  <form method="post" action="/painel/canais/whatsapp" class="acoes">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label class="opcao"><input type="checkbox" name="enabled" {% if whatsapp.enabled %}checked{% endif %}> Assistente responde pelo WhatsApp</label>
-    <button>Salvar WhatsApp</button>
-  </form>
-  <p class="dica">Desativado, as mensagens continuam chegando e ficam no histórico, mas o assistente não responde por este canal.</p>
-  {% else %}
-  <p>Nenhum número conectado — usando Simulador / Telegram.</p>
-  <p class="dica">O número oficial (Cloud API) é conectado pelo suporte na implantação.</p>
-  {% endif %}
-</section>
-
-<section class="cartao" id="telegram">
-  <h2>Telegram</h2>
-  <p>Situação: {% if telegram.state == "Conectado" %}<span class="selo ok">{{ telegram.state }}</span>{% else %}<span class="selo">{{ telegram.state }}</span>{% endif %}
-  {% if telegram.bot_username %} · bot <strong>@{{ telegram.bot_username }}</strong> ·
-    <a href="{{ telegram.link }}" rel="noopener" target="_blank">{{ telegram.link }}</a>{% endif %}</p>
-  {% if last_in or last_out %}<p class="dica">Última mensagem recebida: {{ last_in or "—" }} · última enviada: {{ last_out or "—" }}</p>{% endif %}
-  <form method="post" action="/painel/canais/telegram" class="grade">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label class="opcao"><input type="checkbox" name="enabled" {% if telegram.enabled %}checked{% endif %}> Ativar canal Telegram</label>
-    <label>Token do bot (@BotFather)
-      <input name="token" type="password" autocomplete="off" spellcheck="false"
-        placeholder="{% if telegram.has_token %}salvo — cole outro só para trocar{% else %}123456789:ABC…{% endif %}"></label>
-    <label>Chat IDs autorizados para teste (opcional, separados por vírgula)
-      <input name="allowed_chat_ids" value="{{ allowed }}" placeholder="vazio = qualquer cliente"></label>
-    <button>Salvar Telegram</button>
-  </form>
-  <p class="dica">Com chats autorizados preenchidos, o bot só responde a eles (piloto interno). Vazio, responde a qualquer cliente.</p>
-  <div class="acoes">
-    <form method="post" action="/painel/canais/telegram/conectar">
+<section class="canal" id="whatsapp" aria-labelledby="c-wa">
+  <div class="canal-cab"><span class="icone">{{ icone("conversa") }}</span>
+    <div class="texto"><h2 id="c-wa">WhatsApp</h2>
+      <span class="dica">{% if whatsapp.display_phone %}{{ whatsapp.display_phone }}{% if account and account.quality_rating %} · qualidade {{ account.quality_rating }}{% endif %}{% else %}Nenhum número conectado.{% endif %}</span></div>
+    {% if not whatsapp.display_phone %}<span class="selo sem-ponto">Não conectado</span>
+    {% elif whatsapp.enabled %}<span class="selo ok">Ativo</span>
+    {% else %}<span class="selo sem-ponto">Desligado</span>{% endif %}</div>
+  <div class="canal-rodape">
+    {% if whatsapp.display_phone %}
+    <form method="post" action="/painel/canais/whatsapp" class="acoes">
       <input type="hidden" name="csrf" value="{{ csrf }}">
-      <button {% if not telegram.has_token %}disabled{% endif %}>Testar conexão e registrar webhook</button>
+      <label class="opcao"><input type="checkbox" name="enabled" {% if whatsapp.enabled %}checked{% endif %}> O assistente responde por aqui</label>
+      <button class="secundario">Salvar</button>
     </form>
-    {% if telegram.has_token %}
-    <form method="post" action="/painel/canais/telegram/desconectar">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <button class="link">Desconectar bot</button>
-    </form>
-    {% endif %}
+    {% else %}<span class="dica">Conecte o número oficial (Cloud API) cadastrado no parceiro.</span>{% endif %}
+    <details{% if wa_aberto or not whatsapp.display_phone %} open{% endif %}>
+      <summary>{% if whatsapp.display_phone %}Trocar número ou token{% else %}Conectar o número{% endif %}</summary>
+      <p class="dica">Cadastre o número no parceiro oficial do WhatsApp, em coexistência (o app WhatsApp Business continua funcionando).
+        O parceiro informa o ID do número e um token. O sistema testa antes de salvar.</p>
+      <form method="post" action="/painel/whatsapp" class="grade-2">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Telefone do número <input name="display_phone" placeholder="(13) 3333-0000" inputmode="tel" required></label>
+        <label>ID do número (phone_number_id) <input name="phone_number_id" inputmode="numeric" required></label>
+        <label>Token do parceiro <input name="access_token" type="password" autocomplete="off" spellcheck="false" required
+          {% if whatsapp.display_phone %}class="segredo-salvo" placeholder="Salvo · cole outro para trocar"{% endif %}></label>
+        <div><button>Testar e conectar</button></div>
+      </form>
+    </details>
   </div>
 </section>
 
-<section class="cartao" id="web">
-  <h2>Web Chat <span class="selo">em breve</span></h2>
-  <p class="dica">Atendimento no site da imobiliária, com o mesmo assistente. Ainda não disponível.</p>
+<section class="canal{% if telegram_selo[1] == 'Parado' %} problema{% endif %}" id="telegram" aria-labelledby="c-tg">
+  <div class="canal-cab"><span class="icone">{{ icone("enviar") }}</span>
+    <div class="texto"><h2 id="c-tg">Telegram</h2>
+      <span class="dica">{% if telegram.bot_username %}@{{ telegram.bot_username }}{% else %}Nenhum bot conectado{% endif %}{% if last_in %} · última recebida {{ last_in }}{% endif %}{% if last_out %} · última enviada {{ last_out }}{% endif %}</span></div>
+    <span class="selo {{ telegram_selo[0] }}">{{ telegram_selo[1] }}</span></div>
+  {% if telegram_selo[1] == "Ativo" %}
+  <div class="canal-rodape">
+    <a class="botao secundario" href="{{ telegram.link }}" rel="noopener" target="_blank">Testar no meu celular</a>
+    <form method="post" action="/painel/canais/telegram/desconectar"
+          data-confirmar="Desconectar o bot @{{ telegram.bot_username }}?"
+          data-confirmar-detalhe="Clientes do Telegram deixam de receber resposta. O token é apagado."
+          data-confirmar-botao="Desconectar">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button class="terciario">Desconectar bot…</button>
+    </form>
+  </div>
+  {% else %}
+  <div class="canal-corpo">
+    <div class="etapa"><span class="n">1</span><div><strong>Pegue o token no @BotFather</strong>
+      <details><summary>Como criar ou recuperar o bot</summary>
+        <p class="dica">No Telegram, abra @BotFather. Para criar: envie /newbot e siga as perguntas. Para um bot que já existe: envie /mybots, escolha o bot e toque em “API Token”.</p></details></div></div>
+    <div class="etapa"><span class="n">2</span>
+      <form method="post" action="/painel/canais/telegram/conectar">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Token do bot
+          <input name="token" type="password" autocomplete="off" spellcheck="false"
+            {% if telegram.has_token %}class="segredo-salvo" placeholder="Salvo · cole outro para trocar"{% else %}placeholder="123456789:ABC…"{% endif %}>
+          <span class="dica">Depois de salvo, o token não aparece de novo.</span></label>
+        <details{% if allowed %} open{% endif %}><summary>Avançado: limitar a chats de teste</summary>
+          <label>Chat IDs autorizados <input name="allowed_chat_ids" value="{{ allowed }}" placeholder="vazio = qualquer cliente">
+            <span class="dica">Separados por vírgula. Preenchido, o bot só responde a esses chats (piloto interno).</span></label></details>
+        <div class="acoes"><button>Conectar e testar</button><span class="dica">Salva, testa e liga o canal de uma vez.</span></div>
+      </form></div>
+  </div>
+  {% if telegram.has_token %}
+  <div class="canal-rodape"><span></span>
+    <form method="post" action="/painel/canais/telegram/desconectar"
+          data-confirmar="Desconectar o bot{% if telegram.bot_username %} @{{ telegram.bot_username }}{% endif %}?"
+          data-confirmar-detalhe="O token salvo é apagado e o canal fica desligado."
+          data-confirmar-botao="Desconectar">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button class="terciario">Desconectar bot…</button>
+    </form>
+  </div>
+  {% endif %}
+  {% endif %}
+</section>
+
+<section class="canal" id="web" aria-labelledby="c-web">
+  <div class="canal-cab"><span class="icone">{{ icone("canal") }}</span>
+    <div class="texto"><h2 id="c-web">Chat no site</h2><span class="dica">O mesmo assistente no site da imobiliária.</span></div>
+    <span class="selo info sem-ponto">Em breve</span></div>
 </section>
 {% endblock %}

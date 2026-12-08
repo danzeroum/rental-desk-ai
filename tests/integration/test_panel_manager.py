@@ -36,6 +36,7 @@ from tests.factories import create_tenant
 from tests.integration.panel_client import PanelClient, panel_client, user_with_password
 
 pytestmark = pytest.mark.integration
+DATES_PENDING = re.compile(r"<strong>Datas (sem confirmação há|das casas ainda não)")
 Sessions = async_sessionmaker[AsyncSession]
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
@@ -101,7 +102,7 @@ async def test_upload_preview_and_approve(
 ) -> None:
     panel.login(team.gestor_email)
     home = panel.get("/painel")
-    assert "Nenhuma versão aprovada" in home.text and "Vencidas" in home.text
+    assert "Nenhuma versão aprovada" in home.text and DATES_PENDING.search(home.text)
     response = _upload(panel, build_workbook(build_sample(2026)))
     assert response.status_code == 303
     preview = panel.get(response.headers["location"])
@@ -120,7 +121,7 @@ async def test_upload_preview_and_approve(
     approved = panel.post(f"{response.headers['location']}/aprovar")
     assert approved.status_code == 303
     home = panel.get("/painel")
-    assert "Versão 1 no ar" in home.text and "Em dia" in home.text
+    assert "na versão 1, no ar desde" in home.text and not DATES_PENDING.search(home.text)
     again = panel.post(f"{response.headers['location']}/aprovar")
     assert again.status_code == 409 and "não está aguardando aprovação" in again.text
 
@@ -187,9 +188,9 @@ async def test_blocks_add_remove_and_confirm(
     assert await _count(app_sessions, team.tenant_id, Block, Block.source == BlockSource.PANEL) == 0
     panel.clock.advance(hours=25)
     panel.login(team.gestor_email)  # a sessão dura no máximo 12 h
-    assert "Vencidas" in panel.get("/painel").text
+    assert DATES_PENDING.search(panel.get("/painel").text)
     assert panel.post("/painel/bloqueios/confirmar").status_code == 303
-    assert "Em dia" in panel.get("/painel").text
+    assert not DATES_PENDING.search(panel.get("/painel").text)
     events = await _count(
         app_sessions, team.tenant_id, AuditLog,
         AuditLog.event_type.in_(["block_added", "block_removed", "availability_confirmed"]),
@@ -234,21 +235,22 @@ async def test_handoff_assume_and_outcome(
     handoff_id = await _handoff(app_sessions, team.tenant_id)
     panel.login(team.corretor_email)
     page = panel.get("/painel/passagens")
-    assert (
-        "+5511977776666" in page.text
-        and "8 pessoas" in page.text
-        and "escolheu CASA03" in page.text
-    )
+    # D071: antes de assumir, o corretor vê o pedido e o nome; o telefone só depois.
+    assert "8 pessoas" in page.text and "escolheu CASA03" in page.text
+    assert "+5511977776666" not in page.text
     assert panel.post(f"/painel/passagens/{handoff_id}/assumir").status_code == 303
     again = panel.post(f"/painel/passagens/{handoff_id}/assumir")
     assert again.status_code == 409 and "assumida" in again.text
+    assumed = panel.get("/painel/passagens").text
+    assert "+5511977776666" in assumed and "https://wa.me/5511977776666" in assumed
+    # D071 (decisão 2): quem assumiu marca o desfecho; "pendente" mantém a passagem aberta.
     assert (
-        panel.post(f"/painel/passagens/{handoff_id}/desfecho", {"outcome": "won"}).status_code
-        == 403
+        panel.post(f"/painel/passagens/{handoff_id}/desfecho", {"outcome": "pending"}).status_code
+        == 303
     )
     panel.post("/sair")
     panel.login(team.gestor_email)
-    assert "Corretor" in panel.get("/painel/passagens?show=sem-desfecho").text
+    assert "Assumida por Corretor" in panel.get("/painel/passagens?show=todas").text
     evil = panel.post(
         f"/painel/passagens/{handoff_id}/desfecho",
         {"outcome": "won", "next": "https://evil.example"},
@@ -304,8 +306,9 @@ async def test_settings_saved_and_validated(
         "+554833334444",
     )
     assert tenant.broker_hours["5"] == [["09:00", "13:00"]] and "6" not in tenant.broker_hours
-    page = panel.get("/painel/configuracoes").text
-    assert 'value="19:00"' in page and "Descontraído" in page
+    # Formulário antigo (assistente + horário num POST só) continua aceito (D074).
+    assert 'value="19:00"' in panel.get("/painel/configuracoes/horario").text
+    assert "Descontraído" in panel.get("/painel/configuracoes").text
     for bad, message in [
         ({"d0_fim": ""}, "preencha início e fim"),
         ({"d0_inicio": "20:00"}, "depois do início"),

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{#- Casca da área do operador (D076): topo escuro com Saúde · Rastreio · Demonstração ao Vivo ·
+    Links de demo, busca "Rastrear telefone…" e Sair. Cada página define {% set atual = "..." %}.
+    A busca vai por POST (com CSRF): telefone nunca na URL (revisão LGPD, Risco-002). -#}
+{% from "_icones.html" import icone, marca %}
+{% block topo %}
+<header class="topo-operador">
+  <a class="marca" href="/operador">{{ marca() }} Balcão Certo <span class="selo sem-ponto">Operador</span></a>
+  <nav aria-label="Área do operador">
+    <a href="/operador"{% if atual == "saude" %} aria-current="page"{% endif %}>Saúde</a>
+    <a href="/operador/rastreio"{% if atual == "rastreio" %} aria-current="page"{% endif %}>Rastreio</a>
+    <a href="/operador/simulador"{% if atual == "demo" %} aria-current="page"{% endif %}>Demonstração ao Vivo</a>
+    <a href="/operador/demo"{% if atual == "links" %} aria-current="page"{% endif %}>Links de demo</a>
+  </nav>
+  <form class="busca-operador" method="post" action="/operador/rastreio" role="search">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if session and session.tenant_id %}<input type="hidden" name="imobiliaria" value="{{ session.tenant_id }}">{% endif %}
+    <label class="oculto" for="busca-tel">Rastrear telefone</label>
+    {{ icone("busca") }}<input id="busca-tel" name="telefone" inputmode="tel" placeholder="Rastrear telefone…">
+  </form>
+  <form method="post" action="/sair" class="sair-operador">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Sair</button>
+  </form>
+</header>
+{% endblock %}
+{% block main_class %}conteudo conteudo-operador{% endblock %}

@@ -1,20 +1,42 @@
 {% extends "panel/_layout.html" %}
-{% block title %}Configurações{% endblock %}
+{#- Configurações (D074): quatro abas, cada uma com um formulário e um Salvar (o Menu de
+    atendimento, D064, é a quarta). `aba` vem da rota (assistente, horario, perfil, menu); cada
+    POST volta para a própria aba. -#}
+{% set atual = "assistente" %}
+{% from "panel/_abas.html" import abas %}
+{% block title %}Assistente e horário{% endblock %}
 {% block content %}
-<h1>Configurações</h1>
+<header class="cabecalho"><div><p class="acima">Configurações</p><h1>Assistente e horário</h1></div></header>
+{{ abas([("assistente", "/painel/configuracoes", "Assistente"),
+         ("horario", "/painel/configuracoes/horario", "Horário e modalidades"),
+         ("perfil", "/painel/configuracoes/perfil", "Perfil da imobiliária"),
+         ("menu", "/painel/configuracoes/menu", "Menu de atendimento")], aba, "Seções") }}
+
+{% if aba == "assistente" %}
 <form method="post" action="/painel/configuracoes" class="cartao">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <h2>Assistente</h2>
-  <label>Nome do assistente <input name="assistant_name" value="{{ tenant.assistant_name }}" maxlength="60" required></label>
-  <label>Tom
-    <select name="tone">{% for value, label in tones %}<option value="{{ value }}" {% if tenant.tone == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-  </label>
-  <label>Telefone de contato da imobiliária (vai para o hóspede quando a espera passa de 1 hora)
-    <input name="contact_phone" value="{{ tenant.contact_phone or '' }}" placeholder="(11) 3333-4444">
-  </label>
-  <h2>Horário dos corretores</h2>
-  <p class="dica">Fora deste horário as passagens esperam o próximo turno e o hóspede é avisado de quando voltamos. Deixe vazio o dia sem atendimento.</p>
-  <div class="tabela"><table>
+  <h2>Como o assistente se apresenta</h2>
+  <label>Nome do assistente <input name="assistant_name" value="{{ tenant.assistant_name }}" maxlength="60" required>
+    <span class="dica">Aparece na primeira mensagem ao cliente. Até 60 caracteres.</span></label>
+  <fieldset class="sem-borda"><legend>Tom</legend>
+    <div class="escolha">
+    {% for value, label, hint in tones %}
+      <label><input type="radio" name="tone" value="{{ value }}" {% if tenant.tone == value %}checked{% endif %} required>
+        <span><strong>{{ label }}</strong><br><span class="dica">{{ hint }}</span></span></label>
+    {% endfor %}
+    </div>
+  </fieldset>
+  <label>Telefone de contato da imobiliária <input name="contact_phone" value="{{ tenant.contact_phone or '' }}" inputmode="tel" placeholder="(11) 3333-4444">
+    <span class="dica">Vai para o cliente quando a espera por alguém da equipe passa de 1 hora.</span></label>
+  <div class="barra-acao"><span class="dica">Quer ver o efeito? Use o <a href="/painel/simulador">Simulador</a>.</span><button>Salvar</button></div>
+</form>
+
+{% elif aba == "horario" %}
+<form method="post" action="/painel/configuracoes/horario" class="cartao">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2>Horário da equipe</h2>
+  <p class="dica">Fora deste horário as passagens esperam o próximo turno e o cliente é avisado de quando voltamos. Deixe vazio o dia sem atendimento.</p>
+  <div class="tabela"><table class="horario">
     <thead><tr><th>Dia</th><th>Início</th><th>Fim</th></tr></thead>
     <tbody>
     {% for h in hours %}
@@ -24,10 +46,6 @@
     {% endfor %}
     </tbody>
   </table></div>
-  <button>Salvar</button>
-</form>
-<form method="post" action="/painel/configuracoes/modalidades" class="cartao">
-  <input type="hidden" name="csrf" value="{{ csrf }}">
   <h2>O que a imobiliária atende</h2>
   <p class="dica">O assistente só oferece o que estiver marcado. Com uma modalidade só, ele não pergunta;
     com mais de uma, pergunta ao cliente se ele quer comprar, alugar por ano ou por temporada. Cada imóvel
@@ -37,61 +55,40 @@
     <label class="opcao"><input type="checkbox" name="modalidades" value="{{ value }}" {% if active %}checked{% endif %}> {{ label }}</label>
   {% endfor %}
   </div>
-  <button>Salvar modalidades</button>
+  <div class="barra-acao"><span class="dica">Horário e modalidades valem na próxima mensagem.</span><button>Salvar</button></div>
 </form>
+
+{% elif aba == "perfil" %}
 <form method="post" action="/painel/configuracoes/perfil" class="cartao">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <h2>Perfil da imobiliária</h2>
   <p class="dica">Quando o cliente pergunta onde fica a imobiliária, o horário, o telefone, o CRECI ou a
     região atendida, o assistente responde com estes textos, sem chamar o corretor. Campo vazio: ele
     responde que confirma com a equipe.</p>
-  <div class="grade">
+  <div class="grade-2">
   {% for field, label, value in profile_fields %}
     <label>{{ label }} <input name="{{ field }}" value="{{ value }}" maxlength="{{ profile_max }}"></label>
   {% endfor %}
   </div>
-  <button>Salvar perfil</button>
+  <div class="barra-acao"><span class="dica">Vale na próxima mensagem.</span><button>Salvar</button></div>
 </form>
+{% else %}
 <form method="post" action="/painel/configuracoes/menu" class="cartao">
   <input type="hidden" name="csrf" value="{{ csrf }}">
   <h2>Menu de atendimento</h2>
   <p class="dica">O cliente navega digitando o número da opção. Marque o que aparece no cardápio e,
     se quiser, renomeie os rótulos. Sem nada marcado vale o menu padrão. Os números ficam fixos
     (estáveis nas conversas em andamento).</p>
-  <div class="grade">
-  {% for item in menu_options %}
-    <label class="opcao">
-      <input type="checkbox" name="menu_opcoes" value="{{ item.number }}" {% if item.checked %}checked{% endif %}>
-      {{ item.number }}. <input name="{{ item.number }}" value="{{ item.label }}" maxlength="60">
-    </label>
-  {% endfor %}
-  </div>
-  <button>Salvar menu</button>
-</form>
-<section class="cartao">
-  <h2>Equipe</h2>
-  <div class="tabela"><table>
-    <thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Avisos no WhatsApp</th><th></th></tr></thead>
+  <div class="tabela"><table class="menu-opcoes">
+    <thead><tr><th>Aparece</th><th>Rótulo</th></tr></thead>
     <tbody>
-    {% for m in members %}
-    <tr><td>{{ m.name }}{% if not m.active %} <span class="selo alerta">convite pendente</span>{% endif %}</td>
-      <td>{{ m.email }}</td><td>{{ m.role }}{% if m.role == "corretor" %}<br><a href="/painel/membros/{{ m.id }}/plantao">plantão</a>{% endif %}</td>
-      <td>{% if m.stopped %}<span class="selo alerta">saiu (PARAR)</span>{% elif m.alerts %}<span class="selo ok">aceitos</span>{% else %}<span class="selo">não aceitos</span>{% endif %}</td>
-      <td>{% if m.id != ctx.user_id %}
-        <form method="post" action="/painel/membros/{{ m.id }}/remover">
-          <input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Remover</button>
-        </form>{% endif %}</td></tr>
+    {% for item in menu_options %}
+    <tr><td><label class="opcao"><input type="checkbox" name="menu_opcoes" value="{{ item.number }}" {% if item.checked %}checked{% endif %}> Opção {{ item.number }}</label></td>
+      <td><input name="{{ item.number }}" value="{{ item.label }}" maxlength="60" aria-label="Rótulo da opção {{ item.number }}"></td></tr>
     {% endfor %}
     </tbody>
   </table></div>
-  <p class="dica">Cada pessoa aceita os avisos na própria página "Meus avisos". Sem aceite, ninguém recebe mensagem ativa.</p>
-  <h2>Convidar</h2>
-  <form method="post" action="/painel/membros" class="grade">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <label>Nome <input name="name" required></label>
-    <label>E-mail <input type="email" name="email" required></label>
-    <label>Papel <select name="role"><option value="corretor">Corretor</option><option value="gestor">Gestor</option></select></label>
-    <div><button>Enviar convite</button></div>
-  </form>
-</section>
+  <div class="barra-acao"><span class="dica">Vale na próxima mensagem.</span><button>Salvar</button></div>
+</form>
+{% endif %}
 {% endblock %}

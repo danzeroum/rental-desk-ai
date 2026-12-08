@@ -1,23 +1,86 @@
+{# Casca do painel (D072): barra lateral por áreas com contagens (direção B do redesenho), barra
+   inferior no celular e faixa do modo suporte. Cada página define {% set atual = "<id>" %} antes
+   do conteúdo; `nav` vem de app/web/nav.py (injetado pelo tenant_context). -#}
 {% extends "base.html" %}
-{% block nav %}
-  <span class="dica">{{ session.tenant_name }}</span>
-  {% if session.role == "operador" %}<span class="selo alerta" title="Você está dentro da conta desta imobiliária como suporte. Cada acesso fica registrado e o gestor vê.">Você está como suporte</span>{% endif %}
-  <a href="/painel">Início</a>
-  <a href="/painel/passagens">Passagens</a>
-  <a href="/painel/bloqueios">Datas</a>
-  <a href="/painel/avisos">Meus avisos</a>
-  {% if session.role in ("gestor", "operador") %}
-  <a href="/painel/resultados">Resultados</a>
-  <a href="/painel/dados">Planilha</a>
-  <a href="/painel/calendarios">Calendários</a>
-  <a href="/painel/implantacao">Implantação</a>
-  <a href="/painel/sombra">Situação</a>
-  <a href="/painel/titular">Titulares</a>
-  <a href="/painel/acessos">Acessos do suporte</a>
-  <a href="/painel/canais">Canais</a>
-  <a href="/painel/configuracoes">Configurações</a>
+{% from "_icones.html" import icone, marca %}
+{% set gestor = session.role in ("gestor", "operador") %}
+
+{% macro item(id, href, texto, contagem=0, tipo="") -%}
+<a class="item" href="{{ href }}"{% if atual == id %} aria-current="page"{% endif %}>
+  <span>{{ texto }}</span>
+  {% if tipo == "erro" %}<span class="contagem erro" aria-label="com problema">!</span>
+  {% elif tipo == "alerta" %}<span class="contagem alerta" aria-label="precisa de atenção">!</span>
+  {% elif contagem %}<span class="contagem" aria-label="{{ contagem }} pendente{{ 's' if contagem != 1 }}">{{ contagem }}</span>{% endif %}
+</a>
+{%- endmacro %}
+
+{% block casca %}
+{% if session.role == "operador" %}
+<div class="faixa-suporte" role="status">
+  {{ icone("escudo") }}
+  <span><strong>Modo suporte em {{ session.tenant_name }}</strong>
+    {%- if session.support_reason_label %} · motivo: {{ session.support_reason_label }}
+      {%- if session.support_detail %} ({{ session.support_detail }}){% endif %}{% endif %}
+    {%- if session.support_since_label %} · desde {{ session.support_since_label }}{% endif %}</span>
+  <form method="post" action="/operador/encerrar-suporte">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <button>Encerrar modo suporte</button>
+  </form>
+</div>
+{% endif %}
+<div class="casca">
+  <nav class="lateral{% if atual == 'menu' %} sempre{% endif %}" aria-label="Menu do painel">
+    <a class="marca" href="{{ '/painel' if gestor else '/painel/passagens' }}">{{ marca() }} Balcão Certo</a>
+    <div class="contexto">
+      <strong>{{ session.tenant_name }}</strong>
+      {% if nav and nav.pausado %}<span class="estado selo erro sem-ponto">Assistente pausado</span>
+      {% else %}<span class="estado selo ok">Assistente atendendo</span>{% endif %}
+    </div>
+    {% if gestor %}
+      {{ item("inicio", "/painel", "Início", nav.para_resolver if nav else 0) }}
+      {% if nav and not nav.implantacao_concluida %}{{ item("implantacao", "/painel/implantacao", "Implantação", tipo="alerta") }}{% endif %}
+    {% endif %}
+    <p class="grupo">Atendimento</p>
+    {{ item("passagens", "/painel/passagens", "Passagens", nav.passagens_abertas if nav else 0) }}
+    {{ item("datas", "/painel/bloqueios", "Datas e calendários", tipo="alerta" if nav and nav.datas_alerta else "") }}
+    {% if gestor %}
+      {{ item("simulador", "/painel/simulador", "Simulador") }}
+      <p class="grupo">Catálogo</p>
+      {{ item("planilha", "/painel/dados", "Planilha", nav.planilha_pendentes if nav else 0) }}
+      <p class="grupo">Resultados</p>
+      {{ item("resultados", "/painel/resultados", "Resultados") }}
+      <p class="grupo">Configurações</p>
+      {{ item("assistente", "/painel/configuracoes", "Assistente e horário") }}
+      {{ item("equipe", "/painel/equipe", "Equipe e plantão") }}
+      {{ item("canais", "/painel/canais", "Canais", tipo="erro" if nav and nav.canais_erro else "") }}
+      {{ item("privacidade", "/painel/titular", "Privacidade") }}
+      {% if nav and nav.implantacao_concluida %}{{ item("implantacao", "/painel/implantacao", "Implantação") }}{% endif %}
+    {% endif %}
+    <div class="rodape">
+      {{ item("avisos", "/painel/avisos", "Meus avisos") }}
+      {{ item("ajuda", "/ajuda", "Ajuda") }}
+      {% if session.is_operator %}{{ item("operador", "/operador", "Área do operador") }}{% endif %}
+      <form method="post" action="/sair"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="terciario">Sair</button></form>
+    </div>
+  </nav>
+
+  <main id="conteudo" tabindex="-1" class="conteudo">
+    {% include "_avisos.html" %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+{# Celular: barra inferior. Corretor: Passagens · Datas · Eu. Gestor: Passagens · Datas · Início · Menu. #}
+<nav class="barra-inferior" aria-label="Menu">
+  <a href="/painel/passagens"{% if atual == "passagens" %} aria-current="page"{% endif %}>
+    {{ icone("passagem") }}Passagens{% if nav and nav.passagens_abertas %}<span class="contagem" aria-label="{{ nav.passagens_abertas }} abertas">{{ nav.passagens_abertas }}</span>{% endif %}</a>
+  <a href="/painel/bloqueios"{% if atual == "datas" %} aria-current="page"{% endif %}>{{ icone("calendario") }}Datas</a>
+  {% if gestor %}
+  <a href="/painel"{% if atual == "inicio" %} aria-current="page"{% endif %}>{{ icone("inicio") }}Início</a>
+  <a href="/painel/menu"{% if atual == "menu" %} aria-current="page"{% endif %}>{{ icone("config") }}Menu</a>
+  {% else %}
+  <a href="/painel/avisos"{% if atual == "avisos" %} aria-current="page"{% endif %}>{{ icone("pessoa") }}Eu</a>
   {% endif %}
-  <a href="/ajuda">Ajuda</a>
-  {% if session.is_operator %}<a href="/operador/simulador">Demonstração ao Vivo</a>
-  <a href="/operador">Operador</a>{% endif %}
+</nav>
 {% endblock %}

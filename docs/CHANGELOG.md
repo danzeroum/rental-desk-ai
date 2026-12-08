@@ -6,6 +6,24 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D076 (Fase 7 do redesenho): área do operador com topo próprio, Saúde com "Entrar…" em
+  diálogo, Rastreio com o motivo da sessão de suporte, conversa em balões e modo apresentação na
+  Demonstração ao Vivo.
+- D075 (Fase 6 do redesenho): Datas e calendários em abas; Planilha com a versão no ar e a
+  aguardando no topo; conferência com resumo, barra de aprovação fixa e confirmação nomeando as
+  casas que saem do catálogo.
+- D074 (Fase 5 do redesenho): Configurações em abas com um Salvar cada, página Equipe e
+  plantão, Telegram ligado em um passo ("Conectar e testar") e WhatsApp conectado em Canais.
+- D073 (Fase 4 do redesenho): Início com a lista "Para resolver" (do mais urgente para o
+  menos, um botão por item) e a situação geral da imobiliária.
+- D072 (Fase 3 do redesenho): menu lateral por áreas com contagens, barra inferior no celular e
+  faixa do modo suporte com motivo e botão para encerrar.
+- D071 (Fase 2 do redesenho): passagens em cartões para o celular, assumir em um toque, tempo de
+  espera, botão para abrir a conversa no WhatsApp e desfecho marcado pelo corretor que assumiu.
+- D070 (Fase 1 do redesenho): paleta Maré, componentes, ícones, marca Balcão Certo em todas as telas,
+  login e páginas públicas com a casca nova.
+- D069 (Fase 0 do redesenho): confirmação nomeando o alvo antes de remover membro, liberar data,
+  revogar link de demonstração e pausar o assistente; link "Pular para o conteúdo"; foco visível.
 - D067: motor de temporada determinístico — `app/domain/holidays.py` calcula feriados BR/SP em
   código (Páscoa via algoritmo gregoriano; Carnaval/Páscoa/Corpus Christi derivados) e resolve as 10
   formas relativas de datas (fim de semana, semana que vem, Réveillon 28/12–02/01, duração relativa,
@@ -42,6 +60,14 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   imóvel em foco, retomada "esse aí"/"o primeiro"/código) e log `turno_processado` por volta.
 
 ### Corrigido
+- D076: contraste dos chips de cenário e da hora no balão da Demonstração ao Vivo; conversa e
+  linha do tempo do simulador alcançáveis pelo teclado.
+- D074: tabela da Equipe cortava e-mails longos no celular.
+- D070: campo de arquivo da Planilha sem rótulo; contraste da borda de campo na paleta nova.
+- D069: contraste WCAG AA dos botões no tema escuro, dos links no tema claro e das bordas de campo;
+  aviso duplicado na página Canais.
+- D061: o `downgrade` da migração 0015 não apagava as rotas do Telegram (FORCE RLS também vale
+  para o dono) e falhava com elas no banco; teste de ida e volta com dados do Telegram.
 - D055: "qual o mais barato/mais caro" busca ordenado por preço (sem pedir código nem passar ao
   corretor); assunto fora do escopo imobiliário tem resposta fixa, sem corretor e sem mexer no
   pedido; a tela da demonstração se recarrega sozinha quando o JS do servidor muda.

@@ -1,41 +1,52 @@
 {% extends "panel/_layout.html" %}
-{% block title %}Calendários{% endblock %}
+{% set atual = "datas" %}
+{% from "_icones.html" import icone, icone_aviso %}
+{% block title %}Datas e calendários{% endblock %}
 {% block content %}
-<h1>Calendários das casas</h1>
-<p class="dica">Cole o link iCal de cada casa (Airbnb, Booking, Vrbo ou o sistema da imobiliária). A cada 15 minutos
-o sistema lê o calendário e bloqueia as datas ocupadas. Quando todas as casas têm calendário funcionando, as datas
-ficam em dia sozinhas, sem precisar do "OK" diário.</p>
-{% if missing and rows %}<p class="aviso alerta">Casas sem calendário: {{ missing | join(", ") }}. Para essas, continue confirmando as datas.</p>{% endif %}
+{% with aba = "calendarios" %}{% include "panel/_datas_cab.html" %}{% endwith %}
+{% set ajuda %}No Airbnb: Calendário → Disponibilidade → Conectar calendários → Exportar calendário. Em outros sites,
+  procure “exportar calendário” ou “link iCal”. A cada 15 minutos o sistema lê o calendário e bloqueia as datas ocupadas.{% endset %}
+{% if missing and rows %}<p class="aviso alerta">{{ icone_aviso("alerta") }}<span>Casas sem calendário: {{ missing | join(", ") }}. Para essas, continue confirmando as datas na aba Bloqueios.</span></p>{% endif %}
 <section class="cartao">
   <h2>Adicionar calendário</h2>
   {% if not codes %}<p class="dica">Aprove uma planilha antes.</p>{% else %}
-  <form method="post" action="/painel/calendarios" class="grade">
+  <form method="post" action="/painel/calendarios" class="linha-form">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label>Casa <select name="codigo">{% for c in codes %}<option>{{ c }}</option>{% endfor %}</select></label>
     <label>Link iCal <input name="url" type="url" placeholder="https://www.airbnb.com.br/calendar/ical/..." required></label>
-    <div><button>Adicionar</button></div>
+    <button>Adicionar</button>
   </form>
-  <p class="dica">No Airbnb: Calendário → Disponibilidade → Conectar calendários → Exportar calendário.</p>
+  {% if rows %}<details><summary>Onde acho o link iCal?</summary><p class="dica">{{ ajuda }}</p></details>{% endif %}
   {% endif %}
 </section>
+{% if not rows %}
+<div class="vazio">{{ icone("calendario") }}<strong>Nenhum calendário ligado</strong>
+  <span class="dica">Com o calendário de cada casa (Airbnb, Booking, Vrbo ou o sistema da imobiliária), as datas ficam em dia sozinhas, sem o “OK” diário.</span>
+  <span class="dica">{{ ajuda }}</span></div>
+{% else %}
 <section class="cartao">
-  <div class="acoes"><h2>Calendários ligados</h2>
-  {% if rows %}<form method="post" action="/painel/calendarios/sincronizar"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secundario">Sincronizar agora</button></form>{% endif %}</div>
-  {% if not rows %}<p class="dica">Nenhum calendário ainda.</p>{% endif %}
-  <div class="tabela"><table>
-    <thead><tr><th>Casa</th><th>Origem</th><th>Situação</th><th>Reservas</th><th></th></tr></thead>
+  <div class="cartao-cab"><h2>Calendários ligados</h2>
+    <form method="post" action="/painel/calendarios/sincronizar"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secundario">{{ icone("atualizar") }} Sincronizar agora</button></form></div>
+  <div class="tabela"><table class="responsiva">
+    <thead><tr><th>Casa</th><th>Origem</th><th>Situação</th><th>Reservas</th><th><span class="oculto">Ações</span></th></tr></thead>
     <tbody>
     {% for r in rows %}
-    <tr><td>{{ r.code }}</td><td>{{ r.label }}<br><span class="dica">{{ r.hint }}</span></td>
-      <td>{% if r.failing %}<span class="selo erro">falhando ({{ r.failures }}x)</span>
-          {% elif r.failures %}<span class="selo alerta">falhou {{ r.failures }}x</span>
-          {% elif r.ok %}<span class="selo ok">em dia</span>{% else %}<span class="selo">aguardando</span>{% endif %}
+    <tr><td data-rotulo="Casa">{{ r.code }}</td>
+      <td data-rotulo="Origem"><span>{{ r.label }}<br><span class="dica">{{ r.hint }}</span></span></td>
+      <td data-rotulo="Situação"><span>{% if r.failing %}<span class="selo erro">Falhando ({{ r.failures }} leituras)</span>
+          {% elif r.failures %}<span class="selo alerta">Falhou {{ r.failures }}x</span>
+          {% elif r.ok %}<span class="selo ok">Em dia</span>{% else %}<span class="selo sem-ponto">Aguardando</span>{% endif %}
           {% if r.last_success %}<br><span class="dica">última leitura {{ r.last_success }}</span>{% endif %}
-          {% if r.error %}<br><span class="dica">{{ r.error }}</span>{% endif %}</td>
-      <td>{{ r.events }}</td>
-      <td><form method="post" action="/painel/calendarios/{{ r.id }}/remover"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">Remover</button></form></td></tr>
+          {% if r.error %}<br><span class="dica">{{ r.error }}</span>{% endif %}</span></td>
+      <td data-rotulo="Reservas">{{ r.events }}</td>
+      <td data-rotulo=""><form method="post" action="/painel/calendarios/{{ r.id }}/remover"
+            data-confirmar="Remover o calendário da {{ r.code }}?"
+            data-confirmar-detalhe="Os bloqueios que vieram dele são apagados; a casa volta a depender da confirmação diária."
+            data-confirmar-botao="Remover">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><button class="terciario">Remover…<span class="oculto"> calendário da {{ r.code }}</span></button></form></td></tr>
     {% endfor %}
     </tbody>
   </table></div>
 </section>
+{% endif %}
 {% endblock %}

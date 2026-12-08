@@ -20,6 +20,7 @@ from app.workers.channels import (
     ChannelError,
     TelegramStatus,
     connect_telegram,
+    connect_telegram_in_one_step,
     contact_channel_enabled,
     disconnect_telegram,
     guest_label,
@@ -109,7 +110,7 @@ async def test_clear_errors_before_and_during_connection(
     assert status.has_token and status.allowed_chat_ids == [5, 6] and not status.registered
 
     fake.fail_with = GatewayError("Telegram respondeu 401: Unauthorized", retryable=False)
-    with pytest.raises(ChannelError, match="não aceitou o token"):
+    with pytest.raises(ChannelError, match="recusou o token"):
         await connect()
     fake.fail_with = None
 
@@ -163,3 +164,91 @@ async def test_disconnect_survives_telegram_errors_and_clears_everything(
         assert (row.credentials_enc, row.webhook_secret_enc, row.bot_username) == (None,) * 3
         assert not row.enabled and not await contact_channel_enabled(session, contact)
         assert await telegram_target(session, keyring, tenant_id, contact) is None
+
+
+TOKEN_2 = "444444444:DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD"
+
+
+async def _one_step(
+    app: Sessions, keyring: Keyring, fake: FakeTelegramGateway, tenant_id: uuid.UUID,
+    token_raw: str, allowed_raw: str = "", base: str = HTTPS,
+) -> BotInfo:  # fmt: skip
+    return await connect_telegram_in_one_step(
+        app, keyring, fake, tenant_id, token_raw=token_raw, allowed_raw=allowed_raw,
+        public_base_url=base, now=NOW, user_id=None,
+    )  # fmt: skip
+
+
+async def _row(app: Sessions, tenant_id: uuid.UUID) -> TenantChannel | None:
+    async with tenant_session(app, tenant_id) as session:
+        return await session.scalar(select(TenantChannel))
+
+
+async def test_one_step_saves_tests_registers_and_enables(
+    app_sessions: Sessions, ops_sessions: Sessions, keyring: Keyring
+) -> None:
+    """D074: um POST faz o que antes eram dois (salvar e depois testar)."""
+    tenant_id = await _tenant(ops_sessions)
+    fake = FakeTelegramGateway(bots={TOKEN: BotInfo(_bot_id(), "umpasso_bot")})
+    bot = await _one_step(app_sessions, keyring, fake, tenant_id, TOKEN, "7, 8")
+    assert bot.username == "umpasso_bot" and TOKEN in fake.webhooks
+    async with tenant_session(app_sessions, tenant_id) as session:
+        status = await telegram_status(session)
+    assert status.state == "Conectado" and status.allowed_chat_ids == [7, 8]
+    # Token vazio testa de novo o salvo, sem trocar o segredo do webhook.
+    secret = fake.webhooks[TOKEN][1]
+    await _one_step(app_sessions, keyring, fake, tenant_id, "", "7, 8")
+    assert fake.webhooks[TOKEN][1] == secret
+
+
+async def test_one_step_rejected_token_keeps_the_previous_one(
+    app_sessions: Sessions, ops_sessions: Sessions, keyring: Keyring
+) -> None:
+    tenant_id = await _tenant(ops_sessions)
+    fake = FakeTelegramGateway(bots={TOKEN: BotInfo(_bot_id(), "anterior_bot")})
+    await _one_step(app_sessions, keyring, fake, tenant_id, TOKEN)
+    before = await _row(app_sessions, tenant_id)
+    assert before is not None
+    fake.fail_with = GatewayError("Telegram respondeu 401: Unauthorized", retryable=False)
+    with pytest.raises(ChannelError, match=r"recusou o token.*@BotFather"):
+        await _one_step(app_sessions, keyring, fake, tenant_id, TOKEN_2)
+    after = await _row(app_sessions, tenant_id)
+    assert after is not None and after.credentials_enc == before.credentials_enc
+    assert after.webhook_registered_at is not None and after.enabled
+    assert after.bot_username == "anterior_bot"
+
+
+async def test_one_step_without_token_or_https_changes_nothing(
+    app_sessions: Sessions, ops_sessions: Sessions, keyring: Keyring
+) -> None:
+    tenant_id = await _tenant(ops_sessions)
+    fake = FakeTelegramGateway()
+    with pytest.raises(ChannelError, match="cole o token"):
+        await _one_step(app_sessions, keyring, fake, tenant_id, "")
+    with pytest.raises(ChannelError, match="HTTPS"):
+        await _one_step(app_sessions, keyring, fake, tenant_id, TOKEN, base="http://x")
+    with pytest.raises(ChannelError, match="separados por vírgula"):
+        await _one_step(app_sessions, keyring, fake, tenant_id, TOKEN, allowed_raw="abc")
+    assert await _row(app_sessions, tenant_id) is None
+
+
+async def test_one_step_partial_failure_keeps_new_token_and_channel_off(
+    app_sessions: Sessions, ops_sessions: Sessions, keyring: Keyring
+) -> None:
+    """Falha parcial: o Telegram aceita o token, mas não registra o webhook."""
+    tenant_id = await _tenant(ops_sessions)
+    fake = FakeTelegramGateway(bots={TOKEN: BotInfo(_bot_id(), "parcial_bot")})
+
+    async def refuse(token: str, url: str, secret: str) -> None:
+        raise GatewayError("Telegram respondeu 400: bad webhook", retryable=False)
+
+    fake.set_webhook = refuse  # type: ignore[method-assign]
+    with pytest.raises(ChannelError, match=r"token está salvo.*de novo"):
+        await _one_step(app_sessions, keyring, fake, tenant_id, TOKEN)
+    row = await _row(app_sessions, tenant_id)
+    assert row is not None and row.credentials_enc is not None
+    assert row.webhook_registered_at is None and not row.enabled
+    del fake.set_webhook  # volta ao método da classe: tentar de novo sem colar o token
+    await _one_step(app_sessions, keyring, fake, tenant_id, "")
+    row = await _row(app_sessions, tenant_id)
+    assert row is not None and row.enabled and row.webhook_registered_at is not None

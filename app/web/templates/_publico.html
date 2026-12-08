@@ -1,0 +1,12 @@
+{# Casca das páginas de acesso e públicas: marca centrada, conteúdo simples e rodapé com a assinatura. -#}
+{% extends "base.html" %}
+{% block topo %}
+<header class="topo-simples"><a class="marca" href="/">{{ marca(40) }} Balcão Certo</a></header>
+{% endblock %}
+{% block main_class %}conteudo-simples{% endblock %}
+{% block rodape %}
+<footer class="rodape-publico">
+  <nav aria-label="Links"><a href="/ajuda">Ajuda</a><a href="/termos">Termos</a><a href="/politica-de-privacidade">Privacidade</a><a href="/status">Status</a></nav>
+  <span>balcaocerto.com.br · um produto BuildToValue</span>
+</footer>
+{% endblock %}

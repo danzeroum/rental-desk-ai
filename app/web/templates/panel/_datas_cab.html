@@ -1,0 +1,6 @@
+{#- Cabeçalho comum de "Datas e calendários" (D075): título, dica e abas Bloqueios | Calendários.
+    Calendários é tela de gestor; o corretor vê só Bloqueios. `aba` = bloqueios | calendarios. -#}
+{% from "panel/_abas.html" import abas %}
+<header class="cabecalho"><div><h1>Datas e calendários</h1>
+  <p class="dica">Datas ocupadas de cada casa. O assistente só oferece o que está livre.</p></div></header>
+{{ abas([("bloqueios", "/painel/bloqueios", "Bloqueios")] + ([("calendarios", "/painel/calendarios", "Calendários (iCal)")] if session.role in ("gestor", "operador") else []), aba, "Seções") }}

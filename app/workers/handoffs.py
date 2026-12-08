@@ -62,6 +62,10 @@ class HandoffStateError(Exception):
     """Ação incompatível com o estado da passagem; a mensagem vai para o painel."""
 
 
+class HandoffPermissionError(Exception):
+    """Quem pediu não pode alterar esta passagem (ex.: desfecho de passagem de outro corretor)."""
+
+
 def hours_of(tenant: Tenant) -> BusinessHours:
     try:
         return BusinessHours.from_json(tenant.broker_hours)
@@ -379,12 +383,21 @@ class HandoffService:
         handoff_id: uuid.UUID,
         outcome: HandoffOutcome,
         user_id: uuid.UUID,
+        *,
+        as_manager: bool = True,
     ) -> Handoff:
+        """Desfecho (RF17). Gestor: qualquer passagem. Corretor (`as_manager=False`): só a que ele
+        mesmo assumiu (decisão 2 do redesenho, D071); a conferência é feita com a linha travada,
+        na mesma transação da gravação. A trilha guarda quem alterou e em que papel."""
         now = self.clock()
         async with tenant_session(self.sessions, tenant_id, user_id=user_id) as session:
             handoff = await session.get(Handoff, handoff_id, with_for_update=True)
             if handoff is None:
                 raise HandoffStateError("passagem não encontrada")
+            if not as_manager and handoff.assumed_by != user_id:
+                raise HandoffPermissionError(
+                    "só quem assumiu a passagem (ou o gestor) marca o desfecho"
+                )
             handoff.outcome, handoff.outcome_at, handoff.outcome_by = outcome, now, user_id
             if outcome in {HandoffOutcome.WON, HandoffOutcome.LOST}:
                 handoff.status = HandoffStatus.CLOSED
@@ -395,6 +408,7 @@ class HandoffService:
                     "handoff_id": str(handoff_id),
                     "outcome": str(outcome),
                     "user_id": str(user_id),
+                    "as": "gestor" if as_manager else "responsavel",
                 },
             )  # fmt: skip
         return handoff

@@ -17,7 +17,7 @@ qualquer requisição. Toda consulta e exportação fica registrada na própria 
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Annotated, Any
 
@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import append_audit
 from app.core.masking import mask_pii
 from app.core.rls import global_session, tenant_session
-from app.domain.access import ACCESS_EVENTS, REASONS
+from app.domain.access import ACCESS_EVENTS, REASONS, parse_reason
 from app.domain.meta_errors import explain
 from app.domain.trace import (
     CSV_HEADER,
@@ -151,15 +151,34 @@ FiltersDep = Annotated[Filters, Depends(_filters)]
 PostedFiltersDep = Annotated[Filters, Depends(_posted_filters)]
 
 
+def with_session_reason(filters: Filters, operator: PanelSession) -> Filters:
+    """Decisão 3 do redesenho (D076): dentro de uma conta como suporte, o motivo declarado ao
+    entrar vale para o rastreio *daquela* imobiliária. Ele só preenche o filtro: cada consulta e
+    exportação continua gravando a própria linha na trilha, com esse motivo."""
+    same_tenant = filters.tenant_id is not None and str(filters.tenant_id) == operator.tenant_id
+    if filters.reason is not None or not same_tenant or not operator.support_reason:
+        return filters
+    return replace(filters, reason=parse_reason(operator.support_reason, operator.support_detail))
+
+
 @router.get("", response_class=HTMLResponse)
 async def trace_page(request: Request, operator: Operator, filters: FiltersDep) -> Response:
-    return await _page(request, operator, filters)
+    return await _page(request, operator, with_session_reason(filters, operator))
 
 
 @router.post("", response_class=HTMLResponse)
 async def trace_search(request: Request, operator: Operator, filters: PostedFiltersDep) -> Response:
-    """Mesma página, com filtro por telefone vindo do corpo do formulário."""
-    return await _page(request, operator, filters)
+    """Mesma página, com filtro por telefone vindo do corpo do formulário (também a busca
+    "Rastrear telefone…" do topo do operador)."""
+    return await _page(request, operator, with_session_reason(filters, operator))
+
+
+def _is_session_reason(filters: Filters, operator: PanelSession) -> bool:
+    return (
+        filters.reason is not None
+        and str(filters.tenant_id) == operator.tenant_id
+        and filters.reason.code == operator.support_reason
+    )
 
 
 async def _page(request: Request, operator: PanelSession, filters: Filters) -> Response:
@@ -169,6 +188,8 @@ async def _page(request: Request, operator: PanelSession, filters: Filters) -> R
         "group_labels": GROUP_LABELS, "reasons": REASONS, "rows": [], "chain": None,
         "local": local_time, "max_rows": MAX_ROWS,
         "missing_reason": filters.tenant_id is not None and filters.reason is None,
+        "session_tenant": operator.tenant_id if operator.support_reason else None,
+        "session_reason": _is_session_reason(filters, operator),
     }  # fmt: skip
     if filters.tenant_id is not None and filters.reason is not None:
         now = request.app.state.auth.clock()
@@ -188,6 +209,7 @@ async def _page(request: Request, operator: PanelSession, filters: Filters) -> R
 @router.post("/exportar")
 async def trace_export(request: Request, operator: Operator, filters: PostedFiltersDep) -> Response:
     """CSV com os eventos completos e o hash de cada um: prova verificável fora do sistema."""
+    filters = with_session_reason(filters, operator)
     if filters.tenant_id is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND)
     if filters.reason is None:
@@ -228,6 +250,7 @@ async def conversation_timeline(
     """Mensagem por mensagem, com hora e status de entrega da Meta, mais os eventos da trilha.
     Vem de um resultado do rastreio, que já tem o motivo; sem ele, volta para o rastreio."""
     filters = build_filters(imobiliaria, "30d", "", "", str(conversation_id), motivo=motivo)
+    filters = with_session_reason(filters, operator)
     if filters.tenant_id is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND)
     if filters.reason is None:

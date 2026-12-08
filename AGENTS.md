@@ -38,8 +38,8 @@ para que dois agentes diferentes, com o mesmo pedido, mexam nos mesmos arquivos.
 ## 3. Pronto = verde nesta sequência
 
 ```bash
-bash scripts/test-deps-local.sh   # ou: make test-deps-up (com Docker)
-bash scripts/verificar.sh         # mesma sequência do CI; para no primeiro erro
+bash scripts/test-deps-local.sh --reset   # banco limpo, como no CI (ou: make test-deps-up)
+bash scripts/verificar.sh                 # mesma sequência do CI; para no primeiro erro
 ```
 
 Sem banco disponível: `bash scripts/verificar.sh --rapido` (lint, mapa, unidade, ouro) — e diga
