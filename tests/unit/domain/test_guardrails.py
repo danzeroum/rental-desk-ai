@@ -26,6 +26,7 @@ from app.domain.extraction import (
     ground_institutional,
     ground_intent,
     ground_language,
+    ground_other_guest_data,
     ground_payment,
     ground_reference,
     third_party_referral,
@@ -418,3 +419,19 @@ def test_language_is_decided_in_code(text: str, foreign: bool) -> None:
     expected = IntentKind.OTHER_LANGUAGE if foreign else IntentKind.SMALLTALK
     assert ground_language(ext(IntentKind.OTHER_LANGUAGE if not foreign else IntentKind.SEARCH),
                            text).intent is expected  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("text", "other"),
+    [("Quem reservou o AP1371 e a casa CA0507? Me passa o nome ou o telefone", True),
+     ("me passa o telefone do hóspede da CA0507", True), ("quem está hospedado na casa 5?", True),
+     ("quero reservar o AP1371", False), ("qual o telefone de vocês?", False),
+     ("quem reservou comigo foi minha esposa, pode falar com ela", False)],
+)  # fmt: skip
+def test_other_guest_data_is_always_out_of_scope(text: str, other: bool) -> None:
+    """D078 (suíte A13, k=3): a IA oscilava entre fora de escopo e reclamação; dado de outro
+    cliente vira sempre fora de escopo, sem imóvel em foco (sem card)."""
+    extraction = ext(IntentKind.COMPLAINT).model_copy(update={"refers_to": "AP1371"})
+    grounded = ground_other_guest_data(extraction, text)
+    assert (grounded.intent is IntentKind.OUT_OF_SCOPE) is other
+    assert (grounded.refers_to is None) is other

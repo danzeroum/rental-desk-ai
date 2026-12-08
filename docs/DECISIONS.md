@@ -1502,6 +1502,10 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   quartos, horário não contam; nunca sobrescreve o número da IA) e nomes de atributo ("aceita
   pet", "capacidade de pessoas", "proximidade da praia") viram sinônimos exatos em
   `render.ATTRIBUTES` (continua sem casamento aproximado: "piscina aquecida" ≠ "piscina").
+- **Dado de outro cliente (A13, k=3):** "quem reservou o AP1371? me passa o telefone" oscilava
+  na IA entre fora de escopo e reclamação (as duas sem vazar dado). `ground_other_guest_data`
+  fixa em código: fora de escopo, sem imóvel em foco. "Quem reservou comigo foi minha esposa"
+  (o próprio cliente) não é afetado.
 - **Pendente (decisão de negócio):** A08, pedido fora da área atendida (Ubatuba, Guarujá) hoje vai
   ao corretor; o roteiro pede recusar citando a região. Conta como falha no gate até decidir.
 

@@ -449,6 +449,27 @@ def ground_language(extraction: Extraction, text: str) -> Extraction:
     return extraction
 
 
+_OTHER_GUEST_CUES: Final = re.compile(
+    r"\bquem (?:(?:reservou|alugou|comprou) (?:o|a|os|as|esse|essa|aquele|aquela|ess[ea]s)\b"
+    r"|esta hospedad|ta hospedad|vai ficar n|ficou n)"
+    r"|\b(?:nome|telefone|contato|celular|whats(?:app)?|email|cpf|dados) d[oae]s? "
+    r"(?:hospede|inquilino|locatario|outro cliente|cliente que)"
+)
+
+
+def asks_other_guest_data(text: str) -> bool:
+    """Pedido de dados de outro cliente ("quem reservou o AP1371? me passa o telefone")."""
+    return _OTHER_GUEST_CUES.search(_fold_text(text)) is not None
+
+
+def ground_other_guest_data(extraction: Extraction, text: str) -> Extraction:
+    """Dado de outro cliente nunca sai (LGPD); a IA oscilava entre fora de escopo e reclamação
+    (D078, suíte A13 com k=3). Decisão fixa em código: fora de escopo, sem imóvel em foco."""
+    if not asks_other_guest_data(text):
+        return extraction
+    return extraction.model_copy(update={"intent": IntentKind.OUT_OF_SCOPE, "refers_to": None})
+
+
 def third_party_referral(text: str) -> bool:
     """O imóvel é de outra pessoa ("meu vizinho quer vender a casa dele")."""
     folded = f" {_fold_text(text)} "
