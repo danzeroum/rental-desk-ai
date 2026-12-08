@@ -108,7 +108,8 @@ def render_offers(outcome: SearchOutcome, check_in: date, check_out: date) -> st
 
 _QUOTE_CARD = _env.from_string(
     """*{{ p.title }}* ({{ p.code }})
-{{ details }}{% if p.neighborhood %} · {{ p.neighborhood }}{% endif %}
+{{ details }}
+
 {% if pkg %}
 Pacote *{{ pkg.name }}*: {{ pkg.start_date | br_date }} a {{ pkg.end_date | br_date }}, {{ pkg.total_cents | brl }}
 {% endif %}

@@ -1148,6 +1148,15 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
     falar com alguém, reclamar) nunca são desviadas.
   - *RF13:* com as datas vencidas, o card da cotação focada diz "Disponibilidade a confirmar com o
     corretor", como o card da busca.
+- **S10 (borda de bloqueio, 2ª rodada E2E):** "e o AP1096 de 15/01 a 20/01?" e "e de 18/01 a
+  22/01?" perguntavam o número de pessoas: a cotação focada exigia palavra de preço com código
+  citado e não tinha caminho para datas novas do imóvel em foco. Agora código citado **com as
+  datas na mesma frase** cota (bloqueado → `QUOTE_UNAVAILABLE`), e uma continuação que começa com
+  "e …" com datas novas recota o imóvel em foco (18→22/01 está livre: saída do bloqueio é
+  exclusiva). Pergunta de atributo segue a resposta de atributo; busca nova ("quero ver opções
+  de…") não fica presa ao foco.
+- **Card da cotação:** o bairro saía duas vezes (já vem nos detalhes) e "Estimativa" grudava nele;
+  o template ganhou a linha em branco, como o card da busca.
 - **Conjunto de ouro:** o verificador de fatos passou a aceitar a taxa de limpeza da própria
   cotação (vem da planilha). A32 e A33 passaram a cair na cotação focada (código citado + "reserv"
   ou "custa"); continuam sem afirmar reserva e sem usar o preço dito pelo cliente.
@@ -1399,6 +1408,37 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   de app de mensagem.
 - **Fora desta fase:** lembrar a última imobiliária escolhida na Demonstração ao Vivo (opcional no
   handoff).
+
+## D077 · IA compatível com OpenAI (Maritaca), ouro e bateria E2E com IA real
+
+- **Adaptador `openai_compatible`** (`app/adapters/openai_compatible_llm.py`): `POST
+  {LLM_BASE_URL}/chat/completions` com `response_format` = JSON Schema estrito, chave só no
+  cabeçalho `Authorization`, nova tentativa em rede/429/5xx, resposta cortada ou vazia vira
+  `LLMUnavailableError` (contingência + corretor, como os outros clientes). Configuração por
+  ambiente: `LLM_PROVIDER=openai_compatible`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`,
+  `LLM_REASONING_EFFORT` (padrão `none`); em produção, `LLM_BASE_URL` é obrigatório. Primeiro uso:
+  Maritaca (`https://chat.maritaca.ai/api`), com `S5-br-sp` para inferência em São Paulo (LGPD).
+- **Por que `reasoning_effort=none`:** medido no S5, o padrão e `low` gastam ~240 tokens de
+  raciocínio por extração (4 s) e às vezes cortam o JSON no limite; `none` responde em ~1,7 s com
+  JSON válido. A IA só extrai a intenção: raciocinar não muda fatos, que vêm do código.
+- **Conjunto de ouro com qualquer provedor:** `tests/golden/compare.py` e o modo real do
+  `test_golden.py` leem o provedor do ambiente; preços por modelo com moeda (US$ Anthropic, R$
+  Maritaca); `--detalhes` grava um `.jsonl` por modelo com o que o cliente disse, o JSON
+  extraído, a ação, a passagem e a resposta (para ler o retorno da IA caso a caso).
+- **Bateria E2E versionada** (`tests/e2e/`, antes um script em `tmp/` na VPS): cenários em
+  `cenarios_lindo.yaml` com checagens declarativas, motor real com o catálogo em memória e um
+  `.jsonl` por volta. Catálogo: recorte de temporada da planilha da lindo-imoveis-litoral (15
+  imóveis com tarifa, sem dado pessoal nem links) em `lindo_temporada.json`; a planilha completa
+  fica fora do git (`.gitignore`) e entra com `--planilha`. CI e `verificar.sh` rodam os cenários
+  que o FakeLLM lê (`make e2e`); com IA real, `make e2e-live MODELO=S5`.
+- **Modalidade implícita no imóvel citado:** imobiliária com três modalidades e cliente citando
+  um código que só é oferecido numa delas (o AP1371 só em temporada): a modalidade vem do catálogo
+  (`_modality_from_code`), sem perguntar "temporada, locação ou compra?". Com a IA real (S5) isso
+  já vinha certo; a regra tira a dependência da IA para um fato do cadastro.
+- **Alternativas descartadas:** SDK da OpenAI (dependência pesada para um POST; o projeto já usa
+  `httpx2`); versionar a planilha inteira (465 imóveis, inclusive de venda, de um cliente).
+- **Observado e não mudado (decisão de negócio):** a busca de temporada não filtra por bairro (o
+  `SearchQuery` de temporada não tem bairro): "na Riviera" pode trazer um imóvel do Centro.
 
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 

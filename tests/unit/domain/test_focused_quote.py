@@ -288,3 +288,86 @@ def test_cotacao_com_datas_vencidas_avisa_disponibilidade_a_confirmar() -> None:
     assert result.search is not None and result.search.data_stale
     fresh = run_quote(state, text="quanto fica o AP265?", code="AP265")
     assert fresh is not None and "Disponibilidade a confirmar" not in fresh.text
+
+
+# --- S10 da bateria E2E: borda de bloqueio do AP1096 (D068) -------------------------------
+
+S10_BLOCK = BlockData("AP265", date(2027, 1, 14), date(2027, 1, 18))
+S10_CATALOG = Catalog("0" * 64, [PROP], ALL_RATES, [S10_BLOCK])
+
+
+async def _turns(texts: list[str], catalog: Catalog) -> list[TurnResult]:
+    engine, state, results = ConversationEngine(FakeLLM()), ConversationState(), []
+    for text in texts:
+        result = await engine.run(ctx(state, text, catalog=catalog))
+        state = result.state
+        results.append(result)
+    return results
+
+
+async def test_codigo_com_datas_na_frase_cota_sem_palavra_de_preco() -> None:
+    """S10 borda: "e o AP265 de 15/01/2027 a 20/01/2027?" cruza o bloqueio (14→18): avisa que
+    está reservado, sem pedir o número de pessoas e sem valor."""
+    (result,) = await _turns(["e o AP265 de 15/01/2027 a 20/01/2027?"], S10_CATALOG)
+    assert result.text == QUOTE_UNAVAILABLE and result.state.active_listing_code == "AP265"
+
+
+async def test_continuacao_com_datas_novas_recota_o_imovel_em_foco() -> None:
+    """S10 pós-borda: "e de 18/01/2027 a 22/01/2027?" começa no dia da saída do bloqueio
+    (saída exclusiva): está livre e vem o card, não a pergunta de pessoas."""
+    blocked, free = await _turns(
+        ["e o AP265 de 15/01/2027 a 20/01/2027?", "e de 18/01/2027 a 22/01/2027?"], S10_CATALOG
+    )
+    assert blocked.text == QUOTE_UNAVAILABLE
+    assert free.search is not None and [o.property.code for o in free.search.offers] == ["AP265"]
+    assert "(4 noites, 18/01/2027 a 22/01/2027)" in free.text and free.text.endswith(LEGAL_NOTICE)
+
+
+async def test_pergunta_de_atributo_com_codigo_e_datas_nao_vira_cotacao() -> None:
+    state = st(ci=date(2027, 2, 5), co=date(2027, 2, 13), guests=4, active="AP265")
+    attribute = Decision(Action.ANSWER_ATTRIBUTE, state, property_code="AP265")
+    text = "o AP265 de 05/02/2027 a 13/02/2027 tem piscina?"
+    assert ENGINE._focused_quote(ctx(state, text), attribute, new_dates=True) is None
+
+
+def test_busca_nova_com_datas_sem_continuacao_nao_prende_ao_foco() -> None:
+    """Sem "e …" e sem código, datas novas são uma busca nova (não recota o imóvel em foco)."""
+    state = st(ci=date(2027, 1, 18), co=date(2027, 1, 22), guests=4, active="AP265")
+    text = "Quero ver opções de 18/01/2027 a 22/01/2027 para 4 pessoas"
+    assert (
+        ENGINE._focused_quote(ctx(state, text), dec(Action.SEARCH, state), new_dates=True) is None
+    )
+
+
+def test_card_da_cotacao_tem_bairro_uma_vez_e_estimativa_na_propria_linha() -> None:
+    """O card do 3f77be7 repetia o bairro (já vem nos detalhes) e grudava "Estimativa" nele."""
+    state = st(ci=date(2027, 2, 5), co=date(2027, 2, 13), guests=4)
+    result = run_quote(state, text="quanto fica o AP265?", code="AP265")
+    assert result is not None
+    assert result.text.count("Riviera de São Lourenço") == 1
+    assert "\nEstimativa: R$ 9.600,00 (8 noites, 05/02/2027 a 13/02/2027)" in result.text
+
+
+# --- Modalidade implícita no imóvel citado (bateria E2E da lindo, D077) -------------------
+
+THREE = (Modality.TEMPORADA, Modality.LOCACAO_ANUAL, Modality.VENDA)
+
+
+async def test_codigo_so_de_temporada_dispensa_a_pergunta_de_modalidade() -> None:
+    """Imobiliária com três modalidades: "quanto fica o AP265 de 05/02 a 13/02?" sem a IA dizer
+    a modalidade cota direto; o AP265 só é oferecido em temporada (fato do catálogo)."""
+    engine = ConversationEngine(FakeLLM())
+    turn = replace(ctx(ConversationState(), "quanto fica o AP265 de 05/02/2027 a 13/02/2027?"),
+                   modalities=THREE)  # fmt: skip
+    result = await engine.run(turn)
+    assert result.state.slots.modality is Modality.TEMPORADA
+    assert result.search is not None and result.search.offers[0].property.code == "AP265"
+
+
+async def test_codigo_em_duas_modalidades_continua_perguntando() -> None:
+    both = replace(PROP, modalities=(Modality.TEMPORADA, Modality.VENDA))
+    catalog = Catalog("0" * 64, [both], ALL_RATES, [])
+    turn = replace(ctx(ConversationState(), "quanto fica o AP265?", catalog=catalog),
+                   modalities=THREE)  # fmt: skip
+    result = await ConversationEngine(FakeLLM()).run(turn)
+    assert result.state.slots.modality is None and result.search is None

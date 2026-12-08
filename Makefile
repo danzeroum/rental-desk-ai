@@ -123,8 +123,14 @@ test-deps-down:
 golden: ## Conjunto de ouro com o FakeLLM determinístico
 	$(UV) pytest tests/golden -q -s
 
-golden-live: ## Compara Haiku, Sonnet e Opus no conjunto de ouro (precisa de LLM_API_KEY)
-	$(UV) python -m tests.golden.compare --out docs/golden/comparacao-$$(date +%F).md
+golden-live: ## Compara modelos no conjunto de ouro (LLM_API_KEY; Maritaca: LLM_PROVIDER=openai_compatible MODELS=S5,sabiazinho-4)
+	$(UV) python -m tests.golden.compare $(if $(MODELS),--models $(MODELS)) --out docs/golden/comparacao-$$(date +%F).md
+
+e2e: ## Bateria E2E da lindo-imoveis-litoral com o FakeLLM (cenários ci)
+	$(UV) pytest tests/e2e -q
+
+e2e-live: ## Bateria E2E com IA real: MODELO=S5 [CENARIOS="S05 S10"] [PLANILHA=arquivo.xlsx]
+	$(UV) python -m tests.e2e.lindo $(CENARIOS) --modelo $(MODELO) $(if $(PLANILHA),--planilha $(PLANILHA)) --saida relatorios/e2e
 
 load: ## Teste de carga: 200 conversas em 10 imobiliárias (precisa de make test-deps-up)
 	$(UV) python -m tests.load.run_load

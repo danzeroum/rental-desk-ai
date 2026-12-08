@@ -23,6 +23,17 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## IA Maritaca, ouro com IA real e bateria E2E versionada (D077) — 08/12/2026
+
+- **D077:** adaptador `openai_compatible` (Maritaca), comparação de modelos no ouro com relatório
+  volta a volta, bateria E2E da lindo-imoveis-litoral em `tests/e2e/` (CI com FakeLLM; IA real com
+  `make e2e-live`). S10 (borda de bloqueio) corrigido e coberto. Testes:
+  `tests/unit/test_openai_compatible_llm.py`, `tests/unit/domain/test_focused_quote.py`,
+  `tests/e2e/test_lindo_e2e.py`. Comparação: `docs/golden/comparacao-maritaca-2026-12-08.md`.
+- **Pendente (humano):** trocar a VPS de Ollama para Maritaca (`.env`) e rodar a bateria lá.
+
+---
+
 ## Cotação focada por código citado (D068) — concluído em 08/12/2026
 
 - **D068:** cotação determinística por código citado e recálculo pela duração; ajustes da 1ª

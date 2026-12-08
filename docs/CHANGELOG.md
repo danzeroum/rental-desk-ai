@@ -6,6 +6,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D077: provedor de IA compatível com OpenAI (Maritaca `S5`/`S5-br-sp`), conjunto de ouro com
+  qualquer provedor e relatório volta a volta, e bateria E2E da lindo-imoveis-litoral versionada
+  (`make e2e`, `make e2e-live`).
 - D068: cotação determinística por código citado e recálculo pela duração do imóvel em foco
   (card com estimativa, pacote, mínimo e taxa de limpeza; bloqueado responde sem valor), com o
   resultado estruturado da cotação gravado como o da busca.
@@ -63,6 +66,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   imóvel em foco, retomada "esse aí"/"o primeiro"/código) e log `turno_processado` por volta.
 
 ### Corrigido
+- D068/D077: borda de bloqueio ("e o AP1096 de 15/01 a 20/01?" e "e de 18/01 a 22/01?") cota
+  em vez de pedir o número de pessoas; código só de temporada não pergunta a modalidade; card da
+  cotação sem bairro repetido.
 - D068: "e se fossem N noites?" depois de cotar um código citado numa busca voltou a
   recalcular em vez de passar ao corretor; cotação focada avisa disponibilidade a confirmar com
   datas vencidas.

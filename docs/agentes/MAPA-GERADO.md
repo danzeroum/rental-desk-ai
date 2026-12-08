@@ -26,6 +26,7 @@
 | `app/adapters/llm.py` | Cliente de LLM (SPEC, seção 3): só "complete em JSON neste esquema". |
 | `app/adapters/mailer.py` | E-mail (SPEC, seção 3): convite de usuário, recuperação de senha, relatório e alertas. |
 | `app/adapters/ollama_llm.py` | Cliente de LLM para Ollama local (endpoint nativo /api/chat). |
+| `app/adapters/openai_compatible_llm.py` | Cliente de LLM para provedores com API compatível com a da OpenAI (D077). |
 | `app/adapters/telegram.py` | Canal Telegram (Bot API oficial) — entrada pelo webhook, saída por `sendMessage` (D061). |
 | `app/adapters/transcriber.py` | Transcrição de áudio por API (SPEC, seção 0b). O áudio só existe em memória. |
 | `app/adapters/whatsapp.py` | Gateway do WhatsApp no formato da Cloud API (SPEC, seção 3). |
@@ -404,6 +405,7 @@
 | `tests/unit/test_meta_errors.py` | — |
 | `tests/unit/test_navegacao.py` | D072: vocabulário do segmento, contagem do Início no menu e rótulos do modo suporte. |
 | `tests/unit/test_onboarding.py` | — |
+| `tests/unit/test_openai_compatible_llm.py` | D077: cliente openai_compatible (Maritaca) com transporte simulado: nada sai para a rede. |
 | `tests/unit/test_painel_acessibilidade.py` | Fase 0 do redesenho (WCAG 2.1 AA): contraste dos tokens do painel nos temas claro e escuro e |
 | `tests/unit/test_phones.py` | — |
 | `tests/unit/test_reminder.py` | — |
@@ -530,6 +532,8 @@
 | `make mapa` | Regenera docs/agentes/MAPA-GERADO.md a partir do código |
 | `make test-deps-down` | — |
 | `make golden` | Conjunto de ouro com o FakeLLM determinístico |
-| `make golden-live` | Compara Haiku, Sonnet e Opus no conjunto de ouro (precisa de LLM_API_KEY) |
+| `make golden-live` | Compara modelos no conjunto de ouro (LLM_API_KEY; Maritaca: LLM_PROVIDER=openai_compatible MODELS=S5,sabiazinho-4) |
+| `make e2e` | Bateria E2E da lindo-imoveis-litoral com o FakeLLM (cenários ci) |
+| `make e2e-live` | Bateria E2E com IA real: MODELO=S5 [CENARIOS="S05 S10"] [PLANILHA=arquivo.xlsx] |
 | `make load` | Teste de carga: 200 conversas em 10 imobiliárias (precisa de make test-deps-up) |
 | `make security` | Auditoria de dependências, SAST e segredos no histórico (gitleaks via Docker) |

@@ -33,6 +33,8 @@ if "${QUICK}"; then
   uv run pytest tests/unit -q
   step "conjunto de ouro (FakeLLM)"
   uv run pytest tests/golden -q
+  step "bateria E2E da lindo-imoveis-litoral (FakeLLM)"
+  uv run pytest tests/e2e -q
   echo
   echo "OK (rápido). Antes de entregar, rode sem --rapido."
   exit 0
@@ -52,5 +54,7 @@ step "cobertura dos módulos centrais (>= 90%)"
 make --no-print-directory coverage-core
 step "conjunto de ouro (FakeLLM)"
 uv run pytest tests/golden -q
+step "bateria E2E da lindo-imoveis-litoral (FakeLLM)"
+uv run pytest tests/e2e -q
 echo
 echo "OK: tudo verde (mesma sequência do CI)."

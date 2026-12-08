@@ -15,6 +15,9 @@ htmlcov/
 .DS_Store
 planilha-modelo.xlsx
 exemplo-demo-riviera.xlsx
+# Planilha completa de cliente (a bateria E2E usa só o recorte em tests/e2e) e relatórios gerados
+lindo-imoveis-litoral*.xlsx
+relatorios/
 *.rdb
 ACESSO-LOCAL.md
 teste-local.log

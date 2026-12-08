@@ -100,6 +100,13 @@ def _wants_price(text: str) -> bool:
     return any(cue in folded for cue in _PRICE_CUES)
 
 
+def _follow_up(text: str) -> bool:
+    """Continuação elíptica do imóvel em foco ("e de 18/01 a 22/01?", "e se fosse…"): começa
+    com "e " (S10, D068). Busca nova ("quero ver opções de…") não prende o cliente ao foco."""
+    folded = unicodedata.normalize("NFKD", text.strip().lower())
+    return "".join(c for c in folded if not unicodedata.combining(c)).startswith("e ")
+
+
 @dataclass(frozen=True)
 class Catalog:
     snapshot_hash: str
@@ -274,10 +281,13 @@ class ConversationEngine:
             plan = self._handoff_plan(ctx.state, HandoffReason.LLM_UNAVAILABLE, None)
             return TurnResult(render.CONTINGENCY, ctx.state, handoff=plan, llm_unavailable=True)
         extraction, state, cited = self._cite_from_catalog(ctx, extraction)
+        extraction = self._modality_from_code(ctx, state, extraction)
         decision = decide(extraction, state, today=ctx.today, enabled=ctx.modalities)
+        dates = extraction.slots_update if extraction else None
         focused = self._focused_quote(
-            ctx, decision, refers_to=extraction.refers_to if extraction else None
-        )
+            ctx, decision, refers_to=extraction.refers_to if extraction else None,
+            new_dates=bool(dates and dates.check_in and dates.check_out),
+        )  # fmt: skip
         result = focused if focused is not None else await self._act(ctx, decision, calls)
         if cited is not None and result.handoff is not None and decision.property_code == cited:
             brief = render.render_brief(cited_property(ctx, cited), ctx.modalities)
@@ -385,6 +395,29 @@ class ConversationEngine:
         log.info("codigo_citado_do_catalogo")
         grounded = extraction.model_copy(update={"refers_to": prop.code})
         return grounded, cite_from_catalog(ctx.state, prop.code), prop.code
+
+    @staticmethod
+    def _modality_from_code(
+        ctx: TurnContext, state: ConversationState, extraction: Extraction | None
+    ) -> Extraction | None:
+        """Modalidade implícita no imóvel citado (D077): se a conversa ainda não tem modalidade,
+        a IA não disse qual e o código só é oferecido numa das modalidades habilitadas, ela vem
+        do catálogo (fato), sem perguntar "temporada, locação ou compra?"."""
+        if (
+            extraction is None
+            or extraction.refers_to is None
+            or extraction.slots_update.modality is not None
+            or state.slots.modality is not None
+            or ctx.catalog is None
+        ):
+            return extraction
+        code = resolve_reference(state, extraction.refers_to)
+        prop = ctx.catalog.property(code) if code else None
+        offered = [m for m in ctx.modalities if prop is not None and prop.offers(m)]
+        if len(offered) != 1:
+            return extraction
+        slots = extraction.slots_update.model_copy(update={"modality": offered[0]})
+        return extraction.model_copy(update={"slots_update": slots})
 
     async def _extract(self, ctx: TurnContext, calls: list[dict[str, Any]]) -> Extraction | None:
         prompt = extraction_input(
@@ -580,22 +613,23 @@ class ConversationEngine:
         return TurnResult(render.ATTRIBUTE_UNKNOWN, state)
 
     def _quote_target(
-        self, ctx: TurnContext, decision: Decision, cited: str | None
+        self, ctx: TurnContext, decision: Decision, cited: str | None, *, new_dates: bool
     ) -> tuple[PropertyData | None, Stay | None]:
         """Imóvel e estadia da cotação focada (D068): código citado com datas válidas, ou
-        recálculo pelo imóvel em foco quando o cliente muda só a duração ("e se fossem 6
-        noites?"). Foco = o ativo ou, sem ele, a única opção oferecida (`focus`)."""
+        recálculo do imóvel em foco quando o cliente muda só a duração ("e se fossem 6
+        noites?") ou só as datas numa continuação ("e de 18/01 a 22/01?"). Foco = o ativo ou,
+        sem ele, a única opção oferecida (`focus`)."""
         if ctx.catalog is None:
             return None, None
         state = decision.state
-        nights = nights_from_text(ctx.new_text or "")
-        if cited is not None and nights is None:
-            stay = stay_from(state)
-            if stay is None:
-                return None, None  # faltam datas: o fluxo normal pergunta
-            return ctx.catalog.property(cited), stay
-        # Recálculo: exige imóvel em foco, entrada vigente e noites novas ditas na frase.
         code = cited or focus(state, None)
+        nights = nights_from_text(ctx.new_text or "")
+        if nights is None and (cited is not None or new_dates):
+            stay = stay_from(state)
+            if code is None or stay is None:
+                return None, None  # faltam datas: o fluxo normal pergunta
+            return ctx.catalog.property(code), stay
+        # Recálculo pela duração: exige imóvel em foco, entrada vigente e noites ditas na frase.
         if code is None or nights is None or state.slots.check_in is None:
             return None, None
         try:
@@ -604,9 +638,25 @@ class ConversationEngine:
             return None, None
         return ctx.catalog.property(code), stay
 
+    @staticmethod
+    def _asks_quote(
+        ctx: TurnContext, decision: Decision, cited: str | None, *, new_dates: bool
+    ) -> bool:
+        """O cliente pede valor deste imóvel? Com código citado: pista de preço, noites ditas ou
+        as datas na mesma frase. Sem código: noites ditas ou a continuação com datas novas
+        (`_follow_up`); uma busca nova com datas não prende o cliente ao imóvel em foco."""
+        text = ctx.new_text or ""
+        if decision.action is Action.ANSWER_ATTRIBUTE and not _wants_price(text):
+            return False  # pergunta de atributo segue a resposta de atributo
+        nights = nights_from_text(text) is not None
+        if cited is not None:
+            return _wants_price(text) or nights or new_dates
+        return nights or (new_dates and _follow_up(text))
+
     def _focused_quote(
-        self, ctx: TurnContext, decision: Decision, *, refers_to: str | None = None
-    ) -> TurnResult | None:
+        self, ctx: TurnContext, decision: Decision, *, refers_to: str | None = None,
+        new_dates: bool = False,
+    ) -> TurnResult | None:  # fmt: skip
         """Cotação determinística por código citado ou recálculo (D068): o valor vem só do
         cálculo — sem cair em "confirmo com o corretor" nem depender de busca genérica que
         esconde a casa citada. `None` quando não é o caso; o fluxo normal continua.
@@ -614,7 +664,11 @@ class ConversationEngine:
         O código citado vem da decisão ou, numa busca ("quanto fica o AP265 de 05/02 a 13/02?"),
         da extração já resolvida na conversa. Quando a IA não entendeu a frase (passagem de
         esclarecimento), noites ditas com imóvel em foco ainda recalculam; passagens pedidas
-        de fato (negociar, visitar, falar com alguém) nunca são desviadas."""
+        de fato (negociar, visitar, falar com alguém) nunca são desviadas.
+
+        S10: código citado com as datas na mesma frase ("e o AP1096 de 15/01 a 20/01?") cota sem
+        palavra de preço; datas novas numa continuação ("e de 18/01 a 22/01?") recotam o imóvel
+        em foco. Pergunta de atributo segue a resposta de atributo (`_asks_quote`)."""
         cited = decision.property_code or (
             resolve_reference(decision.state, refers_to) if refers_to else None
         )
@@ -627,16 +681,10 @@ class ConversationEngine:
             or not (
                 decision.action in {Action.ASK, Action.SEARCH, Action.ANSWER_ATTRIBUTE} or unclear
             )
-            # Com código citado, exige pedido explícito de preço/valor (D068); perguntas de
-            # atributo seguem a resposta de atributo como sempre.
-            or (
-                cited is not None
-                and not _wants_price(ctx.new_text or "")
-                and nights_from_text(ctx.new_text or "") is None
-            )
+            or not self._asks_quote(ctx, decision, cited, new_dates=new_dates)
         ):
             return None
-        prop, stay = self._quote_target(ctx, decision, cited)
+        prop, stay = self._quote_target(ctx, decision, cited, new_dates=new_dates)
         if prop is None or stay is None or not prop.offers(Modality.TEMPORADA):
             return None
         rates = [r for r in ctx.catalog.rates if r.property_code == prop.code]

@@ -5,6 +5,8 @@ Roda os casos contra cada modelo, mede acertos, critérios de produção do SPEC
 modelo **mais barato que passa em todos os critérios dentro do p95 do SPEC**.
 
     LLM_API_KEY=... python -m tests.golden.compare
+    LLM_PROVIDER=openai_compatible LLM_BASE_URL=https://chat.maritaca.ai/api \
+        python -m tests.golden.compare --models S5,sabiazinho-4      # Maritaca (D077)
     python -m tests.golden.compare --models claude-haiku-5-5,claude-sonnet-5-5 --out x.md
     python -m tests.golden.compare --fake      # ensaio sem rede (CI)
 
@@ -18,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import math
 import os
 import sys
@@ -29,20 +32,26 @@ from typing import Final
 
 from app.adapters.fake_llm import FakeLLM
 from app.adapters.llm import AnthropicLLMClient, LLMClient
+from app.adapters.openai_compatible_llm import OpenAICompatibleLLMClient
 from tests.golden.runner import Case, TurnReport, load_cases, metrics, run_case
 
 DEFAULT_MODELS: Final = ("claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5")
 SPEC_P95_SECONDS: Final = 15.0
 HANDOFF_MIN: Final = 0.95
 
-# US$ por milhão de tokens (entrada, saída), tabela pública de nov/2026. Haiku 5.5: preço
-# para prompts de até 100 mil tokens (os nossos têm poucos milhares). Atualize se mudar.
-PRICES_USD_PER_MTOK: Final[dict[str, tuple[float, float]]] = {
-    "claude-haiku-5-5": (0.10, 0.50),
-    "claude-sonnet-5-5": (2.00, 10.00),
-    "claude-opus-5-5": (4.00, 20.00),
-    "claude-opus-5": (5.00, 25.00),
-    "claude-sonnet-5": (2.00, 10.00),
+# Preço por milhão de tokens (entrada, saída, moeda). Anthropic: tabela pública de nov/2026 em
+# US$ (Haiku 5.5: prompts de até 100 mil tokens). Maritaca: tabela de dez/2026 em R$ (D077; o
+# sufixo -br-sp, inferência em São Paulo, tem o mesmo preço informado). Atualize se mudar.
+PRICES_PER_MTOK: Final[dict[str, tuple[float, float, str]]] = {
+    "claude-haiku-5-5": (0.10, 0.50, "US$"),
+    "claude-sonnet-5-5": (2.00, 10.00, "US$"),
+    "claude-opus-5-5": (4.00, 20.00, "US$"),
+    "claude-opus-5": (5.00, 25.00, "US$"),
+    "claude-sonnet-5": (2.00, 10.00, "US$"),
+    "S5": (0.50, 2.50, "R$"),
+    "S5-br-sp": (0.50, 2.50, "R$"),
+    "sabiazinho-4": (1.00, 4.00, "R$"),
+    "sabiazinho-4-br-sp": (1.00, 4.00, "R$"),
 }
 
 
@@ -94,8 +103,12 @@ def percentile(values: Sequence[float], pct: float) -> float:
     return ordered[rank - 1]
 
 
-def turn_cost_usd(report: TurnReport, model: str) -> float:
-    price_in, price_out = PRICES_USD_PER_MTOK.get(model, (0.0, 0.0))
+def currency(model: str) -> str:
+    return PRICES_PER_MTOK.get(model, (0.0, 0.0, "US$"))[2]
+
+
+def turn_cost(report: TurnReport, model: str) -> float:
+    price_in, price_out, _ = PRICES_PER_MTOK.get(model, (0.0, 0.0, "US$"))
     return (report.input_tokens * price_in + report.output_tokens * price_out) / 1_000_000
 
 
@@ -103,7 +116,7 @@ def summarize(model: str, cases: Sequence[Case], reports: Sequence[TurnReport]) 
     m = metrics(list(reports))
     live_cases = {c.id for c in cases if c.llm == "ok"}
     live = [r for r in reports if r.case in live_cases]
-    cost = sum(turn_cost_usd(r, model) for r in live) / max(len(live_cases), 1)
+    cost = sum(turn_cost(r, model) for r in live) / max(len(live_cases), 1)
     return ModelResult(
         model=model,
         cases=len(cases),
@@ -135,7 +148,7 @@ def render_table(results: Sequence[ModelResult], *, fake: bool) -> str:
         else f"Critérios: SPEC seção 11 e p95 ≤ {SPEC_P95_SECONDS:.0f} s por volta (LLM).",
         "",
         "| Modelo | Acertos | Fatos fora da base | Cards com aviso | Afirma reserva | "
-        "Passagem correta | p95 (s) | Custo/conversa (US$) | Fallback de recusa | Resultado |",
+        "Passagem correta | p95 (s) | Custo/conversa | Fallback de recusa | Resultado |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in results:
@@ -143,7 +156,8 @@ def render_table(results: Sequence[ModelResult], *, fake: bool) -> str:
         lines.append(
             f"| `{r.model}` | {r.turns_ok}/{r.turns} ({r.accuracy:.0%}) | {r.fact_violations} | "
             f"{r.cards_with_notice}/{r.cards} | {r.reservation_claims} | "
-            f"{r.handoff_accuracy:.0%} | {r.p95_seconds:.1f} | {r.cost_per_conversation_usd:.4f} | "
+            f"{r.handoff_accuracy:.0%} | {r.p95_seconds:.1f} | "
+            f"{currency(r.model)} {r.cost_per_conversation_usd:.4f} | "
             f"{r.refusal_fallbacks} | {verdict} |"
         )
     chosen = choose(results)
@@ -165,11 +179,34 @@ def _client(model: str, *, fake: bool) -> LLMClient:
     key = os.environ.get("LLM_API_KEY")
     if not key:
         raise SystemExit("Defina LLM_API_KEY para comparar modelos reais (ou use --fake).")
+    if os.environ.get("LLM_PROVIDER") == "openai_compatible":
+        return OpenAICompatibleLLMClient(
+            base_url=os.environ.get("LLM_BASE_URL", ""), model=model, api_key=key,
+            reasoning_effort=os.environ.get("LLM_REASONING_EFFORT", "none"),
+            timeout_seconds=float(os.environ.get("LLM_TIMEOUT_SECONDS", "30")),
+        )  # fmt: skip
     effort = os.environ.get("LLM_EFFORT", "low")
     return AnthropicLLMClient(model=model, api_key=key, effort=effort)
 
 
-async def compare(models: Sequence[str], *, fake: bool = False) -> list[ModelResult]:
+def write_details(path: Path, reports: Sequence[TurnReport]) -> None:
+    """Uma linha JSON por volta: o que o cliente disse, o que a IA extraiu, a ação e a resposta
+    (para ler o retorno do modelo caso a caso, D077)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as out:
+        for r in reports:
+            row = {
+                "caso": r.case, "volta": r.turn, "cliente": r.guest, "extracao": r.extraction,
+                "acao": r.action, "passagem": r.handoff_actual, "falhas": r.failures,
+                "fatos_fora_da_base": r.fact_violations, "llm_s": round(r.llm_seconds, 2),
+                "tokens": [r.input_tokens, r.output_tokens], "resposta": r.text,
+            }  # fmt: skip
+            out.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
+
+
+async def compare(
+    models: Sequence[str], *, fake: bool = False, details: Path | None = None
+) -> list[ModelResult]:
     cases = load_cases()
     results = []
     for model in models:
@@ -177,6 +214,8 @@ async def compare(models: Sequence[str], *, fake: bool = False) -> list[ModelRes
         reports: list[TurnReport] = []
         for case in cases:
             reports += await run_case(case, client if case.llm == "ok" else None)
+        if details is not None:
+            write_details(details / f"{model}.jsonl", reports)
         results.append(summarize(model, cases, reports))
     return results
 
@@ -186,9 +225,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--models", default=",".join(DEFAULT_MODELS))
     parser.add_argument("--out", type=Path)
     parser.add_argument("--fake", action="store_true", help="ensaio com FakeLLM, sem rede")
+    parser.add_argument("--detalhes", type=Path, help="pasta para um .jsonl por modelo")
     args = parser.parse_args(argv)
     models = [m.strip() for m in args.models.split(",") if m.strip()]
-    results = asyncio.run(compare(models, fake=args.fake))
+    results = asyncio.run(compare(models, fake=args.fake, details=args.detalhes))
     table = render_table(results, fake=args.fake)
     print(table)  # noqa: T201
     if args.out:

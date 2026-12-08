@@ -79,6 +79,11 @@ class TurnReport:
     output_tokens: int = 0
     models: tuple[str, ...] = ()
     refusal_fallbacks: int = 0
+    guest: str = ""
+    """Mensagem do cliente nesta volta (relatório detalhado, D077)."""
+    extraction: dict[str, Any] | None = None
+    """JSON que a IA devolveu na extração, já conferido pelo esquema (None = inválido)."""
+    action: str | None = None
 
 
 def load_cases(directory: Path = CASES_DIR) -> list[Case]:
@@ -241,6 +246,8 @@ async def run_case(case: Case, llm: LLMClient | None = None) -> list[TurnReport]
                 output_tokens=sum(c["output_tokens"] for c in result.llm_calls),
                 models=tuple(c["model"] for c in result.llm_calls),
                 refusal_fallbacks=len(result.refusal_fallbacks),
+                guest=turn.guest, extraction=result.extraction,
+                action=str(result.decision.action) if result.decision else None,
             )
         )  # fmt: skip
         state = result.state

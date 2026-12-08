@@ -17,6 +17,7 @@ from app.adapters.link_checker import FakeLinkChecker, HttpLinkChecker, LinkChec
 from app.adapters.llm import AnthropicLLMClient, LLMClient
 from app.adapters.mailer import FakeMailer, Mailer, SmtpMailer
 from app.adapters.ollama_llm import OllamaLLMClient
+from app.adapters.openai_compatible_llm import OpenAICompatibleLLMClient
 from app.adapters.telegram import BotApiGateway, FakeTelegramGateway, TelegramGateway
 from app.adapters.transcriber import FakeTranscriber, OpenAICompatibleTranscriber, Transcriber
 from app.adapters.whatsapp import CloudApiGateway, FakeWhatsAppGateway, WhatsAppGateway
@@ -77,6 +78,14 @@ def build_llm(settings: Settings) -> LLMClient:
             effort=settings.llm_effort,
             timeout_seconds=settings.llm_timeout_seconds,
             refusal_fallback=settings.llm_refusal_fallback,
+        )
+    if settings.llm_provider is LLMProvider.OPENAI_COMPATIBLE:
+        return OpenAICompatibleLLMClient(
+            base_url=settings.llm_base_url,
+            model=settings.llm_model,
+            api_key=settings.llm_api_key.get_secret_value() if settings.llm_api_key else "",
+            reasoning_effort=settings.llm_reasoning_effort,
+            timeout_seconds=settings.llm_timeout_seconds,
         )
     if settings.llm_provider is LLMProvider.OLLAMA:
         return OllamaLLMClient(

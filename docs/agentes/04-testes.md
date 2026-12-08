@@ -24,7 +24,8 @@ migrações rodam sozinhas no começo da sessão de testes de integração
 | Sem banco | `bash scripts/verificar.sh --rapido` |
 | Um arquivo | `uv run pytest tests/integration/test_telegram_channel.py -q` |
 | Um teste | `uv run pytest "tests/unit/domain/test_decision.py::test_nome" -q` |
-| Conjunto de ouro | `make golden` (FakeLLM) · com IA real: `make golden-live` (precisa de chave) |
+| Conjunto de ouro | `make golden` (FakeLLM) · com IA real: `make golden-live` (precisa de chave; Maritaca: `LLM_PROVIDER=openai_compatible LLM_BASE_URL=https://chat.maritaca.ai/api MODELS=S5,sabiazinho-4`) |
+| Bateria E2E (lindo-imoveis-litoral) | `make e2e` (FakeLLM, cenários `ci`) · com IA real: `make e2e-live MODELO=S5 [CENARIOS="S05 S10"]` (relatório em `relatorios/e2e/`, uma linha JSON por volta) |
 | Lint | `make lint` (ruff, formatação, mypy, shellcheck) |
 
 ## Onde cada tipo de teste vai
@@ -36,6 +37,7 @@ migrações rodam sozinhas no começo da sessão de testes de integração
 | `tests/integration/` | Postgres + Redis reais, `TestClient` do FastAPI | fluxo ponta a ponta, RLS, painel, worker |
 | `tests/system/` | processos e scripts | backup/restauração, falhas, implantação |
 | `tests/golden/cases/*.yaml` | motor + FakeLLM | contrato de comportamento conversa a conversa |
+| `tests/e2e/cenarios_lindo.yaml` | motor + catálogo real recortado (`lindo_temporada.json`) | bateria de homologação da lindo (D077); `ci: false` só com IA real |
 
 ## Peças prontas (reuse; não crie paralelas)
 

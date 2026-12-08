@@ -41,6 +41,7 @@ class TranscriberProvider(StrEnum):
 class LLMProvider(StrEnum):
     ANTHROPIC = "anthropic"
     OLLAMA = "ollama"
+    OPENAI_COMPATIBLE = "openai_compatible"
     FAKE = "fake"
 
 
@@ -115,6 +116,10 @@ class Settings(BaseSettings):
     llm_effort: str = Field(default="low", pattern=r"^(low|medium|high|xhigh|max)$")
     llm_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
     llm_refusal_fallback: bool = True
+    llm_base_url: str = ""
+    """openai_compatible (D077): ex. https://chat.maritaca.ai/api."""
+    llm_reasoning_effort: str = Field(default="none", pattern=r"^(|none|low|medium|high)$")
+    """openai_compatible: `none` desliga o raciocínio (S5); vazio não envia o parâmetro."""
     llm_ollama_base_url: str = "http://ollama:11434"
     llm_ollama_timeout_seconds: float = 120.0
 
@@ -166,6 +171,10 @@ class Settings(BaseSettings):
             raise ValueError("LLM_PROVIDER=fake não é permitido em produção")
         if not self.llm_model:
             raise ValueError("obrigatório em produção: LLM_MODEL")
+        if self.llm_provider is LLMProvider.OPENAI_COMPATIBLE and not self.llm_base_url:
+            raise ValueError(
+                "obrigatório em produção: LLM_BASE_URL (LLM_PROVIDER=openai_compatible)"
+            )
         missing = [
             name
             for name, value in (

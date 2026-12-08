@@ -12,7 +12,8 @@ import os
 
 import pytest
 
-from app.adapters.llm import AnthropicLLMClient, LLMClient
+from app.adapters.llm import LLMClient
+from tests.golden.compare import _client as live_client
 from tests.golden.runner import TurnReport, load_cases, metrics, run_case
 
 LIVE = os.environ.get("GOLDEN_LIVE") == "1"
@@ -23,7 +24,7 @@ def _live_llm() -> LLMClient:
     model = os.environ.get("LLM_MODEL")
     if not model or not os.environ.get("LLM_API_KEY"):
         pytest.skip("GOLDEN_LIVE=1 exige LLM_MODEL e LLM_API_KEY")
-    return AnthropicLLMClient(model=model, api_key=os.environ["LLM_API_KEY"])
+    return live_client(model, fake=False)  # Anthropic ou openai_compatible (D077), pelo ambiente
 
 
 @pytest.mark.skipif(LIVE, reason="no modo real valem só os critérios agregados")
