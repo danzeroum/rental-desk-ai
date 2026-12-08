@@ -112,6 +112,24 @@ def _over_capacity(prop: PropertyData | None, guests: int | None) -> bool:
     )
 
 
+_NEGOTIATION_CUES: Final = (
+    "desconto", "mais barato", "abaix", "menos", "negoci", "faz por", "fazer por", "promoc",
+    "melhor preco", "melhor valor",
+)  # fmt: skip
+
+
+def _duration_follow_up(text: str | None) -> bool:
+    """ "e se fossem 6 noites?" que a IA leu como negociação (D078, suíte S06): continuação com
+    noites e sem nenhuma palavra de negociação. Pedido de desconto segue para o corretor."""
+    folded = unicodedata.normalize("NFKD", (text or "").lower())
+    folded = "".join(c for c in folded if not unicodedata.combining(c))
+    return (
+        _follow_up(text or "")
+        and nights_from_text(text or "") is not None
+        and not any(cue in folded for cue in _NEGOTIATION_CUES)
+    )
+
+
 def _follow_up(text: str) -> bool:
     """Continuação elíptica do imóvel em foco ("e de 18/01 a 22/01?", "e se fosse…"): começa
     com "e " (S10, D068). Busca nova ("quero ver opções de…") não prende o cliente ao foco."""
@@ -706,11 +724,13 @@ class ConversationEngine:
         as datas na mesma frase. Sem código: noites ditas ou a continuação com datas novas
         (`_follow_up`); uma busca nova com datas não prende o cliente ao imóvel em foco."""
         text = ctx.new_text or ""
-        if decision.action is Action.ANSWER_ATTRIBUTE and not _wants_price(text):
+        # O atributo que a IA anotou também conta ("valor para 6 pessoas", D078): era preço.
+        price = _wants_price(text) or _wants_price(decision.attribute or "")
+        if decision.action is Action.ANSWER_ATTRIBUTE and not price:
             return False  # pergunta de atributo segue a resposta de atributo
         nights = nights_from_text(text) is not None
         if cited is not None:
-            return _wants_price(text) or nights or new_dates
+            return price or nights or new_dates
         return nights or ((new_dates or new_guests) and _follow_up(text))
 
     def _focused_quote(
@@ -732,8 +752,9 @@ class ConversationEngine:
         cited = decision.property_code or (
             resolve_reference(decision.state, refers_to) if refers_to else None
         )
-        unclear = (
-            decision.action is Action.HANDOFF and decision.reason is HandoffReason.CLARIFICATION
+        unclear = decision.action is Action.HANDOFF and (
+            decision.reason is HandoffReason.CLARIFICATION
+            or (decision.reason is HandoffReason.NEGOTIATE and _duration_follow_up(ctx.new_text))
         )
         if (
             ctx.catalog is None

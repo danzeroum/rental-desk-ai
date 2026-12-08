@@ -425,3 +425,30 @@ def test_regra_operacional_vem_da_aba_regras_e_nao_do_horario_de_atendimento() -
         "Cancelamento: até 30 dias antes."
     )
     assert operational_rule(rules, "qual o horário de atendimento?") is None
+
+
+# --- Rodada final com k=3: continuações que a IA leu como atributo ou negociação (D078) -----
+
+
+def test_atributo_de_preco_anotado_pela_ia_vira_cotacao() -> None:
+    """A04/B05/B07: a IA anotou "valor para 6 pessoas" como atributo; é pedido de preço."""
+    state = st(ci=date(2027, 2, 5), co=date(2027, 2, 10), guests=6, active="AP265")
+    attribute = Decision(Action.ANSWER_ATTRIBUTE, state, property_code="AP265",
+                         attribute="valor para 6 pessoas")  # fmt: skip
+    result = ENGINE._focused_quote(ctx(state, "e se formos 6 pessoas?"), attribute, new_guests=True)
+    assert result is not None and result.search is not None and result.focused_quote
+    real_attribute = Decision(Action.ANSWER_ATTRIBUTE, state, property_code="AP265",
+                              attribute="piscina aquecida")  # fmt: skip
+    assert ENGINE._focused_quote(ctx(state, "e tem piscina aquecida?"), real_attribute) is None
+
+
+def test_duracao_lida_como_negociacao_recota_mas_desconto_vai_ao_corretor() -> None:
+    """S06: "e se fossem 6 noites?" lido como negociação recota; "e se fossem 6 noites com
+    desconto?" continua com o corretor."""
+    state = st(ci=date(2027, 2, 5), co=date(2027, 2, 13), guests=4, active="AP265")
+    negotiate = Decision(Action.HANDOFF, state, reason=HandoffReason.NEGOTIATE)
+    result = ENGINE._focused_quote(ctx(state, "e se fossem 6 noites?"), negotiate)
+    assert result is not None and "(6 noites" in result.text
+    assert (
+        ENGINE._focused_quote(ctx(state, "e se fossem 6 noites com desconto?"), negotiate) is None
+    )

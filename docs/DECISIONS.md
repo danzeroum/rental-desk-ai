@@ -1491,6 +1491,10 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   respondeu (`quote` quando a cotação focada passa por cima da ação decidida); `action` continua
   com a decisão (contrato do conjunto de ouro). Na 1ª rodada com k>1, preços e imóveis foram
   idênticos em todas as repetições e só o rótulo da ação variava com a leitura da IA.
+- **Variância da IA nas repetições (k>1):** às vezes a IA anota "valor", "preço nas mesmas datas"
+  como atributo perguntado (B05, B07, A04) — o pedido de preço vale também pelo atributo anotado
+  e vira cotação. E "e para 2 noites?" lido como negociação (S06) recota a duração; só pedido
+  explícito de desconto/preço menor (`_NEGOTIATION_CUES`) vai ao corretor.
 - **Pendente (decisão de negócio):** A08, pedido fora da área atendida (Ubatuba, Guarujá) hoje vai
   ao corretor; o roteiro pede recusar citando a região. Conta como falha no gate até decidir.
 
