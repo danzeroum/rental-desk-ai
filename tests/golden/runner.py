@@ -156,6 +156,8 @@ def fact_violations(result: TurnResult) -> list[str]:
     for offer in result.search.offers if result.search else ():
         q = offer.quote
         allowed_money.add(brl(q.total_cents))
+        if q.cleaning_fee_cents:  # card da cotação focada (D068) mostra a taxa da planilha
+            allowed_money.add(brl(q.cleaning_fee_cents))
         allowed_codes.add(offer.property.code)
         if q.min_nights_required:
             allowed_min.add(str(q.min_nights_required))

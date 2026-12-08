@@ -23,6 +23,16 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Cotação focada por código citado (D068) — concluído em 08/12/2026
+
+- **D068:** cotação determinística por código citado e recálculo pela duração; ajustes da 1ª
+  rodada E2E (S05: resultado estruturado; S06: foco preservado do código citado numa busca e
+  recálculo mesmo quando a IA não entende a frase). Testes: `tests/unit/domain/test_focused_quote.py`.
+- **Pendente (humano):** rodar na VPS a bateria `test_lindo_e2e.py S04 S05 S06 S10` (este
+  ambiente de nuvem não alcança a VPS).
+
+---
+
 ## Redesenho Balcão Certo · Fase 7 (operador e demonstração) — concluído em 08/12/2026
 
 - **D076:** casca própria do operador, Saúde com "Entrar…" em diálogo, Rastreio com o motivo da

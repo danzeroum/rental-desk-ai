@@ -1126,6 +1126,32 @@ por ano e não fazem temporada; o produto assumia só temporada e sempre pedia d
   para um cálculo direto e ainda precisaria das convenções de pacote; (c) tratar datas só na resposta
   — o problema nasce na extração, e guarda tardia deixaria estados inconsistentes.
 
+## D068 · Cotação determinística por código citado e recálculo pela duração
+
+- **Cotação focada (`ConversationEngine._focused_quote`, commit `3f77be7`):** quando o cliente
+  cita um código do catálogo com pedido de preço ("quanto fica o AP265?") ou muda só a duração do
+  imóvel em foco ("e se fossem 6 noites?"), o valor vem só do cálculo (`pricing.quote`) num card
+  determinístico (`render.render_quote_card`): estimativa, pacote, mínimo de noites, taxa de
+  limpeza e aviso legal. Imóvel bloqueado no período responde `QUOTE_UNAVAILABLE`, sem valor.
+  `nights_from_text` lê as noites ditas; CRECI do perfil institucional sai em maiúsculas.
+- **Ajustes da 1ª rodada E2E (S05 e S06):**
+  - *S05:* a cotação focada grava também o resultado estruturado (`TurnResult.search`, um
+    `Offer` com o imóvel cotado), como a busca: painel, `search_result` e a bateria E2E veem o
+    mesmo card.
+  - *S06 (causa):* com o código citado numa frase de busca ("quanto fica o AP1371 de 05/02 a
+    13/02 para 4?"), a decisão é uma busca sem `property_code`; a cotação focada não rodava e o
+    imóvel nunca ficava em foco, então "e se fossem 6 noites?" não tinha o que recalcular. Agora
+    o código vem também da extração resolvida na conversa, e o foco do recálculo é o imóvel ativo
+    ou a única opção oferecida (`focus`).
+  - *S06 (IA real):* quando a IA não entende a frase e a decisão é a passagem de esclarecimento,
+    noites ditas com imóvel em foco ainda recalculam. Passagens pedidas de fato (negociar, visitar,
+    falar com alguém, reclamar) nunca são desviadas.
+  - *RF13:* com as datas vencidas, o card da cotação focada diz "Disponibilidade a confirmar com o
+    corretor", como o card da busca.
+- **Conjunto de ouro:** o verificador de fatos passou a aceitar a taxa de limpeza da própria
+  cotação (vem da planilha). A32 e A33 passaram a cair na cotação focada (código citado + "reserv"
+  ou "custa"); continuam sem afirmar reserva e sem usar o preço dito pelo cliente.
+
 ## D069 · Redesenho Balcão Certo (handoff de 07/12/2026) e Fase 0: acessibilidade e confirmações
 
 - **Programa:** o painel e a área do operador seguem o handoff de design "Balcão Certo" (ex-Rental

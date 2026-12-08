@@ -60,10 +60,11 @@ from app.domain.prompts import (
     extraction_input,
     writer_input,
 )
-from app.domain.search import Attribute, SearchOutcome, SearchQuery, search
+from app.domain.search import Attribute, Offer, SearchOutcome, SearchQuery, search
 from app.domain.state import (
     ConversationState,
     cite_from_catalog,
+    focus,
     record_offer,
     resolve_reference,
     stay_from,
@@ -274,7 +275,9 @@ class ConversationEngine:
             return TurnResult(render.CONTINGENCY, ctx.state, handoff=plan, llm_unavailable=True)
         extraction, state, cited = self._cite_from_catalog(ctx, extraction)
         decision = decide(extraction, state, today=ctx.today, enabled=ctx.modalities)
-        focused = self._focused_quote(ctx, decision)
+        focused = self._focused_quote(
+            ctx, decision, refers_to=extraction.refers_to if extraction else None
+        )
         result = focused if focused is not None else await self._act(ctx, decision, calls)
         if cited is not None and result.handoff is not None and decision.property_code == cited:
             brief = render.render_brief(cited_property(ctx, cited), ctx.modalities)
@@ -577,22 +580,22 @@ class ConversationEngine:
         return TurnResult(render.ATTRIBUTE_UNKNOWN, state)
 
     def _quote_target(
-        self, ctx: TurnContext, decision: Decision
+        self, ctx: TurnContext, decision: Decision, cited: str | None
     ) -> tuple[PropertyData | None, Stay | None]:
         """Imóvel e estadia da cotação focada (D068): código citado com datas válidas, ou
         recálculo pelo imóvel em foco quando o cliente muda só a duração ("e se fossem 6
-        noites?")."""
+        noites?"). Foco = o ativo ou, sem ele, a única opção oferecida (`focus`)."""
         if ctx.catalog is None:
             return None, None
         state = decision.state
-        if decision.property_code is not None:
+        nights = nights_from_text(ctx.new_text or "")
+        if cited is not None and nights is None:
             stay = stay_from(state)
             if stay is None:
                 return None, None  # faltam datas: o fluxo normal pergunta
-            return ctx.catalog.property(decision.property_code), stay
-        # Recálculo sem citar o código: exige imóvel em foco, entrada vigente e noites novas.
-        code = state.active_listing_code
-        nights = nights_from_text(ctx.new_text or "")
+            return ctx.catalog.property(cited), stay
+        # Recálculo: exige imóvel em foco, entrada vigente e noites novas ditas na frase.
+        code = cited or focus(state, None)
         if code is None or nights is None or state.slots.check_in is None:
             return None, None
         try:
@@ -601,20 +604,39 @@ class ConversationEngine:
             return None, None
         return ctx.catalog.property(code), stay
 
-    def _focused_quote(self, ctx: TurnContext, decision: Decision) -> TurnResult | None:
+    def _focused_quote(
+        self, ctx: TurnContext, decision: Decision, *, refers_to: str | None = None
+    ) -> TurnResult | None:
         """Cotação determinística por código citado ou recálculo (D068): o valor vem só do
         cálculo — sem cair em "confirmo com o corretor" nem depender de busca genérica que
-        esconde a casa citada. `None` quando não é o caso; o fluxo normal continua."""
+        esconde a casa citada. `None` quando não é o caso; o fluxo normal continua.
+
+        O código citado vem da decisão ou, numa busca ("quanto fica o AP265 de 05/02 a 13/02?"),
+        da extração já resolvida na conversa. Quando a IA não entendeu a frase (passagem de
+        esclarecimento), noites ditas com imóvel em foco ainda recalculam; passagens pedidas
+        de fato (negociar, visitar, falar com alguém) nunca são desviadas."""
+        cited = decision.property_code or (
+            resolve_reference(decision.state, refers_to) if refers_to else None
+        )
+        unclear = (
+            decision.action is Action.HANDOFF and decision.reason is HandoffReason.CLARIFICATION
+        )
         if (
             ctx.catalog is None
             or decision.state.slots.modality is not Modality.TEMPORADA
-            or decision.action not in {Action.ASK, Action.SEARCH, Action.ANSWER_ATTRIBUTE}
+            or not (
+                decision.action in {Action.ASK, Action.SEARCH, Action.ANSWER_ATTRIBUTE} or unclear
+            )
             # Com código citado, exige pedido explícito de preço/valor (D068); perguntas de
             # atributo seguem a resposta de atributo como sempre.
-            or (decision.property_code is not None and not _wants_price(ctx.new_text or ""))
+            or (
+                cited is not None
+                and not _wants_price(ctx.new_text or "")
+                and nights_from_text(ctx.new_text or "") is None
+            )
         ):
             return None
-        prop, stay = self._quote_target(ctx, decision)
+        prop, stay = self._quote_target(ctx, decision, cited)
         if prop is None or stay is None or not prop.offers(Modality.TEMPORADA):
             return None
         rates = [r for r in ctx.catalog.rates if r.property_code == prop.code]
@@ -628,7 +650,7 @@ class ConversationEngine:
         )
         if blocked:
             return TurnResult(render.QUOTE_UNAVAILABLE, state)
-        text = render.render_quote_card(prop, calculated, stay)
+        text = render.render_quote_card(prop, calculated, stay, confirmed=ctx.data_fresh)
         state = record_offer(state, [prop.code])
         query_json = {
             "modality": str(Modality.TEMPORADA),
@@ -640,7 +662,10 @@ class ConversationEngine:
                 str(decision.state.slots.sort_order) if decision.state.slots.sort_order else None
             ),
         }
-        return TurnResult(text, state, search_query=query_json)
+        # S05 (D068): o mesmo resultado estruturado da busca, para painel, rastreio e E2E.
+        offer = Offer(prop, calculated, over_budget=False, availability_confirmed=ctx.data_fresh)
+        outcome = SearchOutcome(offers=(offer,), data_stale=not ctx.data_fresh, over_budget=False)
+        return TurnResult(text, state, search_query=query_json, search=outcome)
 
     async def _search(
         self, ctx: TurnContext, state: ConversationState, calls: list[dict[str, Any]]

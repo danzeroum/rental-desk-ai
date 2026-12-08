@@ -118,13 +118,19 @@ Mínimo de {{ min_nights }} noites neste período.
 {% endif %}
 {% if cleaning %}
 Taxa de limpeza: {{ cleaning | brl }}.
+{% endif %}
+{% if not confirmed %}
+Disponibilidade a confirmar com o corretor.
 {% endif %}"""
 )
 
 
-def render_quote_card(prop: PropertyData, quote_: Quote, stay: Stay) -> str:
+def render_quote_card(
+    prop: PropertyData, quote_: Quote, stay: Stay, *, confirmed: bool = True
+) -> str:
     """Card determinístico da cotação por código citado (D068): valores só do cálculo, nome e valor
-    do pacote quando houver, taxa de limpeza quando existir e aviso legal sempre."""
+    do pacote quando houver, taxa de limpeza quando existir e aviso legal sempre. Com as datas
+    vencidas (RF13), avisa que a disponibilidade é a confirmar, como o card da busca."""
     details = _listing_details(prop)
     if prop.max_guests is not None:
         capacity = f"Até {prop.max_guests} pessoas"
@@ -139,6 +145,7 @@ def render_quote_card(prop: PropertyData, quote_: Quote, stay: Stay) -> str:
         check_out=stay.check_out,
         cleaning=quote_.cleaning_fee_cents if quote_.cleaning_fee_cents else None,
         details=details,
+        confirmed=confirmed,
     ).strip()
     return f"{text}\n\n{LEGAL_NOTICE}"
 

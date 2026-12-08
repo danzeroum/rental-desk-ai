@@ -6,6 +6,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D068: cotação determinística por código citado e recálculo pela duração do imóvel em foco
+  (card com estimativa, pacote, mínimo e taxa de limpeza; bloqueado responde sem valor), com o
+  resultado estruturado da cotação gravado como o da busca.
 - D076 (Fase 7 do redesenho): área do operador com topo próprio, Saúde com "Entrar…" em
   diálogo, Rastreio com o motivo da sessão de suporte, conversa em balões e modo apresentação na
   Demonstração ao Vivo.
@@ -60,6 +63,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   imóvel em foco, retomada "esse aí"/"o primeiro"/código) e log `turno_processado` por volta.
 
 ### Corrigido
+- D068: "e se fossem N noites?" depois de cotar um código citado numa busca voltou a
+  recalcular em vez de passar ao corretor; cotação focada avisa disponibilidade a confirmar com
+  datas vencidas.
 - D076: contraste dos chips de cenário e da hora no balão da Demonstração ao Vivo; conversa e
   linha do tempo do simulador alcançáveis pelo teclado.
 - D074: tabela da Equipe cortava e-mails longos no celular.

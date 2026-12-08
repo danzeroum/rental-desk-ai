@@ -2,11 +2,13 @@
 # Valor, pacote, bloqueio e aviso legal vêm só do cálculo — nunca do LLM.
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from typing import Any
 
+from app.adapters.fake_llm import FakeLLM
 from app.domain.catalog import BlockData, PropertyData, PropertyType, RateData
-from app.domain.decision import Action, Decision
+from app.domain.decision import Action, Decision, HandoffReason
 from app.domain.extraction import nights_from_text
 from app.domain.modality import Modality
 from app.domain.render import LEGAL_NOTICE, QUOTE_UNAVAILABLE
@@ -212,3 +214,77 @@ def test_nights_from_text() -> None:
     assert nights_from_text("quero 30 noites") == 30
     assert nights_from_text("99 noites") is None
     assert nights_from_text("0 noites") is None
+
+
+# --- Ajustes finos da D068 (rodada E2E na VPS: S05 e S06) ----------------------------------
+
+
+def test_cotacao_focada_preenche_o_resultado_estruturado() -> None:
+    """S05: o card da cotação focada vai também em `search` (painel, rastreio e E2E)."""
+    state = st(ci=date(2027, 2, 5), co=date(2027, 2, 13), guests=4)
+    result = run_quote(state, text="quanto fica o AP265?", code="AP265")
+    assert result is not None and result.search is not None
+    (offer,) = result.search.offers
+    assert offer.property.code == "AP265" and offer.availability_confirmed
+    assert offer.quote.total_cents == 960_000  # 8 noites x R$ 1.200,00
+    assert not result.search.data_stale and not result.search.over_budget
+
+
+def test_codigo_citado_numa_busca_com_pedido_de_preco_cota_e_fixa_o_foco() -> None:
+    """S05 real: "quanto fica o AP265 de 05/02 a 13/02 para 4?" decide uma busca sem
+    `property_code`; o código citado vem da extração e a cotação focada roda mesmo assim."""
+    state = st(ci=date(2027, 2, 5), co=date(2027, 2, 13), guests=4)
+    state = state.model_copy(update={"presented_listings": ["AP265"]})
+    engine_ctx = ctx(state, "quanto fica o AP265 de 05/02 a 13/02 para 4 pessoas?")
+    result = ENGINE._focused_quote(engine_ctx, dec(Action.SEARCH, state), refers_to="AP265")
+    assert result is not None and result.state.active_listing_code == "AP265"
+    assert result.search is not None and result.search.offers[0].property.code == "AP265"
+    sem_preco = ctx(state, "o AP265 tem piscina?")
+    assert ENGINE._focused_quote(sem_preco, dec(Action.SEARCH, state), refers_to="AP265") is None
+
+
+def test_recotacao_vale_quando_a_ia_nao_entendeu_mas_o_texto_diz_as_noites() -> None:
+    """S06 real: a IA não classificou "e se fossem 6 noites?" e o fluxo ia para a passagem de
+    esclarecimento; com noites explícitas e imóvel em foco, o recálculo é determinístico."""
+    state = st(ci=date(2027, 2, 5), co=date(2027, 2, 13), guests=4, active="AP265")
+    clarification = Decision(Action.HANDOFF, state, reason=HandoffReason.CLARIFICATION)
+    result = ENGINE._focused_quote(ctx(state, "e se fossem 6 noites?"), clarification)
+    assert result is not None and "(6 noites" in result.text and result.handoff is None
+    assert result.search is not None and result.search.offers[0].quote.total_cents == 720_000
+    pedido = Decision(Action.HANDOFF, state, reason=HandoffReason.NEGOTIATE)
+    assert ENGINE._focused_quote(ctx(state, "faz 6 noites por menos?"), pedido) is None
+
+
+def test_recotacao_usa_a_unica_opcao_oferecida_como_foco() -> None:
+    state = st(ci=date(2027, 2, 5), co=date(2027, 2, 13), guests=4)
+    state = state.model_copy(update={"last_offered": ["AP265"], "presented_listings": ["AP265"]})
+    result = run_quote(state, text="e se fossem 6 noites?")
+    assert result is not None and result.state.active_listing_code == "AP265"
+
+
+async def test_s05_s06_em_dois_turnos_no_motor_de_verdade() -> None:
+    """Os dois turnos da bateria E2E, com o estado passando adiante (FakeLLM)."""
+    engine, state = ConversationEngine(FakeLLM()), ConversationState()
+    results = []
+    for text in ("Quanto fica o AP265 de 05/02 a 13/02 para 4 pessoas?", "e se fossem 6 noites?"):
+        result = await engine.run(ctx(state, text))
+        state = result.state
+        results.append(result)
+    s05, s06 = results
+    assert s05.search is not None and [o.property.code for o in s05.search.offers] == ["AP265"]
+    assert "(8 noites" in s05.text and s05.state.active_listing_code == "AP265"
+    assert s06.handoff is None and "(6 noites" in s06.text and s06.text.endswith(LEGAL_NOTICE)
+    assert s06.search is not None and s06.search.offers[0].quote.total_cents == 720_000
+
+
+def test_cotacao_com_datas_vencidas_avisa_disponibilidade_a_confirmar() -> None:
+    """RF13: como o card da busca, a cotação focada não afirma disponibilidade com dados
+    vencidos (não confirmados há mais de 24 h)."""
+    state = st(ci=date(2027, 2, 5), co=date(2027, 2, 13), guests=4)
+    stale = ctx(state, "quanto fica o AP265?")
+    stale = replace(stale, data_fresh=False)
+    result = ENGINE._focused_quote(stale, dec(Action.ASK, state, "AP265"))
+    assert result is not None and "Disponibilidade a confirmar com o corretor." in result.text
+    assert result.search is not None and result.search.data_stale
+    fresh = run_quote(state, text="quanto fica o AP265?", code="AP265")
+    assert fresh is not None and "Disponibilidade a confirmar" not in fresh.text
