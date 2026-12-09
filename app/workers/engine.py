@@ -9,7 +9,7 @@ gravação. O conjunto de ouro chama o motor direto.
 from __future__ import annotations
 
 import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from typing import Any, Final
@@ -41,6 +41,7 @@ from app.domain.extraction import (
     strip_start_command,
     third_party_referral,
 )
+from app.domain.filters import apply_edit, filter_edit, unfilterable_in_text
 from app.domain.holidays import ground_dates
 from app.domain.institutional import cities_out_of_region, profile_cities
 from app.domain.listing import ListingOutcome, ListingQuery, search_listings
@@ -87,6 +88,13 @@ from app.domain.validator import validate_phrase
 
 MAX_WRITER_ATTEMPTS: Final = 2
 log = get_logger(__name__)
+
+_EDIT_AS_SEARCH: Final = frozenset({
+    IntentKind.SMALLTALK, IntentKind.ASK_ATTRIBUTE, IntentKind.SEARCH, IntentKind.OUT_OF_SCOPE,
+    IntentKind.INFO,
+})  # fmt: skip
+"""Intenções que uma edição de filtro transforma em busca (D080)."""
+_BUDGET_RECALL_CUES: Final = ("orcamento", "teto", "valor maximo", "ate quanto")
 
 _REGION_REROUTABLE: Final = frozenset({
     Action.SEARCH, Action.ASK, Action.ACKNOWLEDGE, Action.UNSUPPORTED_MODALITY,
@@ -339,7 +347,9 @@ class ConversationEngine:
             return TurnResult(render.QUESTIONS["budget"], state, decision=asked,
                               extraction=extraction.model_dump(mode="json"))  # fmt: skip
         extraction, ambiguous = self._ground_budget(ctx, state, extraction)
+        extraction, state = self._apply_filter_edit(ctx, state, extraction)
         decision = decide(extraction, state, today=ctx.today, enabled=ctx.modalities)
+        decision = self._reference_help(ctx, extraction, decision)
         if ambiguous and decision.action in {Action.SEARCH, Action.ASK}:
             decision = Decision(Action.ASK, decision.state, missing=("budget_scale",))
         decision = self._outside_region(ctx, state, decision)
@@ -495,6 +505,51 @@ class ConversationEngine:
             return result
         note = render.capacity_exceeded(prop.code, prop.max_guests or 0)
         return replace(result, text=f"{note}\n\n{result.text}")
+
+    @staticmethod
+    def _apply_filter_edit(
+        ctx: TurnContext, state: ConversationState, extraction: Extraction | None
+    ) -> tuple[Extraction | None, ConversationState]:
+        """ "Outro bairro", "sem piscina", "tira o teto", "volta como era antes", "pelo menos 2
+        vagas" (D080): aplicados em código. Remoção sem pedido novo é busca, não esclarecimento
+        (na bateria, essas frases passavam ao corretor por tentativas de esclarecimento)."""
+        edit = filter_edit(ctx.new_text or "")
+        if extraction is None or not edit.any:
+            return extraction, state
+        log.info("filtro_editado", desfaz=edit.undo, remove=edit.removes)
+        update = extraction.slots_update
+        dropped: dict[str, object] = {}
+        if edit.clear_neighborhood:
+            dropped["neighborhood"] = None
+        if edit.clear_type:
+            dropped["property_type"] = None
+        if edit.clear_budget:
+            dropped["budget_max_brl"] = None
+        if edit.remove_required:
+            dropped["required"] = [a for a in update.required if a not in edit.remove_required]
+        intent = extraction.intent
+        if edit.removes and intent in _EDIT_AS_SEARCH:
+            intent = IntentKind.SEARCH
+        extraction = extraction.model_copy(
+            update={"slots_update": update.model_copy(update=dropped), "intent": intent}
+        )
+        return extraction, apply_edit(state, edit)
+
+    @staticmethod
+    def _reference_help(
+        ctx: TurnContext, extraction: Extraction | None, decision: Decision
+    ) -> Decision:
+        """Pedido de referência sem imóvel na conversa, ou pergunta sobre o próprio orçamento
+        (D080): responde o que dá para responder em vez de "De qual imóvel...?"."""
+        if decision.action is not Action.ASK_REFERENCE:
+            return decision
+        asked = f"{(extraction.attribute_asked if extraction else '') or ''} {ctx.new_text or ''}"
+        if any(cue in render.fold_text(asked) for cue in _BUDGET_RECALL_CUES):
+            return Decision(Action.ASK, decision.state, missing=("budget_recall",))
+        state = decision.state
+        if not (state.last_offered or state.presented_listings or state.active_listing_code):
+            return Decision(Action.ASK, state, missing=("nothing_shown",))
+        return decision
 
     @staticmethod
     def _only_price_concern(ctx: TurnContext, extraction: Extraction) -> bool:
@@ -685,14 +740,18 @@ class ConversationEngine:
     def _question(ctx: TurnContext, decision: Decision) -> str:
         if decision.past_dates:
             return render.PAST_DATES
-        if "modality" in decision.missing:
-            return render.ask_modality(ctx.modalities)
-        if "budget_scale" in decision.missing:
-            return render.ask_budget_scale(_budget_brl(decision.state) or 0)
-        if "budget" in decision.missing:
-            return render.QUESTIONS["budget"]
-        if LISTING_CRITERIA in decision.missing:
-            return render.LISTING_QUESTION
+        state = decision.state
+        special: dict[str, Callable[[], str]] = {
+            "modality": lambda: render.ask_modality(ctx.modalities),
+            "budget_recall": lambda: render.budget_recall(state.slots.budget_max_cents),
+            "nothing_shown": lambda: render.NOTHING_SHOWN,
+            "budget_scale": lambda: render.ask_budget_scale(_budget_brl(state) or 0),
+            "budget": lambda: render.QUESTIONS["budget"],
+            LISTING_CRITERIA: lambda: render.LISTING_QUESTION,
+        }
+        for missing, text in special.items():
+            if missing in decision.missing:
+                return text()
         return render.question_for(decision.missing or ("check_in", "check_out", "guests"))
 
     async def _search_listings(
@@ -708,7 +767,8 @@ class ConversationEngine:
         query = ListingQuery(
             modality=modality, property_type=slots.property_type, neighborhood=slots.neighborhood,
             generic_places=profile_cities(ctx.institutional_profile),
-            bedrooms_min=slots.bedrooms_min,
+            bedrooms_min=slots.bedrooms_min, parking_min=slots.parking_min,
+            suites_min=slots.suites_min,
             required=frozenset(Attribute(a) for a in slots.required),
             budget_max_cents=slots.budget_max_cents, sort_order=slots.sort_order,
         )  # fmt: skip
@@ -718,6 +778,8 @@ class ConversationEngine:
             "property_type": str(slots.property_type) if slots.property_type else None,
             "neighborhood": slots.neighborhood,
             "bedrooms_min": slots.bedrooms_min,
+            "parking_min": slots.parking_min,
+            "suites_min": slots.suites_min,
             "required": sorted(query.required),
             "budget_max_cents": slots.budget_max_cents,
         }
@@ -728,10 +790,14 @@ class ConversationEngine:
             text = render.listing_no_results(ctx.institutional_profile.get("service_region"))
             return TurnResult(text, state, search_query=query_json, listing=outcome)
         state = record_offer(state, [o.property.code for o in outcome.offers])
+        notes = render.filter_notes(
+            [str(a) for a in outcome.unchecked], unfilterable_in_text(ctx.new_text or "")
+        )
         if decision is not None and decision.search_partial:
             # D064 (opção C): critérios úteis bastaram; resposta com o critério aplicado e refino.
+            cards = render.partial_search_cards(outcome)
             return TurnResult(
-                render.partial_search_cards(outcome),
+                f"{notes}\n\n{cards}" if notes else cards,
                 state,
                 search_query=query_json,
                 listing=outcome,
@@ -742,7 +808,9 @@ class ConversationEngine:
             over_budget=outcome.over_budget, data_stale=False, modality=modality,
             kind=render.kind_term([o.property for o in outcome.offers]),
         )  # fmt: skip
-        text = f"{opening}\n\n{render.render_listings(outcome)}\n\n{closing}"
+        cards = render.render_listings(outcome)
+        body = f"{notes}\n\n{cards}" if notes else cards
+        text = f"{opening}\n\n{body}\n\n{closing}"
         return TurnResult(
             text, state, search_query=query_json, listing=outcome, validator=validator
         )
@@ -970,13 +1038,16 @@ class ConversationEngine:
             budget_max_cents=state.slots.budget_max_cents,
             sort_order=state.slots.sort_order,
             neighborhoods=tuple(terms),
+            property_type=state.slots.property_type,
         )
         outcome = search(
             query, ctx.catalog.properties, ctx.catalog.rates, ctx.catalog.blocks,
             data_fresh=ctx.data_fresh,
         )  # fmt: skip
-        if terms and not outcome.offers:
-            return self._none_in_neighborhood(ctx, ctx.catalog, state, query)
+        if (terms or query.property_type) and not outcome.offers:
+            narrowed = self._none_with_filters(ctx, ctx.catalog, state, query)
+            if narrowed is not None:
+                return narrowed
         query_json = {
             "modality": str(Modality.TEMPORADA),
             "check_in": stay.check_in.isoformat(),
@@ -992,6 +1063,11 @@ class ConversationEngine:
             return TurnResult(render.NO_RESULTS, state, search_query=query_json, search=outcome)
         state = record_offer(state, [o.property.code for o in outcome.offers])
         cards = render.render_offers(outcome, stay.check_in, stay.check_out)
+        notes = render.filter_notes(
+            [str(a) for a in outcome.unchecked], unfilterable_in_text(ctx.new_text or "")
+        )
+        if notes:
+            cards = f"{notes}\n\n{cards}"
         opening, closing, validator = await self._phrases(
             ctx, calls, options=len(outcome.offers),
             flags=[str(f) for o in outcome.offers for f in o.quote.flags],
@@ -1003,24 +1079,26 @@ class ConversationEngine:
         return TurnResult(text, state, search_query=query_json, search=outcome, validator=validator)
 
     @staticmethod
-    def _none_in_neighborhood(
+    def _none_with_filters(
         ctx: TurnContext, catalog: Catalog, state: ConversationState, query: SearchQuery
-    ) -> TurnResult:
-        """Nada no bairro pedido para as datas e o grupo (D079): diz isso, cita os bairros que
-        têm opção para o mesmo pedido (fato do catálogo) e oferece o corretor; nunca lista outro
-        bairro sem avisar. O bairro sai do estado: "pode ser outro" busca em todos."""
+    ) -> TurnResult | None:
+        """Nada com o tipo e/ou bairro pedidos para as datas e o grupo (D079/D080): diz isso,
+        cita o que existe para o mesmo pedido (fato do catálogo) e oferece o corretor; nunca
+        lista outro tipo ou bairro sem avisar. Tipo e bairro saem do estado: "pode ser" busca
+        em todos."""
         wider = search(
-            replace(query, neighborhoods=()), catalog.properties, catalog.rates, catalog.blocks,
-            data_fresh=ctx.data_fresh,
+            replace(query, neighborhoods=(), property_type=None), catalog.properties,
+            catalog.rates, catalog.blocks, data_fresh=ctx.data_fresh,
         )  # fmt: skip
-        others = list(
-            dict.fromkeys(o.property.neighborhood for o in wider.offers if o.property.neighborhood)
-        )
-        cleared = state.model_copy(
-            update={"slots": state.slots.model_copy(update={"neighborhood": None})}
-        )
+        if not wider.offers:
+            return None  # nada nem sem tipo e bairro: o "não encontrei" de sempre
+        groups = render.offer_groups([o.property for o in wider.offers])
+        cleared = state.model_copy(update={"slots": state.slots.model_copy(
+            update={"neighborhood": None, "property_type": None})})  # fmt: skip
         asked = catalog_name(list(query.neighborhoods), list(catalog.properties))
-        text = render.none_in_neighborhood(asked or state.slots.neighborhood or "", others)
+        place = (asked or state.slots.neighborhood) if query.neighborhoods else None
+        kind = render.KIND_TERMS.get(query.property_type) if query.property_type else None
+        text = render.none_with_filters(kind, place, groups)
         return TurnResult(text, cleared)
 
     async def _phrases(

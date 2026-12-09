@@ -15,7 +15,7 @@ Sem valor: quartos mais próximos do pedido (quando pedido); menor preço; códi
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Final
 
 from app.domain.catalog import PropertyData, PropertyType, SortOrder
@@ -26,7 +26,7 @@ from app.domain.places import (
     is_generic_place,
     neighborhood_terms,
 )
-from app.domain.search import MAX_OFFERS, Attribute, attribute_value
+from app.domain.search import MAX_OFFERS, Attribute, attribute_value, unchecked_required
 
 __all__ = ["GENERIC_PLACES", "is_generic_place", "neighborhood_terms"]
 
@@ -45,6 +45,8 @@ class ListingQuery:
     """"Mais barato/mais caro": só o preço ordena (o teto do valor, se houver, continua)."""
     generic_places: frozenset[str] = frozenset()
     """Cidades da própria imobiliária (perfil institucional, D059): não são bairro."""
+    parking_min: int | None = None
+    suites_min: int | None = None
 
 
 @dataclass(frozen=True)
@@ -72,6 +74,20 @@ class ListingOutcome:
     modality: Modality
     offers: tuple[ListingOffer, ...]
     over_budget: bool
+    unchecked: tuple[Attribute, ...] = ()
+    """Exigências sem dado no cadastro dos imóveis do pedido (D080): não filtraram."""
+
+
+def _counts_fit(prop: PropertyData, query: ListingQuery) -> bool:
+    """Quartos, vagas e suítes mínimos, contados no cadastro (D052, D080)."""
+    return all(
+        wanted is None or (have or 0) >= wanted
+        for wanted, have in (
+            (query.bedrooms_min, prop.bedrooms),
+            (query.parking_min, prop.parking_spots),
+            (query.suites_min, prop.suites),
+        )
+    )
 
 
 def _matches(prop: PropertyData, query: ListingQuery, terms: list[str]) -> bool:
@@ -79,9 +95,7 @@ def _matches(prop: PropertyData, query: ListingQuery, terms: list[str]) -> bool:
         return False
     if query.property_type is not None and prop.property_type is not query.property_type:
         return False
-    if query.bedrooms_min is not None and (prop.bedrooms or 0) < query.bedrooms_min:
-        return False
-    if not in_neighborhood(prop, terms):
+    if not _counts_fit(prop, query) or not in_neighborhood(prop, terms):
         return False
     return all(attribute_value(prop, a) is True for a in query.required)
 
@@ -90,6 +104,11 @@ def search_listings(
     query: ListingQuery, properties: Sequence[PropertyData], *, limit: int = MAX_OFFERS
 ) -> ListingOutcome:
     terms = neighborhood_terms(query.neighborhood, query.generic_places)
+    loose = replace(query, required=frozenset())
+    unchecked = unchecked_required(
+        query.required, [p for p in properties if _matches(p, loose, terms)]
+    )
+    query = replace(query, required=query.required - unchecked)
     candidates = [
         (prop, prop.price_for(query.modality) or 0)
         for prop in properties
@@ -99,8 +118,10 @@ def search_listings(
         rank = _price_rank(query.sort_order) or _bedrooms_then_price(query.bedrooms_min)
         ranked = sorted(candidates, key=_residential_first(query, rank))[:limit]
         offers = tuple(ListingOffer(p, query.modality, price, False) for p, price in ranked)
-        return ListingOutcome(query.modality, offers, over_budget=False)
-    return _with_budget(query, candidates, query.budget_max_cents, limit)
+        outcome = ListingOutcome(query.modality, offers, over_budget=False)
+    else:
+        outcome = _with_budget(query, candidates, query.budget_max_cents, limit)
+    return replace(outcome, unchecked=tuple(sorted(unchecked)))
 
 
 def _bedroom_gap(prop: PropertyData, wanted: int | None) -> int:

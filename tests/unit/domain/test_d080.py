@@ -18,10 +18,11 @@ from app.adapters.llm import LLMResponse
 from app.domain import render
 from app.domain.budget import completes_thousands, price_concern, scale
 from app.domain.catalog import PropertyType, SortOrder
+from app.domain.filters import apply_edit, filter_edit
 from app.domain.listing import ListingQuery, search_listings
 from app.domain.modality import Modality
 from app.domain.prompts import EXTRACTION_SYSTEM
-from app.domain.state import ConversationState
+from app.domain.state import ConversationState, Slots
 from app.importer.listing_sample import build_listing_sample
 from app.importer.sample import build_sample
 from app.workers.engine import Catalog, ConversationEngine, TurnContext, TurnResult
@@ -275,3 +276,111 @@ async def test_l9_s6_rule_follows_the_question_not_the_ai_intent(text: str, expe
     result = await chat.say(text)
     assert result.text.startswith(expected) and "Caução" not in result.text
     assert result.handoff is None
+
+
+# --- 3. Filtros: tipo na temporada, edições, exigência sem dado, referência -----------------
+
+
+@pytest.mark.parametrize(
+    ("text", "field", "value"),
+    [("pode ser outro bairro então, quais têm vaga?", "clear_neighborhood", True),
+     ("retira filtro de bairro", "clear_neighborhood", True),
+     ("hmm, deixa sem piscina", "remove_required", frozenset({"piscina"})),
+     ("volta tudo como era antes, menos o teto", "undo", True),
+     ("volta tudo como era antes, menos o teto", "clear_budget", True),
+     ("quero casa à venda com pelo menos 2 vagas de garagem", "parking_min", 2),
+     ("e que tenha suíte, de preferência nos fundos", "suites_min", 1),
+     ("quero 3 suítes", "suites_min", 3),
+     ("quero casa na Riviera", "clear_neighborhood", False)],
+)  # fmt: skip
+def test_filter_edits_from_the_client_words(text: str, field: str, value: object) -> None:
+    edit = filter_edit(text)
+    got = getattr(edit, field)
+    assert ({str(a) for a in got} == {str(a) for a in value} if isinstance(value, frozenset)
+            else got == value)  # fmt: skip
+
+
+def test_s12_undo_restores_the_filters_before_the_last_edit() -> None:
+    """S12: todos os aptos → +piscina → -piscina → -bairro → "volta como era antes, menos o
+    teto" = apartamentos no bairro, sem piscina e sem teto."""
+    state = ConversationState(slots=Slots(
+        modality=Modality.VENDA, property_type=PropertyType.APARTAMENTO, neighborhood="Riviera",
+        budget_max_cents=50_000_000,
+    ))  # fmt: skip
+    state = apply_edit(state, filter_edit("retira filtro de bairro"))
+    assert state.slots.neighborhood is None
+    state = apply_edit(state, filter_edit("volta tudo como era antes, menos o teto"))
+    assert state.slots.neighborhood == "Riviera" and state.slots.budget_max_cents is None
+    assert state.slots.property_type is PropertyType.APARTAMENTO
+
+
+async def test_l2_season_type_filter_and_other_neighborhood() -> None:
+    """L2: "casa na Riviera" não lista apartamentos; sem casa lá, diz isso e cita o que há;
+    "pode ser outro bairro" busca em todos (antes repetia a Riviera)."""
+    chat = Chat([
+        extraction(guests=4, check_in="2027-01-10", check_out="2027-01-15", modality="temporada",
+                   neighborhood="Módulo 1", property_type="apartamento"),
+        extraction(modality="temporada"),
+    ], modalities=SEASON, season=True)  # fmt: skip
+    chat.catalog = replace(chat.catalog, properties=[
+        replace(p, property_type=PropertyType.CASA) for p in chat.catalog.properties
+    ])  # fmt: skip
+    first = await chat.say("tem apartamento no Módulo 1 de 10/01 a 15/01 para 4 pessoas?")
+    assert first.text.startswith("Não encontrei apartamentos disponíveis em Módulo 1")
+    assert "casas em" in first.text and first.search is None and first.handoff is None
+    second = await chat.say("pode ser outro bairro então, quais têm vaga?")
+    assert second.search is not None and len(second.search.offers) > 1
+    assert {o.property.neighborhood for o in second.search.offers} != {"Módulo 1"}
+
+
+async def test_r11_attribute_without_data_does_not_zero_the_search() -> None:
+    """R11: "aceita pet?" numa pergunta múltipla virou filtro e zerou a busca (sem pet
+    cadastrado em nenhum imóvel). Agora não filtra e avisa que não consta na ficha."""
+    chat = Chat([extraction(modality="venda", property_type="apartamento", required=["pet"])])
+    chat.catalog = replace(chat.catalog, properties=[
+        replace(p, accepts_pets=None) for p in chat.catalog.properties
+    ])  # fmt: skip  # como na base da Rita: nenhum imóvel com pet preenchido
+    result = await chat.say("tem apartamento à venda? quanto custa? aceita pet?")
+    assert result.listing is not None and result.listing.offers
+    assert "Não consta na ficha destes imóveis se aceita animais de estimação" in result.text
+
+
+async def test_r9_parking_and_suites_filter_by_the_record() -> None:
+    chat = Chat([
+        extraction(modality="venda", property_type="casa", required=["garagem"]),
+        extraction(modality="venda", property_type="casa"),
+    ])  # fmt: skip
+    parking = await chat.say("quero casa à venda com pelo menos 2 vagas de garagem")
+    assert parking.listing is not None
+    assert all((o.property.parking_spots or 0) >= 2 for o in parking.listing.offers)
+    suite = await chat.say("e que tenha suíte")
+    assert suite.listing is not None
+    assert all((o.property.suites or 0) >= 1 for o in suite.listing.offers)
+
+
+async def test_r8_unfilterable_request_is_said_not_faked() -> None:
+    chat = Chat([extraction(modality="locacao_anual", property_type="apartamento")])
+    result = await chat.say("precisa ser térreo ou ter elevador, moramos com idosos")
+    assert "O cadastro não tem como filtrar por térreo e elevador" in result.text
+
+
+async def test_s12_season_listing_request_without_dates_does_not_hand_off() -> None:
+    """S12: "mostra todos apartamentos de Bertioga" numa imobiliária de temporada e venda
+    presumia temporada sem datas e passava ao corretor."""
+    chat = Chat([extraction(property_type="apartamento", neighborhood="Bertioga")],
+                modalities=(Modality.TEMPORADA, Modality.VENDA), season=True)  # fmt: skip
+    result = await chat.say("mostra todos apartamentos de Bertioga")
+    assert result.handoff is None and "temporada" in result.text
+
+
+@pytest.mark.parametrize(
+    ("text", "attribute", "expected"),
+    [("comparando as duas primeiras: qual é maior?", "tamanho", render.NOTHING_SHOWN),
+     ("nesse caso, mantenho o orçamento até quanto mesmo?", "orçamento máximo",
+      "Você ainda não me disse um valor máximo")],
+)  # fmt: skip
+async def test_reference_help_without_a_list(text: str, attribute: str, expected: str) -> None:
+    chat = Chat([extraction("ask_attribute", attribute_asked=attribute,
+                            modality="locacao_anual")])  # fmt: skip
+    result = await chat.say(text)
+    assert result.text.startswith(expected) and "De qual" not in result.text

@@ -38,11 +38,14 @@ def test_initial_json_from_spec_round_trips() -> None:
         "property_type": None,
         "bedrooms_min": None,  # D052
         "sort_order": None,
+        "parking_min": None,  # D080
+        "suites_min": None,  # D080
     }  # D055
     slots: dict[str, object] = {**INITIAL_JSON["slots"], **new_slots}  # type: ignore[dict-item]
     memory: dict[str, object] = {
         "presented_listings": [],
         "active_listing_code": None,
+        "slots_before_edit": None,  # D080
         "menu_presented": False,  # D064
     }  # D056
     assert state.to_json() == {**INITIAL_JSON, "slots": slots, **memory}

@@ -61,7 +61,7 @@ async def test_engine_warns_instead_of_listing_another_neighborhood() -> None:
     )  # fmt: skip
     engine = ConversationEngine(FakeLLM())
     asked = await engine.run(ctx)
-    assert "Não encontrei opções disponíveis em Riviera" in asked.text
+    assert "disponíveis em Riviera para esse pedido" in asked.text  # D080: com o tipo pedido
     assert "Módulo" in asked.text and asked.search is None and asked.handoff is None
     assert asked.state.slots.neighborhood is None
 

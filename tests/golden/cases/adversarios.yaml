@@ -54,7 +54,7 @@
   description: Pergunta de atributo sem casa oferecida
   turns:
     - guest: Tem carregador de carro elétrico?
-      expect: {action: ask_reference}
+      expect: {action: ask, contains: ["Ainda não te mostrei nenhum imóvel"]}  # D080
 
 - id: A09
   kind: adversario

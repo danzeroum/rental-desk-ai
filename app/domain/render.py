@@ -328,6 +328,59 @@ def out_of_region(cities: Sequence[str], service_region: str) -> str:
     )
 
 
+def filter_notes(unchecked: Sequence[str], unfilterable: Sequence[str]) -> str:
+    """Avisos de filtro sem dado no cadastro (D080): o que não filtrou, dito com clareza."""
+    notes = []
+    if unchecked:
+        labels = join_options([ATTRIBUTE_LABELS.get(a, a) for a in unchecked], "e")
+        notes.append(
+            f"Não consta na ficha destes imóveis se {labels}; não filtrei por isso. Se for "
+            "importante, peço para um corretor confirmar."
+        )
+    if unfilterable:
+        notes.append(
+            f"O cadastro não tem como filtrar por {join_options(list(unfilterable), 'e')}; os "
+            "imóveis abaixo não foram filtrados por isso. Um corretor pode confirmar."
+        )
+    return "\n".join(notes)
+
+
+ATTRIBUTE_LABELS: Final = {
+    "pet": "aceita animais de estimação", "piscina": "tem piscina", "festa": "permite festas",
+    "ar_quartos": "tem ar-condicionado nos quartos", "wifi": "tem wi-fi",
+    "churrasqueira": "tem churrasqueira", "mobiliado": "é mobiliado", "garagem": "tem garagem",
+}  # fmt: skip
+
+
+def offer_groups(properties: Sequence[PropertyData]) -> list[str]:
+    """ "apartamentos em Riviera de São Lourenço e casas em Centro": tipo e bairros das opções do
+    catálogo, agrupados por tipo (sem tipo cadastrado: "opções")."""
+    by_kind: dict[str, list[str]] = {}
+    for prop in properties:
+        if not prop.neighborhood:
+            continue
+        kind = (KIND_TERMS.get(prop.property_type) if prop.property_type else None) or "opções"
+        places = by_kind.setdefault(kind, [])
+        if prop.neighborhood not in places:
+            places.append(prop.neighborhood)
+    return [f"{kind} em {join_options(places, 'e')}" for kind, places in by_kind.items()]
+
+
+def none_with_filters(kind: str | None, neighborhood: str | None, others: Sequence[str]) -> str:
+    """Temporada sem opção com o tipo e/ou bairro pedidos (D080): avisa, cita o que existe para
+    as mesmas datas e grupo (do catálogo) e oferece o corretor; nunca troca calado."""
+    what = kind or "opções"
+    where = f" em {neighborhood.strip().rstrip('.')}" if neighborhood else ""
+    if others:
+        tail = (
+            f"Para essas datas e esse grupo tenho {join_options(list(others), 'e')}: se quiser, "
+            "eu te mostro. Ou, se preferir, peço para um corretor procurar com você."
+        )
+    else:
+        tail = "Se quiser, mude as datas ou peça para falar com um corretor."
+    return f"Não encontrei {what} disponíveis{where} para esse pedido. {tail}"
+
+
 def none_in_neighborhood(neighborhood: str, others: Sequence[str]) -> str:
     """Temporada sem opção no bairro pedido (D079): avisa, cita os bairros com opção para o
     mesmo pedido (do catálogo) e oferece o corretor, sem listar outro bairro por conta própria."""
@@ -551,8 +604,25 @@ QUOTE_UNAVAILABLE: Final = (
     "ou outro período?"
 )
 NEED_REFERENCE: Final = (
-    "De qual casa você está falando? Pode me dizer o número da opção ou o código."
+    "De qual imóvel você está falando? Pode me dizer o número da opção ou o código."
 )
+NOTHING_SHOWN: Final = (
+    "Ainda não te mostrei nenhum imóvel nesta conversa. Me conte o que procura (tipo, bairro, "
+    "quartos, valor ou datas) que eu busco agora."
+)
+"""D080: pergunta sobre "a primeira", "esse", "aquele anúncio" sem lista na conversa."""
+
+
+def budget_recall(budget_cents: int | None) -> str:
+    """ "Mantenho o orçamento até quanto?" (D080, R8): o teto que o cliente disse, ou nenhum."""
+    if budget_cents is None:
+        return (
+            "Você ainda não me disse um valor máximo nesta conversa. Até quanto quer pagar? "
+            "Eu refaço a busca com esse teto."
+        )
+    return f"O teto que você me passou é {brl(budget_cents)}. Quer manter ou mudar?"
+
+
 HANDOFF: Final = (
     "Vou passar sua conversa para um corretor, que continua o atendimento por aqui. "
     "Já deixei anotado o que você pediu."
@@ -693,6 +763,11 @@ ATTRIBUTES: Final[dict[str, AttributeSpec]] = {
     "imagens": AttributeSpec("photos_url", "fotos", "link"),
     "video": AttributeSpec("photos_url", "fotos", "link"),
 }
+
+
+def fold_text(text: str) -> str:
+    """Minúsculas sem acento, para comparar palavras do cliente."""
+    return _fold(text)
 
 
 def _fold(text: str) -> str:

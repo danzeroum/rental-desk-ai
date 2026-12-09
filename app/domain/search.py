@@ -11,12 +11,12 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Final
 
-from app.domain.catalog import BlockData, PropertyData, RateData, SortOrder
+from app.domain.catalog import BlockData, PropertyData, PropertyType, RateData, SortOrder
 from app.domain.modality import Modality
 from app.domain.places import in_neighborhood
 from app.domain.pricing import Quote, Stay, quote
@@ -67,6 +67,8 @@ class SearchQuery:
     """"Mais barato/mais caro": ordena só pelo total da estadia (D055)."""
     neighborhoods: tuple[str, ...] = ()
     """Bairros pedidos, já normalizados (`places.neighborhood_terms`); vazio = todos (D079)."""
+    property_type: PropertyType | None = None
+    """Tipo pedido ("casa"): filtra também na temporada (D080)."""
 
 
 @dataclass(frozen=True)
@@ -83,6 +85,8 @@ class SearchOutcome:
     offers: tuple[Offer, ...]
     data_stale: bool
     over_budget: bool
+    unchecked: tuple[Attribute, ...] = ()
+    """Exigências sem dado em nenhum imóvel do pedido: não filtraram (D080), a resposta avisa."""
 
 
 def is_data_stale(updated_at: datetime | None, now: datetime) -> bool:
@@ -97,7 +101,19 @@ def _matches(prop: PropertyData, query: SearchQuery) -> bool:
         return False
     if not in_neighborhood(prop, list(query.neighborhoods)):
         return False
+    if query.property_type is not None and prop.property_type not in (None, query.property_type):
+        # D080: tipo diferente do pedido sai; sem tipo no cadastro (temporada antiga) fica.
+        return False
     return all(attribute_value(prop, a) is True for a in query.required)
+
+
+def unchecked_required(
+    required: frozenset[Attribute], candidates: Sequence[PropertyData]
+) -> frozenset[Attribute]:
+    """Exigências que nenhum candidato tem preenchidas (sim ou não) no cadastro (D080): filtrar
+    por elas zeraria a busca por falta de dado, não por falta de imóvel. Saem do filtro e a
+    resposta diz que não consta na ficha."""
+    return frozenset(a for a in required if all(attribute_value(p, a) is None for p in candidates))
 
 
 def _is_blocked(code: str, stay: Stay, blocks: Sequence[BlockData]) -> bool:
@@ -131,6 +147,9 @@ def search(
     for rate in rates:
         rates_by_code[rate.property_code].append(rate)
 
+    loose = replace(query, required=frozenset())
+    unchecked = unchecked_required(query.required, [p for p in properties if _matches(p, loose)])
+    query = replace(query, required=query.required - unchecked)
     candidates: list[tuple[PropertyData, Quote]] = []
     for prop in properties:
         if not _matches(prop, query):
@@ -155,4 +174,7 @@ def search(
         Offer(prop, q, over_budget=over_budget, availability_confirmed=data_fresh)
         for prop, q in ranked
     )
-    return SearchOutcome(offers=offers, data_stale=not data_fresh, over_budget=over_budget)
+    return SearchOutcome(
+        offers=offers, data_stale=not data_fresh, over_budget=over_budget,
+        unchecked=tuple(sorted(unchecked)),
+    )  # fmt: skip

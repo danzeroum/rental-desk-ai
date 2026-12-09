@@ -42,6 +42,10 @@ class Slots(BaseModel):
     bedrooms_min: int | None = Field(default=None, ge=1)
     sort_order: SortOrder | None = None
     """"Mais barato/mais caro": a busca ordena só pelo preço (D055)."""
+    parking_min: int | None = Field(default=None, ge=1)
+    """ "Pelo menos 2 vagas" (D080): filtro pelo número de vagas do cadastro."""
+    suites_min: int | None = Field(default=None, ge=1)
+    """ "Que tenha suíte" (D080): filtro pelo número de suítes do cadastro."""
 
 
 class ConversationState(BaseModel):
@@ -58,6 +62,9 @@ class ConversationState(BaseModel):
     pending_questions: list[str] = Field(default_factory=list, max_length=MAX_PENDING_QUESTIONS)
     clarification_attempts: int = Field(default=0, ge=0)
     language: str = "pt"
+    slots_before_edit: Slots | None = None
+    """Filtros antes da última edição pedida ("tira o bairro"): "volta como era antes" desfaz
+    uma edição (D080)."""
     menu_presented: bool = False
     """True quando o cardápio numérico já foi mostrado na conversa (D064): aí dígitos são
     lidos como escolha de opção; fora disso, seguem a extração normal."""
