@@ -2030,3 +2030,52 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
     do que aconteceu na época;
   - o nome do arquivo `tests/integration/test_marca_balcao_certo.py` (as asserções agora
     conferem a marca nova) e a linha correspondente do mapa gerado.
+
+## D087 · Operação real: chip de teste, modo sombra ao vivo, retomada humana e resiliência
+
+- **Pedido do produto (09/12/2026):** validar com a imobiliária usando um chip de teste do
+  operador e depois migrar para o número oficial; modo sombra visível ao gestor; silêncio do
+  assistente quando alguém responde pelo celular; resiliência do compose e da reentrega da Meta.
+- **O que já existia e foi mantido (sem duplicar):**
+  - número em tabela própria (`whatsapp_account`, com `waba_id` e `is_test_number`), trocado em
+    Canais sem mexer em catálogo, regras, equipe ou conversas;
+  - situação `shadow` (D037), que grava a resposta sem enviar nada a cliente ou corretor, com a
+    tela Modo sombra e a ativação pelo gestor;
+  - pausa geral (`paused_at`, RF19);
+  - eco do app WhatsApp Business (`smb_message_echoes`), que assume a passagem e silencia a
+    conversa, só com `WHATSAPP_ECHO_MUTE=true` (coexistência comprovada, RF11);
+  - idempotência por `external_id` (RF01) e reserva do turno (D057).
+  - Por isso não há coluna `operation_mode`: ela repetiria `status` e `paused_at`. A tradução é
+    SHADOW = `status=shadow`, ACTIVE = `status=active`, PAUSED = `paused_at` preenchido.
+- **O que entrou:**
+  - **Operador → Gerenciar → Número do WhatsApp:**
+    - marcar o número conectado como chip de teste;
+    - desconectar com motivo obrigatório, que apaga a credencial e a rota do webhook e mantém
+      todo o resto (catálogo, equipe, conversas, passagens);
+    - opção de também suspender, para quem não fechou contrato (D084).
+    - O número oficial entra depois pela tela Canais, com o ID e o token do cadastro no
+      parceiro (Embedded Signup, passo humano).
+    - Trilha: `whatsapp_number_flagged` e `whatsapp_disconnected` (sem o telefone).
+  - **Retomada humana configurável** (`tenant.human_takeover_minutes`, migração 0021): 30 min,
+    1 h, 2 h, 4 h ou 24 h, escolhido pelo gestor em Configurações → Assistente. Vale só para a
+    conversa respondida pelo celular. O padrão continua 24 h (RF11), então nada muda para quem
+    não mexer.
+  - **Passagens → "Em atendimento humano":** lista as conversas em silêncio e tem o botão
+    "Devolver ao assistente". Gestor devolve qualquer uma; corretor, só a que assumiu. Trilha:
+    `assistant_resumed`. "Assumir" pelo painel ou por "1" continua com as 24 h do RF11.
+  - **Modo sombra ao vivo:** a lista de respostas se atualiza sozinha a cada 20 s (HTMX), por
+    `GET /painel/sombra/respostas`.
+  - **Compose:**
+    - o healthcheck do app passa a usar `/health`, que testa Postgres e Redis; a imagem só
+      testava se o processo estava de pé;
+    - worker e scheduler ganham `stop_grace_period: 30s`;
+    - um teste garante `restart: unless-stopped` e healthcheck nos serviços de longa duração.
+    - O Docker não reinicia contêiner "unhealthy". O reinício vem do processo que cai: o worker
+      encerra o processo quando o laço falha, e o `restart` sobe de novo. Não colocamos um
+      "autoheal" porque ele exigiria o socket do Docker dentro de um contêiner.
+  - **Reentrega da Meta:** teste novo cobre a fila acumulada reenviada depois de uma queda
+    (mesmo `wamid` três vezes): nenhuma resposta, passagem ou aviso ao corretor se repete. Eco
+    repetido também não duplica.
+- **Fica para decisão:** ligar `WHATSAPP_ECHO_MUTE=true` em produção depende de comprovar a
+  coexistência com o número da imobiliária (`docs/verificacao-coexistencia.md`). Com o chip de
+  teste, dá para comprovar antes de ligar o número oficial.

@@ -21,7 +21,7 @@ from app.core.logging import get_logger
 from app.core.rls import global_session, tenant_session
 from app.domain import tenant_admin
 from app.domain.lifecycle import SUSPENDED
-from app.models import AppUser, Tenant, TenantMember, WhatsAppAccount
+from app.models import AppUser, Tenant, TenantMember, TenantRoute, WhatsAppAccount
 from app.models.enums import MemberRole
 from app.onboarding import OnboardingError, create_tenant
 from app.web.auth import AuthService
@@ -245,3 +245,69 @@ async def detail(
             .order_by(AppUser.display_name)
         )).all()  # fmt: skip
     return Detail(tenant, [Gestor(n, e, bool(p)) for n, e, p in rows])
+
+
+# --- Número do WhatsApp (D087): chip de teste e troca pelo número oficial -------------------
+
+
+@dataclass(frozen=True)
+class Number:
+    display_phone: str
+    is_test_number: bool
+    has_waba: bool
+
+
+async def number(
+    sessions: async_sessionmaker[AsyncSession], operator_id: uuid.UUID, tenant_id: uuid.UUID
+) -> Number | None:
+    async with tenant_session(sessions, tenant_id, user_id=operator_id) as session:
+        account = await session.scalar(select(WhatsAppAccount).limit(1))
+    if account is None:
+        return None
+    return Number(account.display_phone, account.is_test_number, account.waba_id is not None)
+
+
+async def mark_test_number(
+    sessions: async_sessionmaker[AsyncSession], operator_id: uuid.UUID, tenant_id: uuid.UUID,
+    *, test: bool,
+) -> None:  # fmt: skip
+    """Marca o número conectado como chip de teste do operador (aparece na Saúde e na trilha)."""
+    async with tenant_session(sessions, tenant_id, user_id=operator_id) as session:
+        account = await session.scalar(select(WhatsAppAccount).limit(1).with_for_update())
+        if account is None:
+            raise AdminError("nenhum número conectado")
+        account.is_test_number = test
+        await append_audit(
+            session, tenant_id=tenant_id, event_type="whatsapp_number_flagged",
+            payload={"by": str(operator_id), "test_number": test},
+        )  # fmt: skip
+
+
+async def disconnect_number(
+    sessions: async_sessionmaker[AsyncSession], operator_id: uuid.UUID, tenant_id: uuid.UUID,
+    *, reason: str, suspend_after: bool, now: datetime,
+) -> None:  # fmt: skip
+    """Desconecta o número (fim do teste com o chip, ou antes de ligar o oficial): apaga a
+    credencial e a rota do webhook. Catálogo, regras, equipe, conversas e passagens ficam; o
+    número novo entra pela tela Canais ("Conectar o número"). Com `suspend_after`, a imobiliária
+    também é suspensa (não fechou contrato)."""
+    motive = tenant_admin.clean_reason(reason)
+    async with tenant_session(sessions, tenant_id, user_id=operator_id) as session:
+        account = await session.scalar(select(WhatsAppAccount).limit(1).with_for_update())
+        if account is None:
+            raise AdminError("nenhum número conectado")
+        was_test = account.is_test_number
+        await session.execute(
+            delete(TenantRoute).where(
+                TenantRoute.channel == "whatsapp",
+                TenantRoute.external_id == account.phone_number_id,
+            )
+        )
+        await session.delete(account)
+        await append_audit(
+            session, tenant_id=tenant_id, event_type="whatsapp_disconnected",
+            payload={"by": str(operator_id), "test_number": was_test, "reason": motive},
+        )  # fmt: skip
+    log.info("numero_desconectado", tenant_id=str(tenant_id), test_number=was_test)
+    if suspend_after:
+        await suspend(sessions, operator_id, tenant_id, reason=reason, now=now)

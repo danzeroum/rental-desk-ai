@@ -28,6 +28,11 @@
   </fieldset>
   <label>Telefone de contato da imobiliária <input name="contact_phone" value="{{ tenant.contact_phone or '' }}" inputmode="tel" placeholder="(11) 3333-4444">
     <span class="dica">Vai para o cliente quando a espera por alguém da equipe passa de 1 hora.</span></label>
+  <label>Quando alguém da equipe responde pelo app do WhatsApp, o assistente fica em silêncio nessa conversa por
+    <select name="human_takeover_minutes">
+      {% for minutes, label in takeover_choices %}<option value="{{ minutes }}" {% if tenant.human_takeover_minutes == minutes %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <span class="dica">Vale só para a conversa respondida. Para devolver antes, use "Devolver ao assistente" em Passagens.</span></label>
   <div class="barra-acao"><span class="dica">Quer ver o efeito? Use o <a href="/painel/simulador">Simulador</a>.</span><button>Salvar</button></div>
 </form>
 

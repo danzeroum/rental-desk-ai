@@ -51,6 +51,7 @@ from app.web.common import (
 from app.web.context import ActivePanel, ManagerCtx, TenantContext, TenantCtx
 from app.web.nav import load_pendencias
 from app.web.routes_auth import entry_for
+from app.workers import takeover
 from app.workers.channels import (
     TelegramStatus,
     WebStatus,
@@ -364,13 +365,21 @@ def _card(
 
 
 @router.get("/passagens", response_class=HTMLResponse)
-async def handoff_list(request: Request, ctx: TenantCtx, show: str = "abertas") -> Response:
+async def handoff_list(
+    request: Request, ctx: TenantCtx, show: str = "abertas", ok: str = ""
+) -> Response:
     show = show if show in FILTERS else "abertas"
     rows = await _handoff_rows(ctx, show)
+    async with ctx.db() as session:
+        paused = await takeover.paused_conversations(
+            session, ctx.now(), ctx.user_id, manager=ctx.is_manager
+        )
     return render(
         request, "panel/handoffs.html",
         {"rows": rows, "show": show, "outcomes": OUTCOME_LABELS, "ctx": ctx,
-         "counts": await _filter_counts(ctx)},
+         "counts": await _filter_counts(ctx),
+         "paused": [(p, local_time(p.until, "%d/%m %H:%M")) for p in paused],
+         "notice": "Conversa devolvida ao assistente." if ok == "devolvida" else None},
     )  # fmt: skip
 
 
@@ -395,6 +404,23 @@ async def assume(request: Request, handoff_id: uuid.UUID, ctx: TenantCtx) -> Res
         request, "panel/_handoff_card.html",
         {"r": rows[0], "show": "abertas", "outcomes": OUTCOME_LABELS, "conflict": conflict},
     )  # fmt: skip
+
+
+@router.post("/conversas/{conversation_id}/devolver")
+async def resume_assistant(
+    request: Request, conversation_id: uuid.UUID, ctx: TenantCtx
+) -> Response:
+    """D087: devolve ao assistente uma conversa em atendimento humano antes do prazo."""
+    await verify_csrf(request)
+    try:
+        async with ctx.db() as session:
+            await takeover.resume(
+                session, ctx.tenant_id, conversation_id, user_id=ctx.user_id,
+                manager=ctx.is_manager, now=ctx.now(),
+            )  # fmt: skip
+    except takeover.TakeoverPermissionError as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
+    return redirect("/painel/passagens?ok=devolvida")
 
 
 @router.post("/passagens/{handoff_id}/desfecho")

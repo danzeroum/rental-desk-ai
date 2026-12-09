@@ -46,6 +46,9 @@ class Tenant(Timestamped, Base):
             "('onboarding', 'shadow', 'active')",
             name="status_before_suspension",
         ),
+        CheckConstraint(
+            "human_takeover_minutes IN (30, 60, 120, 240, 1440)", name="human_takeover_minutes"
+        ),
     )
 
     id: Mapped[UuidPk]
@@ -78,6 +81,8 @@ class Tenant(Timestamped, Base):
     )
     """Endereço, horário, telefone, CRECI e região (D058); responde perguntas institucionais."""
     menu_config: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
+    human_takeover_minutes: Mapped[int] = mapped_column(server_default=text("1440"))
+    """D087: silêncio do assistente na conversa depois de resposta pelo app (eco)."""
     agenda_config: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
     """D085: duração da visita, passo, folga, antecedência, horizonte e validade do
     pré-agendamento (`agenda.Settings.from_json`); vazio = padrões."""

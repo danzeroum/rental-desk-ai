@@ -1,0 +1,16 @@
+{#- Respostas do modo sombra (D087): a seção se recarrega sozinha a cada 20 s (HTMX), para o
+    gestor acompanhar em tempo quase real o que o assistente responderia. -#}
+<section class="cartao" id="respostas-sombra" hx-get="/painel/sombra/respostas" hx-trigger="every 20s" hx-swap="outerHTML" aria-live="polite">
+  <h2>Últimas respostas que o assistente daria</h2>
+  {% if samples %}
+  {% for s in samples %}
+  <div class="cartao">
+    <p class="dica">{{ s.when }}{% if s.handoff %} · passaria ao corretor: {{ s.handoff }}{% endif %}{% if s.rejected %} · <span class="selo alerta">frase recusada pelo validador</span>{% endif %}</p>
+    <p><strong>Hóspede:</strong> {{ s.guest }}</p>
+    <pre class="resposta">{{ s.reply }}</pre>
+  </div>
+  {% endfor %}
+  {% else %}
+  <p class="dica">Nenhuma mensagem ainda. Assim que um cliente escrever, a resposta que o assistente daria aparece aqui (nada é enviado ao cliente).</p>
+  {% endif %}
+</section>

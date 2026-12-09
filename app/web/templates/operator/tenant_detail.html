@@ -39,6 +39,27 @@
   </form>
   <p class="dica">Mesmo e-mail: reenvia o convite. E-mail novo: convida esse gestor e cancela o convite pendente anterior. Gestor que já ativou a conta continua; quem tira pessoas da equipe é a imobiliária, em Equipe.</p></section>
 
+<section class="cartao" aria-labelledby="h-numero"><h2 id="h-numero">Número do WhatsApp</h2>
+  {% if number %}
+  <p>{{ number.display_phone }}{% if number.is_test_number %} <span class="selo alerta">chip de teste</span>{% endif %}</p>
+  <form method="post" action="/operador/imobiliarias/{{ t.id }}/numero/teste" class="acoes">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="opcao"><input type="checkbox" name="teste" {% if number.is_test_number %}checked{% endif %}> Chip de teste do operador (validação comercial)</label>
+    <button class="secundario">Salvar marcação</button>
+  </form>
+  <form method="post" action="/operador/imobiliarias/{{ t.id }}/numero/desconectar"
+        data-confirmar="Desconectar o número {{ number.display_phone }}?" data-confirmar-detalhe="O assistente para de receber mensagens por ele na hora. Catálogo, equipe, conversas e passagens continuam." data-confirmar-botao="Desconectar">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Motivo (fica na trilha, sem dados pessoais) <input name="motivo" required minlength="5" maxlength="300" placeholder="fim do teste com o chip; vai ligar o número oficial"></label>
+    <label class="opcao"><input type="checkbox" name="suspender"> Também suspender a imobiliária (não fechou contrato)</label>
+    <div class="acoes"><button class="perigo">Desconectar número</button></div>
+  </form>
+  <p class="dica">Depois, o número oficial entra pela tela Canais da imobiliária (Conectar o número), com o ID e o token vindos do cadastro no parceiro oficial (Embedded Signup).</p>
+  {% else %}
+  <p class="dica">Nenhum número conectado. Conecte em Canais (entrando como suporte) com o ID do número e o token do parceiro oficial.</p>
+  {% endif %}
+</section>
+
 <section class="cartao" aria-labelledby="h-situacao"><h2 id="h-situacao">{% if t.status == "suspended" %}Reativar{% else %}Suspender{% endif %}</h2>
   {% if t.status == "suspended" %}
   <p class="dica">Volta a atender se estava atendendo; se ainda estava na implantação, volta em modo sombra (ou à implantação, se ainda faltar planilha aprovada ou número).</p>

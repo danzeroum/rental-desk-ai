@@ -6,10 +6,16 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Alterado
+- D087: silêncio após resposta pelo app do WhatsApp com tempo escolhido pela imobiliária (30 min a
+  24 h; padrão 24 h); healthcheck do app testa Postgres e Redis; parada limpa de worker e
+  scheduler.
 - D086: marca "Balcão Certo" → "Assistente Certo" em todas as telas, páginas públicas, termos,
   política de privacidade e emissor do TOTP; rodapé com `assistentecerto.com`.
 
 ### Adicionado
+- D087: operador marca chip de teste e desconecta/migra o número (com opção de suspender);
+  Passagens mostra as conversas em atendimento humano com "Devolver ao assistente"; respostas do
+  modo sombra se atualizam sozinhas; teste de reentrega da Meta sem duplicar nada.
 - D085 (agenda de visitas, etapa 3): com a agenda ligada (`tenant.agenda_config.enabled`), o pedido
   de visita oferece 3 horários livres e o cliente escolhe pelo número, pelo dia ou pela hora; a
   escolha vira pré-agendamento e passagem ao corretor; "outro horário" oferece os seguintes;

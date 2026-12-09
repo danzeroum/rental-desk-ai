@@ -103,6 +103,16 @@ services:
 
   app:
     <<: *app-common
+    # Prontidão real (D087): /health consulta o Postgres e o Redis e responde 503 se algum
+    # falhar; a imagem traz só /health/live (processo de pé). Unhealthy não reinicia sozinho no
+    # Docker: aparece em `docker compose ps` e na página /status; o reinício vem do processo
+    # que cai (restart: unless-stopped).
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4); sys.exit(0)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
     mem_limit: 768m
     memswap_limit: 1g
     cpus: "1.0"
@@ -110,6 +120,8 @@ services:
   worker:
     <<: *app-common
     command: ["python", "-m", "app.workers"]
+    # Parada limpa: termina o turno em andamento; o que sobrar volta à fila (reclaim em 60 s).
+    stop_grace_period: 30s
     healthcheck:
       test: ["CMD", "python", "-m", "app.core.healthcheck", "worker"]
       interval: 30s
@@ -120,6 +132,7 @@ services:
   scheduler:
     <<: *app-common
     command: ["python", "-m", "app.scheduler"]
+    stop_grace_period: 30s
     environment:
       <<: *app-env
       DATABASE_OPS_URL: postgresql://rentaldesk_ops:${DB_OPS_PASSWORD:?}@postgres:5432/rentaldesk

@@ -21,14 +21,15 @@ from app.core.audit import append_audit
 from app.core.logging import bind_context, get_logger
 from app.core.masking import mask_pii
 from app.core.rls import global_session, tenant_session
-from app.models import Contact, Conversation, Handoff, Message, TenantRoute
+from app.models import Contact, Conversation, Handoff, Message, Tenant, TenantRoute
 from app.models.enums import ConversationStatus, Direction, HandoffStatus, MessageOrigin
 from app.workers.queue import RateDecision, WorkQueue, conversation_key
 
 log = get_logger(__name__)
 
 NOTICE_JOB = "rate_limit_notice"
-ECHO_MUTE_FOR = timedelta(hours=24)
+TAKEOVER_CHOICES: Final = (30, 60, 120, 240, 1440)
+"""D087: minutos de silêncio após resposta pelo app; o padrão (1440 = 24 h) é o do RF11."""
 
 
 @dataclass
@@ -236,8 +237,15 @@ async def _store_echo(
             )  # fmt: skip
             values: dict[str, object] = {"last_message_at": now}
             if mute:
-                # RF11 por eco: só com WHATSAPP_ECHO_MUTE=true (coexistência comprovada).
-                values.update(muted_until=now + ECHO_MUTE_FOR, status=ConversationStatus.HUMAN)
+                # RF11 por eco: só com WHATSAPP_ECHO_MUTE=true (coexistência comprovada). Só esta
+                # conversa fica em silêncio, pelo tempo escolhido pela imobiliária (D087).
+                minutes = await session.scalar(
+                    select(Tenant.human_takeover_minutes).where(Tenant.id == tenant_id)
+                )
+                values.update(
+                    muted_until=now + timedelta(minutes=minutes or 1440),
+                    status=ConversationStatus.HUMAN,
+                )
                 await session.execute(
                     update(Handoff)
                     .where(

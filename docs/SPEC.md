@@ -118,7 +118,7 @@ Itens **não** aceitos das revisões: fixar um modelo de IA específico no códi
 | RF08 | Cards por template | Valores, datas, códigos e aviso legal vêm só do template |
 | RF09 | Atributos só com dado | Campo vazio → "vou confirmar com o corretor" + pendência no resumo |
 | RF10 | Passagem para humano | Gatilhos da seção 7 → aviso ao corretor de plantão com resumo; hóspede informado |
-| RF11 | Assumir conversa | Corretor responde "1" ao aviso **ou** clica "assumir" no painel → conversa muda por 24 h. Eco automático (mensagem do app detectada) só após prova no M0 |
+| RF11 | Assumir conversa | Corretor responde "1" ao aviso **ou** clica "assumir" no painel → conversa muda por 24 h. Eco automático (mensagem do app detectada) só após prova no M0; com eco, só aquela conversa fica em silêncio, pelo tempo escolhido pela imobiliária (30 min a 24 h, padrão 24 h), e o painel devolve ao assistente antes do prazo (D087) |
 | RF12 | Escalonamento | Contado em tempo comercial (horário dos corretores). Sem assumir em **10 min** → a passagem vai ao próximo corretor de plantão no rodízio, e segue girando a cada 10 min; em **15 min** → alerta ao gestor e ao operador; em **60 min** → mensagem ao hóspede com previsão de retorno e telefone de contato. Fora do horário dos corretores nada disso dispara: o hóspede recebe o horário de retorno e a passagem entra na fila do primeiro corretor do próximo plantão (esclarecimento de 21/11/2026) |
 | RF13 | Dados vencidos | `ultima_atualizacao` > 24 h → nenhuma resposta afirma disponibilidade; cards dizem "disponibilidade a confirmar" |
 | RF14 | Importação da planilha | Erros bloqueantes por aba/linha; **avisos não bloqueantes**: casa sem tarifa futura, link de fotos fora do ar (checagem HTTP), capacidade incoerente |

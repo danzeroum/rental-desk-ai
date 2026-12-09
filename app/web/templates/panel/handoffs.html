@@ -9,6 +9,17 @@
   <a href="?show=sem-desfecho"{% if show == "sem-desfecho" %} aria-current="page"{% endif %}>Sem desfecho <span class="selo sem-ponto">{{ counts["sem-desfecho"] }}</span></a>
   <a href="?show=todas"{% if show == "todas" %} aria-current="page"{% endif %}>Todas</a>
 </nav>
+{% if paused %}
+<section class="cartao" aria-labelledby="h-humano"><h2 id="h-humano">Em atendimento humano</h2>
+  <p class="dica">O assistente está em silêncio nestas conversas porque alguém da equipe assumiu ou respondeu pelo app do WhatsApp.</p>
+  <ul>{% for p, ate in paused %}
+    <li>{{ p.guest }} · em silêncio até {{ ate }}
+      <form method="post" action="/painel/conversas/{{ p.conversation_id }}/devolver" class="em-linha">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="secundario">Devolver ao assistente</button>
+      </form></li>
+  {% endfor %}</ul>
+</section>
+{% endif %}
 {% if rows %}
 <div class="passagens">
   {% for r in rows %}{% include "panel/_handoff_card.html" %}{% endfor %}

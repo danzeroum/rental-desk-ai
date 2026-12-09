@@ -68,6 +68,21 @@ por outro meio). Em cada linha da Saúde, **Gerenciar** abre:
   volta em modo sombra se já tem planilha aprovada e número, senão volta à implantação.
 - Exclusão definitiva não existe no painel (guarda legal da trilha e dos backups).
 
+**Chip de teste e número oficial (D087):** para a validação comercial, conecte o chip de teste
+do operador em Canais da imobiliária (entrando como suporte) e marque-o em Operador → Gerenciar
+→ Número do WhatsApp → "Chip de teste". A equipe da imobiliária conversa com ele e recebe os
+avisos de passagem de verdade.
+- **Fechou contrato:** "Desconectar número" (com motivo); depois conecte o número oficial em
+  Canais, com o ID e o token do cadastro no parceiro (Embedded Signup).
+- **Não fechou:** "Desconectar número" com "Também suspender a imobiliária".
+
+Nos dois casos, catálogo, equipe, conversas e passagens ficam como estavam.
+
+**Retomada humana (D087):** com `WHATSAPP_ECHO_MUTE=true`, quando alguém da imobiliária responde
+pelo app do WhatsApp, o assistente fica em silêncio só naquela conversa, pelo tempo de
+Configurações → Assistente (30 min a 24 h). O botão "Devolver ao assistente", em Passagens →
+"Em atendimento humano", encerra o silêncio antes do prazo.
+
 **Demonstração com o número de teste da Meta:** exporte o token só no shell e passe o `phone_number_id`:
 ```bash
 export DEMO_WHATSAPP_TOKEN='...'   # não vai para o .env nem para o histórico do git
