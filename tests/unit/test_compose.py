@@ -61,3 +61,21 @@ def test_long_running_services_restart_and_report_health() -> None:
     probe = " ".join(services["app"]["healthcheck"]["test"])
     assert "/health'" in probe and "/health/live" not in probe
     assert services["worker"]["stop_grace_period"] == "30s"
+
+
+# Só o agendador (papel de operação, D058) recebe esta; está no serviço, não no bloco comum.
+SCHEDULER_ONLY = {"DATABASE_OPS_URL"}
+
+
+def test_every_setting_reaches_the_container_and_is_documented() -> None:
+    """D090: toda variável da configuração chega ao contêiner (x-app-env) e está no .env.example,
+    ainda que comentada com o padrão. Uma variável nova sem isso falha aqui, não no piloto."""
+    compose = yaml.safe_load((ROOT / "deploy" / "docker-compose.yml").read_text())
+    env = compose["x-app-env"]
+    fields = {name.upper() for name in Settings.model_fields} - SCHEDULER_ONLY
+    assert not fields - env.keys(), f"faltam no docker-compose: {sorted(fields - env.keys())}"
+    example = (ROOT / ".env.example").read_text()
+    undocumented = sorted(name for name in fields if f"{name}=" not in example)
+    assert not undocumented, f"faltam no .env.example: {undocumented}"
+    scheduler = compose["services"]["scheduler"]["environment"]
+    assert "DATABASE_OPS_URL" in scheduler

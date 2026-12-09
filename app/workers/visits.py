@@ -58,6 +58,12 @@ from app.workers.responder import RecipientUnavailableError, send_reply
 log = get_logger(__name__)
 
 WHATSAPP_WINDOW: Final = timedelta(hours=24)
+LIMIT, NO_SLOT, UNREACHABLE = "limit", "no_slot", "unreachable"
+ESCALATION_LINES: Final = {
+    LIMIT: notices.CLIENT_TEAM_SCHEDULES,
+    NO_SLOT: notices.CLIENT_NO_OTHER_SLOT,
+    UNREACHABLE: notices.CLIENT_UNREACHABLE_TEAM,
+}
 Clock = Callable[[], datetime]
 
 
@@ -75,6 +81,8 @@ class VisitOutcome:
     google: bool = False
     reoffered: bool = False
     escalated: bool = False
+    why: str | None = None
+    """Por que a equipe combina (`LIMIT`, `NO_SLOT` ou `UNREACHABLE`); só com `escalated`."""
 
     @property
     def label(self) -> str:
@@ -84,7 +92,7 @@ class VisitOutcome:
         if self.reoffered:
             return notices.CLIENT_REOFFERED
         if self.escalated:
-            return notices.CLIENT_TEAM_SCHEDULES
+            return ESCALATION_LINES.get(self.why or "", notices.CLIENT_TEAM_SCHEDULES)
         return notices.CLIENT_NOTIFIED if self.client_notified else notices.CLIENT_NOT_NOTIFIED
 
 
@@ -151,7 +159,8 @@ class VisitService:
             await self.calendars.withdraw(tenant_id, booking_id)
         visit = await self._load(tenant_id, booking_id, now)
         slots: list[agenda_rules.Slot] = []
-        if visit.can_message and declines <= visit.settings.max_reoffers:
+        within_limit = declines <= visit.settings.max_reoffers
+        if visit.can_message and within_limit:
             slots = await agenda.offer_slots(
                 self.sessions, tenant_id, property_code=visit.property_code, now=now,
                 calendars=self.calendars, exclude=[booking.starts_at],
@@ -166,12 +175,14 @@ class VisitService:
             )  # fmt: skip
             if sent:
                 return VisitOutcome(booking_id, visit.start, client_notified=True, reoffered=True)
-        await self._escalate(tenant_id, visit, declines=declines, via=via)
+        why = _escalation_reason(within_limit=within_limit, reachable=visit.can_message,
+                                 had_slots=bool(slots))  # fmt: skip
+        await self._escalate(tenant_id, visit, declines=declines, via=via, why=why)
         return VisitOutcome(booking_id, visit.start, escalated=True,
-                            client_notified=visit.can_message)  # fmt: skip
+                            client_notified=visit.can_message, why=why)  # fmt: skip
 
     async def _escalate(
-        self, tenant_id: uuid.UUID, visit: _Visit, *, declines: int, via: str
+        self, tenant_id: uuid.UUID, visit: _Visit, *, declines: int, via: str, why: str
     ) -> None:
         """Sem nova oferta: a equipe combina o horário; o cliente é avisado (se der) e o gestor
         recebe a cópia da passagem com o motivo."""
@@ -186,7 +197,7 @@ class VisitService:
                 event_type="visit_reoffer_stopped",
                 payload={"booking_id": str(visit.booking_id), "declines": declines,
                          "max_reoffers": visit.settings.max_reoffers,
-                         "client_reachable": visit.can_message},
+                         "client_reachable": visit.can_message, "why": why},
             )  # fmt: skip
             managers = await managers_to_copy(session)
             try:
@@ -343,6 +354,16 @@ class VisitService:
             if conversation.status == ConversationStatus.HUMAN:
                 conversation.status = ConversationStatus.ASSISTANT
                 conversation.muted_until = self.clock()
+
+
+def _escalation_reason(*, within_limit: bool, reachable: bool, had_slots: bool) -> str:
+    """Limite de recusas atingido; sem horário livre; ou cliente fora de alcance (janela, pausa,
+    sombra, PARAR, ou o envio da nova oferta falhou)."""
+    if not within_limit:
+        return LIMIT
+    if reachable and not had_slots:
+        return NO_SLOT
+    return UNREACHABLE
 
 
 async def within_whatsapp_window(

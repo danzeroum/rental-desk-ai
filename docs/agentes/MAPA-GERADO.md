@@ -164,6 +164,7 @@
 | Arquivo | O que é (docstring) |
 |---|---|
 | `app/onboarding.py` | Criação de imobiliária (tarefa global do operador, SPEC seção 6). |
+| `app/piloto.py` | Conferência antes do piloto (D090): configuração, banco, marca e prontidão da imobiliária. |
 | `app/sales_demo.py` | Kit de demonstração para vendas: "Imobiliária Maré Alta" e "Pousada Recanto da Enseada". |
 
 ### `app/scheduler/`
@@ -276,6 +277,7 @@
 | POST | `/operador/imobiliarias/{tenant_id}/gestor` | `app/web/routes_tenant_admin.py:invite` |
 | POST | `/operador/imobiliarias/{tenant_id}/numero/desconectar` | `app/web/routes_tenant_admin.py:disconnect_number` |
 | POST | `/operador/imobiliarias/{tenant_id}/numero/teste` | `app/web/routes_tenant_admin.py:flag_test_number` |
+| POST | `/operador/imobiliarias/{tenant_id}/numero/vincular` | `app/web/routes_tenant_admin.py:link_number` |
 | POST | `/operador/imobiliarias/{tenant_id}/reativar` | `app/web/routes_tenant_admin.py:reactivate` |
 | POST | `/operador/imobiliarias/{tenant_id}/suspender` | `app/web/routes_tenant_admin.py:suspend` |
 | GET | `/operador/rastreio` | `app/web/routes_trace.py:trace_page` |
@@ -467,6 +469,7 @@
 | `tests/unit/test_openai_compatible_llm.py` | D077: cliente openai_compatible (Maritaca) com transporte simulado: nada sai para a rede. |
 | `tests/unit/test_painel_acessibilidade.py` | Fase 0 do redesenho (WCAG 2.1 AA): contraste dos tokens do painel nos temas claro e escuro e |
 | `tests/unit/test_phones.py` | — |
+| `tests/unit/test_piloto_conferencia.py` | Conferência antes do piloto (D090), partes sem banco: marca antiga, ativos da marca v3, |
 | `tests/unit/test_reminder.py` | — |
 | `tests/unit/test_report.py` | — |
 | `tests/unit/test_retention.py` | — |
@@ -475,6 +478,7 @@
 | `tests/unit/test_telegram_adapter.py` | Adaptador do Telegram (D061): leitura do update, segredo do webhook, chats do piloto, |
 | `tests/unit/test_trace_domain.py` | Regras do rastreio sem banco (app/domain/trace.py). |
 | `tests/unit/test_transcriber.py` | — |
+| `tests/unit/test_visit_escalation.py` | Motivo dado ao corretor quando a equipe combina a visita (D089, ajustado na D090). |
 | `tests/unit/test_whatsapp_gateway.py` | — |
 | `tests/unit/test_whatsapp_webhook.py` | — |
 
@@ -518,6 +522,9 @@
 | `tests/integration/test_panel_results.py` | Painel de resultados (RF30) e escala de plantão (RF29) no painel. |
 | `tests/integration/test_panel_sync.py` | Painel: calendários iCal e ligação da planilha Google. |
 | `tests/integration/test_passagens_cartoes.py` | Fase 2 do redesenho (D071): passagens em cartões, assumir via HTMX, tempo de espera, wa.me e |
+| `tests/integration/test_piloto_conferencia.py` | Conferência antes do piloto (D090), partes com banco: migrações (papel dono), Postgres e |
+| `tests/integration/test_piloto_numero.py` | Piloto com chip de teste (D090): o operador vincula o número de teste, troca pelo oficial e |
+| `tests/integration/test_piloto_trava.py` | Piloto (D090): trava humana, idempotência e situações da imobiliária junto com a visita. |
 | `tests/integration/test_pipeline.py` | Pipeline de resposta (M5) com banco real: contexto → motor → envio → gravação. |
 | `tests/integration/test_public_and_security.py` | Páginas de produto (RF31) e revisão de segurança automática das rotas (M11). |
 | `tests/integration/test_queue.py` | Fila em Redis real: debounce (RF05), prioridade e limite anti-abuso (RF20). |
@@ -584,6 +591,7 @@
 | `make template` | Gera a planilha modelo (planilha-modelo.xlsx) e o exemplo Demo Riviera |
 | `make restore` | Restaura um backup e troca o banco (FILE=/backups/... \| latest \| remote); para app, worker e scheduler antes |
 | `make check-isolation` | Auditoria de isolamento entre imobiliárias (RLS) com o papel da aplicação |
+| `make check-piloto` | Conferência antes do piloto: migrações, configuração, marca, contraste e a imobiliária (SLUG=rita-imoveis) |
 | `make restore-drill` | Exercício de restauração (RTO): restaura o último backup num banco à parte, confere e apaga |
 | `make dev` | Instala as dependências locais (uv) |
 | `make fmt` | Formata o código |

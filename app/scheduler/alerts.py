@@ -122,7 +122,7 @@ class AlertService:
             emails = await operator_emails(session)
         errors = sum(a.level is Level.ERROR for a in alerts)
         suffix = f" — {errors} erro(s)" if errors else ""
-        subject = f"[Rental Desk] {len(alerts)} alerta(s){suffix}"
+        subject = f"[Assistente Certo] {len(alerts)} alerta(s){suffix}"
         lines = [f"- [{a.level}] {a.text}" for a in alerts]
         body = "\n".join(lines) + f"\n\nPainel: {self.panel_url}\n"
         for email in emails:

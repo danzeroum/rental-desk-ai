@@ -13,7 +13,7 @@ DEFAULT_NOTICE: Final = """\
 Aviso de privacidade — atendimento por WhatsApp da {tenant}
 
 Quem cuida dos seus dados: a {tenant} é a controladora. O atendimento automático é \
-operado pela plataforma Rental Desk, contratada pela {tenant}.
+operado pela plataforma Assistente Certo, contratada pela {tenant}.
 
 O que usamos: o número de telefone, o nome do perfil do WhatsApp e as mensagens, áudios \
 e imagens que você envia nesta conversa.

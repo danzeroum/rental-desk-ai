@@ -15,7 +15,7 @@ help: ## Lista os comandos
 	@deploy/gen-env.sh .env
 
 # --- Sistema -----------------------------------------------------------------
-.PHONY: up down logs ps migrate operator tenant reset-totp seed-demo demo-link template backup restore restore-drill check-isolation
+.PHONY: up down logs ps migrate operator tenant reset-totp seed-demo demo-link template backup restore restore-drill check-isolation check-piloto
 up: .env ## Sobe tudo (gera .env com segredos na primeira vez)
 	$(COMPOSE) up -d --build --wait
 
@@ -68,6 +68,10 @@ restore: ## Restaura um backup e troca o banco (FILE=/backups/... | latest | rem
 
 check-isolation: ## Auditoria de isolamento entre imobiliárias (RLS) com o papel da aplicação
 	bash scripts/check_isolation.sh
+
+check-piloto: ## Conferência antes do piloto: migrações, configuração, marca, contraste e a imobiliária (SLUG=rita-imoveis)
+	$(COMPOSE) run --rm -T migrate python -m app.piloto migracoes
+	$(COMPOSE) exec -T scheduler python -m app.piloto conferir $(if $(SLUG),--slug "$(SLUG)")
 
 restore-drill: ## Exercício de restauração (RTO): restaura o último backup num banco à parte, confere e apaga
 	$(COMPOSE) exec -T backup restore-backup "$(or $(FILE),latest)"

@@ -8,44 +8,15 @@ from pathlib import Path
 
 import pytest
 
+from app.piloto import contrast, css_themes
+
 ROOT = Path(__file__).resolve().parents[2]
 CSS = (ROOT / "app" / "web" / "static" / "painel.css").read_text(encoding="utf-8")
 TEMPLATES = sorted((ROOT / "app" / "web" / "templates").rglob("*.html"))
-_VAR = re.compile(r"--([a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6}\b|var\(--[a-z0-9-]+\))")
-
-
-def _tokens(block: str) -> dict[str, str]:
-    return dict(_VAR.findall(block))
-
-
-def _resolve(tokens: dict[str, str]) -> dict[str, str]:
-    """`--cartao: var(--superficie)` → a cor da superfície."""
-    resolved = dict(tokens)
-    for _ in range(5):
-        resolved = {k: resolved.get(v[6:-1], v) if v.startswith("var(") else v
-                    for k, v in resolved.items()}  # fmt: skip
-    return resolved
 
 
 def _themes() -> dict[str, dict[str, str]]:
-    light_block = CSS.split("@media (prefers-color-scheme: dark)", 1)[0]
-    dark_block = CSS.split("@media (prefers-color-scheme: dark)", 1)[1].split("}", 2)[0]
-    light = _tokens(light_block)
-    return {"claro": _resolve(light), "escuro": _resolve({**light, **_tokens(dark_block)})}
-
-
-def _luminance(color: str) -> float:
-    value = color.lstrip("#")
-    if len(value) == 3:
-        value = "".join(c * 2 for c in value)
-    channels = [int(value[i : i + 2], 16) / 255 for i in (0, 2, 4)]
-    linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
-    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
-
-
-def contrast(a: str, b: str) -> float:
-    high, low = sorted((_luminance(a), _luminance(b)), reverse=True)
-    return (high + 0.05) / (low + 0.05)
+    return css_themes(CSS)
 
 
 TEXT_PAIRS = [  # (texto, fundo): 4,5:1 (WCAG 1.4.3)
