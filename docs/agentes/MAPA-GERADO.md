@@ -507,6 +507,7 @@
 | `tests/integration/test_infra.py` | Integração com Postgres e Redis reais: health, papéis do banco e heartbeat. |
 | `tests/integration/test_inicio_para_resolver.py` | Fase 4 do redesenho (D073): Início do gestor como lista "Para resolver" + situação geral. |
 | `tests/integration/test_institutional_profile.py` | D058 ponta a ponta: perfil institucional no painel, na CLI e na resposta do simulador. |
+| `tests/integration/test_landing.py` | Página inicial pública (D091): o que é o Assistente Certo antes do login, sem preço, com prévia |
 | `tests/integration/test_live_simulator.py` | Simulador comercial do operador (`/operador/simulador`): acesso, pipeline real, saída |
 | `tests/integration/test_marca_balcao_certo.py` | Fase 1 do redesenho (D070): marca e casca nova nas telas de acesso, públicas e do painel, |
 | `tests/integration/test_marca_v3.py` | Marca v3 do Assistente Certo (D088): ativos sem estilo nem script (CSP), macro `marca()` na |

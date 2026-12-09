@@ -2254,3 +2254,33 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   repositório: a comparação com o protótipo fica para quem tem os arquivos.
 - **Fica de fora:** o fluxo do gestor em Canais continua sem gravar o WABA; vincular por
   Embedded Signup direto no painel do operador.
+
+## D091 · Página inicial pública na raiz `/`
+
+- **Contexto:** `GET /` levava direto ao login (ou ao painel, com sessão). O link que vai no
+  WhatsApp para as imobiliárias do piloto precisa explicar o produto antes do login, com prévia
+  de compartilhamento. Pedido do produto (09/12/2026): foco em imobiliárias, sem preço.
+- **Decisão:** `GET /` renderiza `landing.html` (casca `_publico.html`, design system Maré, claro e
+  escuro): barra com a marca (`marca()`) e o botão principal, chamada com título e subtítulo
+  pedidos pelo produto, três pilares (atendimento com o catálogo, agenda com Google Agenda,
+  passagem ao corretor) e o rodapé oficial com Ajuda, Termos, Privacidade e Status. Sem sessão
+  ativa os botões dizem "Entrar no painel" (`/login`); com sessão ativa, "Ir para o painel" e
+  levam à entrada de cada papel (`home_for`: gestor `/painel`, corretor `/painel/passagens`,
+  operador `/operador`). A página continua aberta para quem está logado. `/login` não muda e
+  ganhou "Conheça o Assistente Certo" de volta para `/`.
+- **Prévia (`og:*`):** a da `_publico.html`, com título e descrição próprios, mais `og:url`,
+  `<link rel="canonical">` e `meta description`, todos absolutos via `url_absoluta`
+  (`PUBLIC_BASE_URL`; em produção, o domínio do produto). `_publico.html` ganhou os blocos
+  `og_descricao` e `og_extra`; as outras páginas públicas ficam como estavam.
+- **CSP e acessibilidade:** nada embutido; estilos em `painel.css` (classes `.topo-landing`,
+  `.landing*`, `.pilar*`) com os tokens existentes, pares de contraste já cobertos pelo teste de
+  WCAG AA; botões e links do rodapé com alvo de 44 px.
+- **Testes que mudaram:** quatro testes usavam `GET /` como sonda de sessão (esperavam
+  redirecionamento); passaram a sondar `/painel` ou `/operador`, que mantêm o comportamento.
+- **Cuidados com o texto:** o terceiro pilar ("pausa automaticamente se a equipe responder direto
+  pelo celular") vale com `WHATSAPP_ECHO_MUTE=true`, que só se liga depois da verificação de
+  coexistência (D087/D090). O primeiro cita "venda e locação"; temporada também é atendida.
+- **Alternativas descartadas:** landing em domínio ou app à parte (mais um deploy para manter);
+  manter `/` redirecionando e criar `/sobre` (o link principal precisa ser o mais curto).
+- **Fica de fora:** formulário de contato ou de demonstração; tabela de preços; página por
+  segmento (M12).

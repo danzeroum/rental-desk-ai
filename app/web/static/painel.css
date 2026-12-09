@@ -444,3 +444,35 @@ dialog.confirmar form label { display: flex; }
 .sair-operador button { color: #fffdf8; }
 .evento-trilha { align-self: center; text-align: center; margin: var(--e-1) 0; }
 .fala .meta .selo { font-size: var(--t-xs); }
+
+/* ================= página inicial pública (D091) ================= */
+.topo-landing { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3);
+                max-width: 72rem; margin: 0 auto; padding: var(--e-4) var(--e-6); }
+.topo-landing .marca { display: flex; align-items: center; gap: var(--e-3); min-height: var(--alvo); font-size: var(--t-lg);
+                       font-weight: 700; color: var(--texto); text-decoration: none; }
+.landing { max-width: 72rem; margin: 0 auto; padding: var(--e-8) var(--e-6) var(--e-12); }
+.landing-hero { max-width: 48rem; margin: var(--e-8) auto var(--e-12); text-align: center; }
+.landing-hero .acima { margin: 0 0 var(--e-3); font-size: var(--t-sm); font-weight: 600; letter-spacing: .04em;
+                       text-transform: uppercase; color: var(--acento-texto); }
+.landing-hero h1 { margin: 0 0 var(--e-4); font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem); line-height: 1.15; }
+.landing-sub { margin: 0 auto var(--e-6); max-width: 40rem; font-size: var(--t-lg); line-height: 1.55; color: var(--suave); }
+.landing-hero .acoes { justify-content: center; }
+.landing-cta { min-height: 52px; padding: 0 var(--e-8); font-size: var(--t-md); }
+.landing-pilares ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-4);
+                      grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+.pilar { background: var(--cartao); border: 1px solid var(--borda); border-radius: var(--r-lg); padding: var(--e-6);
+         box-shadow: var(--sombra-1); }
+.pilar h3 { margin: var(--e-4) 0 var(--e-2); font-size: var(--t-lg); }
+.pilar p { margin: 0; line-height: 1.55; color: var(--suave); }
+.pilar-icone { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-md);
+               background: var(--acento-suave); color: var(--acento-texto); }
+.pilar-icone .ic { width: 24px; height: 24px; }
+.rodape-publico nav a { display: inline-flex; align-items: center; min-height: var(--alvo); }
+@media (max-width: 40rem) {
+  .topo-landing { padding: var(--e-3) var(--e-4); }
+  .topo-landing .marca { gap: var(--e-2); font-size: var(--t-md); white-space: nowrap; }
+  .topo-landing .botao { padding: 0 var(--e-3); white-space: nowrap; }
+  .landing { padding: var(--e-4) var(--e-4) var(--e-8); }
+  .landing-hero { margin: var(--e-4) auto var(--e-8); }
+  .landing-cta { width: 100%; }
+}
