@@ -73,3 +73,43 @@ def test_production_requires_the_erasure_ledger() -> None:
 def test_tenant_rate_limit_defaults_to_off() -> None:
     """D066: a cota por imobiliária vem desligada (0) — zero impacto em dev/testes."""
     assert make_settings().tenant_rate_limit_per_minute == 0
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://localhost",
+        "http://app.exemplo.com.br",
+        "https://127.0.0.1:8443",
+        "app",
+        "",
+        "https://[::1]",
+        "https://0.0.0.0",
+        "https://10.0.0.5",
+        "https://painel.localhost",
+    ],
+)
+def test_production_requires_a_public_https_base_url(url: str) -> None:
+    """D090: em produção os links (convite, senha, Google, chat do site) saem do domínio público."""
+    with pytest.raises(ValidationError, match="PUBLIC_BASE_URL"):
+        production_settings(public_base_url=url)
+
+
+def test_development_accepts_localhost_base_url() -> None:
+    assert make_settings(public_base_url="https://localhost:8443").public_base_url
+
+
+@pytest.mark.parametrize(
+    ("client_id", "secret"), [("id.apps.googleusercontent.com", ""), ("", "segredo")]
+)
+def test_half_configured_google_oauth_is_refused(client_id: str, secret: str) -> None:
+    """D090: cliente OAuth pela metade falharia só quando o corretor clicasse em conectar."""
+    both = "GOOGLE_OAUTH_CLIENT_ID e GOOGLE_OAUTH_CLIENT_SECRET"
+    with pytest.raises(ValidationError, match=both):
+        make_settings(google_oauth_client_id=client_id, google_oauth_client_secret=secret or None)
+
+
+def test_google_oauth_both_or_neither_is_accepted() -> None:
+    assert make_settings().google_oauth_client_id == ""
+    both = make_settings(google_oauth_client_id="id", google_oauth_client_secret="segredo")
+    assert both.google_oauth_client_id == "id"

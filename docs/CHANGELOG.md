@@ -6,6 +6,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Alterado
+- D090: em produção, `PUBLIC_BASE_URL` precisa ser https com domínio público e o cliente OAuth do
+  Google vale só completo (id e segredo); aviso de privacidade padrão, assunto do e-mail de
+  alertas e remetente padrão passam a "Assistente Certo"; ao recusar visita com a imobiliária
+  pausada, o corretor recebe o motivo certo.
 - D089: rodapé público passa a "Assistente Certo · um produto BuildToValue" (manual da marca);
   resumo da passagem de visita traz o horário pré-agendado e "2 recusa o horário"; a janela de
   24 h do WhatsApp conta do horário informado pela Meta.
@@ -19,6 +23,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   política de privacidade e emissor do TOTP; rodapé com `assistentecerto.com`.
 
 ### Adicionado
+- D090: operador vincula, troca ou renova o número do WhatsApp da imobiliária (chip de teste ou
+  oficial), com trilha por operador; `make check-piloto` confere migrações, configuração,
+  serviços, marca, contraste e a prontidão da imobiliária antes do piloto.
 - D089 (agenda de visitas, etapa 4): o corretor confirma com "1" ou no painel (cliente avisado por
   template, dentro da janela de 24 h) e recusa com "2" ou "Outro horário" (nova oferta automática
   sem o horário recusado, até 2 vezes por padrão, ajustável de 0 a 5; depois a equipe combina e o

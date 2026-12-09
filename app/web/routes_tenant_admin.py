@@ -13,7 +13,9 @@ from typing import Any, Final
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
+from app.adapters.whatsapp import Channel, GatewayError, WhatsAppGateway
 from app.domain.modality import LABELS, ORDER, normalize
+from app.domain.tenant_admin import NumberForm, clean_number
 from app.web.common import local_time, redirect, render, verify_csrf
 from app.web.routes_operator import STATUS_NAMES, Operator
 from app.workers import tenant_admin
@@ -25,8 +27,14 @@ NOTICES: Final = {
     "suspensa": "Imobiliária suspensa: o assistente parou de responder e o painel dela ficou "
     "só para consulta.",
     "reativada": "Imobiliária reativada.",
-    "numero": "Número desconectado. Para ligar o número oficial, use Canais → Conectar o número.",
+    "numero": "Número desconectado. Para ligar outro, use “Vincular número” abaixo (ou Canais, "
+    "pelo gestor).",
     "teste": "Marcação do número salva.",
+    tenant_admin.LINKED: "Número vinculado. As mensagens que chegarem a ele já vão para esta "
+    "imobiliária.",
+    tenant_admin.MIGRATED: "Número trocado. O anterior deixou de receber mensagens por aqui; "
+    "catálogo, equipe, conversas e agenda continuam.",
+    tenant_admin.RENEWED: "Credencial do número atualizada.",
 }
 
 
@@ -107,13 +115,14 @@ async def detail(
 async def _act(
     request: Request, operator: Operator, tenant_id: uuid.UUID, action: Any, ok: str
 ) -> Response:
+    """Executa a ação; o aviso é `ok` ou a chave que a ação devolver."""
     try:
-        await action()
+        result = await action()
     except AdminError as exc:
         return await _detail_page(
             request, operator, tenant_id, status_code=400, error=f"Não fiz: {exc}."
         )
-    return redirect(f"/operador/imobiliarias/{tenant_id}?ok={ok}")
+    return redirect(f"/operador/imobiliarias/{tenant_id}?ok={result or ok}")
 
 
 @router.post("/{tenant_id}/dados")
@@ -189,6 +198,42 @@ async def flag_test_number(request: Request, operator: Operator, tenant_id: uuid
         )  # fmt: skip
 
     return await _act(request, operator, tenant_id, action, "teste")
+
+
+async def _checked_quality(gateway: WhatsAppGateway, number: NumberForm) -> str:
+    """Testa o ID e o token na Meta antes de gravar (mesma conferência da tela Canais)."""
+    try:
+        return await gateway.phone_quality(
+            Channel(phone_number_id=number.phone_number_id, access_token=number.access_token)
+        )
+    except GatewayError as exc:
+        detail = exc.status or "de rede"
+        raise AdminError(
+            f"a Meta recusou a conexão (erro {detail}); confira o ID do número e o token"
+        ) from None
+
+
+@router.post("/{tenant_id}/numero/vincular")
+async def link_number(request: Request, operator: Operator, tenant_id: uuid.UUID) -> Response:
+    """D090: vincula o chip de teste (ou o número oficial) sem passar pela tela do gestor; com
+    número já ligado, troca (migra) ou renova a credencial."""
+    form = await verify_csrf(request)
+
+    async def action() -> str:
+        number = clean_number(
+            phone_number_id=str(form.get("phone_number_id", "")),
+            display_phone=str(form.get("display_phone", "")),
+            waba_id=str(form.get("waba_id", "")),
+            access_token=str(form.get("access_token", "")),
+            test=form.get("teste") == "on",
+        )
+        quality = await _checked_quality(request.app.state.gateway, number)
+        return await tenant_admin.link_number(
+            request.app.state.sessions, request.app.state.keyring, operator.user_uuid, tenant_id,
+            number, quality=quality,
+        )  # fmt: skip
+
+    return await _act(request, operator, tenant_id, action, tenant_admin.LINKED)
 
 
 @router.post("/{tenant_id}/numero/desconectar")

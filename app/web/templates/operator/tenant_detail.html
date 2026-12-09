@@ -1,4 +1,17 @@
 {% extends "operator/_layout.html" %}
+{% macro number_form(t, label, test_default) -%}
+  <form method="post" action="/operador/imobiliarias/{{ t.id }}/numero/vincular" autocomplete="off">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <div class="grade">
+      <label>ID do número (phone_number_id) <input name="phone_number_id" required inputmode="numeric" pattern="[0-9 ]{5,40}" maxlength="40"></label>
+      <label>Telefone do número <input name="display_phone" required inputmode="tel" maxlength="25" placeholder="+55 13 99999-0000"></label>
+      <label>ID da conta WhatsApp Business (WABA, opcional) <input name="waba_id" inputmode="numeric" pattern="[0-9 ]{0,40}" maxlength="40"></label>
+      <label>Token de acesso <input name="access_token" type="password" required maxlength="4096" autocomplete="new-password" spellcheck="false"></label>
+    </div>
+    <label class="opcao"><input type="checkbox" name="teste" {% if test_default %}checked{% endif %}> Chip de teste do operador (piloto de 2 a 3 dias)</label>
+    <div class="acoes"><button>{{ label }}</button></div>
+  </form>
+{%- endmacro %}
 {#- Gestão de uma imobiliária (D084): dados básicos, gestor (convite), suspender/reativar com
     motivo obrigatório. Exclusão definitiva não existe aqui (guarda legal da trilha). -#}
 {% set atual = "saude" %}
@@ -42,6 +55,7 @@
 <section class="cartao" aria-labelledby="h-numero"><h2 id="h-numero">Número do WhatsApp</h2>
   {% if number %}
   <p>{{ number.display_phone }}{% if number.is_test_number %} <span class="selo alerta">chip de teste</span>{% endif %}</p>
+  <div class="pilha">
   <form method="post" action="/operador/imobiliarias/{{ t.id }}/numero/teste" class="acoes">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label class="opcao"><input type="checkbox" name="teste" {% if number.is_test_number %}checked{% endif %}> Chip de teste do operador (validação comercial)</label>
@@ -54,10 +68,17 @@
     <label class="opcao"><input type="checkbox" name="suspender"> Também suspender a imobiliária (não fechou contrato)</label>
     <div class="acoes"><button class="perigo">Desconectar número</button></div>
   </form>
-  <p class="dica">Depois, o número oficial entra pela tela Canais da imobiliária (Conectar o número), com o ID e o token vindos do cadastro no parceiro oficial (Embedded Signup).</p>
+  <details>
+    <summary>Trocar de número ou renovar a credencial</summary>
+    <p class="dica">Outro ID de número: troca na hora (o anterior para de receber mensagens por aqui). Mesmo ID: só atualiza token, WABA e marcação. Catálogo, equipe, conversas, agenda e Google Agenda continuam.</p>
+    {{ number_form(t, "Trocar / renovar", test_default=number.is_test_number) }}
+  </details>
+  </div>
   {% else %}
-  <p class="dica">Nenhum número conectado. Conecte em Canais (entrando como suporte) com o ID do número e o token do parceiro oficial.</p>
+  <p class="dica">Nenhum número conectado. Vincule o chip de teste do piloto aqui (ou o número oficial, desmarcando “chip de teste”). O gestor também pode conectar em Canais.</p>
+  {{ number_form(t, "Vincular número", test_default=True) }}
   {% endif %}
+  <p class="dica">ID do número, WABA e token vêm do cadastro no parceiro oficial (Embedded Signup) ou, no chip de teste, do app da Meta. O token é testado na Meta antes de gravar e fica cifrado; nunca aparece de novo.</p>
 </section>
 
 <section class="cartao" aria-labelledby="h-situacao"><h2 id="h-situacao">{% if t.status == "suspended" %}Reativar{% else %}Suspender{% endif %}</h2>

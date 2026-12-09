@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import ipaddress
 from enum import StrEnum
 from functools import lru_cache
 from typing import Self
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, model_validator
@@ -132,7 +134,7 @@ class Settings(BaseSettings):
     smtp_port: int = Field(default=587, ge=1, le=65535)
     smtp_username: str = ""
     smtp_password: SecretStr | None = None
-    smtp_sender: str = "rental-desk-ai <nao-responda@localhost>"
+    smtp_sender: str = "Assistente Certo <nao-responda@localhost>"
 
     # Fila e atendimento (RF05, RF20)
     debounce_quiet_seconds: float = Field(default=6.0, gt=0, le=60)
@@ -168,9 +170,33 @@ class Settings(BaseSettings):
             raise ValueError(msg)
         if self.debounce_max_seconds < self.debounce_quiet_seconds:
             raise ValueError("DEBOUNCE_MAX_SECONDS não pode ser menor que DEBOUNCE_QUIET_SECONDS")
+        self._check_google_oauth()
         if self.env is Environment.PRODUCTION:
             self._check_production()
         return self
+
+    def _check_google_oauth(self) -> None:
+        """D090: cliente OAuth do Google pela metade quebra a conexão da agenda só na hora em que
+        o corretor clica; recusa já na subida."""
+        has_id = bool(self.google_oauth_client_id.strip())
+        secret = self.google_oauth_client_secret
+        has_secret = secret is not None and bool(secret.get_secret_value().strip())
+        if has_id != has_secret:
+            raise ValueError(
+                "GOOGLE_OAUTH_CLIENT_ID e GOOGLE_OAUTH_CLIENT_SECRET vão juntos: "
+                "preencha os dois ou deixe os dois vazios"
+            )
+
+    def _check_public_base_url(self) -> None:
+        """D090: links de convite, recuperação de senha, retorno do Google e chat do site saem
+        deste endereço; em produção tem de ser o domínio público com HTTPS."""
+        url = urlsplit(self.public_base_url.strip())
+        host = (url.hostname or "").lower()
+        if url.scheme != "https" or not _is_public_name(host):
+            raise ValueError(
+                "PUBLIC_BASE_URL em produção precisa ser o endereço público com https "
+                "(ex.: https://app.suaimobiliaria.com.br)"
+            )
 
     def _check_production(self) -> None:
         if self.whatsapp_provider is WhatsAppProvider.FAKE:
@@ -199,6 +225,18 @@ class Settings(BaseSettings):
             raise ValueError(f"obrigatório em produção: {', '.join(missing)}")
         if not self.erasure_ledger_path:
             raise ValueError("obrigatório em produção: ERASURE_LEDGER_PATH (livro de eliminações)")
+        self._check_public_base_url()
+
+
+def _is_public_name(host: str) -> bool:
+    """Domínio com ponto; nem `localhost` nem IP local, privado ou não especificado."""
+    if not host or host == "localhost" or host.endswith(".localhost"):
+        return False
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return "." in host
+    return address.is_global
 
 
 @lru_cache(maxsize=1)

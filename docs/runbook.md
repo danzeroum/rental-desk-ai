@@ -68,15 +68,33 @@ por outro meio). Em cada linha da Saúde, **Gerenciar** abre:
   volta em modo sombra se já tem planilha aprovada e número, senão volta à implantação.
 - Exclusão definitiva não existe no painel (guarda legal da trilha e dos backups).
 
-**Chip de teste e número oficial (D087):** para a validação comercial, conecte o chip de teste
-do operador em Canais da imobiliária (entrando como suporte) e marque-o em Operador → Gerenciar
-→ Número do WhatsApp → "Chip de teste". A equipe da imobiliária conversa com ele e recebe os
-avisos de passagem de verdade.
-- **Fechou contrato:** "Desconectar número" (com motivo); depois conecte o número oficial em
-  Canais, com o ID e o token do cadastro no parceiro (Embedded Signup).
+**Chip de teste e número oficial (D087, D090):** o operador vincula o número em Operador →
+Gerenciar → Número do WhatsApp → "Vincular número": ID do número (`phone_number_id`), telefone,
+WABA (opcional) e token de acesso, com "Chip de teste" marcado. O token é testado na Meta antes de
+gravar, fica cifrado e nunca aparece de novo; o mesmo número não pode estar em duas imobiliárias.
+A equipe conversa com ele e recebe os avisos de passagem de verdade.
+- **Fechou contrato:** em "Trocar de número ou renovar a credencial", informe o número oficial
+  (ID e token do parceiro, Embedded Signup) e desmarque "Chip de teste": a troca é imediata e o
+  chip para de receber mensagens por aqui. Mesmo ID com token novo só renova a credencial.
 - **Não fechou:** "Desconectar número" com "Também suspender a imobiliária".
 
-Nos dois casos, catálogo, equipe, conversas e passagens ficam como estavam.
+Em todos os casos, catálogo, equipe, conversas, passagens, agenda e Google Agenda ficam como
+estavam; a trilha grava `whatsapp_linked`, `whatsapp_credentials_updated`, `whatsapp_migrated`
+ou `whatsapp_disconnected` com o operador, sem token nem telefone.
+
+**Piloto com chip de teste (D090), em ordem:**
+1. `make check-piloto SLUG=<slug-da-imobiliária>`: migrações, configuração, Postgres, Redis,
+   marca, contraste e a imobiliária (situação, número, planilha aprovada, equipe com WhatsApp).
+   Qualquer FALHA devolve código 1; AVISO é decisão sua.
+2. Comece em modo sombra (Operador → Gerenciar) e passe a "atendendo" quando a equipe aprovar as
+   respostas gravadas.
+3. Teste como cliente com um celular **fora da equipe**: mensagem de quem está na equipe é lida
+   como comando do corretor ("1", "2", PARAR), não como cliente.
+4. `WHATSAPP_ECHO_MUTE=true` só depois de conferir a coexistência
+   (`docs/verificacao-coexistencia.md`); antes disso, a resposta pelo app não pausa o assistente.
+5. Pausa geral ou modo sombra não travam a agenda: o "1" do corretor confirma e o "2" libera o
+   horário; o cliente só é avisado quando a imobiliária está atendendo, e sem nova oferta a
+   equipe combina direto com ele.
 
 **Retomada humana (D087):** com `WHATSAPP_ECHO_MUTE=true`, quando alguém da imobiliária responde
 pelo app do WhatsApp, o assistente fica em silêncio só naquela conversa, pelo tempo de

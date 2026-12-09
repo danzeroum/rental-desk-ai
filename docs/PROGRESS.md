@@ -21,9 +21,24 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Modalidades: temporada, locação anual e venda | ✅ concluído | PR próprio | entra na próxima versão |
 | Marco 2 do plano Assistente Certo · gestão de imobiliárias pelo operador (D084) | ✅ concluído | PR próprio | entra na próxima versão |
 | V1.1 · Agenda de visitas (D085, D089) | 🚧 etapa 4 de 7 (corretor, painel e Google Agenda) | PR próprio | 1.1 |
+| Piloto com chip de teste (D090) | ✅ concluído | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Piloto com chip de teste (D090) — 09/12/2026
+
+- Operador vincula, troca e renova o número (chip de teste ou oficial) sem tocar em catálogo,
+  equipe, agenda, Google Agenda e trilha; cada passo vai ao `audit_log` com o operador.
+- Auditoria da trava humana (eco só na conversa, idempotência por `message_id`, "1"/"2" com pausa
+  e sombra) com testes novos; motivo do escalonamento da visita (`why`).
+- Variáveis: todas no Compose e no `.env.example` (teste geral); `PUBLIC_BASE_URL` e Google OAuth
+  validados na subida. `make check-piloto` (`app/piloto.py`).
+- Testes: `tests/integration/test_piloto_numero.py`, `test_piloto_trava.py`,
+  `test_piloto_conferencia.py`, `tests/unit/test_piloto_conferencia.py`,
+  `tests/unit/test_visit_escalation.py`, `test_compose.py`, `test_config.py`.
+- Fica de fora: WABA no fluxo do gestor (Canais); comparação com `imagens/prototipo/` (fora do
+  repositório).
 
 ## Agenda de visitas, etapa 4, e Google Agenda (D089) — 09/12/2026
 

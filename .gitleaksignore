@@ -8,3 +8,5 @@ e08fc6a1b6741137ab88d4a43222fa8aa36d943f:deploy/gen-env.sh:generic-api-key:44
 369f05a643862644f358fdc24084753e09c0e64b:tests/unit/test_security.py:generic-api-key:18
 # Token fictício do teste do cliente do Google Agenda (D089), não é segredo.
 e83e71e39186880f56eb938248ced31e1661f435:tests/unit/test_google_calendar.py:generic-api-key:18
+# O mesmo token fictício, no commit do squash merge do #36 em main (o hash mudou no merge).
+507458505172cffe081f956e8ec0c1858129407d:tests/unit/test_google_calendar.py:generic-api-key:18

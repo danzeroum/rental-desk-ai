@@ -217,3 +217,12 @@ CLIENT_TEAM_SCHEDULES: Final = (
     "Limite de novas ofertas atingido: combine o horário direto com o cliente (o gestor foi "
     "avisado)."
 )
+CLIENT_NO_OTHER_SLOT: Final = (
+    "Não há outro horário livre na agenda: combine o horário direto com o cliente (o gestor foi "
+    "avisado)."
+)
+CLIENT_UNREACHABLE_TEAM: Final = (
+    "O cliente não pôde receber novas opções por mensagem automática (fora da janela de 24 h do "
+    "WhatsApp, assistente pausado ou canal indisponível): combine o horário direto com ele (o "
+    "gestor foi avisado)."
+)

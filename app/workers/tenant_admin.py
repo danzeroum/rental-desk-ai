@@ -14,9 +14,11 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.audit import append_audit
+from app.core.crypto import Keyring
 from app.core.logging import get_logger
 from app.core.rls import global_session, tenant_session
 from app.domain import tenant_admin
@@ -25,6 +27,7 @@ from app.models import AppUser, Tenant, TenantMember, TenantRoute, WhatsAppAccou
 from app.models.enums import MemberRole
 from app.onboarding import OnboardingError, create_tenant
 from app.web.auth import AuthService
+from app.workers.channel import seal_token
 
 log = get_logger(__name__)
 AdminError = tenant_admin.AdminError
@@ -281,6 +284,84 @@ async def mark_test_number(
             session, tenant_id=tenant_id, event_type="whatsapp_number_flagged",
             payload={"by": str(operator_id), "test_number": test},
         )  # fmt: skip
+
+
+LINKED = "vinculado"
+MIGRATED = "migrado"
+RENEWED = "renovado"
+
+
+async def link_number(
+    sessions: async_sessionmaker[AsyncSession], keyring: Keyring, operator_id: uuid.UUID,
+    tenant_id: uuid.UUID, number: tenant_admin.NumberForm, *, quality: str | None,
+) -> str:  # fmt: skip
+    """Piloto (D090): o operador vincula o chip de teste ou troca de número sem tocar no resto.
+
+    - Sem número: cria a conta e a rota do webhook (`whatsapp_linked`).
+    - Mesmo `phone_number_id`: renova token, WABA, telefone e marcação
+      (`whatsapp_credentials_updated`).
+    - Outro `phone_number_id`: migra na mesma transação; a rota antiga sai e a nova entra
+      (`whatsapp_migrated`). Catálogo, equipe, conversas, agenda e Google Agenda ficam.
+
+    A trilha leva o operador e os IDs da Meta; nunca o token nem o telefone exibido. Devolve
+    `LINKED`, `MIGRATED` ou `RENEWED`."""
+    try:
+        async with tenant_session(sessions, tenant_id, user_id=operator_id) as session:
+            account = await session.scalar(select(WhatsAppAccount).limit(1).with_for_update())
+            sealed = seal_token(keyring, tenant_id, number.access_token)
+            previous = account.phone_number_id if account else None
+            if account is None:
+                account = WhatsAppAccount(
+                    tenant_id=tenant_id, phone_number_id=number.phone_number_id,
+                    display_phone=number.display_phone, access_token_enc=sealed,
+                )  # fmt: skip
+                session.add(account)
+            elif previous != number.phone_number_id:
+                await session.execute(
+                    delete(TenantRoute).where(
+                        TenantRoute.channel == "whatsapp", TenantRoute.external_id == previous
+                    )
+                )
+            if previous != number.phone_number_id:
+                session.add(TenantRoute(channel="whatsapp", external_id=number.phone_number_id,
+                                        tenant_id=tenant_id))  # fmt: skip
+            was_test = account.is_test_number if previous else None
+            account.phone_number_id, account.display_phone = (
+                number.phone_number_id, number.display_phone,
+            )  # fmt: skip
+            account.waba_id, account.access_token_enc = number.waba_id, sealed
+            account.is_test_number, account.quality_rating = number.test_number, quality
+            await session.flush()
+            outcome, event, payload = _link_audit(previous, number, was_test)
+            await append_audit(
+                session, tenant_id=tenant_id, event_type=event,
+                payload={"by": str(operator_id), **payload},
+            )  # fmt: skip
+    except IntegrityError:
+        raise AdminError("esse número já está ligado a outra imobiliária") from None
+    log.info("numero_vinculado", tenant_id=str(tenant_id), resultado=outcome,
+             test_number=number.test_number)  # fmt: skip
+    return outcome
+
+
+def _link_audit(
+    previous: str | None, number: tenant_admin.NumberForm, was_test: bool | None
+) -> tuple[str, str, dict[str, Any]]:
+    current = {"phone_number_id": number.phone_number_id, "waba_id": number.waba_id,
+               "test_number": number.test_number}  # fmt: skip
+    if previous is None:
+        return LINKED, "whatsapp_linked", current
+    if previous == number.phone_number_id:
+        return RENEWED, "whatsapp_credentials_updated", current
+    return (
+        MIGRATED,
+        "whatsapp_migrated",
+        {
+            **current,
+            "from_phone_number_id": previous,
+            "from_test_number": was_test,
+        },
+    )
 
 
 async def disconnect_number(

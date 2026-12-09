@@ -2204,3 +2204,51 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Fica de fora (etapas seguintes):** bloqueios e grade semanal pelo painel; link iCal por
   corretor (etapa 5); visitas no lembrete das 9h (etapa 6); aviso ao cliente quando o
   pré-agendamento vence; agenda compartilhada da equipe.
+
+## D090 · Piloto com chip de teste: número pelo operador, trava humana, ambiente e conferência
+
+- **Contexto:** primeiro piloto comercial (imobiliária de temporada no litoral paulista) com um
+  chip de teste dedicado. A auditoria pedida pelo produto (09/12/2026) cobriu quatro frentes:
+  número, trava humana e modo sombra, infraestrutura e uma conferência antes de ligar.
+- **Número pelo operador (decisão do produto: "o operador vincula"):** Operador → Gerenciar →
+  Número do WhatsApp ganha "Vincular número" e, com número ligado, "Trocar de número ou renovar a
+  credencial" (`link_number`). Mesmo `phone_number_id`: renova token, WABA e marcação
+  (`whatsapp_credentials_updated`). Outro ID: troca a rota na hora (`whatsapp_migrated`, com o ID
+  anterior e se era chip de teste). Sem número: `whatsapp_linked`. O token é testado na Meta
+  (`quality`) antes de gravar e fica cifrado; ID e WABA só com dígitos; número já usado por outra
+  imobiliária é recusado com mensagem clara (restrição única da rota). Nada além da conta do
+  WhatsApp e da rota muda: catálogo, equipe, conversas, agenda, Google Agenda e trilha ficam.
+  Gestor continua conectando em Canais; só o operador vê esta seção.
+  - Alternativa descartada: só o gestor conectar (D087). O piloto começa antes de a imobiliária
+    ter acesso ao parceiro oficial, e o operador precisa trocar o chip pelo número oficial sem
+    entrar como suporte.
+- **Trava humana e modo sombra (auditoria, sem mudança de regra):** o eco do app silencia só a
+  conversa daquele cliente (`muted_until`), a entrega repetida da Meta não duplica nada
+  (`external_id` + `_claim`, D057), e "1"/"2" do corretor funcionam com a imobiliária pausada ou
+  em sombra (comandos de equipe não passam pela pausa). Novos testes cobrem cada caso.
+  - **Ajuste:** com a imobiliária pausada, "2" dizia ao corretor "limite de novas ofertas", o que
+    não era o motivo. O escalonamento agora tem motivo (`limit`, `no_slot`, `unreachable`),
+    gravado em `visit_reoffer_stopped.why`, e a resposta ao corretor diz o motivo certo.
+- **Ambiente:** toda variável da configuração chega ao contêiner (`x-app-env`, com o padrão do
+  código) e está no `.env.example`; um teste falha se uma nova faltar (exceção:
+  `DATABASE_OPS_URL`, só no scheduler). Na subida: em produção, `PUBLIC_BASE_URL` precisa ser
+  `https` com domínio público (nada de `localhost`); em qualquer ambiente,
+  `GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET` vão juntos. Compose já tinha
+  `restart: unless-stopped` e healthchecks reais (D087).
+- **Conferência (`make check-piloto SLUG=...`, `app/piloto.py`):** migrações (papel dono, no
+  contêiner `migrate`, porque `alembic_version` é fechada aos papéis de execução), configuração,
+  Postgres e Redis, marca antiga ausente em `app/` ("Balcão Certo", "Rental Desk", rodapé antigo;
+  o nome técnico `rental-desk-ai` não conta), ativos da marca v3 íntegros e sem estilo/script,
+  contraste AA de `painel.css` com `--borda-forte` fixo em `#83867d`/`#6b7672`, e a imobiliária
+  (situação, número e marca de teste, planilha aprovada, equipe com WhatsApp). FALHA dá código 1.
+  As funções de contraste saíram do teste para `app/piloto.py` (uma fonte só).
+- **Marca antiga achada e corrigida:** o aviso de privacidade padrão dizia "plataforma Rental
+  Desk" (vale para imobiliárias novas; versões já publicadas são imutáveis), o assunto do e-mail
+  de alertas dizia "[Rental Desk]" e o remetente padrão era "rental-desk-ai". Agora "Assistente
+  Certo".
+- **Validação visual:** Operador → Imobiliária (com e sem a troca aberta), Agenda, Início,
+  Passagens e login em 1440 px claro e escuro e 390 px, sem estouro de largura nem erro de
+  console. Espaçamento do bloco do número ajustado (`.pilha`). `imagens/prototipo/` não está no
+  repositório: a comparação com o protótipo fica para quem tem os arquivos.
+- **Fica de fora:** o fluxo do gestor em Canais continua sem gravar o WABA; vincular por
+  Embedded Signup direto no painel do operador.
