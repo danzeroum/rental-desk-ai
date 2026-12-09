@@ -22,9 +22,18 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Marco 2 do plano Assistente Certo · gestão de imobiliárias pelo operador (D084) | ✅ concluído | PR próprio | entra na próxima versão |
 | V1.1 · Agenda de visitas (D085, D089) | 🚧 etapa 4 de 7 (corretor, painel e Google Agenda) | PR próprio | 1.1 |
 | Piloto com chip de teste (D090) | ✅ concluído | PR próprio | entra na próxima versão |
+| Página inicial pública em `/` (D091) | ✅ concluído | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Página inicial pública (D091) — 09/12/2026
+
+- `GET /` mostra a apresentação do produto (barra com a marca, chamada, três pilares, rodapé
+  oficial) com prévia `og:*` absoluta; com sessão ativa, "Ir para o painel" leva à entrada do
+  papel. `/login` ganhou o link de volta. Testes: `tests/integration/test_landing.py`.
+- Validação visual em 1440 px claro e escuro e 390 px (sem e com sessão), sem estouro nem erro
+  de console.
 
 ## Piloto com chip de teste (D090) — 09/12/2026
 

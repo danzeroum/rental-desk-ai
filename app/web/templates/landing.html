@@ -1,0 +1,129 @@
+{#- Página inicial pública (D091): o que é o Assistente Certo, antes do login. É o link que vai
+    no WhatsApp para as imobiliárias do piloto, por isso tem prévia `og:*` completa. Sem preço.
+    Identidade do litoral (paleta Maré: mar, mata, areia, terra), títulos com serifa e o painel de
+    verdade (classes `.passagem`), não uma ilustração genérica. Com sessão ativa, o botão leva ao
+    painel (`painel_url`) em vez do login. -#}
+{% extends "_publico.html" %}
+{% from "_icones.html" import icone %}
+{% set cta_url = painel_url or "/login" %}
+{% set cta_rotulo = "Ir para o painel" if painel_url else "Entrar no painel" %}
+{% block title %}Atendimento no WhatsApp para imobiliárias{% endblock %}
+{% block og_titulo %}Assistente Certo · atendimento no WhatsApp para imobiliárias{% endblock %}
+{% block og_descricao %}{{ subtitulo }}{% endblock %}
+{% block og_extra %}
+<meta property="og:url" content="{{ url_absoluta('/') }}">
+<meta name="description" content="{{ subtitulo }}">
+<link rel="canonical" href="{{ url_absoluta('/') }}">
+{% endblock %}
+{% block topo %}
+<header class="topo-landing">
+  <div class="topo-landing-linha">
+    <a class="marca" href="/">{{ marca(36) }} <span>Assistente <em>Certo</em></span></a>
+    <nav aria-label="Seções">
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#confianca">Segurança</a>
+      <a href="/ajuda">Ajuda</a>
+    </nav>
+    <a class="botao" href="{{ cta_url }}">{{ cta_rotulo }}</a>
+  </div>
+</header>
+{% endblock %}
+{% block main_class %}landing{% endblock %}
+{% block content %}
+<section class="landing-hero" aria-labelledby="t-hero">
+  <div class="landing-hero-texto">
+    <p class="landing-sobre">Para imobiliárias de venda, locação e temporada</p>
+    <h1 id="t-hero">Atendimento no WhatsApp da sua imobiliária que resolve ou chama o corretor certo.</h1>
+    <p class="landing-sub">{{ subtitulo }}</p>
+    <p class="acoes">
+      <a class="botao landing-cta" href="{{ cta_url }}">{{ cta_rotulo }}</a>
+      <a class="landing-link" href="#como-funciona">Ver como funciona</a>
+    </p>
+  </div>
+  <figure class="landing-tela">
+    <div class="landing-tela-barra"><span>Passagens</span><span>Plantão de hoje</span></div>
+    <div class="landing-tela-corpo" aria-hidden="true">
+      <article class="passagem">
+        <div class="linha-topo"><span class="selo">Esperando há 3 min</span><span class="dica">WhatsApp</span></div>
+        <div>
+          <p class="pedido">Casa para 6 pessoas no feriado, com piscina, perto da praia</p>
+          <p class="dica">Cliente · quer visitar antes de fechar</p>
+        </div>
+        <div class="opcao"><strong>CASA03 · Casa com piscina na Riviera</strong><br>
+          <span class="aviso-valor">Valor estimado, sujeito à confirmação do corretor.</span></div>
+        <div class="opcao visita"><strong>Visita pré-agendada: sábado, às 10h</strong></div>
+        <div class="acoes"><span class="botao">Assumir</span><span class="botao secundario">Abrir no WhatsApp</span></div>
+      </article>
+    </div>
+    <figcaption>Exemplo de passagem como o corretor vê no painel: o pedido, o imóvel escolhido e a visita, num lugar só.</figcaption>
+  </figure>
+</section>
+
+<div class="landing-paisagem">
+  <picture>
+    <source srcset="{{ static_url('landing/paisagem-noite.svg') }}" media="(prefers-color-scheme: dark)">
+    <img src="{{ static_url('landing/paisagem-dia.svg') }}" alt="" width="1440" height="240">
+  </picture>
+</div>
+
+<section class="landing-faixa landing-concha" aria-labelledby="t-pilares">
+  <div class="landing-largura">
+    <h2 id="t-pilares">O que o assistente faz pela sua equipe</h2>
+    <ol class="landing-pilares">
+      <li class="pilar pilar-mar">
+        <span class="pilar-num">1</span>
+        <h3>Atendimento imediato com dados reais</h3>
+        <p>Responde dúvidas sobre imóveis de venda, locação e temporada usando apenas o catálogo cadastrado pela imobiliária.</p>
+      </li>
+      <li class="pilar pilar-mata">
+        <span class="pilar-num">2</span>
+        <h3>Agendamento sincronizado com a agenda</h3>
+        <p>Verifica a disponibilidade real dos corretores (incluindo integração com Google Agenda) e confirma visitas sem conflito de horário.</p>
+      </li>
+      <li class="pilar pilar-terra">
+        <span class="pilar-num">3</span>
+        <h3>Passagem humana sem atrito</h3>
+        <p>Encaminha leads prontos para o corretor de plantão com resumo da conversa e pausa automaticamente se a equipe responder direto pelo celular.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="landing-faixa landing-areia" id="como-funciona" aria-labelledby="t-como">
+  <div class="landing-largura">
+    <h2 id="t-como">Como funciona no dia a dia</h2>
+    <ol class="landing-passos">
+      <li><span class="passo-num">1</span><div><h3>O cliente chama</h3><p>No WhatsApp da imobiliária, a qualquer hora, inclusive à noite e no fim de semana.</p></div></li>
+      <li><span class="passo-num">2</span><div><h3>O assistente responde</h3><p>Com os imóveis, datas e valores do seu catálogo. O que não está na planilha, ele não inventa.</p></div></li>
+      <li><span class="passo-num">3</span><div><h3>A visita entra na agenda</h3><p>Oferece só horários livres do plantão e reserva o escolhido para o corretor confirmar.</p></div></li>
+      <li><span class="passo-num">4</span><div><h3>O corretor assume</h3><p>Recebe o resumo da conversa e continua o atendimento de onde parou.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="landing-faixa landing-mar" id="confianca" aria-labelledby="t-confianca">
+  <div class="landing-largura">
+    <h2 id="t-confianca">Feito para a imobiliária confiar</h2>
+    <ul class="landing-confianca">
+      <li>{{ icone("ok") }}<div><h3>WhatsApp oficial</h3><p>Só a API oficial do WhatsApp, da Meta. Nada de aplicativo paralelo ou QR code que derruba o número.</p></div></li>
+      <li>{{ icone("planilha") }}<div><h3>Valores do seu catálogo</h3><p>Valores, datas e disponibilidade vêm da planilha aprovada por vocês, sempre com “sujeito à confirmação do corretor”.</p></div></li>
+      <li>{{ icone("escudo") }}<div><h3>Dados protegidos</h3><p>Servidor e backups no Brasil, cada imobiliária separada das outras, de acordo com a LGPD.</p></div></li>
+      <li>{{ icone("pessoa") }}<div><h3>Quem decide é o corretor</h3><p>O assistente não fecha negócio: ele organiza o atendimento e passa a conversa para a sua equipe.</p></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="landing-faixa landing-areia landing-final" aria-labelledby="t-final">
+  <div class="landing-largura">
+    <h2 id="t-final">Sua equipe já usa o Assistente Certo?</h2>
+    <p>Entre com o seu e-mail e o código do autenticador. Para conhecer, fale com quem enviou este link.</p>
+    <p class="acoes"><a class="botao landing-cta" href="{{ cta_url }}">{{ cta_rotulo }}</a></p>
+  </div>
+</section>
+{% endblock %}
+{% block rodape %}
+<footer class="rodape-publico rodape-landing">
+  <nav aria-label="Links"><a href="/ajuda">Ajuda</a><a href="/termos">Termos</a><a href="/politica-de-privacidade">Privacidade</a><a href="/status">Status</a></nav>
+  <span>Assistente Certo · um produto BuildToValue</span>
+</footer>
+{% endblock %}

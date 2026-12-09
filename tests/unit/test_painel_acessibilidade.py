@@ -82,3 +82,35 @@ def test_base_has_skip_link_first_and_loads_painel_js() -> None:
     assert 'href="#conteudo"' in first_focusable.group(0) and 'id="conteudo"' in base
     assert "static_url('painel.js') }}\" defer" in base
     assert (ROOT / "app" / "web" / "static" / "painel.js").exists()
+
+
+LANDING = CSS.split("/* ================= página inicial pública (D091)", 1)[1]
+LANDING_TEXT = [  # (texto, fundo) da página inicial: 4,5:1
+    ("suave", "l-areia"), ("texto", "l-areia"), ("l-mar-texto", "l-mar"), ("l-mar-suave", "l-mar"),
+    ("acento-texto", "l-areia"), ("suave", "l-concha"),
+]  # fmt: skip
+LANDING_UI = [  # números grandes, ícones e filetes: 3:1
+    ("l-terra", "l-concha"), ("l-terra", "l-areia"), ("l-praia", "l-mar"), ("l-mata", "fundo"),
+]  # fmt: skip
+
+
+def _landing_themes() -> dict[str, dict[str, str]]:
+    """Tokens `--l-*` da página inicial (D091) sobre os do painel, nos dois temas."""
+    light_block, _, rest = LANDING.partition("@media (prefers-color-scheme: dark)")
+    base = _themes()
+    light = {**base["claro"], **_tokens_of(light_block)}
+    dark = {**base["escuro"], **_tokens_of(light_block), **_tokens_of(rest.split("}", 2)[0])}
+    return {"claro": light, "escuro": dark}
+
+
+def _tokens_of(block: str) -> dict[str, str]:
+    return dict(re.findall(r"--(l-[a-z-]+):\s*(#[0-9a-fA-F]{6})\b", block))
+
+
+@pytest.mark.parametrize("theme", ["claro", "escuro"])
+@pytest.mark.parametrize(("pairs", "minimum"), [(LANDING_TEXT, 4.5), (LANDING_UI, 3.0)])
+def test_landing_colors_are_aa(theme: str, pairs: list[tuple[str, str]], minimum: float) -> None:
+    tokens = _landing_themes()[theme]
+    for fg, bg in pairs:
+        ratio = contrast(tokens[fg], tokens[bg])
+        assert ratio >= minimum, f"{theme}: --{fg} sobre --{bg} = {ratio:.2f}:1"

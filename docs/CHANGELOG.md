@@ -25,6 +25,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   política de privacidade e emissor do TOTP; rodapé com `assistentecerto.com`.
 
 ### Adicionado
+- D091: página inicial pública em `/` (o que é o Assistente Certo, para imobiliárias, sem preço),
+  com prévia `og:*` absoluta para o link no WhatsApp; com sessão, "Ir para o painel".
 - D090: operador vincula, troca ou renova o número do WhatsApp da imobiliária (chip de teste ou
   oficial), com trilha por operador; `make check-piloto` confere migrações, configuração,
   serviços, marca, contraste e a prontidão da imobiliária antes do piloto.

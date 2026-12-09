@@ -39,7 +39,7 @@ def test_create_operator_then_accept_invite(panel: PanelClient) -> None:
     assert user is not None and user.is_operator and user.totp_secret_enc is not None
 
     panel.run(reset_totp, service, "op@exemplo.com")
-    assert panel.get("/").headers["location"] == "/login"  # sessões encerradas
+    assert panel.get("/operador").headers["location"] == "/login"  # sessões encerradas
     assert panel.login_password("op@exemplo.com").headers["location"] == "/totp/cadastro"
 
 

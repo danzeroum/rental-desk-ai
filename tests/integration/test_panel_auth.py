@@ -56,7 +56,8 @@ async def test_first_login_requires_totp_setup_then_lands_on_panel(
     await _member(app_sessions, ops_sessions, user_id)
     response = panel.login_password(email)
     assert response.headers["location"] == "/totp/cadastro"
-    assert panel.get("/").headers["location"] == "/login"  # ainda não está ativa
+    assert panel.get("/painel").headers["location"] == "/login"  # ainda não está ativa
+    assert 'href="/login">Entrar no painel' in panel.get("/").text  # início público, sem painel
     page = panel.get("/totp/cadastro")
     assert "<svg" in page.text and "Content-Security-Policy" in page.headers
     done = panel.setup_totp()
@@ -65,7 +66,8 @@ async def test_first_login_requires_totp_setup_then_lands_on_panel(
         user = await session.get(AppUser, user_id)
         assert user is not None and user.totp_secret_enc is not None
         assert panel.totp_secret and panel.totp_secret not in repr(user.totp_secret_enc)
-    assert panel.get("/").headers["location"] == "/painel"
+    assert panel.get("/painel").status_code == 200
+    assert 'href="/painel">Ir para o painel' in panel.get("/").text
 
 
 async def test_second_login_asks_code_and_rejects_reuse(
@@ -185,7 +187,7 @@ async def test_password_reset_is_silent_for_unknown_and_ends_sessions(
         other_device.app.state.auth.clock = panel.clock
         other_device.http.cookies.set(SESSION_COOKIE, panel.http.cookies[SESSION_COOKIE])
         assert panel.post(path, {"password": "nova frase bem comprida"}).status_code == 200
-        assert other_device.get("/").headers["location"] == "/login"
+        assert other_device.get("/painel").headers["location"] == "/login"
     assert panel.login_password(email, "nova frase bem comprida").status_code == 303
 
 

@@ -44,10 +44,20 @@ def home_for(data: PanelSession) -> str:
     return entry_for(data.role)
 
 
-@router.get("/")
+LANDING_SUBTITLE = (
+    "Responde clientes 24h com base no seu catálogo, organiza visitas na agenda do plantão e "
+    "transfere a conversa com resumo completo quando o corretor precisa assumir."
+)
+
+
+@router.get("/", response_class=HTMLResponse)
 async def root(request: Request) -> Response:
+    """Página inicial pública (D091). Com sessão ativa, o botão leva ao painel de cada papel."""
     data = await _pending(request, Stage.ACTIVE)
-    return redirect(home_for(data) if data else "/login")
+    painel_url = home_for(data) if data else None
+    return render(
+        request, "landing.html", {"painel_url": painel_url, "subtitulo": LANDING_SUBTITLE}
+    )
 
 
 @router.get("/login", response_class=HTMLResponse)

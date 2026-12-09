@@ -8,11 +8,12 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="{% block og_titulo %}Assistente Certo{% endblock %}">
-<meta property="og:description" content="Resolve, ou chama alguém da sua equipe.">
+<meta property="og:description" content="{% block og_descricao %}Resolve, ou chama alguém da sua equipe.{% endblock %}">
 <meta property="og:image" content="{{ url_absoluta(static_url('marca/og-image.png')) }}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Assistente Certo">
+{% block og_extra %}{% endblock %}
 {% endblock %}
 {% endblock %}
 {% block topo %}
