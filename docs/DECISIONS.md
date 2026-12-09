@@ -1940,3 +1940,46 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Alternativas descartadas:** papel de operação no processo `app` (daria ao caminho de requisição
   um papel com poderes globais); política de UPDATE para o operador sem contexto (superfície maior
   sem necessidade); exclusão definitiva (fora do escopo por decisão do produto).
+
+## D085 · Agenda de visitas (V1.1): pré-agendamento confirmado pelo corretor
+
+- **Decisões do produto (09/12/2026):**
+  1. Pré-agendamento: `hold` com validade → passagem → o corretor confirma por "1" no WhatsApp ou
+     pelo painel → só então o cliente recebe a confirmação. O assistente nunca confirma sozinho.
+  2. A agenda é por corretor (`resource` + `availability_rule`); o imóvel pode bloquear
+     horários (chave única, inquilino no local).
+  3. Primeiro a agenda interna no Postgres, com link iCal de assinatura só leitura por corretor.
+     A sincronia nos dois sentidos com Google e Outlook fica para quando um cliente exigir.
+  4. O lembrete automático ao cliente fica fora da 1.1 (vai para a 1.2, com a D081). A 1.1
+     entrega a confirmação imediata quando o corretor aprova e as visitas do dia no lembrete
+     das 9h da equipe.
+- **Especificação:** `docs/spec-agenda-visitas.md` (fluxo, regra por canal, painel, iCal,
+  auditoria, etapas). O SPEC ganhou a linha da 1.1 e a do lembrete ao cliente na 1.2.
+- **Modelo genérico, uma implementação:** as tabelas e a interface do motor (oferecer, segurar,
+  soltar) servem a outros segmentos (profissional e duração do serviço). Hoje só existe a
+  implementação por horário. O estoque por data (pousada) e a segunda implementação esperam um
+  cliente real; o candidato natural é o tenant da BuildToValue (M12).
+- **Grade semanal sem duplicar:** linhas `weekly` do corretor, senão a escala de plantão (RF29),
+  senão o horário dos corretores.
+- **Concorrência sem `btree_gist`:** o papel dono das migrações não cria extensões, e não
+  mudamos permissões de banco por isso. A sobreposição é barrada na transação de gravação:
+  expirar os vencidos, travar a linha do recurso e o imóvel (trava consultiva), conferir de novo,
+  inserir. Um teste de concorrência acompanha a etapa 2.
+- **Padrões iniciais ajustáveis** (`tenant.agenda_config`): visita de 60 min, passo de 30 min,
+  folga de 0 min, antecedência de 2 h, horizonte de 14 dias, pré-agendamento válido por 24 h e
+  nunca além de "início − antecedência". Ficam a confirmar com a primeira imobiliária (estão na
+  seção 11 da especificação).
+- **Regra da janela de 24 h do WhatsApp:** fora dela o bot não envia a confirmação. O painel
+  avisa o corretor para confirmar com o cliente pelo botão do WhatsApp. No Telegram o bot envia;
+  no chat do site a confirmação fica na conversa e o corretor usa o contato de retorno (D083).
+- **iCal:** token aleatório, só o hash no banco, rota global `ical` (migração 0020); o feed mostra
+  imóvel e horário, sem nome nem telefone do cliente.
+- **Alternativas descartadas:** Google Calendar com login de cada corretor (verificação do app,
+  escopo sensível, tokens por pessoa); restrição de exclusão no banco (exige `btree_gist`);
+  separar agora o núcleo do domínio imobiliário (sem segundo segmento real, seria reescrever às
+  cegas).
+- **Etapa 1 entregue:** migração 0020 (`resource`, `availability_rule`, `booking`, RLS,
+  `tenant.agenda_config`, rota `ical`) e o cálculo puro (`app/domain/agenda.py`), com testes de
+  limites (antecedência, alinhamento ao passo, encostar não conflita, folga, horizonte, turno
+  menor que a visita, pré-agendamento vencido, bloqueio do imóvel, oferta em dias diferentes,
+  validade do pré-agendamento).

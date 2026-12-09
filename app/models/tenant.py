@@ -78,6 +78,9 @@ class Tenant(Timestamped, Base):
     )
     """Endereço, horário, telefone, CRECI e região (D058); responde perguntas institucionais."""
     menu_config: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
+    agenda_config: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
+    """D085: duração da visita, passo, folga, antecedência, horizonte e validade do
+    pré-agendamento (`agenda.Settings.from_json`); vazio = padrões."""
     """Cardápio numérico configurado pela imobiliária (D064); vazio = padrão do domínio."""
 
 
@@ -91,7 +94,7 @@ class TenantRoute(Base):
     __table_args__ = (
         UniqueConstraint("channel", "external_id"),
         CheckConstraint(
-            check_in("channel", ("whatsapp", "slug", "telegram", "web")), name="channel"
+            check_in("channel", ("whatsapp", "slug", "telegram", "web", "ical")), name="channel"
         ),
     )
 

@@ -76,6 +76,7 @@
 | Arquivo | O que é (docstring) |
 |---|---|
 | `app/domain/access.py` | Motivo do acesso do suporte a dados de uma imobiliária (revisão LGPD, Risco-004). Puro. |
+| `app/domain/agenda.py` | Agenda de visitas (D085): cálculo de horários livres. Puro, sem I/O. |
 | `app/domain/budget.py` | Escala do valor dito pelo cliente (D080). Puro, sem I/O. |
 | `app/domain/callback.py` | Contato de retorno na passagem ao corretor (D083). Puro, sem I/O. |
 | `app/domain/catalog.py` | Catálogo aprovado da imobiliária: imóveis, tarifas e bloqueios. Puro, sem I/O. |
@@ -146,6 +147,7 @@
 | Arquivo | O que é (docstring) |
 |---|---|
 | `app/models/__init__.py` | Modelos do banco. Importar este pacote registra todas as tabelas em `Base.metadata`. |
+| `app/models/agenda.py` | Agenda de visitas (D085): recurso com agenda, regras de disponibilidade e agendamentos. |
 | `app/models/base.py` | Base declarativa, convenções de nomes e tipos comuns dos modelos. |
 | `app/models/catalog.py` | Dados aprovados pela imobiliária: snapshots, imóveis, tarifas e bloqueios. |
 | `app/models/compliance.py` | Auditoria, aviso de privacidade, consentimentos e relatórios semanais. |
@@ -371,6 +373,7 @@
 | `migrations/versions/20261209_0017_chat_do_site.py` | chat do site (webchat): rota pública pela chave do canal (D082) |
 | `migrations/versions/20261209_0018_contato_de_retorno_na_passagem.py` | contato de retorno na passagem: canais sem retorno pela conversa (D083) |
 | `migrations/versions/20261209_0019_gestao_de_imobiliarias_pelo_operador.py` | gestão de imobiliárias pelo operador no painel (D084) |
+| `migrations/versions/20261209_0020_agenda_de_visitas.py` | agenda de visitas: recurso, regras de disponibilidade e agendamentos (D085) |
 
 ## Testes
 
@@ -379,6 +382,7 @@
 
 | Arquivo | Cobre |
 |---|---|
+| `tests/unit/domain/test_agenda.py` | Agenda de visitas (D085): cálculo de horários livres, oferta e validade do pré-agendamento. |
 | `tests/unit/domain/test_callback.py` | Contato de retorno na passagem (D083): canais sem retorno pela conversa (site, Telegram). |
 | `tests/unit/domain/test_catalog_citation.py` | D060: visita/proposta citando um código do catálogo aprovado sem busca antes. |
 | `tests/unit/domain/test_d080.py` | D080: desvios da bateria de 65 blocos com IA real (Maritaca S5-br-sp). |

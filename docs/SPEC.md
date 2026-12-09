@@ -58,7 +58,7 @@ Itens **não** aceitos das revisões: fixar um modelo de IA específico no códi
 
 **Fora da Versão 1.0, por decisão de produto (não por falta de tempo):** confirmar reserva, cobrar sinal ou negociar preço — sempre humano, por segurança jurídica e porque é o trabalho do corretor; disparos de marketing — exigem consentimento específico e outro desenho de produto.
 
-**Planejado para versões seguintes:** integração direta por API com sistemas de gestão (Stays e similares) — 1.1; atendimento completo em inglês e espanhol — 1.1; caixa de entrada web compartilhada (Chatwoot) para imobiliárias grandes — 1.2; mensagens de reativação de feriado com consentimento — 1.2.
+**Planejado para versões seguintes:** integração direta por API com sistemas de gestão (Stays e similares) — 1.1; atendimento completo em inglês e espanhol — 1.1; **agenda de visitas com pré-agendamento confirmado pelo corretor** (agenda interna por corretor, bloqueio por imóvel, link iCal só leitura; o assistente nunca confirma sozinho) — 1.1, ver `docs/spec-agenda-visitas.md` e D085; caixa de entrada web compartilhada (Chatwoot) para imobiliárias grandes — 1.2; mensagens de reativação de feriado com consentimento — 1.2; lembrete automático da visita ao cliente (modelo aprovado pela Meta e consentimento, junto com a D081) — 1.2.
 
 ---
 
@@ -171,7 +171,7 @@ Itens **não** aceitos das revisões: fixar um modelo de IA específico no códi
 
 ### Tabelas (todas as de negócio com `tenant_id` + RLS)
 
-`tenant`, `user` (papel: operador | gestor | corretor; implementado como `app_user` + `tenant_member`, ver DECISIONS D011), `property`, `rate`, `block`, `data_snapshot`, `contact`, `conversation` (inclui `state_json`, `muted_until`, `status`), `message`, `intent`, `search_result`, `handoff` (inclui `outcome`, `assumed_at`, `assumed_by`), `audit_log` (append-only, `prev_hash` + `hash`), `privacy_notice` (versionado), `weekly_report`, `consent` (opt-in do gestor/corretor para mensagens ativas).
+`tenant`, `user` (papel: operador | gestor | corretor; implementado como `app_user` + `tenant_member`, ver DECISIONS D011), `property`, `rate`, `block`, `data_snapshot`, `contact`, `conversation` (inclui `state_json`, `muted_until`, `status`), `message`, `intent`, `search_result`, `handoff` (inclui `outcome`, `assumed_at`, `assumed_by`), `resource`, `availability_rule` e `booking` (agenda de visitas, 1.1, D085), `audit_log` (append-only, `prev_hash` + `hash`), `privacy_notice` (versionado), `weekly_report`, `consent` (opt-in do gestor/corretor para mensagens ativas).
 
 RLS: `SET LOCAL app.current_tenant_id` no início de cada transação; política `tenant_id = current_setting('app.current_tenant_id')::uuid`. O papel de banco da aplicação **não** tem `BYPASSRLS`. Tarefas globais do operador usam papel separado e explícito.
 

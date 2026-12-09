@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -13,7 +13,9 @@ from app.core.rls import global_session, tenant_session
 from app.models import (
     AppUser,
     AuditLog,
+    AvailabilityRule,
     Block,
+    Booking,
     CalendarFeed,
     Consent,
     Contact,
@@ -25,6 +27,7 @@ from app.models import (
     PrivacyNotice,
     Property,
     Rate,
+    Resource,
     SearchResult,
     SheetLink,
     Tenant,
@@ -196,4 +199,17 @@ async def seed_tenant_data(
         )
         await s.flush()
         ids.update(snapshot_id=snapshot.id, conversation_id=conversation.id, contact_id=contact.id)
+        # Agenda de visitas (D085): corretor, bloqueio e um pré-agendamento.
+        resource = Resource(tenant_id=tenant_id, name="Corretor de teste")
+        s.add(resource)
+        await s.flush()
+        s.add_all([
+            AvailabilityRule(tenant_id=tenant_id, kind="block", resource_id=resource.id,
+                             starts_at=now, ends_at=now + timedelta(hours=1), note="folga"),
+            Booking(tenant_id=tenant_id, resource_id=resource.id, property_code="CASA01",
+                    conversation_id=conversation.id, starts_at=now + timedelta(days=1),
+                    ends_at=now + timedelta(days=1, hours=1), status="hold",
+                    hold_expires_at=now + timedelta(hours=2)),
+        ])  # fmt: skip
+        ids.update(resource_id=resource.id)
     return ids
