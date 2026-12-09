@@ -1,4 +1,4 @@
-/* Balcão Certo · tokens da paleta Maré (mar sobre areia; status em musgo, ocre e argila).
+/* Assistente Certo · tokens da paleta Maré (mar sobre areia; status em musgo, ocre e argila).
    Substitui o bloco :root de app/web/static/painel.css. Os nomes antigos continuam valendo
    (--fundo, --texto, --suave, --borda, --cartao, --acento, --serie, --linha-grade, --ok, --erro, --alerta).
    Contrastes WCAG 2.1 conferidos (claro / escuro):
@@ -68,7 +68,7 @@
   }
 }
 
-/* Balcão Certo · componentes de referência (direção B: barra lateral por áreas).
+/* Assistente Certo · componentes de referência (direção B: barra lateral por áreas).
    Vai para app/web/static/painel.css logo abaixo dos tokens. Mantém as classes que os templates
    já usam (.cartao, .selo, .aviso, .dica, .acoes, .grade, .tabela, button.secundario/.perigo/.link)
    e acrescenta as novas. CSP: nada de style="" nos templates; todo visual mora aqui. */

@@ -5,6 +5,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Alterado
+- D086: marca "Balcão Certo" → "Assistente Certo" em todas as telas, páginas públicas, termos,
+  política de privacidade e emissor do TOTP; rodapé com `assistentecerto.com`.
+
 ### Adicionado
 - D085 (agenda de visitas, etapa 2): serviço de oferta, pré-agendamento com travas contra
   sobreposição (testado com pedidos simultâneos), confirmação, recusa, desmarcação e expiração

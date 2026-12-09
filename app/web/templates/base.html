@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{% block title %}Painel{% endblock %} · Balcão Certo</title>
+  <title>{% block title %}Painel{% endblock %} · Assistente Certo</title>
   <link rel="icon" href="{{ static_url('marca.svg') }}" type="image/svg+xml">
   <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
   <link rel="stylesheet" href="{{ static_url('painel.css') }}">
@@ -18,7 +18,7 @@
   {% block casca %}
   {% block topo %}
   <header class="topo">
-    <a class="marca" href="/">{{ marca() }} Balcão Certo</a>
+    <a class="marca" href="/">{{ marca() }} Assistente Certo</a>
     {% if session %}
     <nav aria-label="Menu">
       {% block nav %}{% endblock %}

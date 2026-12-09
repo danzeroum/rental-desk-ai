@@ -4,7 +4,7 @@
 
 ## O serviço
 
-O Balcão Certo, um produto BuildToValue, é um assistente de atendimento por WhatsApp para imobiliárias de aluguel por temporada.
+O Assistente Certo, um produto BuildToValue, é um assistente de atendimento por WhatsApp para imobiliárias de aluguel por temporada.
 Ele responde aos hóspedes com os dados que a imobiliária aprova e passa as conversas à equipe dela.
 Valores são estimativas sujeitas à confirmação do corretor; a reserva é feita pela imobiliária.
 
@@ -16,7 +16,7 @@ Valores são estimativas sujeitas à confirmação do corretor; a reserva é fei
 - Atender os pedidos dos titulares de dados (ver, corrigir, apagar), com as ferramentas do painel.
 - Guardar com segurança as senhas e os autenticadores das pessoas da equipe.
 
-## Responsabilidades do Balcão Certo
+## Responsabilidades do Assistente Certo
 
 - Operar a plataforma com as medidas de segurança descritas na política de privacidade.
 - Avisar a imobiliária em até 24 horas sobre incidente que envolva os dados dela.
