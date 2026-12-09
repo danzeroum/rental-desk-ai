@@ -31,7 +31,7 @@
 {% endif %}
 <div class="casca">
   <nav class="lateral{% if atual == 'menu' %} sempre{% endif %}" aria-label="Menu do painel">
-    <a class="marca" href="{{ '/painel' if gestor else '/painel/passagens' }}">{{ marca() }} Assistente Certo</a>
+    <a class="marca" href="{{ '/painel' if gestor else '/painel/passagens' }}">{{ marca(30) }} Assistente Certo</a>
     <div class="contexto">
       <strong>{{ session.tenant_name }}</strong>
       {% if nav and nav.pausado %}<span class="estado selo erro sem-ponto">Assistente pausado</span>

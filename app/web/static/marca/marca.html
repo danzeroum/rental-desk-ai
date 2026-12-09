@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Manual da marca · Assistente Certo</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#1f5a6e">
+  <link rel="stylesheet" href="../painel.css">
+  <link rel="stylesheet" href="marca-guia.css">
+  <!-- Protótipo: marca.html · Template destino: (guia) static/marca/* · Rota: — · Fase 1 -->
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+  
+<header class="topo-simples"><a class="marca" href="/login"><picture><source srcset="simbolo-escuro.svg" media="(prefers-color-scheme: dark)"><img src="simbolo-claro.svg" alt="" width="47" height="44"></picture> Assistente Certo</a></header>
+<main id="conteudo" class="conteudo-simples galeria guia">
+  
+<h1>Marca Assistente Certo</h1>
+<p class="dica">Manual de uso do símbolo e do nome. Arquivos em <code></code> (no produto: <code>app/web/static/marca/</code>).</p>
+
+<h2>O símbolo</h2>
+<div class="guia-heroi">
+  <img src="simbolo-claro.svg" alt="Símbolo Assistente Certo" width="260" height="244">
+  <ul class="guia-legenda">
+    <li><span class="amostra mar"></span><span><strong>Balão azul-mar com três pontos:</strong> o assistente conversando com o cliente.</span></li>
+    <li><span class="amostra musgo"></span><span><strong>Círculo musgo com confere, o maior destaque:</strong> resolvido. Tirou a dúvida, marcou o horário. É o normal.</span></li>
+    <li><span class="amostra dourado"></span><span><strong>Balãozinho dourado com a pessoa, encostado:</strong> quando precisa, alguém da equipe assume e continua a conversa.</span></li>
+  </ul>
+</div>
+<p class="guia-frase">“Resolve, ou chama alguém da sua equipe.”</p>
+
+<h2>Versões</h2>
+<div class="guia-grade">
+  <figure class="claro"><img src="logo-horizontal-claro.svg" alt="Logo horizontal, fundo claro"><figcaption>Horizontal · principal</figcaption></figure>
+  <figure class="escuro"><img src="logo-horizontal-escuro.svg" alt="Logo horizontal, fundo escuro"><figcaption>Horizontal · fundo escuro</figcaption></figure>
+  <figure class="claro"><img src="logo-horizontal-mono.svg" alt="Logo em uma cor"><figcaption>Uma cor · carimbo, documento</figcaption></figure>
+  <figure class="escuro"><img src="logo-horizontal-negativo.svg" alt="Logo negativo"><figcaption>Negativo · sobre foto ou cor</figcaption></figure>
+  <figure class="claro vertical"><img src="logo-vertical-claro.svg" alt="Logo vertical"><figcaption>Vertical · espaços quadrados</figcaption></figure>
+  <figure class="claro vertical"><img src="simbolo-claro.svg" alt="Só o símbolo"><figcaption>Só o símbolo · ícone, avatar</figcaption></figure>
+</div>
+
+<h2>Tamanhos</h2>
+<div class="guia-tamanhos cartao">
+  <img src="simbolo-16px.svg" alt="" width="16" height="15"><span class="dica">16 px · versão simplificada (sem pontos e sem pessoa)</span>
+  <img src="simbolo-16px.svg" alt="" width="24" height="23"><span class="dica">até 24 px</span>
+  <img src="simbolo-claro.svg" alt="" width="32" height="30"><span class="dica">32 px ou mais · versão completa</span>
+  <img src="simbolo-claro.svg" alt="" width="64" height="60">
+</div>
+<ul>
+  <li>Símbolo completo: mínimo de 28 px de altura na tela, 8 mm no papel.</li>
+  <li>Abaixo disso, use <code>simbolo-16px.svg</code> (favicon, selos minúsculos).</li>
+  <li>Logo horizontal: mínimo de 120 px de largura.</li>
+</ul>
+
+<h2>Respiro</h2>
+<div class="guia-respiro"><img src="logo-horizontal-claro.svg" alt="Logo com área de respiro"></div>
+<p>Deixe em volta do logo, no mínimo, a altura do círculo do confere (cerca de metade da altura do símbolo). Nada de texto, borda ou outra marca dentro dessa área.</p>
+
+<h2>Cores</h2>
+<div class="tabela"><table>
+  <thead><tr><th>Parte</th><th>Fundo claro</th><th>Fundo escuro</th><th>Token</th></tr></thead>
+  <tbody>
+    <tr><td>Balão do assistente · “Certo” no nome</td><td><span class="amostra mar"></span> <code>#1f5a6e</code></td><td><code>#7cc0cf</code></td><td><code>--acento</code></td></tr>
+    <tr><td>Resolvido</td><td><span class="amostra musgo"></span> <code>#3d6a2c</code></td><td><code>#9ccc7a</code></td><td><code>--ok</code></td></tr>
+    <tr><td>Pessoa da equipe</td><td><span class="amostra dourado"></span> <code>#e0b356</code></td><td><code>#e0b356</code></td><td><code>--suporte</code></td></tr>
+    <tr><td>Pontos, confere</td><td><code>#fffdf8</code></td><td><code>#0f1719</code></td><td><code>--superficie</code></td></tr>
+    <tr><td>“Assistente” no nome, pessoa</td><td><code>#1b2422</code></td><td><code>#ece6da</code></td><td><code>--texto</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2>Nome</h2>
+<p>Nos arquivos de logo, “Assistente Certo” está desenhado em <strong>Inter Display</strong> (licença OFL): “Assistente” em SemiBold, “Certo” em ExtraBold azul-mar. Os SVG já trazem as letras convertidas em forma, então não dependem da fonte instalada.</p>
+<p>Dentro da interface, quando o nome aparece como texto (cabeçalho, título da aba), usa a fonte do sistema, como o resto do painel. Sempre por extenso, com “Certo” em maiúscula. Nunca “AC”, “Assist. Certo” ou “AssistenteCerto”.</p>
+
+<h2>Não faça</h2>
+<div class="guia-nao">
+  <figure><img class="nao-esticar" src="simbolo-claro.svg" alt=""><figcaption>Esticar ou achatar</figcaption></figure>
+  <figure><img class="nao-girar" src="simbolo-claro.svg" alt=""><figcaption>Girar ou espelhar</figcaption></figure>
+  <figure><img class="nao-sombra" src="simbolo-claro.svg" alt=""><figcaption>Sombra, brilho ou degradê</figcaption></figure>
+  <figure class="nao-fundo"><img src="simbolo-claro.svg" alt=""><figcaption>Versão colorida sobre fundo sem contraste</figcaption></figure>
+</div>
+<p class="dica">Também não: trocar as cores das partes (o resolvido é sempre o verde), separar o balãozinho da pessoa do balão do assistente, ou pôr o símbolo dentro de outra forma (círculo, escudo).</p>
+
+<h2>Aplicações no produto</h2>
+<div class="guia-aplicacoes">
+  <figure><div class="aba"><img src="favicon.svg" alt="" width="16" height="16"> Passagens · Assistente Certo</div><figcaption>Aba do navegador (favicon.svg + favicon.ico)</figcaption></figure>
+  <figure><img src="icone-512.png" alt="" width="120" height="120" class="app"><figcaption>Ícone de app / tela inicial (manifest)</figcaption></figure>
+  <figure><div class="selo-cliente"><span class="cliente">SL</span><strong>Studio Lumi</strong><span class="dica">atendimento por</span><img src="simbolo-16px.svg" alt="" width="18" height="17"><strong>Assistente Certo</strong></div><figcaption>Ao lado da marca do cliente</figcaption></figure>
+  <figure><img src="og-image.png" alt="" width="300" height="158"><figcaption>Prévia ao compartilhar o link (og-image)</figcaption></figure>
+</div>
+
+</main>
+<footer class="rodape-publico">
+  <nav aria-label="Links"><a href="/ajuda">Ajuda</a><a href="#">Termos</a><a href="#">Privacidade</a><a href="/status">Status</a></nav>
+  <span>Assistente Certo · um produto BuildToValue</span>
+</footer>
+
+</body>
+</html>

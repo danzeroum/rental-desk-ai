@@ -6,6 +6,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Alterado
+- D088: marca v3 do Assistente Certo (símbolo 97 × 91 com versão escura e de 16 px, favicon
+  SVG/ICO, ícone de app, prévia `og:*` só nas páginas públicas com `og:image` absoluta); o
+  `marca.svg` antigo continua servido.
 - D087: silêncio após resposta pelo app do WhatsApp com tempo escolhido pela imobiliária (30 min a
   24 h; padrão 24 h); healthcheck do app testa Postgres e Redis; parada limpa de worker e
   scheduler.

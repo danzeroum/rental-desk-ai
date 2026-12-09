@@ -1,5 +1,7 @@
 {% extends "_auth.html" %}
 {% block title %}Erro{% endblock %}
+{#- Página de erro também aparece dentro do painel: sem prévia de compartilhamento (D088). -#}
+{% block og %}{% endblock %}
 {% block content %}
 <h1>{{ heading }}</h1>
 <p>{{ message }}</p>

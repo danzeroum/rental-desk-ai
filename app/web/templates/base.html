@@ -5,7 +5,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}Painel{% endblock %} · Assistente Certo</title>
-  <link rel="icon" href="{{ static_url('marca.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="{{ static_url('marca/favicon.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="{{ static_url('marca/favicon.ico') }}" sizes="any">
+  <link rel="apple-touch-icon" href="{{ static_url('marca/apple-touch-icon.png') }}">
   <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
   <link rel="stylesheet" href="{{ static_url('painel.css') }}">
   <script src="{{ static_url('htmx-2.0.4.min.js') }}" defer></script>
@@ -18,7 +20,7 @@
   {% block casca %}
   {% block topo %}
   <header class="topo">
-    <a class="marca" href="/">{{ marca() }} Assistente Certo</a>
+    <a class="marca" href="/">{{ marca(30) }} Assistente Certo</a>
     {% if session %}
     <nav aria-label="Menu">
       {% block nav %}{% endblock %}

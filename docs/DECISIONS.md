@@ -2079,3 +2079,47 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Fica para decisão:** ligar `WHATSAPP_ECHO_MUTE=true` em produção depende de comprovar a
   coexistência com o número da imobiliária (`docs/verificacao-coexistencia.md`). Com o chip de
   teste, dá para comprovar antes de ligar o número oficial.
+
+## D088 · Identidade visual v3 do Assistente Certo (delta do pacote de handoff)
+
+- **Contexto:** o pacote `assistente-certo-handoff-v3` foi escrito sobre um branch antigo
+  (`claude/pareto-memory-handoff-k7q2`) e descreve como futuras as fases 0 a 7, que já estão na
+  `main` (D069 a D076, D086, Marco 2). Por decisão do produto (09/12/2026), entra só o delta da
+  marca v3, partindo da `main`, sem trocar o `painel.css` inteiro.
+- **Arquivos (`app/web/static/marca/`):** os do pacote, sem nenhum `<style>`, script ou atributo
+  `style` (CSP; há teste):
+  - símbolo 97 × 91 claro, escuro, uma cor e negativo, mais a versão de 16 px;
+  - logos horizontal e vertical;
+  - favicon SVG, ICO e PNG;
+  - ícones de app 180, 192, 512 e maskable;
+  - `og-image` 1200 × 630;
+  - o manual `marca.html` com o CSS dele (`marca-guia.css`), com os caminhos do protótipo
+    ajustados para funcionar em `/static/marca/marca.html`.
+  - O `marca.svg` antigo continua servido em `/static/marca.svg` (links e e-mails já enviados),
+    mas nenhum template o usa mais.
+  - O `site.webmanifest` e o `head-snippet.html` ficaram de fora, por decisão.
+- **Macro `marca(altura=30, tema="auto")`:**
+  - largura pela proporção 97 × 91;
+  - abaixo de 28 px, a versão de 16 px (MARCA §3);
+  - `auto` usa `<picture>` com a versão escura em `prefers-color-scheme: dark`;
+  - `escuro` fixa a versão escura.
+  - Chamadas (MARCA §8): barra lateral e topo simples 30, topo do operador 28 escuro, páginas
+    públicas e de acesso 44, modo apresentação 30. O kit `/demo` ganhou o símbolo (30).
+  - O CSS deixou de forçar o símbolo em quadrado (`28 × 28`, `40 × 40`): a medida vem dos
+    atributos da macro.
+- **`<head>`:** favicon SVG, ICO e `apple-touch-icon` em `base.html` (todas as páginas) e no kit
+  `/demo`.
+- **Prévia de compartilhamento (`og:*`):**
+  - só nas páginas públicas (`_publico.html`: login, ajuda, termos, privacidade, status, aviso
+    de privacidade da imobiliária);
+  - nunca no painel nem no operador; a página de erro desliga o bloco, porque aparece também
+    dentro do painel;
+  - `og:image` absoluta pelo helper `url_absoluta`, que usa o `PUBLIC_BASE_URL` da instância
+    (`https://assistentecerto.com` em produção).
+- **Tokens:** mantidos os da `main`. `--borda-forte` segue `#83867d` / `#6b7672` (D070, ≥ 3:1
+  sobre areia e superfície-2); os valores do pacote (`#8c8f86` / `#68736f`) reprovam em WCAG
+  1.4.11.
+- **Validação visual:** login, ajuda, status, manual da marca, Início e Passagens em 1440 px
+  claro e escuro e 390 px, comparados com `imagens/prototipo/`. O símbolo, a proporção e a troca
+  para a versão escura batem. Diferença conhecida: o rodapé público diz "assistentecerto.com ·
+  um produto BuildToValue" (D086); o pacote mostra "Assistente Certo · um produto BuildToValue".
