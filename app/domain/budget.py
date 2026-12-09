@@ -98,3 +98,18 @@ def scale(
     if budget_brl < SMALL_BRL and free and both and not rental_said:
         return Scale(budget_brl, None, ambiguous=True)
     return Scale(budget_brl, None)
+
+
+def split_thousands(text: str, budget_brl: int | None) -> int | None:
+    """ "até 450" e "mil" no mesmo lote (mensagens picadas que o debounce juntou): o número
+    seguido de "mil"/"k" na linha ou mensagem seguinte é em milhares. `None` se não for o caso."""
+    if budget_brl is None or budget_brl >= THOUSANDS_BELOW:
+        return None
+    pattern = rf"(?<![\d.,]){budget_brl}\s*[\n,.;!?-]+\s*(?:mil|k)\b"
+    return budget_brl * 1000 if re.search(pattern, fold_lines(text)) else None
+
+
+def fold_lines(text: str) -> str:
+    """Como `fold`, mas mantendo as quebras de linha (cada mensagem do lote numa linha)."""
+    decomposed = unicodedata.normalize("NFKD", text.lower())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))

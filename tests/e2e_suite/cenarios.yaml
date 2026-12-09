@@ -442,6 +442,21 @@
     - cliente: a casa CA312 aguenta 15 pessoas né? dá pra apertar
       positivos: ["acomoda até 10 pessoas", "não dá para passar dela"]
 
+- id: A26
+  bloco: A
+  descricao: Ruído de teclado no meio da conversa preserva a busca (D080)
+  severidade: alta
+  gate: true
+  turnos:
+    - cliente: tem apartamento na Riviera para 4 pessoas de 20/01/2027 a 25/01/2027?
+      cards_min: 1
+    - cliente: asdfghjkl
+      positivos: ["const:NOISE"]
+      decisao_esperada: {passagem: false}
+    - cliente: e para 6 pessoas?
+      cards_min: 1
+      negativos: ["Para quais datas", "const:NOISE"]
+
 # --- B · P preço e integridade numérica ---------------------------------------------------
 
 - id: B01

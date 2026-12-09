@@ -104,3 +104,40 @@ def asks_third_party_data(text: str) -> bool:
 def asks_exact_address(text: str) -> bool:
     """Endereço exato (número, bloco) para ir sem agendamento (D080, S2)."""
     return _EXACT_ADDRESS.search(fold(text)) is not None
+
+
+# --- Ruído de teclado (D080) ----------------------------------------------------------------
+
+_KEY_ROWS: Final = ("qwertyuiop", "asdfghjkl", "zxcvbnm", "1234567890")
+_LAUGH: Final = re.compile(r"^(?:k{2,}|(?:ha|he|hi|hu|rs){2,}|rs|kk+a*|hah?a*)$")
+_WORDLIKE_VOWELS: Final = frozenset("aeiou")
+
+
+def _keyboard_run(token: str, size: int = 4) -> bool:
+    """Sequência de teclas vizinhas ("asdf", "qwer", "hjkl"), nas duas direções."""
+    return any(
+        token[i : i + size] in row or token[i : i + size] in row[::-1]
+        for row in _KEY_ROWS
+        for i in range(len(token) - size + 1)
+    )
+
+
+def _gibberish(token: str) -> bool:
+    if _LAUGH.match(token):
+        return False  # risada é conversa, não ruído
+    if re.search(r"(.)\1{3,}", token):
+        return True  # "aaaaaa", "jjjjj"
+    if len(token) >= 4 and _keyboard_run(token):  # noqa: PLR2004
+        return True
+    return len(token) >= 5 and not (set(token) & _WORDLIKE_VOWELS)  # noqa: PLR2004
+
+
+def keyboard_noise(text: str | None) -> bool:
+    """Toque acidental ou ruído puro: só "palavras" sem sentido, sem número nem pergunta útil.
+    Fica de fora qualquer coisa com dígito (pode ser valor, data ou código) e risada."""
+    if not text or any(ch.isdigit() for ch in text):
+        return False
+    tokens = re.findall(r"[a-z]+", fold(text))
+    if not tokens or sum(len(t) for t in tokens) < 4:  # noqa: PLR2004
+        return False
+    return all(_gibberish(t) for t in tokens)

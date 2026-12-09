@@ -16,11 +16,12 @@ import pytest
 from app.adapters.fake_llm import FakeLLM
 from app.adapters.llm import LLMResponse
 from app.domain import render
-from app.domain.budget import completes_thousands, price_concern, scale
+from app.domain.budget import completes_thousands, price_concern, scale, split_thousands
 from app.domain.catalog import PropertyType, SortOrder
-from app.domain.cues import asks_third_party_data, conversation_cue
+from app.domain.cues import asks_third_party_data, conversation_cue, keyboard_noise
 from app.domain.filters import apply_edit, filter_edit
 from app.domain.listing import ListingQuery, search_listings
+from app.domain.messages import rate_limit_notice
 from app.domain.modality import Modality
 from app.domain.prompts import EXTRACTION_SYSTEM
 from app.domain.state import ConversationState, Slots
@@ -523,3 +524,79 @@ async def test_dates_without_rates_say_so() -> None:
     assert first is not None and last is not None
     assert result.text == render.no_rates_for_dates(first, last)
     assert "Ainda não temos valores cadastrados para essas datas" in result.text
+
+
+# --- 6. Mensagens picadas, ruído de teclado e transparência no limite ------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "budget", "expected"),
+    [("procuro algo até 450\nmil, tá? tá apertado rs", 450, 450_000),
+     ("até 300, k", 300, 300_000), ("até 450 por mês", 450, None),
+     ("até 4500\nmil", 4500, 4_500_000), ("até 1450\nmil", 450, None)],
+)  # fmt: skip
+def test_split_thousands_in_the_same_batch(text: str, budget: int, expected: int | None) -> None:
+    assert split_thousands(text, budget) == expected
+
+
+async def test_split_value_in_one_batch_composes_the_budget() -> None:
+    """Debounce juntou "até 450" e "mil, tá? tá apertado rs": a IA leu 450; o código compõe."""
+    chat = Chat([extraction(budget_max_brl=450)])
+    result = await chat.say("procuro algo até 450\nmil, tá? tá apertado rs")
+    assert result.handoff is None
+    assert chat.state.slots.budget_max_cents == 45_000_000
+    assert chat.state.slots.modality is Modality.VENDA
+
+
+async def test_correction_after_a_fragment_updates_the_budget() -> None:
+    chat = Chat([
+        extraction(budget_max_brl=450),
+        extraction("negotiate"),
+        extraction(budget_max_brl=300_000),
+    ])  # fmt: skip
+    await chat.say("procuro algo até 450")
+    await chat.say("mil, tá? tá apertado rs")
+    corrected = await chat.say("não, na verdade até 300 mil")
+    assert corrected.handoff is None
+    assert chat.state.slots.budget_max_cents == 30_000_000
+    assert chat.state.slots.modality is Modality.VENDA
+
+
+@pytest.mark.parametrize(
+    ("text", "noise"),
+    [("asdfghjkl", True), ("jjjjjjjjjj", True), ("qwerty", True), ("fgjdkslqw", True),
+     ("asdf qwer zxcv", True), ("kkkkkk", False), ("hahaha", False), ("rs", False),
+     ("ok", False), ("sim", False), ("bom dia", False), ("CA312", False), ("450", False),
+     ("apto alugel maitinga", False), ("hello, do you speak english?", False), ("xyz", False)],
+)  # fmt: skip
+def test_keyboard_noise(text: str, noise: bool) -> None:
+    assert keyboard_noise(text) is noise
+
+
+async def test_noise_keeps_the_search_and_does_not_call_the_ai() -> None:
+    """Ruído no meio da conversa: resposta direta, filtros e lista intactos, sem IA, sem contar
+    tentativa e sem a guarda de outro idioma."""
+    chat = Chat([extraction(modality="venda", property_type="casa", budget_max_brl=900_000)])
+    await chat.say("quero casa à venda até 900 mil")
+    before = chat.state
+    result = await chat.say("asdfghjkl")
+    assert result.text == render.NOISE and result.llm_calls == []
+    assert chat.state == before and result.handoff is None
+
+
+async def test_clarification_handoff_says_why() -> None:
+    """Tentativas sem avanço: a passagem explica que o atendimento automático parou."""
+    turns = [extraction("search", modality="temporada")] * 3
+    chat = Chat(turns, modalities=SEASON, season=True)
+    await chat.say("quero alugar uma casa")
+    await chat.say("uma casa")
+    result = await chat.say("casa")
+    assert result.handoff is not None and result.handoff.reason == "clarification_attempts"
+    assert result.text == render.CLARIFICATION_HANDOFF
+
+
+def test_rate_limit_notice_is_transparent() -> None:
+    text = rate_limit_notice(600)
+    assert "muitas mensagens em sequência" in text and "10 minutos" in text
+    assert "ficaram guardadas" in text and "corretor" in text
+    assert "cerca de 1 minuto," in rate_limit_notice(45)

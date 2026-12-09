@@ -30,7 +30,8 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
   edições de filtro e desfazer, vagas/suítes, exigência sem dado avisada; conversa (despedida,
   metapergunta, lembrete, segurar, exclusão, desabafo), datas relativas por extenso, guarda de
   terceiros ampliada, acompanhamento de passagem aberta; extras (comando sem IA, datas sem
-  tarifa, UUID no log). Testes: `test_d080.py`, suíte A20–A25.
+  tarifa, UUID no log); valor picado, ruído de teclado sem IA preservando a busca, limite e
+  tentativas sem avanço com mensagem transparente. Testes: `test_d080.py`, suíte A20–A26.
 
 ---
 

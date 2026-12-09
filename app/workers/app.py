@@ -18,7 +18,7 @@ from app.core.config import Settings, get_settings
 from app.core.db import create_engine
 from app.core.redis import create_redis
 from app.core.rls import scoped_session_factory
-from app.domain.messages import RATE_LIMIT_NOTICE
+from app.domain.messages import rate_limit_notice
 from app.main import build_queue
 from app.workers.engine import ConversationEngine
 from app.workers.handoffs import HandoffService
@@ -84,7 +84,8 @@ async def run_worker(
         await send_reply(
             sessions, gateway, keyring,
             tenant_id=job.tenant_id, conversation_id=job.conversation_id,
-            text=RATE_LIMIT_NOTICE, event_type="rate_limit_notice",
+            text=rate_limit_notice(settings.rate_limit_silence_seconds),
+            event_type="rate_limit_notice",
             audit_payload={"reason": "anti_abuso"}, snapshot_hash=None, now=datetime.now(UTC),
             telegram=telegram,
         )  # fmt: skip

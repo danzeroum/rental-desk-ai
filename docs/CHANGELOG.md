@@ -11,7 +11,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   mensal, metragem do anúncio e lotação; regra da aba Regras pela pergunta; edições de filtro
   ("outro bairro", "sem piscina", "tira o teto", "volta como era antes"); vagas e suítes mínimas;
   respostas para despedida, metapergunta, lembrete, "guarda pra mim", exclusão de dados e
-  desabafo; datas relativas por extenso; acompanhamento de passagem já aberta; cenários A20–A25.
+  desabafo; datas relativas por extenso; acompanhamento de passagem já aberta; valor picado no
+  mesmo lote ("até 450\nmil"); ruído de teclado respondido sem IA e sem perder a busca; passagem
+  por tentativas sem avanço e aviso do limite anti-abuso que dizem o que aconteceu e por quanto
+  tempo; cenários A20–A26.
 - D079: pedido em cidade fora da região atendida recebe recusa educada citando a região, sem
   corretor; busca de temporada filtra pelo bairro pedido e avisa quando não há opção nele; card da
   cotação focada e do imóvel citado mostram o link das fotos; importador aceita "Link do anúncio"/

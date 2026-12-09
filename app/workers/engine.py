@@ -18,13 +18,20 @@ from typing import Any, Final
 from app.adapters.llm import LLMClient, LLMUnavailableError, loads_object
 from app.core.logging import get_logger
 from app.domain import notices, render
-from app.domain.budget import asks_condition, completes_thousands, price_concern, scale
+from app.domain.budget import (
+    asks_condition,
+    completes_thousands,
+    price_concern,
+    scale,
+    split_thousands,
+)
 from app.domain.catalog import BlockData, PropertyData, RateData
 from app.domain.cues import (
     Cue,
     asks_exact_address,
     asks_third_party_data,
     conversation_cue,
+    keyboard_noise,
 )
 from app.domain.decision import LISTING_CRITERIA, Action, Decision, HandoffReason, decide
 from app.domain.extraction import (
@@ -468,6 +475,11 @@ class ConversationEngine:
         autorizado, como no WhatsApp, ia à IA e virava "atendo só imóveis")."""
         if text is not None and _SLASH_COMMAND.fullmatch(text.strip()):
             return TurnResult(render.UNKNOWN_COMMAND, ctx.state)
+        if keyboard_noise(text):
+            # D080: ruído de teclado não vai à IA nem mexe no pedido (filtros e foco ficam), não
+            # conta tentativa de esclarecimento e não aciona a guarda de outro idioma.
+            log.info("ruido_de_teclado")
+            return TurnResult(render.NOISE, ctx.state, telemetry_intent="noise")
         if reaction_only(text):
             if ctx.state.last_offered or ctx.state.active_listing_code:
                 return TurnResult(render.REACTION_RECONDUCT, ctx.state)
@@ -676,7 +688,11 @@ class ConversationEngine:
         update = extraction.slots_update
         budget = update.budget_max_brl
         intent = extraction.intent
-        completed = completes_thousands(text, _budget_brl(state)) if budget is None else None
+        completed = (
+            completes_thousands(text, _budget_brl(state))
+            if budget is None
+            else split_thousands(text, budget)
+        )
         if completed is not None:
             budget = completed
             intent = IntentKind.SEARCH  # completar o número não é negociar
@@ -786,17 +802,7 @@ class ConversationEngine:
         match decision.action:
             case Action.HANDOFF:
                 reason = decision.reason or HandoffReason.HUMAN
-                if reason is HandoffReason.OTHER_LANGUAGE:
-                    text = render.OTHER_LANGUAGE
-                elif ctx.handoff_open:
-                    # D080: a passagem já está aberta; não repete o texto de plantão.
-                    text = render.handoff_follow_up(ctx.brokers_back)
-                elif ctx.brokers_back:
-                    text = notices.HANDOFF_OUT_OF_HOURS.format(when=ctx.brokers_back)
-                elif reason is HandoffReason.COMMERCIAL:
-                    text = render.COMMERCIAL_HANDOFF
-                else:
-                    text = render.HANDOFF
+                text = self._handoff_text(ctx, reason)
                 plan = self._handoff_plan(state, reason, decision.property_code)
                 if reason is HandoffReason.COMMERCIAL and third_party_referral(ctx.new_text or ""):
                     plan.summary["observacao"] = THIRD_PARTY_NOTE
@@ -820,6 +826,22 @@ class ConversationEngine:
             case Action.START_COMMAND:
                 # C05/D064: nunca chega aqui (encerra antes do motor); defesa contra regressão.
                 return TurnResult(render.START_AGAIN, state)
+
+    @staticmethod
+    def _handoff_text(ctx: TurnContext, reason: HandoffReason) -> str:
+        """Texto da passagem: outro idioma; acompanhamento se já há passagem aberta (D080);
+        motivo dito nas tentativas sem avanço (D080); fora do horário; comercial; padrão."""
+        if reason is HandoffReason.OTHER_LANGUAGE:
+            return render.OTHER_LANGUAGE
+        if ctx.handoff_open:
+            return render.handoff_follow_up(ctx.brokers_back)
+        if reason is HandoffReason.CLARIFICATION:
+            return render.clarification_handoff(ctx.brokers_back)
+        if ctx.brokers_back:
+            return notices.HANDOFF_OUT_OF_HOURS.format(when=ctx.brokers_back)
+        if reason is HandoffReason.COMMERCIAL:
+            return render.COMMERCIAL_HANDOFF
+        return render.HANDOFF
 
     @classmethod
     def _fixed_text(cls, ctx: TurnContext, decision: Decision) -> str:

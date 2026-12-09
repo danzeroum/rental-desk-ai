@@ -4,10 +4,22 @@ from __future__ import annotations
 
 from typing import Final
 
-RATE_LIMIT_NOTICE: Final = (
-    "Recebemos muitas mensagens em sequência. Vou aguardar alguns minutos antes de continuar "
-    "o atendimento. Obrigado pela paciência!"
-)
+
+def rate_limit_notice(silence_seconds: int) -> str:
+    """Aviso único ao passar do limite anti-abuso (D080: transparente). Diz o que aconteceu, por
+    quanto tempo, que nada se perdeu e como seguir com um corretor; nenhuma IA é chamada."""
+    minutes = max(1, round(silence_seconds / 60))
+    duration = "1 minuto" if minutes == 1 else f"{minutes} minutos"
+    return (
+        "Recebi muitas mensagens em sequência e pausei o atendimento automático por cerca de "
+        f"{duration}, para não te responder fora de contexto. Suas mensagens ficaram guardadas. "
+        "Depois da pausa, é só escrever de novo; se preferir, peça para falar com um corretor, "
+        "que continua o atendimento por aqui."
+    )
+
+
+RATE_LIMIT_NOTICE: Final = rate_limit_notice(600)
+"""Texto com a pausa padrão (`RATE_LIMIT_SILENCE_SECONDS=600`)."""
 
 OPT_OUT_CONFIRMED: Final = (
     "Pronto, não enviaremos mais mensagens. Se quiser voltar a falar com a gente, escreva VOLTAR."

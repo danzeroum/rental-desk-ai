@@ -1641,7 +1641,25 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   bloqueio de unidade, lembrete agendado, exclusão imediata pelo chat, agenda/fila de visitas e
   simulação de financiamento/ROI. A copy agora diz isso com clareza em vez de silenciar.
 - Testes: `tests/unit/domain/test_d080.py` (roteiro com a extração real da IA por turno),
-  `test_holidays.py`, `test_logging.py`; ouro A08/F06/F07 com a copy nova; suíte A18–A25.
+  `test_holidays.py`, `test_logging.py`; ouro A08/F06/F07 com a copy nova; suíte A18–A26.
+
+**6. Mensagens picadas, ruído e transparência no limite (pedido de 09/12/2026)**
+- Valor picado entre turnos ("até 450" → "mil, tá? tá apertado rs") ou no mesmo lote do
+  debounce ("até 450\nmil"): o código compõe R$ 450 mil (`completes_thousands`,
+  `split_thousands`); completar o número nunca é negociação nem passagem. Correção seguinte
+  ("na verdade até 300 mil") substitui o teto e mantém a modalidade revelada pelo valor.
+- Ruído de teclado (`cues.keyboard_noise`: "asdfghjkl", "jjjjjjj", "qwerty", só consoantes;
+  risada, "ok", número e código não contam): resposta fixa "Não consegui entender a última
+  mensagem…", **sem chamar a IA**, sem mexer em filtros, lista e imóvel em foco, sem contar
+  tentativa de esclarecimento e sem acionar a guarda de outro idioma.
+- Tentativas sem avanço (limite do SPEC, 2): a passagem diz o motivo ("Não consegui entender o
+  que você precisa depois de algumas tentativas, então encerrei o atendimento automático desta
+  conversa e passei para um corretor…"), com a variante fora do horário.
+- Limite anti-abuso (15 mensagens/min por conversa): o aviso único passou a dizer o que
+  aconteceu, por quanto tempo (de `RATE_LIMIT_SILENCE_SECONDS`), que as mensagens ficaram
+  guardadas e como seguir com um corretor; durante a pausa nada vai à IA. A cota por
+  imobiliária (D066, flood de um tenant) continua sem aviso individual: protege a plataforma,
+  não um cliente.
 
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 

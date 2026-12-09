@@ -991,3 +991,26 @@ def no_rates_for_dates(first_night: date, last_checkout: date) -> str:
         f"temporada vão de {br_date(first_night)} a {br_date(last_checkout)}. Se quiser, me "
         "diga outras datas nesse período, ou peça para falar com um corretor."
     )
+
+
+CLARIFICATION_HANDOFF: Final = (
+    "Não consegui entender o que você precisa depois de algumas tentativas, então encerrei o "
+    "atendimento automático desta conversa e passei para um corretor, que continua por aqui."
+)
+"""D080: passagem por tentativas sem avanço diz o motivo (antes: texto genérico de plantão)."""
+
+
+def clarification_handoff(brokers_back: str | None) -> str:
+    if brokers_back:
+        return (
+            "Não consegui entender o que você precisa depois de algumas tentativas, então passei "
+            f"a conversa para um corretor, que volta a atender {brokers_back} e continua por aqui."
+        )
+    return CLARIFICATION_HANDOFF
+
+
+NOISE: Final = (
+    "Não consegui entender a última mensagem. Me conta o que você procura, ou o que quer ajustar "
+    "na busca, que eu continuo de onde paramos."
+)
+"""D080: ruído de teclado; responde sem IA e sem mexer no pedido já montado."""
