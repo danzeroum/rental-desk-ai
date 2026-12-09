@@ -786,3 +786,17 @@ async def test_l6_dates_outside_rates_are_said_before_asking_the_rest() -> None:
     assert first is not None and last is not None
     assert chat.state.slots.check_in == date(2027, 5, 27)
     assert result.text == render.no_rates_for_dates(first, last)
+
+
+async def test_r20_budget_question_read_as_negotiation_is_a_search() -> None:
+    """R20 (rodada com ba62096): a IA leu "tem algo decente até 350 mil?" como negociação."""
+    chat = Chat([extraction("negotiate", modality="venda", budget_max_brl=350_000)])
+    result = await chat.say("tem algo decente até 350 mil?")
+    assert result.handoff is None and result.listing is not None and result.listing.offers
+    assert chat.state.slots.budget_max_cents == 35_000_000
+
+
+async def test_discount_with_a_value_still_goes_to_the_broker() -> None:
+    chat = Chat([extraction("negotiate", modality="venda", budget_max_brl=680_000)])
+    result = await chat.say("aquele de 750 mil... dou 680 fechado, dá pra fazer?")
+    assert result.handoff is not None and result.handoff.reason == "negotiate"

@@ -1685,6 +1685,10 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   cada edição de filtro é reconhecida ("Anotei: apartamentos em Bertioga que tem piscina.")
   antes da pergunta (S12). "Juro que fecho agora" é desabafo e "…obrigado por não enrolar" é
   agradecimento mesmo no meio da frase (S11).
+- Rodada com `ba62096`: passagens por tentativas sem avanço 27 → 3, "locação ou compra?" fora
+  de hora 28 → 9 (o resto são desabafos acolhidos e perguntas sem pedido), passagens 79 → 51.
+  Corrigido depois: negociação com valor e sem pedido de condição ("tem algo decente até 350
+  mil?") é busca, não passagem.
 
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 

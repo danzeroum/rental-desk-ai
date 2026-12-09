@@ -758,6 +758,9 @@ class ConversationEngine:
         if completed is not None:
             budget = completed
             intent = IntentKind.SEARCH  # completar o número não é negociar
+        if intent is IntentKind.NEGOTIATE and budget is not None and not asks_condition(text):
+            # D080 (R20): "tem algo decente até 350 mil?" é busca com teto, não negociação.
+            intent = IntentKind.SEARCH
         presumed = state.slots.modality_implicit or state.slots.modality is None
         modality = update.modality or state.slots.modality
         result = scale(
