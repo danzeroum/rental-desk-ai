@@ -75,6 +75,7 @@
 | Arquivo | O que é (docstring) |
 |---|---|
 | `app/domain/access.py` | Motivo do acesso do suporte a dados de uma imobiliária (revisão LGPD, Risco-004). Puro. |
+| `app/domain/budget.py` | Escala do valor dito pelo cliente (D080). Puro, sem I/O. |
 | `app/domain/catalog.py` | Catálogo aprovado da imobiliária: imóveis, tarifas e bloqueios. Puro, sem I/O. |
 | `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
@@ -355,6 +356,7 @@
 | Arquivo | Cobre |
 |---|---|
 | `tests/unit/domain/test_catalog_citation.py` | D060: visita/proposta citando um código do catálogo aprovado sem busca antes. |
+| `tests/unit/domain/test_d080.py` | D080: desvios da bateria de 65 blocos com IA real (Maritaca S5-br-sp). |
 | `tests/unit/domain/test_decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7, e seção 7, item 6). |
 | `tests/unit/domain/test_extraction.py` | — |
 | `tests/unit/domain/test_f1_fixes.py` | D064 (F1): regressões fixadas — áudio sem transcrição, reação curta nunca abre |

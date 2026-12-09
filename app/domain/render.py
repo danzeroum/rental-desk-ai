@@ -464,7 +464,21 @@ QUESTIONS: Final = {
     "check_in": "Qual é o dia de entrada?",
     "check_out": "Qual é o dia de saída?",
     "guests": "Para quantas pessoas, contando as crianças?",
+    "budget": (
+        "Entendi, vamos achar algo que caiba no seu orçamento. Até quanto você quer pagar? "
+        "Me diga o valor que eu refaço a busca."
+    ),
 }
+
+
+def ask_budget_scale(value_brl: int) -> str:
+    """Valor sem escala nem modalidade (D080): confirma antes de filtrar errado."""
+    return (
+        f"Só para eu filtrar certo: até {brl(value_brl * 100)} por mês de aluguel, ou até "
+        f"{brl(value_brl * 1000 * 100)} para compra?"
+    )
+
+
 PAST_DATES: Final = "Essa data já passou. Pode me dizer as datas de entrada e de saída?"
 NO_RESULTS: Final = (
     "Não encontrei casas na nossa base para esse pedido. Se quiser, mude as datas, o número de "

@@ -245,6 +245,8 @@ MISSING_LABELS: Final = {
     "guests": "número de hóspedes",
     "modality": "modalidade",
     "listing_criteria": "o que o cliente procura (tipo, bairro, quartos ou valor)",
+    "budget": "teto de valor",
+    "budget_scale": "escala do valor (aluguel mensal ou compra)",
 }
 SORT_LABELS: Final = {"price_asc": "mais barato primeiro", "price_desc": "mais caro primeiro"}
 HANDOFF_STATUS_LABELS: Final = {"open": "Aguardando", "assumed": "Assumida", "closed": "Encerrada"}

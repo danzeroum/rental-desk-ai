@@ -17,11 +17,13 @@ from typing import Any, Final
 from app.adapters.llm import LLMClient, LLMUnavailableError, loads_object
 from app.core.logging import get_logger
 from app.domain import notices, render
+from app.domain.budget import asks_condition, completes_thousands, price_concern, scale
 from app.domain.catalog import BlockData, PropertyData, RateData
 from app.domain.decision import LISTING_CRITERIA, Action, Decision, HandoffReason, decide
 from app.domain.extraction import (
     THIRD_PARTY_NOTE,
     Extraction,
+    IntentKind,
     ground_central,
     ground_guests,
     ground_institutional,
@@ -130,10 +132,9 @@ def _over_capacity(prop: PropertyData | None, guests: int | None) -> bool:
     )
 
 
-_NEGOTIATION_CUES: Final = (
-    "desconto", "mais barato", "abaix", "menos", "negoci", "faz por", "fazer por", "promoc",
-    "melhor preco", "melhor valor",
-)  # fmt: skip
+def _budget_brl(state: ConversationState) -> int | None:
+    cents = state.slots.budget_max_cents
+    return cents // 100 if cents is not None else None
 
 
 def _duration_follow_up(text: str | None) -> bool:
@@ -144,7 +145,7 @@ def _duration_follow_up(text: str | None) -> bool:
     return (
         _follow_up(text or "")
         and nights_from_text(text or "") is not None
-        and not any(cue in folded for cue in _NEGOTIATION_CUES)
+        and not asks_condition(text or "")
     )
 
 
@@ -332,7 +333,15 @@ class ConversationEngine:
             return TurnResult(render.CONTINGENCY, ctx.state, handoff=plan, llm_unavailable=True)
         extraction, state, cited = self._cite_from_catalog(ctx, extraction)
         extraction = self._modality_from_code(ctx, state, extraction)
+        if extraction is not None and self._only_price_concern(ctx, extraction):
+            # D080: "achei caro", "tá apertado" sem pedido de desconto: pergunta o teto.
+            asked = Decision(Action.ASK, state, missing=("budget",))
+            return TurnResult(render.QUESTIONS["budget"], state, decision=asked,
+                              extraction=extraction.model_dump(mode="json"))  # fmt: skip
+        extraction, ambiguous = self._ground_budget(ctx, state, extraction)
         decision = decide(extraction, state, today=ctx.today, enabled=ctx.modalities)
+        if ambiguous and decision.action in {Action.SEARCH, Action.ASK}:
+            decision = Decision(Action.ASK, decision.state, missing=("budget_scale",))
         decision = self._outside_region(ctx, state, decision)
         dates = extraction.slots_update if extraction else None
         focused = self._focused_quote(
@@ -488,6 +497,53 @@ class ConversationEngine:
         return replace(result, text=f"{note}\n\n{result.text}")
 
     @staticmethod
+    def _only_price_concern(ctx: TurnContext, extraction: Extraction) -> bool:
+        """Reclamação de preço sem valor nem pedido de desconto (D080, R12/R20)."""
+        text = ctx.new_text or ""
+        return (
+            extraction.intent in {IntentKind.NEGOTIATE, IntentKind.SMALLTALK}
+            and extraction.slots_update.budget_max_brl is None
+            and completes_thousands(text, _budget_brl(ctx.state)) is None
+            and price_concern(text)
+        )
+
+    @staticmethod
+    def _ground_budget(
+        ctx: TurnContext, state: ConversationState, extraction: Extraction | None
+    ) -> tuple[Extraction | None, bool]:
+        """Grandeza do teto (D080): "mil" completa o turno anterior; valor de compra com
+        modalidade presumida vira compra; valor pequeno numa compra é em milhares; valor
+        pequeno sem modalidade pergunta antes de filtrar. Devolve (extração, ambíguo)."""
+        if extraction is None:
+            return None, False
+        text = ctx.new_text or ""
+        update = extraction.slots_update
+        budget = update.budget_max_brl
+        intent = extraction.intent
+        completed = completes_thousands(text, _budget_brl(state)) if budget is None else None
+        if completed is not None:
+            budget = completed
+            intent = IntentKind.SEARCH  # completar o número não é negociar
+        presumed = state.slots.modality_implicit or state.slots.modality is None
+        modality = update.modality or state.slots.modality
+        result = scale(
+            budget, modality=modality, presumed=presumed and update.modality is None,
+            enabled=ctx.modalities, rental_said=rental_in_text(text, ctx.modalities) is not None,
+        )  # fmt: skip
+        changes: dict[str, object] = {}
+        if result.budget_brl != update.budget_max_brl:
+            changes["budget_max_brl"] = result.budget_brl
+        if result.modality is not None and result.modality is not modality:
+            changes["modality"] = result.modality
+        if not changes and intent is extraction.intent:
+            return extraction, result.ambiguous
+        log.info("teto_ajustado", **{k: str(v) for k, v in changes.items()})
+        slots = update.model_copy(update=changes)
+        return extraction.model_copy(update={"slots_update": slots, "intent": intent}), (
+            result.ambiguous
+        )
+
+    @staticmethod
     def _ground_modality(ctx: TurnContext, extraction: Extraction) -> Extraction:
         """Aluguel dito pelo cliente nunca vira venda (D079): "imóveis mais baratos para alugar"
         depois de uma busca de venda resolvia venda e listava imóveis à venda."""
@@ -631,6 +687,10 @@ class ConversationEngine:
             return render.PAST_DATES
         if "modality" in decision.missing:
             return render.ask_modality(ctx.modalities)
+        if "budget_scale" in decision.missing:
+            return render.ask_budget_scale(_budget_brl(decision.state) or 0)
+        if "budget" in decision.missing:
+            return render.QUESTIONS["budget"]
         if LISTING_CRITERIA in decision.missing:
             return render.LISTING_QUESTION
         return render.question_for(decision.missing or ("check_in", "check_out", "guests"))

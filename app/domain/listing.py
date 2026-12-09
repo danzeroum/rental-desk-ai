@@ -97,7 +97,7 @@ def search_listings(
     ]
     if query.budget_max_cents is None:
         rank = _price_rank(query.sort_order) or _bedrooms_then_price(query.bedrooms_min)
-        ranked = sorted(candidates, key=rank)[:limit]
+        ranked = sorted(candidates, key=_residential_first(query, rank))[:limit]
         offers = tuple(ListingOffer(p, query.modality, price, False) for p, price in ranked)
         return ListingOutcome(query.modality, offers, over_budget=False)
     return _with_budget(query, candidates, query.budget_max_cents, limit)
@@ -120,6 +120,18 @@ def _monthly_total(candidate: Candidate) -> int:
     zero (o aluguel já é o mesmo, então só o encargo cadastrado separa os empatados)."""
     prop, price = candidate
     return price + (prop.condo_fee_cents or 0) + (prop.iptu_cents or 0)
+
+
+_NON_RESIDENTIAL: Final = frozenset({PropertyType.COMERCIAL, PropertyType.TERRENO})
+
+
+def _residential_first(query: ListingQuery, rank: RankKey) -> RankKey:
+    """Sem tipo pedido, casa e apartamento vêm antes de sala comercial e terreno (D080): "o
+    mais barato para alugar" não abre com uma sala de R$ 200 para quem procura moradia. Quem
+    pede sala ou terreno escolhe o tipo e a regra não se aplica."""
+    if query.property_type is not None:
+        return rank
+    return lambda c: (c[0].property_type in _NON_RESIDENTIAL, *rank(c))
 
 
 def _price_rank(order: SortOrder | None) -> RankKey | None:
@@ -155,8 +167,16 @@ def _with_budget(
         return (price > budget, abs(budget - price), _bedroom_gap(prop, wanted), prop.code)
 
     by_price = _price_rank(query.sort_order)
+    order = by_price or rank
+
+    def within_first(item: Candidate) -> tuple[object, ...]:
+        # D080: "abaixo de 300 mil" mostra primeiro o que cabe no teto, mesmo com "mais caro"
+        # pedido antes; a faixa de +10% vem depois.
+        return (item[1] > budget, *order(item))
+
     fitting = sorted(
-        ((p, price) for p, price in candidates if price <= ceiling), key=by_price or rank
+        ((p, price) for p, price in candidates if price <= ceiling),
+        key=_residential_first(query, within_first),
     )
     if fitting:
         offers = tuple(
@@ -164,6 +184,7 @@ def _with_budget(
             for p, price in fitting[:limit]
         )
         return ListingOutcome(query.modality, offers, over_budget=False)
-    closest = sorted(candidates, key=lambda c: (c[1], c[0].code))[:limit]
+    closest = sorted(candidates, key=_residential_first(query, lambda c: (c[1], c[0].code)))
+    closest = closest[:limit]
     offers = tuple(ListingOffer(p, query.modality, price, True) for p, price in closest)
     return ListingOutcome(query.modality, offers, over_budget=bool(offers))
