@@ -2294,7 +2294,7 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   redirecionamento); passaram a sondar `/painel` ou `/operador`, que mantêm o comportamento.
 - **Cuidados com o texto:** o terceiro pilar ("pausa automaticamente se a equipe responder direto
   pelo celular") vale com `WHATSAPP_ECHO_MUTE=true`, que só se liga depois da verificação de
-  coexistência (D087/D090). O primeiro cita "venda e locação"; temporada também é atendida.
+  coexistência (D087/D090). O primeiro cita venda, locação e temporada (as três modalidades atendidas).
 - **Alternativas descartadas:** landing em domínio ou app à parte (mais um deploy para manter);
   manter `/` redirecionando e criar `/sobre` (o link principal precisa ser o mais curto).
 - **Fica de fora:** formulário de contato ou de demonstração; tabela de preços; página por

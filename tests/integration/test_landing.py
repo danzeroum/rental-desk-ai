@@ -44,6 +44,7 @@ def test_anonymous_visitor_sees_the_landing_with_login_buttons(panel: PanelClien
     page = response.text
     assert HERO in page and "Responde clientes 24h com base no seu catálogo" in page
     assert all(pilar in page for pilar in PILARES)
+    assert "imóveis de venda, locação e temporada" in page  # as três modalidades (D052)
     assert page.count('href="/login">Entrar no painel</a>') == 3  # barra, chamada e fecho
     assert "Ir para o painel" not in page and "/sair" not in page
     assert "marca/simbolo-claro.svg" in page and "marca/simbolo-escuro.svg" in page
