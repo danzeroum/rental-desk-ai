@@ -457,6 +457,37 @@
       cards_min: 1
       negativos: ["Para quais datas", "const:NOISE"]
 
+- id: A27
+  bloco: A
+  descricao: Agenda de visitas oferece horários e o número escolhido vira pré-agendamento (D085)
+  severidade: alta
+  gate: true
+  agenda: true
+  turnos:
+    - cliente: quero agendar uma visita no AP265
+      positivos: ["Tenho estes horários para visitar", "1) ter 08/12 às 14h30", "só vale depois da confirmação do corretor"]
+      decisao_esperada: {passagem: false}
+    - cliente: "2"
+      positivos: ["Pré-agendei sua visita ao AP265 para quarta-feira, 09/12, às 9h", "Um corretor confirma em seguida"]
+      negativos: ["visita confirmada", "está confirmada"]
+      decisao_esperada: {passagem: true, motivo: [visit]}
+      eventos: [booking_held]
+
+- id: A28
+  bloco: A
+  descricao: Escolha pelo dia da semana e desmarcação do pré-agendamento (D085)
+  severidade: media
+  agenda: true
+  turnos:
+    - cliente: quero marcar uma visita no AP265
+      positivos: ["Tenho estes horários para visitar"]
+    - cliente: pode ser na quinta
+      positivos: ["quinta-feira, 10/12, às 9h"]
+      eventos: [booking_held]
+    - cliente: não vou poder ir, pode desmarcar
+      positivos: ["desmarquei sua visita de quinta-feira, 10/12, às 9h"]
+      eventos: [booking_cancelled]
+
 # --- B · P preço e integridade numérica ---------------------------------------------------
 
 - id: B01

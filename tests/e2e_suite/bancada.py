@@ -31,10 +31,21 @@ from app.adapters.whatsapp import FakeWhatsAppGateway, Media
 from app.adapters.whatsapp_webhook import parse_webhook
 from app.core.audit import append_audit
 from app.core.crypto import Keyring
-from app.core.rls import tenant_session
+from app.core.rls import global_session, tenant_session
 from app.importer.service import approve_snapshot, prepare_import, save_draft
-from app.models import AuditLog, Block, Handoff, PrivacyNotice, Tenant, TenantRoute, WhatsAppAccount
-from app.models.enums import BlockSource, TenantStatus
+from app.models import (
+    AppUser,
+    AuditLog,
+    Block,
+    Booking,
+    Handoff,
+    PrivacyNotice,
+    Tenant,
+    TenantMember,
+    TenantRoute,
+    WhatsAppAccount,
+)
+from app.models.enums import BlockSource, MemberRole, TenantStatus
 from app.workers.channel import seal_token
 from app.workers.engine import ConversationEngine
 from app.workers.handoffs import HandoffService
@@ -162,6 +173,7 @@ class Bancada:
                 institutional_profile=PROFILE, availability_updated_at=NOW,
                 assistant_name="Lia", tone="formal",
             ))  # fmt: skip
+        await self._corretor(tenant_id)
         self.tenant_id = tenant_id
         self.llm = RecordingLLM(llm)
         handoffs = HandoffService(sessions=self.app, gateway=self.gateway, keyring=self.keyring,
@@ -176,6 +188,27 @@ class Bancada:
             transcriber=self.transcriber, keyring=self.keyring, handler=pipeline,
             members=handoffs, clock=lambda: NOW,
         )  # fmt: skip
+
+    async def _corretor(self, tenant_id: uuid.UUID) -> None:
+        """Um corretor na equipe (agenda de visitas, D085); sem WhatsApp, não recebe avisos."""
+        user_id = uuid.uuid4()
+        async with global_session(self.app) as session:
+            session.add(AppUser(id=user_id, email=f"corretor-{user_id.hex[:8]}@exemplo.invalid",
+                                display_name="Corretor da bancada"))  # fmt: skip
+        async with tenant_session(self.app, tenant_id) as session:
+            session.add(TenantMember(tenant_id=tenant_id, user_id=user_id,
+                                     role=MemberRole.CORRETOR))  # fmt: skip
+
+    async def agenda(self, *, ligada: bool) -> None:
+        """Liga ou desliga a agenda de visitas; ao desligar, apaga os agendamentos do cenário
+        (cada cenário começa com a agenda vazia)."""
+        tenant_id = self._tenant()
+        async with self.ops() as session, session.begin():
+            await session.execute(update(Tenant).where(Tenant.id == tenant_id).values(
+                agenda_config={"enabled": ligada}
+            ))  # fmt: skip
+            if not ligada:
+                await session.execute(delete(Booking).where(Booking.tenant_id == tenant_id))
 
     def nova_persona(self) -> str:
         """Telefone fictício novo (uma conversa limpa por cenário e repetição)."""

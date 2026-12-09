@@ -28,7 +28,7 @@ from app.core.audit import append_audit
 from app.core.config import TIMEZONE
 from app.core.logging import get_logger
 from app.core.rls import tenant_session
-from app.domain import agenda
+from app.domain import agenda, visit_chat
 from app.domain.agenda import BookingData, Interval, Settings, Slot
 from app.domain.hours import BusinessHours, InvalidHoursError
 from app.models import AppUser, AvailabilityRule, Booking, Resource, Tenant, TenantMember
@@ -395,3 +395,50 @@ async def link_handoff(
 def visible(bookings: Iterable[Booking]) -> list[Booking]:
     """Agendamentos que ainda importam para a agenda (pré-agendados e confirmados)."""
     return [b for b in bookings if b.status in agenda.ACTIVE_STATUSES]
+
+
+@dataclass(frozen=True)
+class ServiceAgenda:
+    """A agenda que o motor usa em produção (`visit_chat.VisitAgenda`), presa a uma
+    imobiliária, a uma conversa e ao relógio da volta."""
+
+    sessions: async_sessionmaker[AsyncSession]
+    tenant_id: uuid.UUID
+    conversation_id: uuid.UUID
+    now: datetime
+
+    async def offer(self, property_code: str | None, after: datetime | None = None) -> list[Slot]:
+        if after is None:
+            return await offer_slots(
+                self.sessions, self.tenant_id, property_code=property_code, now=self.now
+            )
+        later = await offer_slots(
+            self.sessions, self.tenant_id, property_code=property_code, now=self.now, count=50
+        )
+        return agenda.offer([s for s in later if s.start > after])
+
+    async def hold(self, start: datetime, property_code: str | None) -> visit_chat.Held | None:
+        held = await hold(
+            self.sessions, self.tenant_id, start=start, property_code=property_code,
+            conversation_id=self.conversation_id, now=self.now,
+        )  # fmt: skip
+        if held is None:
+            return None
+        return visit_chat.Held(held.booking_id, held.start, held.end, held.expires_at)
+
+    async def cancel(self, booking_id: uuid.UUID) -> bool:
+        try:
+            booking = await cancel(
+                self.sessions, self.tenant_id, booking_id, by="cliente", now=self.now
+            )
+        except AgendaError:
+            return False
+        return (
+            booking.status == agenda.CANCELLED and booking.conversation_id == self.conversation_id
+        )
+
+
+def enabled(config: dict[str, Any] | None) -> bool:
+    """Agenda ligada na imobiliária (`tenant.agenda_config.enabled`). Desligada por padrão: quem
+    já atende continua com a passagem de sempre até o gestor ligar (etapa 4, painel)."""
+    return bool((config or {}).get("enabled"))

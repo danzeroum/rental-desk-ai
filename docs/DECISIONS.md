@@ -1995,6 +1995,21 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - Regra derivada das duas aprovadas (antecedência de 2 h e validade "até 2 h antes"): o
     horário oferecido começa estritamente depois de "agora + antecedência". Sem isso, o primeiro
     horário venceria no instante em que fosse segurado.
+- **Etapa 3 (conversa):**
+  - O motor fala com a agenda por `VisitAgenda` (`app/domain/visit_chat.py`). Implementações:
+    `ServiceAgenda` em produção (presa à imobiliária, à conversa e ao relógio da volta) e
+    `MemoryAgenda` no ouro e nos testes.
+  - O pedido de visita a imóvel conhecido oferece 3 horários no lugar da passagem; sem horário
+    livre, segue a passagem de sempre.
+  - Leitura da resposta sem IA: posição ("2", "a segunda"), dia, data, hora, outro horário,
+    resposta confusa e desmarcar. A escolha vira pré-agendamento e passagem `visit` com o horário
+    no resumo; o pipeline liga o agendamento à passagem.
+  - No chat do site e no Telegram, o pré-agendamento também pede o contato de retorno (D083).
+  - **A agenda só vale com `tenant.agenda_config.enabled`**, desligado por padrão, para não
+    mudar o atendimento de quem já usa sem o gestor decidir. Fica desligada no modo sombra e nos
+    simuladores.
+  - Testes: ouro V01–V07, cenários E2E A27–A28 (bancada com corretor e agenda ligada só no
+    cenário) e o pipeline ponta a ponta.
 
 ## D086 · Marca: "Balcão Certo" passa a "Assistente Certo"
 

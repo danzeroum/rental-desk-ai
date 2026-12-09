@@ -34,7 +34,7 @@ faça as duas, uma de cada vez. Pedido sem linha: `INCOMPLETE_PLAN: <dúvida>`.
 | 24 | Comando de administração | `app/cli.py` (+ alvo no `Makefile` se for de uso frequente) | `tests/integration/test_cli.py` |
 | 25 | Operação / passo de VPS | `docs/runbook.md` (+ `scripts/`, `deploy/`) | `make shellcheck` |
 | 26 | Operador: criar, convidar gestor, editar, suspender/reativar imobiliária (D084) | `app/web/routes_tenant_admin.py`, `app/workers/tenant_admin.py`, `app/domain/tenant_admin.py`, `app/onboarding.py`, `app/web/context.py` (só leitura), migração 0019 | `tests/integration/test_operador_imobiliarias.py`, `tests/unit/domain/test_tenant_admin.py` |
-| 27 | Agenda de visitas: horários livres, pré-agendamento, bloqueios (D085, `docs/spec-agenda-visitas.md`) | `app/domain/agenda.py`, `app/models/agenda.py`, `app/workers/agenda.py` (serviço, travas), job `pre_agendamentos` em `app/scheduler/app.py`, migração 0020 | `tests/unit/domain/test_agenda.py`, `tests/integration/test_agenda_service.py`, `tests/integration/test_tenant_isolation.py` |
+| 27 | Agenda de visitas: horários livres, pré-agendamento, bloqueios (D085, `docs/spec-agenda-visitas.md`) | `app/domain/agenda.py`, `app/domain/visit_chat.py` (escolha e textos), `app/models/agenda.py`, `app/workers/agenda.py` (serviço, travas, `ServiceAgenda`), `app/workers/engine.py` (`_visit_*`), job `pre_agendamentos` em `app/scheduler/app.py`, migração 0020 | `tests/unit/domain/test_agenda.py`, `tests/unit/domain/test_visit_chat.py`, `tests/integration/test_agenda_service.py`, ouro V01–V07, E2E A27–A28 |
 
 ## Invariantes que nenhuma linha autoriza quebrar
 

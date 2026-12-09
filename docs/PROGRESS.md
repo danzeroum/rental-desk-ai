@@ -20,8 +20,17 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Simulador WhatsApp do operador (demonstração comercial ao vivo) | ✅ concluído | PR próprio | entra na próxima versão |
 | Modalidades: temporada, locação anual e venda | ✅ concluído | PR próprio | entra na próxima versão |
 | Marco 2 do plano Assistente Certo · gestão de imobiliárias pelo operador (D084) | ✅ concluído | PR próprio | entra na próxima versão |
-| V1.1 · Agenda de visitas (D085) | 🚧 etapa 2 de 7 (serviço com travas) | PR próprio | 1.1 |
+| V1.1 · Agenda de visitas (D085) | 🚧 etapa 3 de 7 (conversa) | PR próprio | 1.1 |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
+
+---
+
+## Agenda de visitas, etapa 3 (D085) — 09/12/2026
+
+- Conversa: oferta de horários, escolha (número, dia, data, hora), outro horário, desmarcação;
+  textos por template; `VisitAgenda` com implementação real e em memória; agenda opt-in por
+  imobiliária. Testes: `tests/unit/domain/test_visit_chat.py`, ouro V01–V07, E2E A27–A28,
+  pipeline em `tests/integration/test_agenda_service.py`. Próxima: etapa 4 (corretor e painel).
 
 ---
 

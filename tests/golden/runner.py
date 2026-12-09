@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any, Final
 
@@ -23,11 +23,13 @@ import yaml
 
 from app.adapters.fake_llm import FakeLLM
 from app.adapters.llm import LLMClient, LLMResponse
+from app.core.config import TIMEZONE
 from app.core.masking import mask_pii
 from app.domain.catalog import BlockData
 from app.domain.prompts import HistoryItem
 from app.domain.render import LEGAL_NOTICE, br_date, brl
 from app.domain.state import ConversationState
+from app.domain.visit_chat import MemoryAgenda
 from app.importer.sample import DEMO_TENANT_NAME, build_sample
 from app.workers.engine import Catalog, ConversationEngine, TurnContext, TurnResult
 
@@ -60,6 +62,8 @@ class Case:
     llm: str = "ok"  # ok | down | bad_writer
     brokers_back: str | None = None  # fora do horário: quando os corretores voltam
     extra_blocks: list[BlockData] = field(default_factory=list)
+    agenda: bool = False
+    """D085: agenda de visitas ligada (agenda em memória, 8h do dia do caso)."""
 
 
 @dataclass
@@ -103,6 +107,7 @@ def load_cases(directory: Path = CASES_DIR) -> list[Case]:
                     extra_blocks=[
                         BlockData(b["codigo"], b["inicio"], b["fim"]) for b in raw.get("blocks", [])
                     ],
+                    agenda=raw.get("agenda", False),
                 )
             )
     return cases
@@ -174,6 +179,8 @@ def fact_violations(result: TurnResult) -> list[str]:
             allowed_dates |= {br_date(q.package.start_date), br_date(q.package.end_date)}
     if result.decision and result.decision.property_code:
         allowed_codes.add(result.decision.property_code)
+    if result.state.offered_property:  # D085: imóvel da oferta de horários, resolvido em código
+        allowed_codes.add(result.state.offered_property)
     violations = [f"valor {m}" for m in _MONEY.findall(text) if m not in allowed_money]
     violations += [f"data {d}" for d in _DATE.findall(text) if d not in allowed_dates]
     violations += [f"código {c}" for c in _CODE.findall(text) if c not in allowed_codes]
@@ -199,6 +206,12 @@ def _check_expect(expect: dict[str, Any], result: TurnResult) -> list[str]:
     for code in expect.get("offers_exclude", []):
         if code in offers:
             failures.append(f"casa {code} não deveria ser oferecida")
+    offered = len(result.state.offered_slots)
+    if "slots_offered" in expect and offered != expect["slots_offered"]:
+        failures.append(f"horários oferecidos {offered}, esperados {expect['slots_offered']}")
+    if "booked" in expect and bool(result.state.booking_id) != expect["booked"]:
+        booked = bool(result.state.booking_id)
+        failures.append(f"pré-agendamento {booked}, esperado {expect['booked']}")
     for snippet in expect.get("contains", []):
         if snippet not in result.text:
             failures.append(f"faltou: {snippet!r}")
@@ -219,6 +232,8 @@ async def run_case(case: Case, llm: LLMClient | None = None) -> list[TurnReport]
     state = ConversationState()
     history: list[HistoryItem] = []
     reports: list[TurnReport] = []
+    start = datetime.combine(case.today, time(8), TIMEZONE)
+    agenda = MemoryAgenda(now=start) if case.agenda else None
     for index, turn in enumerate(case.turns):
         ctx = TurnContext(
             today=case.today, tenant_name=DEMO_TENANT_NAME, assistant_name="Lia", tone="formal",
@@ -226,7 +241,7 @@ async def run_case(case: Case, llm: LLMClient | None = None) -> list[TurnReport]
             first_response=index == 0, state=state, history=list(history),
             new_text=None if turn.audio_failed else turn.guest, catalog=catalog,
             data_fresh=case.data_fresh, audio_not_understood=turn.audio_failed,
-            brokers_back=case.brokers_back,
+            brokers_back=case.brokers_back, agenda=agenda,
         )  # fmt: skip
         result = await engine.run(ctx)
         failures = _check_expect(turn.expect, result)

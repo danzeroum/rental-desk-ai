@@ -1,3 +1,4 @@
+# ruff: noqa: F811 - as fixtures `redis` e `keyring` vêm de test_pipeline
 """Agenda de visitas, serviço (D085, etapa 2): oferta com rodízio, pré-agendamento com travas,
 pedidos simultâneos, confirmação, recusa, desmarcação, expiração, bloqueios e isolamento."""
 
@@ -8,19 +9,32 @@ import uuid
 from datetime import datetime, timedelta
 
 import pytest
+from redis.asyncio import Redis
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from app.adapters.fake_llm import FakeLLM
 from app.core.config import TIMEZONE
+from app.core.crypto import Keyring
 from app.core.rls import global_session, tenant_session
 from app.domain import agenda as rules
-from app.models import AppUser, AuditLog, AvailabilityRule, Booking, Resource, Tenant, TenantMember
+from app.models import (
+    AppUser,
+    AuditLog,
+    AvailabilityRule,
+    Booking,
+    Handoff,
+    Resource,
+    Tenant,
+    TenantMember,
+)
 from app.models.enums import MemberRole
 from app.scheduler.runner import tenants_with_due_holds
 from app.workers import agenda
 from app.workers.agenda import AgendaError
 from tests.factories import create_tenant
 from tests.integration.test_panel_operator import Sessions
+from tests.integration.test_pipeline import World, keyring, redis, setup_tenant  # noqa: F401
 
 pytestmark = pytest.mark.integration
 NOW = datetime(2026, 12, 14, 8, 0, tzinfo=TIMEZONE)  # segunda, 8h
@@ -233,3 +247,35 @@ async def test_scheduler_finds_tenants_with_due_holds(
     assert tenant_id in await tenants_with_due_holds(ops_engine)
     await agenda.expire_due(app_sessions, tenant_id, now=datetime.now(TIMEZONE))
     assert tenant_id not in await tenants_with_due_holds(ops_engine)
+
+
+async def test_pipeline_offers_holds_and_links_the_booking_to_the_handoff(
+    app_sessions: Sessions, ops_sessions: Sessions, redis: Redis, keyring: Keyring
+) -> None:
+    """Etapa 3 de ponta a ponta no pipeline real: com a agenda ligada, o pedido de visita
+    oferece horários; o número escolhido vira pré-agendamento ligado à passagem `visit`; a
+    desmarcação libera. Sem agenda ligada, o pedido segue como passagem."""
+    tenant_id, pnid = await setup_tenant(app_sessions, ops_sessions, keyring)
+    await _broker(app_sessions, tenant_id, "Corretora Ana")
+    world = World(app_sessions, redis, keyring, FakeLLM())
+    await world.say(pnid, "Quero agendar uma visita na CASA03")
+    async with tenant_session(app_sessions, tenant_id) as session:
+        plain = await session.scalar(select(Handoff.reason))
+    assert plain == "visit" and await _bookings(app_sessions, tenant_id) == []
+    async with ops_sessions() as session, session.begin():
+        await session.execute(
+            update(Tenant).where(Tenant.id == tenant_id).values(agenda_config={"enabled": True})
+        )
+    await world.say(pnid, "Quero agendar uma visita na CASA03")
+    offer = world.gateway.sent[-1].body
+    assert "Tenho estes horários para visitar" in offer and "1) " in offer
+    await world.say(pnid, "1")
+    held = world.gateway.sent[-1].body
+    assert held.startswith("Pré-agendei sua visita ao CASA03")
+    [booking] = await _bookings(app_sessions, tenant_id)
+    assert booking.status == "hold" and booking.handoff_id is not None
+    assert booking.conversation_id is not None
+    await world.say(pnid, "não vou poder ir, pode desmarcar")
+    assert world.gateway.sent[-1].body.startswith("Pronto, desmarquei sua visita")
+    assert (await _bookings(app_sessions, tenant_id))[0].status == "cancelled"
+    assert "booking_cancelled" in await _events(app_sessions, tenant_id)

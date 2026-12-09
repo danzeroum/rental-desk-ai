@@ -6,7 +6,7 @@ puras: recebem um estado e devolvem outro, sem alterar o original.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Final
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -65,6 +65,12 @@ class ConversationState(BaseModel):
     slots_before_edit: Slots | None = None
     """Filtros antes da última edição pedida ("tira o bairro"): "volta como era antes" desfaz
     uma edição (D080)."""
+    offered_slots: list[datetime] = Field(default_factory=list, max_length=5)
+    """Agenda (D085): horários oferecidos na última resposta, na ordem numerada."""
+    offered_property: str | None = None
+    booking_id: str | None = None
+    """Pré-agendamento ou visita desta conversa (para desmarcar)."""
+    booking_start: datetime | None = None
     callback_requested: bool = False
     """Passagem num canal sem retorno pela conversa (chat do site, Telegram) pediu um WhatsApp ou
     telefone e ainda não veio (D083): o próximo número digitado vai para a passagem."""
