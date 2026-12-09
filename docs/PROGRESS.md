@@ -19,7 +19,20 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Kit de demonstração para vendas (entre a rc e a v1.0.0) | ✅ concluído | PR próprio, após o merge do #1 | entra na próxima versão |
 | Simulador WhatsApp do operador (demonstração comercial ao vivo) | ✅ concluído | PR próprio | entra na próxima versão |
 | Modalidades: temporada, locação anual e venda | ✅ concluído | PR próprio | entra na próxima versão |
+| Marco 2 do plano Assistente Certo · gestão de imobiliárias pelo operador (D084) | ✅ concluído | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
+
+---
+
+## Gestão de imobiliárias pelo operador (D084) — 09/12/2026
+
+- **D084:** criar pelo painel (política `tenant_operator_insert`, migração 0019), convite do
+  gestor (reenviar/trocar), nome e modalidades, suspender/reativar com motivo na trilha; suspensa:
+  sem resposta ao público, chat do site indisponível, sem escalonamento, painel só leitura (menos
+  titular); reativação volta ao estado anterior. Trava no banco contra sair da suspensão sem
+  operador. Testes: `tests/unit/domain/test_tenant_admin.py`,
+  `tests/integration/test_operador_imobiliarias.py` (permissões no app e no banco, só leitura,
+  reativação, convites, isolamento), `test_webchat_channel.py`.
 
 ---
 

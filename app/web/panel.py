@@ -27,6 +27,7 @@ from app.web import (
     routes_shadow,
     routes_simulator,
     routes_sync,
+    routes_tenant_admin,
     routes_trace,
 )
 from app.web.common import SECURITY_HEADERS, WEB_DIR, LoginRequired, redirect, render
@@ -97,6 +98,7 @@ def install_panel(app: FastAPI) -> None:
         routes_settings,
         routes_channels,
         routes_operator,
+        routes_tenant_admin,
         routes_privacy,
         routes_shadow,
         routes_sync,

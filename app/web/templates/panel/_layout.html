@@ -2,6 +2,7 @@
    inferior no celular e faixa do modo suporte. Cada página define {% set atual = "<id>" %} antes
    do conteúdo; `nav` vem de app/web/nav.py (injetado pelo tenant_context). -#}
 {% extends "base.html" %}
+{% from "_icones.html" import icone_aviso %}
 {% from "_icones.html" import icone, marca %}
 {% set gestor = session.role in ("gestor", "operador") %}
 
@@ -66,6 +67,7 @@
   </nav>
 
   <main id="conteudo" tabindex="-1" class="conteudo">
+    {% if suspended %}<p class="aviso alerta" role="status">{{ icone_aviso("alerta") }}<span>Imobiliária suspensa pelo operador: o assistente não responde ao público e o painel está só para consulta. Fale com o suporte.</span></p>{% endif %}
     {% include "_avisos.html" %}
     {% block content %}{% endblock %}
   </main>

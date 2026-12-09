@@ -1,7 +1,8 @@
 """Criação de imobiliária (tarefa global do operador, SPEC seção 6).
 
-Só o papel `rentaldesk_ops` insere em `tenant`; por isso roda por comando no
-contêiner do scheduler (`make tenant`), nunca no caminho de requisição. O resto
+Dois caminhos para a linha em `tenant`: o comando no contêiner do scheduler (`make tenant`,
+papel `rentaldesk_ops`) e o painel do operador (D084), com o papel da aplicação e a política
+`tenant_operator_insert`, que só aceita um operador ativo identificado na sessão. O resto
 (rota do link de privacidade, aviso v1, gestor) entra com o papel da aplicação e RLS.
 """
 
@@ -10,6 +11,8 @@ from __future__ import annotations
 import re
 import unicodedata
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 from sqlalchemy import select
@@ -45,8 +48,31 @@ class NewTenant:
     gestor_has_password: bool
 
 
-async def _free_slug(ops: async_sessionmaker[AsyncSession], base: str) -> str:
-    async with ops() as session:
+class _TenantWriter:
+    """Sessão que lê e insere em `tenant`: papel de operação (comando) ou operador no painel."""
+
+    def __init__(
+        self,
+        app: async_sessionmaker[AsyncSession],
+        ops: async_sessionmaker[AsyncSession] | None,
+        operator_id: uuid.UUID | None,
+    ) -> None:
+        if ops is None and operator_id is None:
+            raise OnboardingError("criar imobiliária exige o papel de operação ou um operador")
+        self.app, self.ops, self.operator_id = app, ops, operator_id
+
+    @asynccontextmanager
+    async def session(self) -> AsyncIterator[AsyncSession]:
+        if self.ops is not None:
+            async with self.ops() as session, session.begin():
+                yield session
+        else:
+            async with global_session(self.app, user_id=self.operator_id) as session:
+                yield session
+
+
+async def _free_slug(writer: _TenantWriter, base: str) -> str:
+    async with writer.session() as session:
         taken = set(
             (
                 await session.execute(select(Tenant.slug).where(Tenant.slug.like(f"{base}%")))
@@ -58,27 +84,34 @@ async def _free_slug(ops: async_sessionmaker[AsyncSession], base: str) -> str:
 
 
 async def create_tenant(
-    ops: async_sessionmaker[AsyncSession],
+    ops: async_sessionmaker[AsyncSession] | None,
     app: async_sessionmaker[AsyncSession],
     *,
     name: str,
     gestor_email: str,
     gestor_name: str,
     is_demo: bool = False,
+    operator_id: uuid.UUID | None = None,
+    modalities: list[str] | None = None,
 ) -> NewTenant:
+    """`ops` (comando) ou `operator_id` (painel, D084). No painel a criação fica registrada na
+    trilha da nova imobiliária com o id do operador."""
     name, email = name.strip(), gestor_email.strip().lower()
     if not name or len(name) > 120:  # noqa: PLR2004
         raise OnboardingError("o nome precisa ter de 1 a 120 caracteres")
     if "@" not in email:
         raise OnboardingError(f"e-mail inválido: {gestor_email!r}")
-    slug = await _free_slug(ops, slugify(name))
+    writer = _TenantWriter(app, ops, operator_id)
+    slug = await _free_slug(writer, slugify(name))
     tenant_id = uuid.uuid4()
-    async with ops() as session, session.begin():
+    extra = {"modalities": modalities} if modalities else {}
+    async with writer.session() as session:
         session.add(
             Tenant(
-                id=tenant_id, name=name, slug=slug, status=TenantStatus.ONBOARDING, is_demo=is_demo
+                id=tenant_id, name=name, slug=slug, status=TenantStatus.ONBOARDING,
+                is_demo=is_demo, **extra,
             )
-        )
+        )  # fmt: skip
     async with global_session(app) as session:
         user = await session.scalar(select(AppUser).where(AppUser.email == email))
         if user is None:
@@ -97,6 +130,7 @@ async def create_tenant(
         session.add(TenantMember(tenant_id=tenant_id, user_id=gestor_id, role=MemberRole.GESTOR))
         await append_audit(
             session, tenant_id=tenant_id, event_type="tenant_created",
-            payload={"slug": slug, "gestor_id": str(gestor_id), "is_demo": is_demo},
+            payload={"slug": slug, "gestor_id": str(gestor_id), "is_demo": is_demo,
+                     "by": str(operator_id) if operator_id else "comando"},
         )  # fmt: skip
     return NewTenant(tenant_id, slug, gestor_id, has_password)

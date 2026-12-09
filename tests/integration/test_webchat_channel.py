@@ -17,10 +17,11 @@ from sqlalchemy import select
 
 from app.core.config import Settings
 from app.core.crypto import Keyring
-from app.core.rls import tenant_session
+from app.core.rls import global_session, tenant_session
 from app.demo import seed_demo, seed_listing_demo
 from app.domain import render, webchat
-from app.models import AuditLog, Contact, Conversation, Handoff, Message, TenantChannel
+from app.models import AppUser, AuditLog, Contact, Conversation, Handoff, Message, TenantChannel
+from app.workers import tenant_admin
 from tests.conftest import make_settings
 from tests.integration.panel_client import PanelClient, panel_client
 from tests.integration.test_live_simulator import Worker, _enter, _operator
@@ -325,3 +326,25 @@ async def test_rate_limits_per_ip_and_subject_rights(
         assert erased.status_code == 200
         assert await _contact(app_sessions, demo.tenant_id, token) is None
         assert _poll(panel, key, token)["mensagens"] == []
+
+
+async def test_suspended_tenant_chat_is_unavailable(
+    panel: PanelClient, app_sessions: Sessions, ops_sessions: Sessions
+) -> None:
+    """D084: imobiliária suspensa pelo operador: o widget mostra "indisponível" e nada é gravado."""
+    demo = await seed_listing_demo(ops_sessions, app_sessions, now=NOW)
+    key = await _setup(panel, app_sessions, demo.tenant_id, SITE)
+    token = _session(panel, key)
+    operator = uuid.uuid4()
+    async with global_session(app_sessions) as session:
+        session.add(AppUser(id=operator, email=f"op-{operator.hex[:8]}@exemplo.com",
+                            display_name="Op", is_operator=True))  # fmt: skip
+    await tenant_admin.suspend(app_sessions, operator, demo.tenant_id, reason="teste", now=NOW)
+    try:
+        off = _send(panel, key, token, "Oi")
+        assert (
+            off.status_code == 503 and off.json()["erro"] == "O chat está indisponível no momento."
+        )
+        assert await _contact(app_sessions, demo.tenant_id, token) is None
+    finally:
+        await tenant_admin.reactivate(app_sessions, operator, demo.tenant_id, reason="fim do teste")

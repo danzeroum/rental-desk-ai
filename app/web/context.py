@@ -19,12 +19,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.rls import tenant_session
 from app.models import Tenant
-from app.models.enums import MemberRole
+from app.models.enums import MemberRole, TenantStatus
 from app.web.auth import PanelSession
 from app.web.common import panel_session
 from app.web.nav import load_nav
 
 OPERATOR_ROLE: Final = "operador"
+READ_ONLY_ALLOWED: Final = frozenset({"/painel/titular"})
+"""Imobiliária suspensa (D084) fica só para consulta, menos os direitos do titular: pedido de
+acesso ou exclusão de dados (LGPD, art. 18) é obrigação legal e não para com a suspensão."""
+SUSPENDED_MESSAGE: Final = (
+    "Imobiliária suspensa pelo operador: o painel está só para consulta. Fale com o suporte."
+)
 MANAGER_ROLES: Final = frozenset({MemberRole.GESTOR.value, OPERATOR_ROLE})
 
 
@@ -61,11 +67,14 @@ async def tenant_context(request: Request, panel: ActivePanel) -> TenantContext:
     if panel.tenant_uuid is None:
         raise HTTPException(status.HTTP_303_SEE_OTHER, headers={"Location": "/painel/escolher"})
     ctx = TenantContext(request, panel, panel.tenant_uuid)
-    if not request.headers.get("hx-request"):  # parcial HTMX não leva a casca
-        async with ctx.db() as session:
-            tenant = await session.get(Tenant, ctx.tenant_id)
-            if tenant is not None:
-                request.state.nav = await load_nav(session, tenant, ctx.now())
+    async with ctx.db() as session:
+        tenant = await session.get(Tenant, ctx.tenant_id)
+        suspended = tenant is not None and tenant.status == TenantStatus.SUSPENDED
+        request.state.suspended = suspended
+        if tenant is not None and not request.headers.get("hx-request"):  # parcial sem casca
+            request.state.nav = await load_nav(session, tenant, ctx.now())
+    if suspended and request.method != "GET" and request.url.path not in READ_ONLY_ALLOWED:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, SUSPENDED_MESSAGE)
     return ctx
 
 

@@ -34,7 +34,7 @@ from app.core.logging import bind_context, get_logger
 from app.core.rls import tenant_session
 from app.domain import webchat
 from app.models import Contact, Conversation, Message, PrivacyNotice, Tenant, TenantChannel
-from app.models.enums import Direction, MessageKind
+from app.models.enums import Direction, MessageKind, TenantStatus
 from app.workers.channels import WEB, WebChannel, route_web_tenant, web_channel
 from app.workers.ingest import ChannelContact, ingest_channel_message
 from app.workers.pipeline import privacy_url
@@ -83,12 +83,13 @@ async def _resolve(request: Request, key: str) -> _Channel | JSONResponse:
     bind_context(tenant_id=str(tenant_id))
     async with tenant_session(sessions, tenant_id) as session:
         channel = await web_channel(session, key)
+        tenant_status = await session.scalar(select(Tenant.status).where(Tenant.id == tenant_id))
     if channel is None:
         return _error(status.HTTP_404_NOT_FOUND, "canal desconhecido")
     if origin is None or not webchat.origin_allowed(origin, channel.allowed_origins):
         log.info("webchat_origem_recusada", tem_origem=origin is not None)
         return _error(status.HTTP_403_FORBIDDEN, "site não autorizado para este chat")
-    if not channel.enabled:
+    if not channel.enabled or tenant_status == TenantStatus.SUSPENDED:  # D084: suspensa
         return _error(status.HTTP_503_SERVICE_UNAVAILABLE, UNAVAILABLE, origin)
     return _Channel(tenant_id, channel, origin.lower().rstrip("/"))
 

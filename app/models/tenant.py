@@ -41,12 +41,20 @@ class Tenant(Timestamped, Base):
         CheckConstraint(
             "jsonb_typeof(institutional_profile) = 'object'", name="institutional_profile_object"
         ),
+        CheckConstraint(
+            "status_before_suspension IS NULL OR status_before_suspension IN "
+            "('onboarding', 'shadow', 'active')",
+            name="status_before_suspension",
+        ),
     )
 
     id: Mapped[UuidPk]
     name: Mapped[str] = mapped_column(String(120))
     slug: Mapped[str] = mapped_column(String(60), unique=True)
     status: Mapped[str] = mapped_column(String(20), server_default=TenantStatus.ONBOARDING.value)
+    status_before_suspension: Mapped[str | None] = mapped_column(String(20))
+    """D084: situação em que estava ao ser suspensa (a reativação parte dela)."""
+    suspended_at: Mapped[datetime | None]
     paused_at: Mapped[datetime | None]
     """RF19: botão "pausar assistente"; efeito imediato quando preenchido."""
     is_demo: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))

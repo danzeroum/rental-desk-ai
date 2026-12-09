@@ -44,7 +44,7 @@ O painel exige e-mail + senha + autenticador (TOTP) para todos.
 | Comando | O que faz |
 |---|---|
 | `make operator EMAIL=voce@exemplo.com` | Cria o operador e imprime o convite (72 h; também por e-mail com SMTP). O `install.sh` já pergunta no fim. |
-| `make tenant NAME="Imobiliária Sol" EMAIL=gestor@sol.com` | Cria a imobiliária (em implantação), o aviso de privacidade v1 e convida o gestor. Roda no contêiner do scheduler, o único com o papel de operação. |
+| `make tenant NAME="Imobiliária Sol" EMAIL=gestor@sol.com` | Cria a imobiliária (em implantação), o aviso de privacidade v1 e convida o gestor. Roda no contêiner do scheduler, o único com o papel de operação. O caminho do dia a dia é o painel: Operador → **Nova imobiliária** (D084). |
 | `make reset-totp EMAIL=pessoa@exemplo.com` | Perdeu o celular: apaga o autenticador e encerra as sessões; no próximo login a pessoa cadastra outro. |
 | `make seed-demo` | Cria ou renova a "Imobiliária Demo Riviera" (10 casas fictícias, temporada corrente) e as do kit de vendas (Maré Alta e Pousada Recanto da Enseada). Links do kit: Operador → Demonstração (`/operador/demo`); revogar desliga na hora. As conversas das imobiliárias demo são apagadas às 3h. |
 
@@ -54,6 +54,19 @@ em `/operador` e entra em qualquer uma com "Entrar como suporte", **escolhendo o
 comprovação, implantação, incidente, auditoria) e, se quiser, um detalhe curto como o nº do chamado.
 Sem motivo não entra. Quem, quando e para quê fica no `audit_log`, e o gestor vê em **Painel → Acessos
 do suporte**.
+
+**Gestão das imobiliárias (D084):** Operador → **Nova imobiliária** cria com nome, modalidades e o
+e-mail do gestor (convite de 72 h por e-mail; o link também aparece uma vez na tela, para mandar
+por outro meio). Em cada linha da Saúde, **Gerenciar** abre:
+- **Dados básicos:** nome e modalidades (o endereço do aviso de privacidade não muda).
+- **Gestor:** e-mail que já é da equipe reenvia o convite; e-mail novo convida e cancela o
+  convite pendente anterior. Gestor que já ativou a conta continua (a equipe tira em Equipe).
+- **Suspender / Reativar**, com motivo obrigatório (vai para a trilha, sem dado pessoal).
+  Suspensa: o assistente não responde (as mensagens ficam guardadas), o chat do site mostra
+  "indisponível", o escalonamento para e o painel da imobiliária fica **só para consulta**, menos
+  os direitos do titular. Reativada: quem atendia volta a atender; quem estava na implantação
+  volta em modo sombra se já tem planilha aprovada e número, senão volta à implantação.
+- Exclusão definitiva não existe no painel (guarda legal da trilha e dos backups).
 
 **Demonstração com o número de teste da Meta:** exporte o token só no shell e passe o `phone_number_id`:
 ```bash
