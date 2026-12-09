@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from datetime import timedelta
 
 import pytest
 from sqlalchemy import select, update
 
 from app.adapters.google_calendar import FakeGoogleCalendar
+from app.adapters.whatsapp import FakeWhatsAppGateway
 from app.core.crypto import Keyring
 from app.core.rls import tenant_session
 from app.domain.agenda import Interval
@@ -37,7 +39,7 @@ from app.models import (
     Tenant,
     TenantMember,
 )
-from app.models.agenda import EXPIRED_TOKEN
+from app.models.agenda import EXPIRED_CONNECTION
 from app.workers import agenda
 from app.workers.calendar_sync import CalendarConnectError, CalendarSync
 from app.workers.visits import VisitService
@@ -50,18 +52,26 @@ pytestmark = pytest.mark.integration
 CALLBACK = "https://app/painel/agenda/google/retorno"
 
 
-async def _resource_of(app: Sessions, tenant_id: uuid.UUID, index: int = 0) -> uuid.UUID:
+async def _resource_of(app: Sessions, tenant_id: uuid.UUID, name: str | None) -> uuid.UUID:
+    """Recurso do corretor `name` (ou o único, com `None`): a ordem dos recursos criados na
+    mesma transação não é fixa."""
     async with tenant_session(app, tenant_id) as session:
         resources = await agenda.sync_resources(session, tenant_id)
-    return resources[index].id
+    if name is None:
+        [resource] = resources
+        return resource.id
+    return next(r.id for r in resources if r.name == name)
 
 
 async def _connect(
-    sync: CalendarSync, app: Sessions, tenant_id: uuid.UUID, code: str, index: int = 0
+    sync: CalendarSync, app: Sessions, tenant_id: uuid.UUID, code: str, name: str | None = None
 ) -> uuid.UUID:
-    resource_id = await _resource_of(app, tenant_id, index)
-    await sync.connect(tenant_id, resource_id, code=code, redirect_uri=CALLBACK,
-                       user_id=uuid.uuid4())  # fmt: skip
+    resource_id = await _resource_of(app, tenant_id, name)
+    async with tenant_session(app, tenant_id) as session:
+        resource = await session.get(Resource, resource_id)
+    assert resource is not None
+    user_id = await _user_of(app, tenant_id, resource)
+    await sync.connect(tenant_id, resource_id, code=code, redirect_uri=CALLBACK, user_id=user_id)
     return resource_id
 
 
@@ -179,29 +189,23 @@ async def test_google_outage_timeout_and_revoked_token_fall_back_to_internal_age
     assert held is not None  # token recusado não trava o pré-agendamento
     async with tenant_session(app_sessions, tenant_id) as session:
         conn = await session.scalar(select(CalendarConnection))
-    assert conn is not None and conn.status == EXPIRED_TOKEN
+    assert conn is not None and conn.status == EXPIRED_CONNECTION
     assert [s.status for s in await sync.statuses(tenant_id)] == [CalendarStatus.EXPIRED]
     assert "calendar_token_expired" in await _events(app_sessions, tenant_id)
 
     # Com o token vencido, o Google nem é chamado; a confirmação vale e o evento fica de fora.
     google.fail_with, google.calls = None, []
-    visits = VisitService(sessions=app_sessions, gateway=_NoGateway(), keyring=keyring,
-                          calendars=sync, public_base_url="https://app", clock=lambda: NOW)  # fmt: skip
+    gateway = FakeWhatsAppGateway()
+    visits = VisitService(
+        sessions=app_sessions, gateway=gateway, keyring=keyring, calendars=sync,
+        public_base_url="https://app", clock=lambda: NOW,
+    )  # fmt: skip
     outcome = await visits.confirm(tenant_id, held.booking_id, users[0], via="panel")
     assert outcome.google is False and google.calls == [] and google.events == {}
+    assert gateway.sent == [] and gateway.templates == []  # visita sem conversa: nada sai
     [booking] = await _bookings(app_sessions, tenant_id)
     assert booking.status == "confirmed" and booking.external_event_id is None
     assert resource_id == booking.resource_id
-
-
-class _NoGateway:
-    """Nenhum envio esperado (visita sem conversa)."""
-
-    async def send_text(self, *args: object) -> str:  # pragma: no cover - falharia o teste
-        raise AssertionError("não devia enviar")
-
-    async def send_template(self, *args: object) -> str:  # pragma: no cover
-        raise AssertionError("não devia enviar")
 
 
 # --- (b) e (c) pelo WhatsApp, com o pipeline real ----------------------------------------------
@@ -218,6 +222,12 @@ async def _agenda_on(world: World, **config: int) -> FakeGoogleCalendar:
     async with tenant_session(world.app, world.tenant) as session:
         await session.execute(update(Tenant).where(Tenant.id == world.tenant)
                               .values(agenda_config={"enabled": True, **config}))  # fmt: skip
+        # Recursos criados na mesma transação empatam em `created_at`: fixa a ordem de cadastro
+        # (Ana, Bia, Caio) para o rodízio ser previsível.
+        for position, resource in enumerate(
+            sorted(await agenda.sync_resources(session, world.tenant), key=lambda r: r.name)
+        ):
+            resource.created_at = world.clock.now - timedelta(days=30 - position)
     return google
 
 
@@ -240,7 +250,7 @@ async def test_broker_1_confirms_visit_creates_google_event_and_tells_the_client
     ids = await team(world)
     google = await _agenda_on(world)
     assert world.service.visits is not None and world.service.visits.calendars is not None
-    await _connect(world.service.visits.calendars, world.app, world.tenant, "ana")
+    await _connect(world.service.visits.calendars, world.app, world.tenant, "ana", "Ana")
     await world.say("Quero agendar uma visita na CASA03")
     assert "Tenho estes horários para visitar" in world.gateway.sent[-1].body
     await world.say("1")
@@ -340,7 +350,8 @@ async def test_confirming_someone_elses_visit_moves_it_to_the_broker_when_free(
         owner = await session.get(Resource, held.resource_id)
         other = await session.scalar(select(Resource).where(Resource.id != held.resource_id))
     assert owner is not None and other is not None
-    other_user = next(u for u in users if u != await _user_of(app_sessions, tenant_id, owner))
+    owner_user = await _user_of(app_sessions, tenant_id, owner)
+    other_user = next(u for u in users if u != owner_user)
     confirmed = await agenda.confirm(app_sessions, tenant_id, held.booking_id,
                                      user_id=other_user, now=NOW)  # fmt: skip
     assert confirmed.resource_id == other.id  # quem confirma é quem vai

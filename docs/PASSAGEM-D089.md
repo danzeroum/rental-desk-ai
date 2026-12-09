@@ -1,14 +1,16 @@
 # Passagem de trabalho — D089 (rodapé + agenda etapa 4 + Google Agenda)
 
 Branch: `claude/agenda-etapa4-1796838714` (criada a partir da `main` em `38f58c2`, depois dos
-merges dos PRs #34 e #35). **Trabalho em andamento (WIP)**: o código compila, `ruff` e `mypy`
-passaram em `app/`, mas a suíte nova ainda **não foi rodada** e não há PR aberto.
+merges dos PRs #34 e #35).
+
+> **Concluída.** As seções 3 e 4 abaixo descrevem o estado do WIP e o roteiro seguido; o
+> resultado está na D089 (`docs/DECISIONS.md`), em `docs/PROGRESS.md` e no PR do branch.
 
 Leia antes: `CLAUDE.md`, `docs/SPEC.md`, `docs/spec-agenda-visitas.md`, `AGENTS.md`.
 
 ## 1. Pedido do usuário (resumo fiel)
 
-1. **Rodapé público:** trocar `assistentecerto.com · um produto BuildToValue` por
+1. **Rodapé público:** trocar a assinatura com o domínio (D086) por
    `Assistente Certo · um produto BuildToValue` (manual da marca). Nenhum grep pelo texto antigo
    pode sobrar no repositório. **Feito.**
 2. **Agenda etapa 4 + agenda externa:**

@@ -404,6 +404,7 @@
 | Arquivo | Cobre |
 |---|---|
 | `tests/unit/domain/test_agenda.py` | Agenda de visitas (D085): cálculo de horários livres, oferta e validade do pré-agendamento. |
+| `tests/unit/domain/test_calendar_sync.py` | Agenda externa (D089), parte pura: evento sem dado pessoal, limite de novas ofertas e o |
 | `tests/unit/domain/test_callback.py` | Contato de retorno na passagem (D083): canais sem retorno pela conversa (site, Telegram). |
 | `tests/unit/domain/test_catalog_citation.py` | D060: visita/proposta citando um código do catálogo aprovado sem busca antes. |
 | `tests/unit/domain/test_d080.py` | D080: desvios da bateria de 65 blocos com IA real (Maritaca S5-br-sp). |
@@ -447,6 +448,7 @@
 | `tests/unit/test_config.py` | — |
 | `tests/unit/test_crypto.py` | — |
 | `tests/unit/test_db_url.py` | — |
+| `tests/unit/test_google_calendar.py` | Cliente HTTP do Google Agenda (D089) com transporte de mentira: free/busy, erros de |
 | `tests/unit/test_google_sheet.py` | — |
 | `tests/unit/test_health.py` | — |
 | `tests/unit/test_http_fetch.py` | — |
@@ -482,6 +484,7 @@
 |---|---|
 | `tests/integration/conftest.py` | Banco real migrado; engines por papel (app sem BYPASSRLS, ops, dono). |
 | `tests/integration/panel_client.py` | Cliente do painel para testes: CSRF, login com senha + TOTP e relógio controlado. |
+| `tests/integration/test_agenda_etapa4.py` | Agenda, etapa 4 (D085) e agenda externa (D089), de ponta a ponta com banco real: |
 | `tests/integration/test_agenda_service.py` | Agenda de visitas, serviço (D085, etapa 2): oferta com rodízio, pré-agendamento com travas, |
 | `tests/integration/test_alerts.py` | Alertas ao operador: plataforma (fila, disco, backup) e imobiliárias, sem repetir. |
 | `tests/integration/test_audit_log.py` | Trilha de auditoria: só inclusão, encadeada por hash, detecta adulteração. |
@@ -508,6 +511,7 @@
 | `tests/integration/test_navegacao_areas.py` | Fase 3 do redesenho (D072): barra lateral por áreas com contagens, barra inferior no celular, |
 | `tests/integration/test_operador_fase7.py` | Fase 7 do redesenho (D076): casca do operador, Saúde com "Entrar…", Rastreio com o motivo da |
 | `tests/integration/test_operador_imobiliarias.py` | Gestão de imobiliárias pelo operador (D084): criar com convite, convite do gestor, editar, |
+| `tests/integration/test_painel_agenda.py` | Painel da agenda de visitas (D085 etapa 4, D089): configurações do gestor, conexão do Google |
 | `tests/integration/test_panel_auth.py` | Acesso ao painel (SPEC, seção 5): e-mail + senha + TOTP obrigatório para todos. |
 | `tests/integration/test_panel_manager.py` | Painel do gestor: planilha, datas, passagens, pausa, configurações e avisos (RF13-RF19, RF24). |
 | `tests/integration/test_panel_operator.py` | Painel do operador (RF23) e criação de imobiliária (tarefa global com papel de operação). |

@@ -6,6 +6,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Alterado
+- D089: rodapé público passa a "Assistente Certo · um produto BuildToValue" (manual da marca);
+  resumo da passagem de visita traz o horário pré-agendado e "2 recusa o horário"; a janela de
+  24 h do WhatsApp conta do horário informado pela Meta.
 - D088: marca v3 do Assistente Certo (símbolo 97 × 91 com versão escura e de 16 px, favicon
   SVG/ICO, ícone de app, prévia `og:*` só nas páginas públicas com `og:image` absoluta); o
   `marca.svg` antigo continua servido.
@@ -16,6 +19,13 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   política de privacidade e emissor do TOTP; rodapé com `assistentecerto.com`.
 
 ### Adicionado
+- D089 (agenda de visitas, etapa 4): o corretor confirma com "1" ou no painel (cliente avisado por
+  template, dentro da janela de 24 h) e recusa com "2" ou "Outro horário" (nova oferta automática
+  sem o horário recusado, até 2 vezes por padrão, ajustável de 0 a 5; depois a equipe combina e o
+  gestor é avisado). Tela "Agenda de visitas" com próximas visitas, configurações da agenda e
+  Google Agenda por corretor (OAuth com tokens cifrados; free/busy bloqueia horários; a visita
+  confirmada vira evento sem dado do cliente; falha do Google cai na agenda interna). Migração
+  0022 (`calendar_connection` com RLS, `booking.external_event_id`, `booking.declined_by`).
 - D087: operador marca chip de teste e desconecta/migra o número (com opção de suspender);
   Passagens mostra as conversas em atendimento humano com "Devolver ao assistente"; respostas do
   modo sombra se atualizam sozinhas; teste de reentrega da Meta sem duplicar nada.

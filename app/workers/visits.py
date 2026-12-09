@@ -348,9 +348,12 @@ class VisitService:
 async def within_whatsapp_window(
     session: AsyncSession, conversation_id: uuid.UUID, now: datetime
 ) -> bool:
-    """Última mensagem do cliente há menos de 24 h (regra da Cloud API para texto livre)."""
+    """Última mensagem do cliente há menos de 24 h (regra da Cloud API para texto livre).
+    Conta do horário informado pela Meta (`external_timestamp`), que é o que a Cloud API usa;
+    sem ele, do recebimento."""
+    received = func.coalesce(Message.external_timestamp, Message.created_at)
     last = await session.scalar(
-        select(func.max(Message.created_at)).where(
+        select(func.max(received)).where(
             Message.conversation_id == conversation_id, Message.direction == Direction.INBOUND
         )
     )

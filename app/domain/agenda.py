@@ -54,24 +54,27 @@ class Settings:
         data = raw or {}
         defaults = cls()
 
-        def minutes(key: str, default: timedelta, low: int, high: int) -> timedelta:
+        def whole(key: str, low: int, high: int) -> int | None:
+            """Inteiro na faixa; `true`/`false` do JSON não valem como número."""
             value = data.get(key)
-            if not isinstance(value, int) or not low <= value <= high:
-                return default
-            return timedelta(minutes=value)
+            if isinstance(value, bool) or not isinstance(value, int):
+                return None
+            return value if low <= value <= high else None
 
-        horizon = data.get("horizon_days")
-        reoffers = data.get("max_reoffers")
+        def minutes(key: str, default: timedelta, low: int, high: int) -> timedelta:
+            value = whole(key, low, high)
+            return default if value is None else timedelta(minutes=value)
+
+        horizon = whole("horizon_days", 1, 60)
+        reoffers = whole("max_reoffers", 0, MAX_REOFFERS)
         return cls(
             duration=minutes("duration_minutes", defaults.duration, 15, 480),
             step=minutes("step_minutes", defaults.step, 5, 240),
             buffer=minutes("buffer_minutes", defaults.buffer, 0, 240),
             min_notice=minutes("min_notice_minutes", defaults.min_notice, 0, 7 * 24 * 60),
-            horizon_days=horizon if isinstance(horizon, int) and 1 <= horizon <= 60 else 14,  # noqa: PLR2004
+            horizon_days=defaults.horizon_days if horizon is None else horizon,
             hold_for=minutes("hold_minutes", defaults.hold_for, 10, 7 * 24 * 60),
-            max_reoffers=reoffers
-            if isinstance(reoffers, int) and 0 <= reoffers <= MAX_REOFFERS
-            else defaults.max_reoffers,
+            max_reoffers=defaults.max_reoffers if reoffers is None else reoffers,
         )
 
 

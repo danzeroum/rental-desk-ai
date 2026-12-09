@@ -394,7 +394,7 @@ class HandoffService:
         if command in ASSUME_WORDS:
             reply, audit_reply = await self._member_assume(tenant_id, user_id, pending_id, visit_id)
         elif command in DECLINE_WORDS and self.visits is not None:
-            reply = await self._member_decline(tenant_id, user_id, visit_id)
+            reply = await self._member_decline(self.visits, tenant_id, user_id, visit_id)
         await send_reply(
             self.sessions, self.gateway, self.keyring,
             tenant_id=tenant_id, conversation_id=conversation_id, text=reply,
@@ -409,7 +409,7 @@ class HandoffService:
     ) -> tuple[str, str | None]:  # fmt: skip
         if pending_id is None:
             if visit_id is not None and self.visits is not None:
-                return await self._member_confirm(tenant_id, user_id, visit_id), None
+                return await self._member_confirm(self.visits, tenant_id, user_id, visit_id), None
             return notices.BROKER_NOTHING_PENDING, None
         try:
             handoff = await self.assume(tenant_id, pending_id, user_id, via="whatsapp")
@@ -421,30 +421,30 @@ class HandoffService:
         reply = notices.BROKER_ASSUMED.format(guest=snap.guest_phone)
         audit = notices.BROKER_ASSUMED.format(guest="[TELEFONE]")
         if booking is not None and self.visits is not None:
-            extra = await self._member_confirm(tenant_id, user_id, booking)
+            extra = await self._member_confirm(self.visits, tenant_id, user_id, booking)
             reply, audit = f"{reply} {extra}", f"{audit} {extra}"
         return reply, audit
 
+    @staticmethod
     async def _member_confirm(
-        self, tenant_id: uuid.UUID, user_id: uuid.UUID, booking_id: uuid.UUID
+        visits: VisitService, tenant_id: uuid.UUID, user_id: uuid.UUID, booking_id: uuid.UUID
     ) -> str:
-        assert self.visits is not None  # noqa: S101 - quem chama confere
         try:
-            outcome = await self.visits.confirm(tenant_id, booking_id, user_id, via="whatsapp")
+            outcome = await visits.confirm(tenant_id, booking_id, user_id, via="whatsapp")
         except AgendaError as exc:
             return f"{str(exc).capitalize()}."
         return notices.broker_visit_confirmed(
             outcome.label, google=outcome.google, client=outcome.client_line()
         )
 
+    @staticmethod
     async def _member_decline(
-        self, tenant_id: uuid.UUID, user_id: uuid.UUID, visit_id: uuid.UUID | None
+        visits: VisitService, tenant_id: uuid.UUID, user_id: uuid.UUID, visit_id: uuid.UUID | None
     ) -> str:
-        assert self.visits is not None  # noqa: S101 - quem chama confere
         if visit_id is None:
             return notices.BROKER_NO_VISIT_PENDING
         try:
-            outcome = await self.visits.decline(tenant_id, visit_id, user_id, via="whatsapp")
+            outcome = await visits.decline(tenant_id, visit_id, user_id, via="whatsapp")
         except AgendaError as exc:
             return f"{str(exc).capitalize()}."
         return notices.broker_visit_declined(outcome.label, client=outcome.client_line())

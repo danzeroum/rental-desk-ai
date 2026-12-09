@@ -40,7 +40,7 @@ from app.domain.calendar_sync import (
     visit_event,
 )
 from app.models import Booking, CalendarConnection, Property, Resource, Tenant, TenantMember
-from app.models.agenda import CONNECTED, EXPIRED_TOKEN
+from app.models.agenda import CONNECTED, EXPIRED_CONNECTION
 
 log = get_logger(__name__)
 
@@ -142,7 +142,9 @@ class CalendarSync:
 
     async def _access_token(self, tenant_id: uuid.UUID, resource_id: uuid.UUID) -> str:
         """Token válido; renova antes de vencer e guarda o novo, cifrado."""
-        assert self.api is not None  # noqa: S101 - só chamado com o Google configurado
+        api = self.api
+        if api is None:
+            raise CalendarAuthError("Google Agenda não configurado neste servidor")
         now = self.clock()
         async with tenant_session(self.sessions, tenant_id) as session:
             conn = await self._connection(session, resource_id)
@@ -166,7 +168,7 @@ class CalendarSync:
             return access
         if refresh is None:
             raise CalendarAuthError("token vencido e sem renovação")
-        tokens = await self.api.refresh(refresh)
+        tokens = await api.refresh(refresh)
         async with tenant_session(self.sessions, tenant_id) as session:
             conn = await self._connection(session, resource_id, lock=True)
             if conn is not None:
@@ -199,8 +201,8 @@ class CalendarSync:
                 conn.last_ok_at = now
                 return
             conn.last_error_at = now
-            if isinstance(error, CalendarAuthError) and conn.status != EXPIRED_TOKEN:
-                conn.status = EXPIRED_TOKEN
+            if isinstance(error, CalendarAuthError) and conn.status != EXPIRED_CONNECTION:
+                conn.status = EXPIRED_CONNECTION
                 await append_audit(
                     session, tenant_id=tenant_id, event_type="calendar_token_expired",
                     payload={"resource_id": str(resource_id), "provider": conn.provider},

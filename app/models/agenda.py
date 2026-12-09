@@ -162,8 +162,8 @@ class Booking(TenantScoped, Timestamped, Base):
 
 CONNECTION_PROVIDERS = ("google",)
 CONNECTED = "connected"
-EXPIRED_TOKEN = "expired"  # noqa: S105 - situação, não segredo
-CONNECTION_STATUSES = (CONNECTED, EXPIRED_TOKEN)
+EXPIRED_CONNECTION = "expired"
+CONNECTION_STATUSES = (CONNECTED, EXPIRED_CONNECTION)
 
 
 class CalendarConnection(TenantScoped, Timestamped, Base):

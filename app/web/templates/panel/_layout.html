@@ -74,7 +74,7 @@
   </main>
 </div>
 
-{# Celular: barra inferior. Corretor: Passagens · Datas · Eu. Gestor: Passagens · Datas · Início · Menu. #}
+{# Celular: barra inferior. Corretor: Passagens · Datas · Agenda · Eu. Gestor: Passagens · Datas · Início · Menu. #}
 <nav class="barra-inferior" aria-label="Menu">
   <a href="/painel/passagens"{% if atual == "passagens" %} aria-current="page"{% endif %}>
     {{ icone("passagem") }}Passagens{% if nav and nav.passagens_abertas %}<span class="contagem" aria-label="{{ nav.passagens_abertas }} abertas">{{ nav.passagens_abertas }}</span>{% endif %}</a>

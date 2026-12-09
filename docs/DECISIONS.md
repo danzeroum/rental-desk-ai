@@ -2121,5 +2121,86 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   1.4.11.
 - **Validação visual:** login, ajuda, status, manual da marca, Início e Passagens em 1440 px
   claro e escuro e 390 px, comparados com `imagens/prototipo/`. O símbolo, a proporção e a troca
-  para a versão escura batem. Diferença conhecida: o rodapé público diz "assistentecerto.com ·
-  um produto BuildToValue" (D086); o pacote mostra "Assistente Certo · um produto BuildToValue".
+  para a versão escura batem. Diferença conhecida na época: o rodapé público usava o domínio
+  (D086) no lugar do nome; a D089 alinhou ao manual ("Assistente Certo · um produto
+  BuildToValue").
+
+## D089 · Agenda de visitas, etapa 4: corretor confirma e recusa, nova oferta e Google Agenda
+
+- **Contexto:** a D085 deixou a confirmação ao cliente e a recusa do corretor para a etapa 4, e
+  a sincronia com Google em "Fica fora". Por decisão do produto (09/12/2026), a etapa 4 traz
+  também a agenda externa do corretor no Google, só no que a oferta precisa (ocupado) e no que o
+  corretor quer ver (a visita confirmada). Junto, o rodapé público passa a "Assistente Certo · um
+  produto BuildToValue" (manual da marca), com teste de ausência da assinatura anterior.
+- **Decisões do produto (respondidas pelo usuário):**
+  - **Dado no evento do Google:** nenhum dado pessoal. Título padronizado ("Visita CASA03 ·
+    título"), código, título e bairro do imóvel, horário e o link da passagem no painel. Nome e
+    telefone ficam no painel (D085 §2.4 mantido). A política de privacidade não muda.
+  - **Quem conecta:** cada corretor, a própria agenda, entrando no painel com o acesso dele. O
+    gestor vê a situação de todos e pode desconectar qualquer um. Agenda compartilhada da equipe
+    fica de fora.
+  - **Limite de novas ofertas após recusa:** 2 por passagem, ajustável de 0 a 5
+    (`agenda_config.max_reoffers`).
+  - **Quando o evento vai ao Google:** só na confirmação. O pré-agendamento ocupa só a agenda
+    interna.
+- **Porta `CalendarProvider` (`app/domain/calendar_sync.py`):**
+  - `InternalCalendarProvider` (padrão): a base (`availability_rule` + `booking`) já é a agenda
+    de visitas; não soma ocupado nem grava fora. `calendars.html`, `blocks.html` e `data*.html`
+    são das noites das casas de temporada (iCal do Airbnb), não da agenda de visitas.
+  - `GoogleCalendarProvider`: free/busy do corretor somado ao ocupado interno; evento da visita
+    confirmada; evento apagado na recusa ou desmarcação.
+  - Alternativa descartada: gravar o ocupado do Google como `availability_rule` (cópia que
+    envelhece e mistura origem).
+- **Free/busy fora das travas:** lido antes de `offer_slots` e de novo antes do `hold`, fora das
+  transações que travam linhas, com tempo-limite de 6 s por corretor. Falha, lentidão ou rede →
+  segue só com a agenda interna (a oferta nunca trava por causa do Google). Recusa de credencial
+  (400/401/403) → conexão vira `expired` ("Token expirado" no painel) com auditoria
+  `calendar_token_expired`; até reconectar, o Google nem é chamado.
+- **OAuth 2.0 por corretor:**
+  - escopos mínimos `calendar.freebusy` + `calendar.events` (sem ler o conteúdo dos eventos);
+    falta de um deles na volta → recusa com mensagem clara;
+  - `state` aleatório no Redis (`rd:gcal:state:<token>`, 10 min, uso único por `GETDEL`), preso à
+    imobiliária e ao usuário logado;
+  - tokens cifrados (`Keyring`, contexto preso à imobiliária e ao corretor), nunca em log,
+    exceção ou página; renovação automática faltando 1 min; desconectar apaga e revoga no
+    Google (falha na revogação não impede);
+  - tabela `calendar_connection` com RLS (migração 0022), mais `booking.external_event_id` e
+    `booking.declined_by`;
+  - `HttpGoogleCalendar` só com `GOOGLE_OAUTH_CLIENT_ID` e `GOOGLE_OAUTH_CLIENT_SECRET`; sem
+    eles, o painel mostra "indisponível" e vale a agenda interna; testes usam
+    `FakeGoogleCalendar`.
+  - CSP: `form-action 'self' https://accounts.google.com` (o POST "Conectar" termina no Google).
+- **Confirmar ("1" no WhatsApp ou o painel):** `confirmed` com quem e quando, auditoria, evento no
+  Google (se conectado) e mensagem ao cliente por template. Quem confirma é quem vai: o aviso da
+  passagem vai ao corretor dono do pré-agendamento; outro corretor que confirma assume a visita
+  se estiver livre (senão "você tem outro compromisso…"); o gestor confirma sem mudar o dono.
+  Repetir "1" não duplica evento nem mensagem.
+- **Recusar ("2" ou "Outro horário" no painel):** libera o horário, apaga o evento externo (se
+  havia) e manda ao cliente nova oferta livre de verdade (interna + Google), sem o horário
+  recusado. "2" recusa **sem assumir** a passagem; a nova oferta devolve a conversa ao assistente
+  (`status=assistant`, `muted_until=agora`), que lê a escolha. Novo pré-agendamento na mesma
+  passagem avisa o corretor dono (`VisitService.notify_rehold`, template `passagem_corretor` com
+  o horário no resumo). Visita já confirmada também pode ser recusada.
+- **Depois do limite, sem horário livre ou sem poder escrever ao cliente:** a equipe combina. O
+  cliente recebe `render.VISIT_TEAM_WILL_SCHEDULE` (se der), os gestores com consentimento
+  recebem `passagem_copia_gestor` com o motivo e a trilha grava `visit_reoffer_stopped`.
+- **Janela de 24 h do WhatsApp:** contada do horário informado pela Meta na última mensagem do
+  cliente (`message.external_timestamp`; sem ele, do recebimento). Fora dela, com imobiliária
+  pausada, suspensa ou em sombra, ou contato com PARAR: nada de texto livre ao cliente,
+  auditoria `visit_client_not_notified` e o corretor é avisado para falar com ele. Telegram e
+  chat do site: sempre.
+- **Painel (`/painel/agenda`, design system Maré, alvos ≥ 44 px):** próximas visitas com
+  confirmar e recusar; Google Agenda (Conectado / Token expirado / Apenas agenda interna); para o
+  gestor, a situação de todos e as configurações da agenda (liga/desliga e padrões, com faixa
+  validada). Avisos e erros vão por chave na URL (`?aviso=`/`?erro=`), nunca texto refletido.
+  Menu: "Agenda de visitas" na lateral de gestor e corretor; a barra inferior do corretor no
+  celular passa a Passagens · Datas · Agenda · Eu (a do gestor não muda).
+- **Rodízio:** recursos criados na mesma transação empatam em `created_at`; o desempate segue o
+  `id` (comportamento já existente). Os testes fixam a ordem de cadastro.
+- **`agenda.Settings.from_json`:** `true`/`false` do JSON deixam de valer como número (antes,
+  `true` virava 1).
+- **Item humano:** criar o cliente OAuth no Google Cloud e definir as variáveis
+  (`docs/runbook.md`, "Google Agenda").
+- **Fica de fora (etapas seguintes):** bloqueios e grade semanal pelo painel; link iCal por
+  corretor (etapa 5); visitas no lembrete das 9h (etapa 6); aviso ao cliente quando o
+  pré-agendamento vence; agenda compartilhada da equipe.

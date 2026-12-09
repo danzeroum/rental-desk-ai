@@ -58,7 +58,7 @@ Itens **não** aceitos das revisões: fixar um modelo de IA específico no códi
 
 **Fora da Versão 1.0, por decisão de produto (não por falta de tempo):** confirmar reserva, cobrar sinal ou negociar preço — sempre humano, por segurança jurídica e porque é o trabalho do corretor; disparos de marketing — exigem consentimento específico e outro desenho de produto.
 
-**Planejado para versões seguintes:** integração direta por API com sistemas de gestão (Stays e similares) — 1.1; atendimento completo em inglês e espanhol — 1.1; **agenda de visitas com pré-agendamento confirmado pelo corretor** (agenda interna por corretor, bloqueio por imóvel, link iCal só leitura; o assistente nunca confirma sozinho) — 1.1, ver `docs/spec-agenda-visitas.md` e D085; caixa de entrada web compartilhada (Chatwoot) para imobiliárias grandes — 1.2; mensagens de reativação de feriado com consentimento — 1.2; lembrete automático da visita ao cliente (modelo aprovado pela Meta e consentimento, junto com a D081) — 1.2.
+**Planejado para versões seguintes:** integração direta por API com sistemas de gestão (Stays e similares) — 1.1; atendimento completo em inglês e espanhol — 1.1; **agenda de visitas com pré-agendamento confirmado pelo corretor** (agenda interna por corretor, bloqueio por imóvel, Google Agenda opcional por corretor, link iCal só leitura; o assistente nunca confirma sozinho) — 1.1, ver `docs/spec-agenda-visitas.md`, D085 e D089; caixa de entrada web compartilhada (Chatwoot) para imobiliárias grandes — 1.2; mensagens de reativação de feriado com consentimento — 1.2; lembrete automático da visita ao cliente (modelo aprovado pela Meta e consentimento, junto com a D081) — 1.2.
 
 ---
 
