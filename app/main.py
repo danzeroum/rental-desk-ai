@@ -12,6 +12,7 @@ from app import __version__
 from app.adapters.factory import (
     build_fetcher,
     build_gateway,
+    build_google_calendar,
     build_keyring,
     build_link_checker,
     build_llm,
@@ -29,6 +30,7 @@ from app.core.redis import create_redis
 from app.core.rls import scoped_session_factory
 from app.web.auth import AuthService
 from app.web.panel import install_panel
+from app.workers.calendar_sync import CalendarSync
 from app.workers.calendars import CalendarService
 from app.workers.engine import ConversationEngine
 from app.workers.handoffs import HandoffService
@@ -37,6 +39,7 @@ from app.workers.queue import WorkQueue
 from app.workers.sales_demo_chat import SalesDemoChat
 from app.workers.sheets import SheetSyncService
 from app.workers.simulator import Simulator
+from app.workers.visits import VisitService
 
 log = get_logger(__name__)
 
@@ -68,12 +71,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             sessions=app.state.sessions, engine=ConversationEngine(build_llm(settings)),
             redis=app.state.redis, public_base_url=settings.public_base_url,
         )  # fmt: skip
+        app.state.agenda_sync = CalendarSync(
+            sessions=app.state.sessions, keyring=app.state.keyring,
+            api=build_google_calendar(settings),
+        )  # fmt: skip
+        app.state.visits = VisitService(
+            sessions=app.state.sessions, gateway=app.state.gateway, keyring=app.state.keyring,
+            calendars=app.state.agenda_sync, public_base_url=settings.public_base_url,
+            telegram=app.state.telegram,
+        )  # fmt: skip
         app.state.handoffs = HandoffService(
             sessions=app.state.sessions,
             gateway=app.state.gateway,
             keyring=app.state.keyring,
             mailer=app.state.mailer,
             telegram=app.state.telegram,
+            visits=app.state.visits,
         )
         app.state.live_simulator = LiveSimulator(sessions=app.state.sessions, queue=app.state.queue)
         app.state.sales_demo = SalesDemoChat(

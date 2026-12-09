@@ -13,6 +13,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import TIMEZONE
+from app.domain import agenda as agenda_rules
+from app.domain import visit_chat
 from app.domain.access import parse_reason
 from app.domain.handoff_card import (
     can_contact,
@@ -29,13 +31,16 @@ from app.domain.report import WeeklyMetrics
 from app.domain.simulation import is_simulated_phone
 from app.models import (
     AppUser,
+    Booking,
     Contact,
     Conversation,
     DataSnapshot,
     Handoff,
     Property,
+    Resource,
     SearchResult,
     Tenant,
+    TenantMember,
 )
 from app.models.enums import HandoffOutcome, HandoffStatus
 from app.web.auth import AuthError, MissingReasonError
@@ -50,6 +55,8 @@ from app.web.common import (
 )
 from app.web.context import ActivePanel, ManagerCtx, TenantContext, TenantCtx
 from app.web.nav import load_pendencias
+from app.web.routes_agenda import ERRORS as VISIT_ERRORS
+from app.web.routes_agenda import NOTICES as VISIT_NOTICES
 from app.web.routes_auth import entry_for
 from app.workers import takeover
 from app.workers.channels import (
@@ -297,21 +304,61 @@ async def _handoff_rows(
         rows = (await session.execute(query)).all()
     options = await _options(ctx, [row[0] for row in rows])
     now = auth(ctx.request).clock()
+    visits = await _visits(ctx, [row[0] for row in rows], now)
     return [
-        _card(
-            ctx,
-            h,
-            now,
-            options.get(h.id),
-            phone=phone,
-            assumed_name=name,
-            opted_out=opted_out,
-            channel=channel,
-            chat=chat,
-            profile_name=profile_name,
-        )
+        {
+            **_card(
+                ctx,
+                h,
+                now,
+                options.get(h.id),
+                phone=phone,
+                assumed_name=name,
+                opted_out=opted_out,
+                channel=channel,
+                chat=chat,
+                profile_name=profile_name,
+            ),
+            "visit": visits.get(h.id),
+        }
         for h, phone, name, opted_out, channel, chat, profile_name in rows
     ]
+
+
+async def _visits(
+    ctx: TenantContext, handoffs_: list[Handoff], now: datetime
+) -> dict[uuid.UUID, dict[str, Any]]:
+    """Visita ligada a cada passagem (D085 etapa 4): horário e, no pré-agendamento ainda válido,
+    os botões "Confirmar visita" e "Outro horário" para o gestor ou o corretor da visita."""
+    ids = [h.id for h in handoffs_]
+    if not ids:
+        return {}
+    async with ctx.db() as session:
+        rows = (await session.execute(
+            select(Booking, TenantMember.user_id)
+            .join(Resource, Resource.id == Booking.resource_id)
+            .outerjoin(TenantMember, TenantMember.id == Resource.member_id)
+            .where(Booking.handoff_id.in_(ids), Booking.status.in_(agenda_rules.ACTIVE_STATUSES))
+            .order_by(Booking.created_at)
+        )).all()  # fmt: skip
+    by_id = {h.id: h for h in handoffs_}
+    found: dict[uuid.UUID, dict[str, Any]] = {}
+    for booking, owner in rows:
+        h = by_id[booking.handoff_id] if booking.handoff_id else None
+        if h is None:
+            continue
+        hold = booking.status == agenda_rules.HOLD and (
+            booking.hold_expires_at is None or booking.hold_expires_at > now
+        )
+        if booking.status == agenda_rules.HOLD and not hold:
+            continue
+        mine = ctx.user_id in {owner, h.assigned_to, h.assumed_by}
+        found[h.id] = {
+            "id": booking.id, "when": visit_chat.long_label(booking.starts_at), "hold": hold,
+            "can_act": hold and (ctx.is_manager or mine),
+            "google": booking.external_event_id is not None,
+        }  # fmt: skip
+    return found
 
 
 def _card(
@@ -366,7 +413,13 @@ def _card(
 
 @router.get("/passagens", response_class=HTMLResponse)
 async def handoff_list(
-    request: Request, ctx: TenantCtx, show: str = "abertas", ok: str = ""
+    request: Request,
+    ctx: TenantCtx,
+    show: str = "abertas",
+    ok: str = "",
+    *,
+    aviso: str = "",
+    erro: str = "",
 ) -> Response:
     show = show if show in FILTERS else "abertas"
     rows = await _handoff_rows(ctx, show)
@@ -379,7 +432,9 @@ async def handoff_list(
         {"rows": rows, "show": show, "outcomes": OUTCOME_LABELS, "ctx": ctx,
          "counts": await _filter_counts(ctx),
          "paused": [(p, local_time(p.until, "%d/%m %H:%M")) for p in paused],
-         "notice": "Conversa devolvida ao assistente." if ok == "devolvida" else None},
+         "notice": "Conversa devolvida ao assistente." if ok == "devolvida"
+         else VISIT_NOTICES.get(aviso),
+         "error": VISIT_ERRORS.get(erro)},
     )  # fmt: skip
 
 

@@ -15,7 +15,9 @@ from tests.integration.panel_client import PanelClient, panel_client
 from tests.integration.test_panel_manager import Team, team  # noqa: F401
 
 pytestmark = pytest.mark.integration
-ASSINATURA = "assistentecerto.com · um produto BuildToValue"
+ASSINATURA = "Assistente Certo · um produto BuildToValue"
+# Assinatura anterior à D089, montada em partes para o grep do repositório não achá-la.
+ASSINATURA_ANTIGA = "assistentecerto.com" + " · um produto BuildToValue"
 
 
 @pytest.fixture
@@ -42,6 +44,7 @@ def test_login_error_marks_fields_invalid(panel: PanelClient) -> None:
 def test_public_pages_use_the_public_shell(panel: PanelClient, url: str) -> None:
     page = panel.get(url).text
     assert 'class="topo-simples"' in page and ASSINATURA in page
+    assert ASSINATURA_ANTIGA not in page  # rodapé do manual da marca (D089)
     assert "Assistente Certo" in page and "Rental Desk" not in page
 
 

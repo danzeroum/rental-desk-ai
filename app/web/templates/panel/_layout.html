@@ -43,6 +43,7 @@
     {% endif %}
     <p class="grupo">Atendimento</p>
     {{ item("passagens", "/painel/passagens", "Passagens", nav.passagens_abertas if nav else 0) }}
+    {{ item("agenda", "/painel/agenda", "Agenda de visitas") }}
     {{ item("datas", "/painel/bloqueios", "Datas e calendários", tipo="alerta" if nav and nav.datas_alerta else "") }}
     {% if gestor %}
       {{ item("simulador", "/painel/simulador", "Simulador") }}
@@ -82,6 +83,7 @@
   <a href="/painel"{% if atual == "inicio" %} aria-current="page"{% endif %}>{{ icone("inicio") }}Início</a>
   <a href="/painel/menu"{% if atual == "menu" %} aria-current="page"{% endif %}>{{ icone("config") }}Menu</a>
   {% else %}
+  <a href="/painel/agenda"{% if atual == "agenda" %} aria-current="page"{% endif %}>{{ icone("calendario") }}Agenda</a>
   <a href="/painel/avisos"{% if atual == "avisos" %} aria-current="page"{% endif %}>{{ icone("pessoa") }}Eu</a>
   {% endif %}
 </nav>

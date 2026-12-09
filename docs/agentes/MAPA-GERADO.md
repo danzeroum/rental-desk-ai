@@ -20,6 +20,7 @@
 | `app/adapters/demo_gateway.py` | Gateway do kit de demonstração: nada sai para o WhatsApp. |
 | `app/adapters/factory.py` | Monta os adaptadores a partir da configuração (provedor por variável de ambiente). |
 | `app/adapters/fake_llm.py` | LLM determinístico por regras, para o conjunto de ouro (`make golden`) e desenvolvimento. |
+| `app/adapters/google_calendar.py` | Google Agenda (D089): OAuth 2.0 por corretor, free/busy e eventos da visita confirmada. |
 | `app/adapters/google_sheet.py` | Planilha Google sincronizada (RF27): exporta a planilha modelo como .xlsx. |
 | `app/adapters/http_fetch.py` | Leitura de conteúdo de endereço público (calendários iCal, RF26), com limites. |
 | `app/adapters/link_checker.py` | Checagem dos links de fotos (aviso não bloqueante do RF14). |
@@ -78,6 +79,7 @@
 | `app/domain/access.py` | Motivo do acesso do suporte a dados de uma imobiliária (revisão LGPD, Risco-004). Puro. |
 | `app/domain/agenda.py` | Agenda de visitas (D085): cálculo de horários livres. Puro, sem I/O. |
 | `app/domain/budget.py` | Escala do valor dito pelo cliente (D080). Puro, sem I/O. |
+| `app/domain/calendar_sync.py` | Agenda externa do corretor (D089): porta do motor de agendamento. Puro, sem I/O. |
 | `app/domain/callback.py` | Contato de retorno na passagem ao corretor (D083). Puro, sem I/O. |
 | `app/domain/catalog.py` | Catálogo aprovado da imobiliária: imóveis, tarifas e bloqueios. Puro, sem I/O. |
 | `app/domain/cues.py` | Mensagens de conversa que não são pedido de imóvel (D080). Puro, sem I/O. |
@@ -186,6 +188,7 @@
 | `app/web/markdown.py` | Markdown mínimo e seguro para a central de ajuda e as páginas de produto (RF31). |
 | `app/web/nav.py` | Contagens e estado do menu lateral do painel (D072), calculados uma vez por requisição. |
 | `app/web/panel.py` | Instala o painel na aplicação: arquivos estáticos, rotas, erros e cabeçalhos. |
+| `app/web/routes_agenda.py` | Agenda de visitas no painel (D085 etapa 4, D089). |
 | `app/web/routes_auth.py` | Rotas de acesso ao painel: login, TOTP, convite, nova senha e saída. |
 | `app/web/routes_channels.py` | Painel: canais de atendimento da imobiliária (D061) — WhatsApp, Telegram e chat do site (D082). |
 | `app/web/routes_data.py` | Planilha (RF14, RF15) e datas das casas (RF13, RF16) no painel. |
@@ -211,6 +214,7 @@
 | `app/workers/agenda.py` | Agenda de visitas, serviço (D085, etapa 2): oferecer, segurar, confirmar, recusar, desmarcar |
 | `app/workers/app.py` | Montagem do processo `worker` a partir da configuração. |
 | `app/workers/brokers.py` | Quem pode receber avisos ativos: corretores e gestores com WhatsApp e consentimento. |
+| `app/workers/calendar_sync.py` | Agenda externa dos corretores (D089): provedores, OAuth do Google e sincronização. |
 | `app/workers/calendars.py` | Sincronização de calendários iCal (RF26). |
 | `app/workers/channel.py` | Credencial do número de WhatsApp de uma imobiliária (token cifrado no banco). |
 | `app/workers/channels.py` | Canais de atendimento por imobiliária (D061): WhatsApp, Telegram e chat do site (D082). |
@@ -233,6 +237,7 @@
 | `app/workers/subject_rights.py` | Direitos do titular por telefone (RF21): consultar, exportar e apagar. |
 | `app/workers/takeover.py` | Conversas em atendimento humano (D087): quem está com o assistente em silêncio e devolver ao |
 | `app/workers/tenant_admin.py` | Gestão de imobiliárias pelo operador no painel (D084). |
+| `app/workers/visits.py` | Visita: confirmação e recusa pelo corretor, nova oferta ao cliente (D085 etapa 4, D089). |
 
 ## Rotas HTTP
 
@@ -285,6 +290,11 @@
 | POST | `/operador/simulador/resetar` | `app/web/routes_simulator.py:reset` |
 | GET | `/painel` | `app/web/routes_panel.py:home` |
 | GET | `/painel/acessos` | `app/web/routes_privacy.py:support_accesses` |
+| GET | `/painel/agenda` | `app/web/routes_agenda.py:agenda_page` |
+| POST | `/painel/agenda/configuracoes` | `app/web/routes_agenda.py:save_config` |
+| POST | `/painel/agenda/google/conectar` | `app/web/routes_agenda.py:google_connect` |
+| POST | `/painel/agenda/google/desconectar` | `app/web/routes_agenda.py:google_disconnect` |
+| GET | `/painel/agenda/google/retorno` | `app/web/routes_agenda.py:google_callback` |
 | GET | `/painel/avisos` | `app/web/routes_settings.py:my_alerts` |
 | POST | `/painel/avisos` | `app/web/routes_settings.py:save_my_alerts` |
 | GET | `/painel/bloqueios` | `app/web/routes_data.py:blocks_page` |
@@ -340,6 +350,8 @@
 | GET | `/painel/sombra/respostas` | `app/web/routes_shadow.py:shadow_samples` |
 | GET | `/painel/titular` | `app/web/routes_privacy.py:subject_page` |
 | POST | `/painel/titular` | `app/web/routes_privacy.py:subject_action` |
+| POST | `/painel/visitas/{booking_id}/confirmar` | `app/web/routes_agenda.py:confirm_visit` |
+| POST | `/painel/visitas/{booking_id}/recusar` | `app/web/routes_agenda.py:decline_visit` |
 | POST | `/painel/whatsapp` | `app/web/routes_onboarding.py:connect_whatsapp` |
 | GET | `/politica-de-privacidade` | `app/web/routes_public.py:product_page` |
 | GET | `/privacidade/{slug}` | `app/web/routes_privacy.py:privacy_notice` |
@@ -382,6 +394,7 @@
 | `migrations/versions/20261209_0019_gestao_de_imobiliarias_pelo_operador.py` | gestão de imobiliárias pelo operador no painel (D084) |
 | `migrations/versions/20261209_0020_agenda_de_visitas.py` | agenda de visitas: recurso, regras de disponibilidade e agendamentos (D085) |
 | `migrations/versions/20261209_0021_retomada_humana_configuravel.py` | retomada humana configurável: minutos de silêncio após resposta pelo app (D087) |
+| `migrations/versions/20261209_0022_agenda_externa_e_recusa.py` | agenda externa do corretor (Google Agenda) e recusa com nova oferta (D089) |
 
 ## Testes
 

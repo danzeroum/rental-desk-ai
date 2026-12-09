@@ -63,6 +63,10 @@ class Settings(BaseSettings):
 
     google_service_account_json: SecretStr | None = None
     """RF27: JSON da conta de serviço do Google (leitura das planilhas compartilhadas com ela)."""
+    google_oauth_client_id: str = ""
+    """D089: cliente OAuth (tipo "Aplicativo da Web") para o corretor conectar o Google Agenda.
+    Vazio: a opção aparece como indisponível e vale só a agenda interna."""
+    google_oauth_client_secret: SecretStr | None = None
 
     db_pool_size: int = Field(default=10, ge=1, le=100)
     worker_concurrency: int = Field(default=40, ge=1, le=128)

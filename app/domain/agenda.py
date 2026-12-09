@@ -30,6 +30,7 @@ CANCELLED: Final = "cancelled"
 EXPIRED: Final = "expired"
 BOOKING_STATUSES: Final = (HOLD, CONFIRMED, CANCELLED, EXPIRED)
 ACTIVE_STATUSES: Final = frozenset({HOLD, CONFIRMED})
+MAX_REOFFERS: Final = 5
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,9 @@ class Settings:
     horizon_days: int = 14
     hold_for: timedelta = timedelta(hours=24)
     """Validade do pré-agendamento enquanto o corretor não confirma."""
+    max_reoffers: int = 2
+    """Novas ofertas automáticas depois de recusas do corretor, antes de a equipe combinar o
+    horário direto com o cliente (D089)."""
 
     @classmethod
     def from_json(cls, raw: dict[str, Any] | None) -> Settings:
@@ -57,6 +61,7 @@ class Settings:
             return timedelta(minutes=value)
 
         horizon = data.get("horizon_days")
+        reoffers = data.get("max_reoffers")
         return cls(
             duration=minutes("duration_minutes", defaults.duration, 15, 480),
             step=minutes("step_minutes", defaults.step, 5, 240),
@@ -64,6 +69,9 @@ class Settings:
             min_notice=minutes("min_notice_minutes", defaults.min_notice, 0, 7 * 24 * 60),
             horizon_days=horizon if isinstance(horizon, int) and 1 <= horizon <= 60 else 14,  # noqa: PLR2004
             hold_for=minutes("hold_minutes", defaults.hold_for, 10, 7 * 24 * 60),
+            max_reoffers=reoffers
+            if isinstance(reoffers, int) and 0 <= reoffers <= MAX_REOFFERS
+            else defaults.max_reoffers,
         )
 
 

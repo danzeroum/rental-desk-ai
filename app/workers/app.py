@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 
 from app.adapters.factory import (
     build_gateway,
+    build_google_calendar,
     build_keyring,
     build_llm,
     build_mailer,
@@ -20,6 +21,7 @@ from app.core.redis import create_redis
 from app.core.rls import scoped_session_factory
 from app.domain.messages import rate_limit_notice
 from app.main import build_queue
+from app.workers.calendar_sync import CalendarSync
 from app.workers.engine import ConversationEngine
 from app.workers.handoffs import HandoffService
 from app.workers.pipeline import ResponsePipeline
@@ -28,6 +30,7 @@ from app.workers.queue import Job
 from app.workers.reminders import MemberCommands, ReminderService
 from app.workers.responder import send_reply
 from app.workers.runner import Worker
+from app.workers.visits import VisitService
 
 
 def worker_pool_size(settings: Settings) -> int:
@@ -47,9 +50,16 @@ async def run_worker(
     queue = build_queue(redis, settings)
     gateway, keyring = build_gateway(settings, redis), build_keyring(settings)
     telegram = build_telegram(settings)
+    visits = VisitService(
+        sessions=sessions, gateway=gateway, keyring=keyring, telegram=telegram,
+        calendars=CalendarSync(
+            sessions=sessions, keyring=keyring, api=build_google_calendar(settings)
+        ),
+        public_base_url=settings.public_base_url,
+    )  # fmt: skip
     handoffs = HandoffService(
         sessions=sessions, gateway=gateway, keyring=keyring, mailer=build_mailer(settings),
-        telegram=telegram,
+        telegram=telegram, visits=visits,
     )  # fmt: skip
     processor = ConversationProcessor(
         sessions=sessions,

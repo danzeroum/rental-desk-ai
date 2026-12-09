@@ -1134,6 +1134,22 @@ def visit_cancelled(start: datetime) -> str:
     )
 
 
+def visit_confirmed(code: str | None, start: datetime) -> str:
+    """D089: o corretor confirmou o pré-agendamento."""
+    where = f" ao {code}" if code else ""
+    return (
+        f"Sua visita{where} está confirmada para {long_label(start)}. Se precisar desmarcar, "
+        "é só avisar."
+    )
+
+
+VISIT_DECLINED: Final = "O corretor não pode nesse horário."
+VISIT_TEAM_WILL_SCHEDULE: Final = (
+    "O corretor não pode nesse horário. Uma pessoa da equipe vai combinar o horário da visita "
+    "com você."
+)
+
+
 VISIT_NOTHING_TO_CANCEL: Final = (
     "Não encontrei visita marcada nesta conversa para desmarcar. Se quiser marcar uma, é só pedir."
 )

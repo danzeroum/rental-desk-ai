@@ -1,6 +1,6 @@
 """Modelos do banco. Importar este pacote registra todas as tabelas em `Base.metadata`."""
 
-from app.models.agenda import AvailabilityRule, Booking, Resource
+from app.models.agenda import AvailabilityRule, Booking, CalendarConnection, Resource
 from app.models.base import Base
 from app.models.catalog import Block, CalendarFeed, DataSnapshot, Property, Rate, SheetLink
 from app.models.compliance import AuditLog, Consent, PrivacyNotice, WeeklyReport
@@ -26,6 +26,7 @@ __all__ = [
     "Base",
     "Block",
     "Booking",
+    "CalendarConnection",
     "CalendarFeed",
     "Consent",
     "Contact",

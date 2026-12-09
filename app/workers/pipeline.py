@@ -49,6 +49,7 @@ from app.models import (
 )
 from app.models.enums import Direction, HandoffStatus, TenantStatus
 from app.workers import agenda
+from app.workers.calendar_sync import CalendarSync
 from app.workers.engine import Catalog, ConversationEngine, TurnContext, TurnResult
 from app.workers.handoffs import HandoffService, hours_of
 from app.workers.processor import InboundBatch, TurnSupersededError
@@ -269,6 +270,7 @@ class ResponsePipeline:
         booking = result.handoff.summary.get("pre_agendamento_id") if result.handoff else None
         if not booking:
             return
+        rehold = handoff_id is None
         if handoff_id is None:
             async with tenant_session(self.sessions, batch.tenant_id) as session:
                 handoff_id = await session.scalar(
@@ -282,6 +284,9 @@ class ResponsePipeline:
             await agenda.link_handoff(
                 self.sessions, batch.tenant_id, uuid.UUID(str(booking)), handoff_id
             )
+            visits = self.handoffs.visits if self.handoffs is not None else None
+            if rehold and visits is not None:  # nova escolha depois de recusa (D089)
+                await visits.notify_rehold(batch.tenant_id, handoff_id, uuid.UUID(str(booking)))
 
     async def _superseded(self, batch: InboundBatch) -> bool:
         """Mensagem nova do hóspede chegou enquanto a IA pensava? Então esta resposta está
@@ -336,9 +341,14 @@ class ResponsePipeline:
             if agenda.enabled(tenant.agenda_config) and tenant.status != TenantStatus.SHADOW:
                 # D085: em sombra nada é reservado de verdade; segue a passagem de sempre.
                 context = replace(context, agenda=agenda.ServiceAgenda(
-                    self.sessions, tenant.id, conversation.id, now
+                    self.sessions, tenant.id, conversation.id, now, self._agenda_sync()
                 ))  # fmt: skip
             return _Loaded(context, tenant.status, tenant.active_snapshot_id)
+
+    def _agenda_sync(self) -> CalendarSync | None:
+        """Agenda externa dos corretores (D089), quando o serviço de visitas está montado."""
+        visits = self.handoffs.visits if self.handoffs is not None else None
+        return visits.calendars if visits is not None else None
 
     @staticmethod
     def _audit_payload(loaded: _Loaded, result: TurnResult) -> dict[str, Any]:
