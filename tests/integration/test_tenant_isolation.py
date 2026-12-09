@@ -148,8 +148,10 @@ async def test_tenant_table_shows_only_current_tenant(
 async def test_app_role_cannot_create_tenants(
     app_sessions: async_sessionmaker[AsyncSession],
 ) -> None:
+    """D084: o papel da aplicação só insere imobiliária com operador identificado; nem com o
+    contexto apontando para o id novo (a política `tenant_isolation` sozinha deixaria)."""
     new_id = uuid.uuid4()
-    with pytest.raises(ProgrammingError, match="permission denied"):
+    with pytest.raises(ProgrammingError, match="row-level security"):
         async with tenant_session(app_sessions, new_id) as session:
             session.add(Tenant(id=new_id, name="Intrusa", slug=f"x-{new_id.hex[:8]}"))
 

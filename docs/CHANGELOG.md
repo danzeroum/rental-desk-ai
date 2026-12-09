@@ -6,6 +6,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D084 (Marco 2): o operador cria imobiliárias pelo painel com convite ao gestor, reenvia ou troca
+  o convite, edita nome e modalidades e suspende/reativa com motivo obrigatório; suspensa, não
+  responde ao público e o painel dela fica só para consulta; regra de banco (RLS) para criar e
+  trava contra sair da suspensão sem operador (migração 0019).
 - D083: no chat do site e no Telegram a passagem não promete retorno "por aqui" e pede um
   WhatsApp ou telefone só para o corretor continuar; o número é lido sem IA, fica na passagem
   (cartão, aviso ao corretor, botão do WhatsApp) e sai na retenção e na exclusão do titular.

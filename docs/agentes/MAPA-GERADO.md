@@ -113,6 +113,7 @@
 | `app/domain/segment.py` | Vocabulário do segmento (D072): a casca do painel é neutra de setor e as palavras do ramo |
 | `app/domain/simulation.py` | Simulador comercial do operador (`/operador/simulador`): regras puras, sem I/O. |
 | `app/domain/state.py` | Estado da conversa (`conversation.state_json`, SPEC seção 6) e mescla da extração. |
+| `app/domain/tenant_admin.py` | Gestão de imobiliárias pelo operador (D084): regras puras, sem I/O. |
 | `app/domain/trace.py` | Regras do rastreio (área do operador), sem I/O: rótulos, grupos, filtros, resumos e CSV. |
 | `app/domain/validator.py` | Validador do texto livre escrito pelo LLM (SPEC, seção 7, item 3). Puro, sem I/O. |
 | `app/domain/webchat.py` | Chat do site (D082): regras puras do canal `web`, sem I/O. |
@@ -196,6 +197,7 @@
 | `app/web/routes_shadow.py` | Modo sombra no painel: conferir o que o assistente responderia e ativar (SPEC seção 11). |
 | `app/web/routes_simulator.py` | Simulador comercial (área do operador): WhatsApp de um lado, o que o assistente anotou do outro. |
 | `app/web/routes_sync.py` | Calendários iCal (RF26) e planilha Google (RF27) no painel. Só gestor (ou suporte). |
+| `app/web/routes_tenant_admin.py` | Área do operador: cadastro e gestão das imobiliárias (D084). |
 | `app/web/routes_trace.py` | Rastreio (área do operador): a trilha de tudo o que aconteceu, para comprovar a um cliente. |
 
 ### `app/workers/`
@@ -225,6 +227,7 @@
 | `app/workers/sheets.py` | Planilha Google sincronizada (RF27). |
 | `app/workers/simulator.py` | Simulador do painel (RF28, passo 4): o gestor conversa com o assistente como se fosse um |
 | `app/workers/subject_rights.py` | Direitos do titular por telefone (RF21): consultar, exportar e apagar. |
+| `app/workers/tenant_admin.py` | Gestão de imobiliárias pelo operador no painel (D084). |
 
 ## Rotas HTTP
 
@@ -256,6 +259,13 @@
 | POST | `/operador/demo` | `app/web/routes_demo.py:create_link` |
 | POST | `/operador/demo/{link_id}/revogar` | `app/web/routes_demo.py:revoke_link` |
 | POST | `/operador/encerrar-suporte` | `app/web/routes_operator.py:end_support` |
+| POST | `/operador/imobiliarias` | `app/web/routes_tenant_admin.py:create` |
+| GET | `/operador/imobiliarias/nova` | `app/web/routes_tenant_admin.py:new_form` |
+| GET | `/operador/imobiliarias/{tenant_id}` | `app/web/routes_tenant_admin.py:detail` |
+| POST | `/operador/imobiliarias/{tenant_id}/dados` | `app/web/routes_tenant_admin.py:save_basic` |
+| POST | `/operador/imobiliarias/{tenant_id}/gestor` | `app/web/routes_tenant_admin.py:invite` |
+| POST | `/operador/imobiliarias/{tenant_id}/reativar` | `app/web/routes_tenant_admin.py:reactivate` |
+| POST | `/operador/imobiliarias/{tenant_id}/suspender` | `app/web/routes_tenant_admin.py:suspend` |
 | GET | `/operador/rastreio` | `app/web/routes_trace.py:trace_page` |
 | POST | `/operador/rastreio` | `app/web/routes_trace.py:trace_search` |
 | GET | `/operador/rastreio/conversa/{conversation_id}` | `app/web/routes_trace.py:conversation_timeline` |
@@ -360,6 +370,7 @@
 | `migrations/versions/20261207_0016_menu_config_por_imobiliaria.py` | menu_config: cardápio numérico configurável por imobiliária (D064) |
 | `migrations/versions/20261209_0017_chat_do_site.py` | chat do site (webchat): rota pública pela chave do canal (D082) |
 | `migrations/versions/20261209_0018_contato_de_retorno_na_passagem.py` | contato de retorno na passagem: canais sem retorno pela conversa (D083) |
+| `migrations/versions/20261209_0019_gestao_de_imobiliarias_pelo_operador.py` | gestão de imobiliárias pelo operador no painel (D084) |
 
 ## Testes
 
@@ -392,6 +403,7 @@
 | `tests/unit/domain/test_session_memory.py` | D056: perguntas laterais por temperatura (quente → corretor; fria → resposta curta; fora do |
 | `tests/unit/domain/test_state.py` | Estado da conversa (`conversation.state_json`) e mescla da extração (RF04). |
 | `tests/unit/domain/test_telegram_polish.py` | D062: fotos/link do imóvel em foco sem IA, `/start` do Telegram sem IA e sem mexer no |
+| `tests/unit/domain/test_tenant_admin.py` | Regras puras da gestão de imobiliárias pelo operador (D084). |
 | `tests/unit/domain/test_validator.py` | Validador do texto livre do LLM (SPEC, seção 7, item 3). |
 | `tests/unit/domain/test_webchat.py` | Regras puras do chat do site (D082): chave, origens autorizadas, sessão e texto. |
 | `tests/unit/importer/test_cells.py` | — |
@@ -467,6 +479,7 @@
 | `tests/integration/test_modalities.py` | Modalidades (D052) ponta a ponta: demo de venda e locação anual, simulador do operador, |
 | `tests/integration/test_navegacao_areas.py` | Fase 3 do redesenho (D072): barra lateral por áreas com contagens, barra inferior no celular, |
 | `tests/integration/test_operador_fase7.py` | Fase 7 do redesenho (D076): casca do operador, Saúde com "Entrar…", Rastreio com o motivo da |
+| `tests/integration/test_operador_imobiliarias.py` | Gestão de imobiliárias pelo operador (D084): criar com convite, convite do gestor, editar, |
 | `tests/integration/test_panel_auth.py` | Acesso ao painel (SPEC, seção 5): e-mail + senha + TOTP obrigatório para todos. |
 | `tests/integration/test_panel_manager.py` | Painel do gestor: planilha, datas, passagens, pausa, configurações e avisos (RF13-RF19, RF24). |
 | `tests/integration/test_panel_operator.py` | Painel do operador (RF23) e criação de imobiliária (tarefa global com papel de operação). |

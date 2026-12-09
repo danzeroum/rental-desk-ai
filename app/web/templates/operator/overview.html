@@ -8,8 +8,8 @@
 {% block title %}Saúde das imobiliárias{% endblock %}
 {% block content %}
 <header class="cabecalho"><div><h1>Saúde das imobiliárias</h1><p class="dica">Conferido em {{ checked }} · problemas primeiro</p></div>
-  <div class="acoes"><span class="selo erro">{{ summary["erro"] }} com erro</span><span class="selo alerta">{{ summary["alerta"] }} com alerta</span><span class="selo ok">{{ summary["ok"] }} ok</span></div></header>
-{% if not rows %}<div class="vazio"><strong>Nenhuma imobiliária cadastrada</strong><span class="dica">Crie com <code>make tenant NAME="..." EMAIL=gestor@...</code>.</span></div>
+  <div class="acoes"><a class="botao" href="/operador/imobiliarias/nova">Nova imobiliária</a><span class="selo erro">{{ summary["erro"] }} com erro</span><span class="selo alerta">{{ summary["alerta"] }} com alerta</span><span class="selo ok">{{ summary["ok"] }} ok</span></div></header>
+{% if not rows %}<div class="vazio"><strong>Nenhuma imobiliária cadastrada</strong><span class="dica"><a href="/operador/imobiliarias/nova">Cadastre a primeira</a> (ou pelo servidor: <code>make tenant NAME="..." EMAIL=gestor@...</code>).</span></div>
 {% else %}
 <div class="tabela"><table class="responsiva">
   <thead><tr><th>Imobiliária</th><th>Situação</th><th>Última mensagem</th><th>Datas</th><th>Passagens</th><th>Número</th><th><span class="oculto">Ações</span></th></tr></thead>
@@ -24,6 +24,7 @@
     <td data-rotulo="Passagens">{{ r.open_handoffs }} {{ "aberta" if r.open_handoffs == 1 else "abertas" }}</td>
     <td data-rotulo="Número"><span>{{ r.quality }}{% if r.test_number %} <span class="selo sem-ponto">teste</span>{% endif %}</span></td>
     <td data-rotulo=""><div class="acoes">
+      <a class="botao secundario" href="/operador/imobiliarias/{{ r.tenant.id }}">Gerenciar<span class="oculto"> {{ r.tenant.name }}</span></a>
       <a class="botao secundario" href="/operador/rastreio?imobiliaria={{ r.tenant.id }}">Rastrear<span class="oculto"> {{ r.tenant.name }}</span></a>
       <form method="post" action="/painel/escolher" class="acesso-suporte" data-entrar="Entrar em {{ r.tenant.name }} como suporte">
         <input type="hidden" name="csrf" value="{{ csrf }}">

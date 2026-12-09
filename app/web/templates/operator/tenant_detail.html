@@ -1,0 +1,55 @@
+{% extends "operator/_layout.html" %}
+{#- Gestão de uma imobiliária (D084): dados básicos, gestor (convite), suspender/reativar com
+    motivo obrigatório. Exclusão definitiva não existe aqui (guarda legal da trilha). -#}
+{% set atual = "saude" %}
+{% block title %}{{ t.name }} · gestão{% endblock %}
+{% block content %}
+<header class="cabecalho"><div><p class="acima"><a href="/operador">Saúde</a></p><h1>{{ t.name }}</h1>
+  <p class="dica">{{ (status_name or t.status) | capitalize }}{% if suspended_at %} desde {{ suspended_at }} · antes: {{ before or "—" }}{% endif %} · endereço do aviso de privacidade: /privacidade/{{ t.slug }}</p></div>
+  <div class="acoes"><a class="botao secundario" href="/operador/rastreio?imobiliaria={{ t.id }}">Rastrear</a></div></header>
+
+{% if invite_link %}
+<section class="cartao" aria-labelledby="h-convite"><h2 id="h-convite">Link do convite</h2>
+  <pre class="resposta" id="link-convite">{{ invite_link }}</pre>
+  <p><button type="button" class="secundario" data-copiar="link-convite" hidden>Copiar</button></p>
+  <p class="dica">Vale 72 horas e abre a criação de senha e do autenticador. Não aparece de novo.</p></section>
+{% endif %}
+
+<section class="cartao" aria-labelledby="h-dados"><h2 id="h-dados">Dados básicos</h2>
+  <form method="post" action="/operador/imobiliarias/{{ t.id }}/dados">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Nome <input name="name" maxlength="120" required value="{{ t.name }}"></label>
+    <fieldset class="sem-borda"><legend>Modalidades</legend>
+      {% for value, label, checked in modalities %}
+      <label class="opcao"><input type="checkbox" name="modalities" value="{{ value }}" {% if checked %}checked{% endif %}> {{ label }}</label>
+      {% endfor %}</fieldset>
+    <p class="dica">O endereço do aviso de privacidade não muda com o nome: ele já foi enviado aos clientes.</p>
+    <div class="acoes"><button>Salvar dados</button></div>
+  </form></section>
+
+<section class="cartao" aria-labelledby="h-gestor"><h2 id="h-gestor">Gestor</h2>
+  {% if gestores %}<ul>{% for g in gestores %}
+    <li><strong>{{ g.name }}</strong> · {{ g.email }} · {% if g.active %}<span class="selo ok">conta ativa</span>{% else %}<span class="selo alerta">convite pendente</span>{% endif %}</li>
+  {% endfor %}</ul>{% else %}<p class="dica">Nenhum gestor vinculado.</p>{% endif %}
+  <form method="post" action="/operador/imobiliarias/{{ t.id }}/gestor" class="grade-2">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Nome <input name="name" maxlength="120"></label>
+    <label>E-mail <input name="email" type="email" required autocomplete="off"></label>
+    <div class="acoes"><button class="secundario">Enviar convite</button></div>
+  </form>
+  <p class="dica">Mesmo e-mail: reenvia o convite. E-mail novo: convida esse gestor e cancela o convite pendente anterior. Gestor que já ativou a conta continua; quem tira pessoas da equipe é a imobiliária, em Equipe.</p></section>
+
+<section class="cartao" aria-labelledby="h-situacao"><h2 id="h-situacao">{% if t.status == "suspended" %}Reativar{% else %}Suspender{% endif %}</h2>
+  {% if t.status == "suspended" %}
+  <p class="dica">Volta a atender se estava atendendo; se ainda estava na implantação, volta em modo sombra (ou à implantação, se ainda faltar planilha aprovada ou número).</p>
+  <form method="post" action="/operador/imobiliarias/{{ t.id }}/reativar">
+  {% else %}
+  <p class="dica">Suspensa, o assistente não responde ao público (as mensagens continuam guardadas), nenhum aviso de escalonamento sai e o painel da imobiliária fica só para consulta.</p>
+  <form method="post" action="/operador/imobiliarias/{{ t.id }}/suspender"
+        data-confirmar="Suspender {{ t.name }}?" data-confirmar-detalhe="O assistente para de responder na hora." data-confirmar-botao="Suspender">
+  {% endif %}
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Motivo (fica na trilha da imobiliária, sem dados pessoais) <input name="motivo" required minlength="5" maxlength="300"></label>
+    <div class="acoes"><button class="{{ '' if t.status == 'suspended' else 'perigo' }}">{% if t.status == "suspended" %}Reativar{% else %}Suspender{% endif %}</button></div>
+  </form></section>
+{% endblock %}

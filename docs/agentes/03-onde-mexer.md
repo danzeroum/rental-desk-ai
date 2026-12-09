@@ -33,6 +33,7 @@ faça as duas, uma de cada vez. Pedido sem linha: `INCOMPLETE_PLAN: <dúvida>`.
 | 23 | Demonstração ao Vivo (operador) | `app/workers/live_simulator.py`, `app/domain/simulation.py`, `app/web/routes_simulator.py`, `app/web/static/simulador.js` | `tests/integration/test_live_simulator.py`, `tests/unit/test_simulation.py` |
 | 24 | Comando de administração | `app/cli.py` (+ alvo no `Makefile` se for de uso frequente) | `tests/integration/test_cli.py` |
 | 25 | Operação / passo de VPS | `docs/runbook.md` (+ `scripts/`, `deploy/`) | `make shellcheck` |
+| 26 | Operador: criar, convidar gestor, editar, suspender/reativar imobiliária (D084) | `app/web/routes_tenant_admin.py`, `app/workers/tenant_admin.py`, `app/domain/tenant_admin.py`, `app/onboarding.py`, `app/web/context.py` (só leitura), migração 0019 | `tests/integration/test_operador_imobiliarias.py`, `tests/unit/domain/test_tenant_admin.py` |
 
 ## Invariantes que nenhuma linha autoriza quebrar
 

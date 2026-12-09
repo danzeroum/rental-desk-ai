@@ -32,7 +32,13 @@ from app.domain.hours import BusinessHours, InvalidHoursError
 from app.domain.rotation import Broker, next_in_cycle, pick_for_new
 from app.domain.simulation import is_simulated_phone
 from app.models import Contact, Conversation, Handoff, Tenant
-from app.models.enums import ConversationStatus, HandoffOutcome, HandoffStatus, MemberRole
+from app.models.enums import (
+    ConversationStatus,
+    HandoffOutcome,
+    HandoffStatus,
+    MemberRole,
+    TenantStatus,
+)
 from app.workers.brokers import (
     brokers_on_duty,
     last_assignments,
@@ -146,8 +152,8 @@ class HandoffService:
         now = self.clock()
         async with tenant_session(self.sessions, tenant_id) as session:
             tenant = await session.get(Tenant, tenant_id)
-            if tenant is None:
-                return 0
+            if tenant is None or tenant.status == TenantStatus.SUSPENDED:
+                return 0  # suspensa (D084): nada sai para o público nem para a equipe
             hours = hours_of(tenant)
             if not hours.is_open(now):
                 return 0  # fora do horário nada dispara

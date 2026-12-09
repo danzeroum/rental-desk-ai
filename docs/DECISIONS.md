@@ -1894,3 +1894,49 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   painel (o visitante do site só veria se voltasse à página); pedir o contato logo no início da
   conversa (dado antes da necessidade: fere a minimização).
 - Resolve o "limite conhecido" da D082 e da D061.
+
+## D084 · Gestão de imobiliárias pelo operador no painel (Marco 2)
+
+- **Decisões do produto (09/12/2026):** criar pelo painel com uma regra de banco (opção A); escopo:
+  criar com convite, reenviar ou trocar o convite do gestor, suspender e reativar com motivo
+  obrigatório, editar nome e modalidades; exclusão definitiva fora (guarda legal da trilha e
+  dos backups). Suspensa: não responde ao público e o gestor fica só com consulta. Reativada:
+  volta ao estado operacional anterior (atendendo volta a atender; implantação não concluída volta
+  em modo sombra).
+- **Banco (migração 0019):**
+  - `tenant_operator_insert` (FOR INSERT, `WITH CHECK app_current_user_is_operator()`) e `GRANT
+    INSERT ON tenant` ao papel da aplicação: só um operador ativo identificado na sessão cria
+    imobiliária. A política **restritiva** `tenant_insert_requires_operator` fecha o INSERT para
+    todo o resto: sem ela, `tenant_isolation` (FOR ALL) deixaria uma sessão comum inserir uma
+    imobiliária com o id do próprio contexto (achado pelo teste de isolamento existente). O papel de operação continua fora do processo `app` (o comando `make tenant`
+    segue existindo). Isto substitui a frase da 0005 "criar imobiliária segue com o papel de
+    operação": a SPEC (seção 6) pede papel separado e explícito para **tarefas globais**; criar
+    pelo painel passa a ser uma operação explícita do operador, conferida pelo banco, sem
+    BYPASSRLS no caminho de requisição.
+  - Alterar uma imobiliária não ganhou política nova: o operador age com o contexto dela
+    (`tenant_isolation`), como o gestor. Para o gestor não se reativar (ele tem UPDATE em `status`
+    desde a 0001), a trava `tenant_suspension_guard` recusa, com o papel da aplicação, entrar ou
+    sair de `suspended` sem operador identificado.
+  - Colunas `status_before_suspension` (com CHECK) e `suspended_at`.
+- **Reativação (`app/domain/tenant_admin.py`):** antes atendendo → atendendo; antes em
+  implantação ou sombra → modo sombra **se** houver planilha aprovada e número; sem eles volta à
+  implantação, porque o modo sombra sem dados ou sem número não responde nada (mesma regra de
+  `lifecycle.check_transition`). A reativação nunca pula para "atendendo" quem não estava.
+- **Suspensa, na prática:**
+  - O processador já não respondia fora de `active`/`shadow`: as mensagens ficam guardadas.
+  - O chat do site responde 503 ("indisponível") e não grava nada; o escalonamento (RF12) não
+    roda, então nenhum aviso sai ao cliente nem à equipe.
+  - Painel da imobiliária: `tenant_context` recusa com 403 qualquer método que não seja GET, com a
+    mensagem "painel só para consulta", e mostra o aviso no topo. Exceção: `/painel/titular`
+    (pedido de acesso ou exclusão de dados é obrigação da LGPD e não para com a suspensão).
+- **Trilha:** `tenant_created` (com `by` = operador), `gestor_invited` (ids, sem e-mail),
+  `tenant_suspended` (de qual situação, motivo mascarado com `mask_pii`), `tenant_reactivated`
+  (antes, para onde, motivo) e `tenant_updated` (de/para).
+- **Convite do gestor:** e-mail que já é da equipe só reenvia (convite novo de 72 h, ou aviso de
+  acesso para quem já tem senha); e-mail novo entra como gestor e cancela os convites de gestor
+  ainda não usados. Gestor com conta ativa nunca é removido por aqui. O link aparece uma vez na
+  tela (como os links de demonstração), para envio por outro meio se o e-mail falhar.
+- **Nome:** muda o nome mostrado; o `slug` (endereço do aviso de privacidade já enviado) não muda.
+- **Alternativas descartadas:** papel de operação no processo `app` (daria ao caminho de requisição
+  um papel com poderes globais); política de UPDATE para o operador sem contexto (superfície maior
+  sem necessidade); exclusão definitiva (fora do escopo por decisão do produto).
