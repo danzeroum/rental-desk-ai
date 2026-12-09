@@ -142,8 +142,8 @@ Precisa de `PUBLIC_BASE_URL` em HTTPS e acessível pela internet (o Caddy já at
 webhook, o token e a rota. O hóspede do Telegram aparece nas passagens como
 `Telegram <chat id>`; para os direitos do titular, busque por `telegram:<chat id>`.
 
-Limite atual: o corretor recebe o aviso da passagem pelo WhatsApp (se a imobiliária tiver
-número) e vê a conversa no painel, mas ainda não responde ao cliente do Telegram por ele.
+O corretor recebe o aviso da passagem pelo WhatsApp (se a imobiliária tiver número) e fala com o
+cliente pelo contato de retorno que ele deixou na passagem (D083, abaixo).
 
 **WhatsApp:** com número conectado, o card mostra o número e o liga/desliga. Desligado, as
 mensagens continuam gravadas, mas o assistente não responde por esse canal. Sem número: "usando
@@ -167,8 +167,12 @@ está indisponível" e nada é gravado. O visitante aparece nas passagens como
 Proxy na frente do app (Caddy do compose ou o nginx da VPS): precisa repassar `/api/webchat/*`
 e `/static/*` para o app e mandar o IP real em `X-Forwarded-For` (os limites por visitante usam
 esse IP). Limites: `WEBCHAT_SESSIONS_PER_IP_PER_HOUR` (20), `WEBCHAT_MESSAGES_PER_IP_PER_MINUTE`
-(30); validade da sessão: `WEBCHAT_SESSION_TTL_DAYS` (30). Limite atual, o mesmo do Telegram: o
-corretor vê a conversa no painel, mas ainda não responde ao visitante do site por ele.
+(30); validade da sessão: `WEBCHAT_SESSION_TTL_DAYS` (30).
+
+**Retorno do corretor no site e no Telegram (D083):** na passagem, o assistente pede um WhatsApp
+ou telefone só para o retorno. O número aparece no cartão da passagem ("retorno: +55…"), no aviso
+ao corretor e, depois de assumir, no botão "Abrir conversa no WhatsApp". Se o cliente não quiser
+informar, a passagem fica no painel sem contato.
 
 ## Auditoria de isolamento entre imobiliárias
 

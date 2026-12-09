@@ -17,6 +17,9 @@ primeira resposta do assistente.
 - **Chat do site:** as mensagens e um código aleatório da sessão do navegador, que o servidor guarda
   só como resumo criptográfico (hash). O endereço IP serve apenas para limitar abusos: entra no
   controle como hash, por no máximo uma hora, e não é gravado no banco.
+- **Contato de retorno (chat do site e Telegram):** quando a conversa passa a um corretor, o
+  cliente pode informar um WhatsApp ou telefone, usado só para esse retorno. Fica na passagem ao
+  corretor e sai com a retenção ou a pedido do titular.
 - **Equipe da imobiliária:** nome, e-mail, WhatsApp (só com aceite) e registros de acesso ao painel.
 
 ## Como protegemos

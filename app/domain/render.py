@@ -951,6 +951,29 @@ HANDOFF_FOLLOW_UP: Final = (
 )
 
 
+CALLBACK_REQUEST: Final = (
+    "Por este chat, o corretor não consegue chamar você depois. Para ele continuar o "
+    "atendimento, me informe um WhatsApp ou telefone com DDD; o número fica com a equipe da "
+    "imobiliária só para esse retorno."
+)
+"""D083: passagem no chat do site e no Telegram (sem retorno pela própria conversa)."""
+CALLBACK_REQUEST_EN: Final = (
+    "To have a broker contact you, please share a WhatsApp or phone number (with area code)."
+)
+CALLBACK_KNOWN: Final = "O corretor vai falar com você pelo número que você informou."
+CALLBACK_THANKS: Final = (
+    "Obrigado! Passei seu contato ao corretor, que vai falar com você por esse número. Ele fica "
+    "guardado só para esse retorno."
+)
+CALLBACK_INVALID: Final = (
+    "Não reconheci esse número. Pode mandar com DDD, por exemplo (11) 98888-7777?"
+)
+CALLBACK_DECLINED: Final = (
+    "Tudo bem, não precisa. Sem um contato, o corretor não consegue retornar a você; se mudar de "
+    "ideia, é só mandar o número aqui."
+)
+
+
 def handoff_follow_up(brokers_back: str | None) -> str:
     """Cliente que continua falando com a passagem já aberta (D080): sem repetir o plantão."""
     if brokers_back:

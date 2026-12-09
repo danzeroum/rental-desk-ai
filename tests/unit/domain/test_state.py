@@ -46,6 +46,7 @@ def test_initial_json_from_spec_round_trips() -> None:
         "presented_listings": [],
         "active_listing_code": None,
         "slots_before_edit": None,  # D080
+        "callback_requested": False,  # D083
         "menu_presented": False,  # D064
     }  # D056
     assert state.to_json() == {**INITIAL_JSON, "slots": slots, **memory}

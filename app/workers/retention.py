@@ -114,6 +114,7 @@ async def _expired_contacts(session: AsyncSession, limit: datetime) -> list[Cont
 
 async def _anonymize(session: AsyncSession, contact: Contact, now: datetime) -> int:
     phone, name = contact.phone_e164, contact.profile_name
+    await _clear_callbacks(session, contact.id)  # o número digitado sai pelo `mask_pii` abaixo
     messages = list(await session.scalars(
         select(Message).join(Conversation, Conversation.id == Message.conversation_id)
         .where(Conversation.contact_id == contact.id)
@@ -134,6 +135,16 @@ async def _anonymize(session: AsyncSession, contact: Contact, now: datetime) -> 
     if contact.opted_out_at is None:
         contact.phone_e164 = None
     return len(messages)
+
+
+async def _clear_callbacks(session: AsyncSession, contact_id: uuid.UUID) -> None:
+    """Apaga o contato de retorno das passagens do cliente (D083)."""
+    handoffs = list(await session.scalars(
+        select(Handoff).join(Conversation, Conversation.id == Handoff.conversation_id)
+        .where(Conversation.contact_id == contact_id, Handoff.callback_phone.is_not(None))
+    ))  # fmt: skip
+    for handoff in handoffs:
+        handoff.callback_phone = handoff.callback_phone_at = None
 
 
 def _clean(value: str | None, phone: str | None, name: str | None) -> str | None:

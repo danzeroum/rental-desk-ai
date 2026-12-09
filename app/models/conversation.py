@@ -236,6 +236,10 @@ class Handoff(TenantScoped, Timestamped, Base):
     """RF12: mensagem ao hóspede aos 60 min comerciais (ou fora do horário, na criação)."""
     assumed_via: Mapped[str | None] = mapped_column(String(20))
     """whatsapp ("responda 1") | panel | echo (só se a coexistência for comprovada)."""
+    callback_phone: Mapped[str | None] = mapped_column(String(20))
+    """D083: WhatsApp/telefone que o cliente do chat do site ou do Telegram deixou só para o
+    retorno do corretor (E.164). Sai na retenção e na exclusão do titular."""
+    callback_phone_at: Mapped[datetime | None]
     outcome: Mapped[str | None] = mapped_column(String(20))
     outcome_at: Mapped[datetime | None]
     outcome_by: Mapped[uuid.UUID | None] = mapped_column(

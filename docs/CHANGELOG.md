@@ -6,6 +6,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D083: no chat do site e no Telegram a passagem não promete retorno "por aqui" e pede um
+  WhatsApp ou telefone só para o corretor continuar; o número é lido sem IA, fica na passagem
+  (cartão, aviso ao corretor, botão do WhatsApp) e sai na retenção e na exclusão do titular.
 - D082: chat do site (webchat) como canal no mesmo pipeline do WhatsApp e do Telegram: chave
   pública por canal, sites autorizados (CORS por canal), sessão do visitante guardada só como
   hash, limites por IP, aviso de privacidade antes da 1ª mensagem, respostas por consulta

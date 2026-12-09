@@ -1856,3 +1856,41 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   imobiliária vindo da página (pularia fila, debounce, limites e auditoria, e qualquer um falaria
   em nome de qualquer imobiliária); iframe com página própria (precisaria afrouxar
   `frame-ancestors` do painel); WebSocket (mesmo custo de conexão do SSE).
+
+## D083 · Contato de retorno na passagem em canais sem retorno pela conversa
+
+- **Contexto:** no chat do site (D082) e no Telegram (D061) o corretor não consegue chamar o
+  cliente depois, e os textos de passagem prometiam que o corretor "continua por aqui".
+- **Decisão do produto (09/12/2026, opção b):** nesses canais, a passagem pede um WhatsApp ou
+  telefone **só para o corretor continuar o atendimento pedido**; finalidade e dado ficam
+  registrados na passagem.
+- **Como:**
+  - `app/domain/callback.py` (puro): `returns_here(canal)` (só o WhatsApp devolve pela própria
+    conversa; o simulador também), `without_return_here` (lista fechada das nossas frases de
+    "por aqui" → versão sem promessa; testada contra todos os textos de passagem) e leitura do
+    número (`find_phone`: E.164; celular com 9 começa com 9, fixo com 8 começa com 2 a 5, assim
+    um CPF não vira telefone).
+  - Motor: na passagem (inclusive acompanhamento e IA fora do ar), o texto perde o "por aqui" e
+    ganha o pedido de contato (em português e inglês quando a passagem é por outro idioma); o
+    estado guarda `callback_requested`. Se a conversa já tem número, lembra que o corretor fala
+    por ele. A resposta seguinte é lida **antes da IA** (a IA nunca recebe telefone): número
+    válido → agradece e devolve o número no resultado; recusa ("prefiro não") → encerra o pedido
+    e mostra o telefone oficial da imobiliária, se houver; dígitos sem telefone válido → pede com
+    DDD; qualquer outra mensagem segue o atendimento e o pedido continua de pé.
+  - Pipeline: o número vai para a passagem mais recente (`handoff.callback_phone` e
+    `callback_phone_at`, migração 0018). A trilha imutável grava `handoff_callback_contact` com a
+    finalidade e o id da passagem, **nunca o número** (ele precisa poder ser apagado).
+  - Corretor: o aviso de passagem (rodízio, escalonamento) mostra o número de retorno no lugar de
+    "cliente do chat do site"; o cartão no painel mostra "· retorno: +55…" e, depois de assumida,
+    o botão "Abrir conversa no WhatsApp" com esse número.
+  - Rede de segurança: `send_reply` passa `without_return_here` em todo texto que sai para site
+    e Telegram (aviso de espera dos 60 min, aviso do limite anti-abuso etc.).
+  - LGPD: a retenção apaga o número da passagem; a exclusão do titular apaga a passagem com o
+    contato; o pedido do titular acha o cliente do site/Telegram também por esse número, e a
+    exportação mostra o contato de retorno. O número digitado na mensagem já era mascarado para
+    a IA e nos logs (`mask_pii`).
+- **Alternativas descartadas:** gravar o número em `contact.phone_e164` (colidiria com o contato
+  de WhatsApp do mesmo número, que é único por imobiliária, e misturaria canais); responder pelo
+  painel (o visitante do site só veria se voltasse à página); pedir o contato logo no início da
+  conversa (dado antes da necessidade: fere a minimização).
+- Resolve o "limite conhecido" da D082 e da D061.

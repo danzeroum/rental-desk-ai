@@ -65,6 +65,9 @@ class ConversationState(BaseModel):
     slots_before_edit: Slots | None = None
     """Filtros antes da última edição pedida ("tira o bairro"): "volta como era antes" desfaz
     uma edição (D080)."""
+    callback_requested: bool = False
+    """Passagem num canal sem retorno pela conversa (chat do site, Telegram) pediu um WhatsApp ou
+    telefone e ainda não veio (D083): o próximo número digitado vai para a passagem."""
     menu_presented: bool = False
     """True quando o cardápio numérico já foi mostrado na conversa (D064): aí dígitos são
     lidos como escolha de opção; fora disso, seguem a extração normal."""
