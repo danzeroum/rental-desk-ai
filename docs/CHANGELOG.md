@@ -6,6 +6,12 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D080: escala do valor em código ("até 450" + "mil"; valor de compra com modalidade presumida
+  vira compra; valor sem escala pergunta); respostas com o cadastro para resumo, valores e total
+  mensal, metragem do anúncio e lotação; regra da aba Regras pela pergunta; edições de filtro
+  ("outro bairro", "sem piscina", "tira o teto", "volta como era antes"); vagas e suítes mínimas;
+  respostas para despedida, metapergunta, lembrete, "guarda pra mim", exclusão de dados e
+  desabafo; datas relativas por extenso; acompanhamento de passagem já aberta; cenários A20–A25.
 - D079: pedido em cidade fora da região atendida recebe recusa educada citando a região, sem
   corretor; busca de temporada filtra pelo bairro pedido e avisa quando não há opção nele; card da
   cotação focada e do imóvel citado mostram o link das fotos; importador aceita "Link do anúncio"/
@@ -72,6 +78,14 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   imóvel em foco, retomada "esse aí"/"o primeiro"/código) e log `turno_processado` por volta.
 
 ### Corrigido
+- D080: "mil, tá apertado" virava negociação e "500 mil" virava aluguel mensal; "abaixo de 300
+  mil" listava acima do teto primeiro; sala comercial em 1º para moradia; "me fala mais do
+  RITAAP0889" e "valor mensal" respondiam "vou confirmar com o corretor"; taxa de pet e menor de
+  idade respondiam a caução; "casa" na temporada listava apartamentos; "outro bairro" repetia o
+  bairro; "aceita pet" zerava a busca na Rita; "pelo menos 2 vagas" mostrava 1 vaga; "quinta a
+  domingo" saía na segunda; despedida perguntava a modalidade e inventava datas; "aquela família
+  reservou até quando?" prometia confirmar; texto de plantão repetido com passagem aberta;
+  "/reset" no WhatsApp ia à IA; UUID no log como chave Pix.
 - D079: "alugar"/"aluguel"/"locação" (com erros de digitação) depois de uma busca de venda listava
   imóveis à venda; agora resolve aluguel e descarta os filtros da venda. Modalidade sem imóvel no
   catálogo diz que não há opções e oferece o corretor, sem trocar de modalidade em silêncio.

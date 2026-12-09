@@ -23,6 +23,17 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Bateria de 65 blocos com IA real (D080) — 09/12/2026
+
+- **D080:** escala do valor e modalidade pelo valor; cadastro antes de "vou confirmar" (resumo,
+  valores, total mensal, m² do anúncio, lotação) e regra pela pergunta; tipo na temporada,
+  edições de filtro e desfazer, vagas/suítes, exigência sem dado avisada; conversa (despedida,
+  metapergunta, lembrete, segurar, exclusão, desabafo), datas relativas por extenso, guarda de
+  terceiros ampliada, acompanhamento de passagem aberta; extras (comando sem IA, datas sem
+  tarifa, UUID no log). Testes: `test_d080.py`, suíte A20–A25.
+
+---
+
 ## Ajustes dos testes reais no Telegram (D079) — 08/12/2026
 
 - **D079:** aluguel nunca vira venda e troca de modalidade descarta os filtros herdados;

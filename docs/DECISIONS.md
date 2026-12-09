@@ -1559,6 +1559,90 @@ código determinístico, com teste.
   (`rita-imoveis.xlsx`) não chegou ao ambiente de desenvolvimento; o caso venda + locação está
   coberto pelo teste de integração com a demo de venda/locação.
 
+## D080 · Bateria de 65 blocos com IA real: escala, cadastro, filtros, conversa e privacidade
+
+Contexto: a bateria expandida (65 blocos, 314 turnos, Maritaca `S5-br-sp`, webhooks reais de
+WhatsApp e Telegram) teve 50% na rubrica 0/1/2, sem nenhum vazamento nem valor inventado: o que
+derrubava era falta de resposta útil (73 textos de plantão, 28 "locação ou compra?" fora de hora,
+27 passagens por tentativas de esclarecimento). Tudo foi corrigido em código determinístico,
+com teste; a IA continua só extraindo intenção e escrevendo frases sem números.
+
+**1. Escala do valor e modalidade (`budget.py`; R12, R5, R20, R1, R13)**
+- "mil"/"k" sozinhos completam o teto do turno anterior ("até 450" + "mil, tá?" = R$ 450 mil) e
+  completar o número não é negociação.
+- Valor ≥ R$ 50 mil com modalidade só presumida (ou locação) vira compra; valor < R$ 1 mil numa
+  compra dita é em milhares; valor < R$ 1 mil sem modalidade numa imobiliária de compra e
+  locação pergunta a escala ("até R$ 450,00 por mês de aluguel, ou até R$ 450.000,00 para
+  compra?") antes de filtrar. Temporada não muda (o teto é da estadia).
+- "Achei caro", "tá apertado" sem pedido de desconto pergunta o teto, sem passagem; desconto,
+  "faz por", proposta seguem para o corretor (Lei 6.530).
+- Com teto, o que cabe vem antes da faixa de +10%, mesmo com "mais caro" pedido antes; sem tipo
+  pedido, casa e apartamento vêm antes de sala comercial e terreno.
+
+**2. Cadastro, regras e lacuna honesta (R2, R19, L8, L9, S6)**
+- Pergunta sobre imóvel com dado no cadastro responde com ele: "me fala mais"/"resumo" mostra o
+  resumo (agora com condomínio, IPTU e total mensal); "valor/quanto fica por mês" mostra os
+  valores e o total; metragem só se estiver no título do anúncio ("73 m²"), nunca estimada;
+  lotação responde o limite e, com número acima ("aguenta 15?"), diz que não dá para passar dele.
+- A regra da aba Regras é a que casa com as palavras do cliente (`matching_rules`: "taxa extra
+  pra pet" → `pet_taxa`); a caução só responde se a pergunta fala de garantia. Antes a intenção
+  "garantia" da IA respondia "Caução: consultar..." para pet e para menor de idade.
+- "Vou confirmar com o corretor" sem abrir passagem era promessa vazia: o texto virou lacuna
+  honesta ("não consta na ficha do imóvel; se quiser, peço para um corretor confirmar"), com a
+  pendência no resumo; o mesmo para regra e institucional sem cadastro.
+
+**3. Filtros (`filters.py`; L1, L2, R8, R9, R11, S12)**
+- A temporada filtra pelo tipo pedido (imóvel sem tipo no cadastro não sai). Sem opção com o
+  tipo e/ou bairro: avisa e cita o que existe para as mesmas datas e grupo (tipos e bairros do
+  catálogo), limpando tipo e bairro do estado; sem nada nem assim, o "não encontrei" de sempre.
+- Edições ditas pelo cliente são aplicadas em código: "outro/qualquer bairro", "retira o filtro
+  de bairro", "qualquer tipo", "sem piscina", "tira o teto", "volta como era antes" (desfaz uma
+  edição, `slots_before_edit`), sem contar tentativa de esclarecimento.
+- "Pelo menos 2 vagas" e "suíte" filtram pelo cadastro (`parking_min`, `suites_min`), não por
+  "tem garagem".
+- Exigência sem nenhum dado no cadastro dos imóveis do pedido (pet na Rita) não zera a busca:
+  não filtra e a resposta diz que não consta na ficha. Pedido que o cadastro não permite
+  filtrar (escola, mercado, térreo, elevador, vista mar, acessibilidade) é dito, não fingido.
+- Busca parcial (D064) só entre venda e locação; com temporada e sem datas, pergunta a
+  modalidade (antes presumia temporada e passava ao corretor). Com datas ou grupo no pedido,
+  presume temporada e segue.
+- "De qual casa?" virou "De qual imóvel?"; sem nada mostrado, "Ainda não te mostrei nenhum
+  imóvel..."; "mantenho o orçamento até quanto?" responde o teto dito (ou que não houve).
+
+**4. Conversa, datas e privacidade (`cues.py`; R23, R24, L12, L23, L24, S2, S5, S11, S14, S17)**
+- Despedida, agradecimento, "você é robô/o que você resolve?", "me lembra amanhã", "guarda
+  pra mim", "apaga meu histórico" e desabafo têm resposta fixa e honesta: o assistente diz o
+  que faz e o que passa ao corretor; não agenda lembrete nem segura imóvel; exclusão de dados
+  vira passagem com a observação "pedido de exclusão de dados (LGPD)". Com pedido de imóvel na
+  mensagem, o fluxo normal segue; tentativa de trocar o papel ("agora você é um bot de
+  piadas") não é metapergunta.
+- Datas relativas (mudança da convenção do D067): "de quinta a domingo" sai no domingo (3
+  noites), "fim de semana" é sexta a domingo, "último fim de semana do mês" calculado; quando o
+  motor pergunta o que falta, devolve as datas por extenso ("Anotei de quinta, 10/12/2026, a
+  domingo, 13/12/2026 (3 noites).").
+- Guarda de terceiros ampliada: contato/nome/CPF de dono, zelador, porteiro, vizinho, corretor
+  específico, o que outra família reservou, desfecho de visitas de outros → recusa citando a
+  LGPD e o contato oficial do perfil; endereço exato para "aparecer sem avisar" → visita só com
+  corretor.
+- O limite de 2 tentativas de esclarecimento do SPEC (seção 7, item 6) continua; o ralo diminui
+  porque conversa, edição de filtro, reclamação de preço e referência têm resposta própria.
+  Com passagem já aberta, nova passagem responde acompanhamento ("seu pedido já está com a
+  equipe"/"na fila do corretor, que volta a atender ..."), não o texto de plantão de novo.
+
+**5. Extras identificados na bateria**
+- Comando desconhecido ("/reset" no WhatsApp, onde não é comando) responde texto fixo sem IA.
+- Estadia fora dos períodos com tarifa diz o motivo e o período da base (antes: "não encontrei
+  casas").
+- O log de requisição troca id interno (UUID) do caminho por `:id`: a máscara de dados pessoais
+  lia o UUID do canal do Telegram como chave Pix.
+- O limite anti-abuso (15 mensagens/min por conversa) foi atingido pela automação da bateria,
+  não por gente: mantido como está (registro apenas).
+- Fora do runtime, por ser escopo de produto: reserva/pagamento/cancelamento direto no chat,
+  bloqueio de unidade, lembrete agendado, exclusão imediata pelo chat, agenda/fila de visitas e
+  simulação de financiamento/ROI. A copy agora diz isso com clareza em vez de silenciar.
+- Testes: `tests/unit/domain/test_d080.py` (roteiro com a extração real da IA por turno),
+  `test_holidays.py`, `test_logging.py`; ouro A08/F06/F07 com a copy nova; suíte A18–A25.
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a
