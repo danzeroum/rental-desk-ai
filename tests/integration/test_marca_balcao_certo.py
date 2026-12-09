@@ -1,6 +1,7 @@
 # ruff: noqa: F811 - a fixture `team` vem de test_panel_manager
-"""Fase 1 do redesenho (D070): marca Balcão Certo e casca nova nas telas de acesso, públicas e
-do painel, com avisos sempre acompanhados de ícone; nenhum estilo inline (CSP)."""
+"""Fase 1 do redesenho (D070): marca e casca nova nas telas de acesso, públicas e do painel,
+com avisos sempre acompanhados de ícone; nenhum estilo inline (CSP). A marca passou a ser
+Assistente Certo (D086); o nome deste arquivo ficou como estava."""
 
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from tests.integration.panel_client import PanelClient, panel_client
 from tests.integration.test_panel_manager import Team, team  # noqa: F401
 
 pytestmark = pytest.mark.integration
-ASSINATURA = "balcaocerto.com.br · um produto BuildToValue"
+ASSINATURA = "assistentecerto.com · um produto BuildToValue"
 
 
 @pytest.fixture
@@ -25,7 +26,7 @@ def panel(settings: Settings) -> Iterator[PanelClient]:
 
 def test_login_has_brand_card_and_signature(panel: PanelClient) -> None:
     page = panel.get("/login").text
-    assert "<title>Entrar · Balcão Certo</title>" in page
+    assert "<title>Entrar · Assistente Certo</title>" in page
     assert 'class="topo-simples"' in page and 'class="cartao-acesso"' in page
     assert "marca.svg" in page and ASSINATURA in page
     assert 'style="' not in page and "Rental Desk" not in page
@@ -41,18 +42,18 @@ def test_login_error_marks_fields_invalid(panel: PanelClient) -> None:
 def test_public_pages_use_the_public_shell(panel: PanelClient, url: str) -> None:
     page = panel.get(url).text
     assert 'class="topo-simples"' in page and ASSINATURA in page
-    assert "Balcão Certo" in page and "Rental Desk" not in page
+    assert "Assistente Certo" in page and "Rental Desk" not in page
 
 
 def test_error_page_uses_the_brand(panel: PanelClient) -> None:
     page = panel.get("/nao-existe")
-    assert page.status_code == 404 and "· Balcão Certo</title>" in page.text
+    assert page.status_code == 404 and "· Assistente Certo</title>" in page.text
 
 
 async def test_panel_shell_brand_and_notice_icon(panel: PanelClient, team: Team) -> None:
     panel.login(team.gestor_email)
     home = panel.get("/painel").text
-    assert "· Balcão Certo</title>" in home and 'class="lateral' in home and "marca.svg" in home
+    assert "· Assistente Certo</title>" in home and 'class="lateral' in home and "marca.svg" in home
     saved = panel.post(
         "/painel/canais/telegram",
         {"enabled": "on", "token": "111111111:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},

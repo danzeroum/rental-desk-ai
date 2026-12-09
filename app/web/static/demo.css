@@ -1,5 +1,5 @@
 /* Kit de demonstração: conversa com aparência de app de mensagens, sem marca de terceiros.
-   A casca (topo, fundo e cartões) usa a paleta Maré do Balcão Certo (mesmos valores de painel.css);
+   A casca (topo, fundo e cartões) usa a paleta Maré do Assistente Certo (mesmos valores de painel.css);
    o celular simulado mantém as cores de app de mensagem. */
 :root {
   --casca-fundo: #f6f2ea; --casca-superficie: #fffdf8; --casca-topo: #1f5a6e; --casca-topo-texto: #fffdf8;

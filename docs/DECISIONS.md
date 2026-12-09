@@ -1995,3 +1995,23 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - Regra derivada das duas aprovadas (antecedência de 2 h e validade "até 2 h antes"): o
     horário oferecido começa estritamente depois de "agora + antecedência". Sem isso, o primeiro
     horário venceria no instante em que fosse segurado.
+
+## D086 · Marca: "Balcão Certo" passa a "Assistente Certo"
+
+- **Decisão do produto (09/12/2026):** o produto se chama Assistente Certo em todo texto voltado
+  ao usuário. O domínio público é `assistentecerto.com`.
+- **Trocado:**
+  - telas, títulos e rodapé das páginas públicas (`balcaocerto.com.br` → `assistentecerto.com`);
+  - painel, área do operador, demonstração e simulador;
+  - termos e política de privacidade da plataforma;
+  - "Suporte Assistente Certo" em Acessos do suporte;
+  - nome acessível do logotipo (`marca.svg`);
+  - comentários dos arquivos servidos ao navegador (`painel.css`, `demo.css`, `icones.svg`) e o
+    comentário de `_icones.html`;
+  - emissor do TOTP. Quem já cadastrou o autenticador continua vendo o nome antigo no app; o
+    código continua valendo, porque o segredo não muda.
+- **Mantido de propósito:**
+  - o histórico em `DECISIONS.md` (D069 a D076), `PROGRESS.md` e `CHANGELOG.md`, que é registro
+    do que aconteceu na época;
+  - o nome do arquivo `tests/integration/test_marca_balcao_certo.py` (as asserções agora
+    conferem a marca nova) e a linha correspondente do mapa gerado.

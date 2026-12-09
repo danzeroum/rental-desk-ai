@@ -7,7 +7,7 @@ primeira resposta do assistente.
 ## Quem é quem
 
 - A **imobiliária** é a controladora dos dados dos hóspedes e da equipe dela.
-- O **Balcão Certo** (um produto BuildToValue) é o operador: trata os dados só para prestar o serviço contratado.
+- O **Assistente Certo** (um produto BuildToValue) é o operador: trata os dados só para prestar o serviço contratado.
 - Suboperadores: a Meta e o parceiro oficial do WhatsApp, o provedor de inteligência artificial, o
   provedor de transcrição de áudio, o servidor e o armazenamento de backup.
 
