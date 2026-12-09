@@ -82,13 +82,16 @@ class TenantRoute(Base):
     __tablename__ = "tenant_route"
     __table_args__ = (
         UniqueConstraint("channel", "external_id"),
-        CheckConstraint(check_in("channel", ("whatsapp", "slug", "telegram")), name="channel"),
+        CheckConstraint(
+            check_in("channel", ("whatsapp", "slug", "telegram", "web")), name="channel"
+        ),
     )
 
     id: Mapped[UuidPk]
     channel: Mapped[str] = mapped_column(String(20))
     external_id: Mapped[str] = mapped_column(String(64))
-    """WhatsApp: `phone_number_id` da Cloud API. Telegram: id do `tenant_channel` (D061)."""
+    """WhatsApp: `phone_number_id` da Cloud API. Telegram: id do `tenant_channel` (D061). Web:
+    chave pública do canal (`wc_…`, D082)."""
     tenant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tenant.id", ondelete="CASCADE"), index=True
     )

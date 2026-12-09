@@ -39,6 +39,7 @@
 | `app/api/health.py` | Health checks: `/health/live` (processo de pé) e `/health` (dependências). |
 | `app/api/middleware.py` | Middleware de rastreio: um `trace_id` por requisição, propagado nos logs. |
 | `app/api/telegram_webhook.py` | Webhook do Telegram (Bot API oficial, D061). |
+| `app/api/webchat.py` | API pública do chat do site (D082), chamada pelo `webchat.js` embutido no site da imobiliária. |
 | `app/api/webhook.py` | Webhook oficial do WhatsApp (RF01). |
 
 ### `app/`
@@ -113,6 +114,7 @@
 | `app/domain/state.py` | Estado da conversa (`conversation.state_json`, SPEC seção 6) e mescla da extração. |
 | `app/domain/trace.py` | Regras do rastreio (área do operador), sem I/O: rótulos, grupos, filtros, resumos e CSV. |
 | `app/domain/validator.py` | Validador do texto livre escrito pelo LLM (SPEC, seção 7, item 3). Puro, sem I/O. |
+| `app/domain/webchat.py` | Chat do site (D082): regras puras do canal `web`, sem I/O. |
 
 ### `app/importer/`
 
@@ -180,7 +182,7 @@
 | `app/web/nav.py` | Contagens e estado do menu lateral do painel (D072), calculados uma vez por requisição. |
 | `app/web/panel.py` | Instala o painel na aplicação: arquivos estáticos, rotas, erros e cabeçalhos. |
 | `app/web/routes_auth.py` | Rotas de acesso ao painel: login, TOTP, convite, nova senha e saída. |
-| `app/web/routes_channels.py` | Painel: canais de atendimento da imobiliária (D061) — WhatsApp, Telegram e Web (em breve). |
+| `app/web/routes_channels.py` | Painel: canais de atendimento da imobiliária (D061) — WhatsApp, Telegram e chat do site (D082). |
 | `app/web/routes_data.py` | Planilha (RF14, RF15) e datas das casas (RF13, RF16) no painel. |
 | `app/web/routes_demo.py` | Kit de demonstração para vendas: conversa com aparência de WhatsApp + celular do corretor. |
 | `app/web/routes_onboarding.py` | Assistente de implantação (RF28) e simulador de conversa no painel. |
@@ -204,7 +206,7 @@
 | `app/workers/brokers.py` | Quem pode receber avisos ativos: corretores e gestores com WhatsApp e consentimento. |
 | `app/workers/calendars.py` | Sincronização de calendários iCal (RF26). |
 | `app/workers/channel.py` | Credencial do número de WhatsApp de uma imobiliária (token cifrado no banco). |
-| `app/workers/channels.py` | Canais de atendimento por imobiliária (D061): WhatsApp, Telegram e, no futuro, web. |
+| `app/workers/channels.py` | Canais de atendimento por imobiliária (D061): WhatsApp, Telegram e chat do site (D082). |
 | `app/workers/engine.py` | Motor de uma volta da conversa (SPEC, seção 3, passos 5 a 10), sem banco. |
 | `app/workers/handoffs.py` | Passagem ao corretor: aviso, assumir, escalonamento, pausa e desfecho (RF10-RF12, RF17, RF19). |
 | `app/workers/health.py` | Coleta da saúde de cada imobiliária (RF23), usada pelo painel do operador e pelos alertas. |
@@ -230,6 +232,9 @@
 | GET | `/` | `app/web/routes_auth.py:root` |
 | GET | `/ajuda` | `app/web/routes_public.py:help_index` |
 | GET | `/ajuda/{slug}` | `app/web/routes_public.py:help_page` |
+| GET | `/api/webchat/{key}/mensagens` | `app/api/webchat.py:list_messages` |
+| POST | `/api/webchat/{key}/mensagens` | `app/api/webchat.py:send_message` |
+| POST | `/api/webchat/{key}/sessao` | `app/api/webchat.py:open_session` |
 | GET | `/convite/{token}` | `app/web/routes_auth.py:invite_page` |
 | POST | `/convite/{token}` | `app/web/routes_auth.py:accept_invite` |
 | GET | `/demo` | `app/web/routes_demo.py:choose` |
@@ -276,6 +281,8 @@
 | POST | `/painel/canais/telegram` | `app/web/routes_channels.py:save_telegram_route` |
 | POST | `/painel/canais/telegram/conectar` | `app/web/routes_channels.py:connect_telegram_route` |
 | POST | `/painel/canais/telegram/desconectar` | `app/web/routes_channels.py:disconnect_telegram_route` |
+| POST | `/painel/canais/web` | `app/web/routes_channels.py:save_web_route` |
+| POST | `/painel/canais/web/chave` | `app/web/routes_channels.py:rotate_web_key_route` |
 | POST | `/painel/canais/whatsapp` | `app/web/routes_channels.py:whatsapp_route` |
 | GET | `/painel/configuracoes` | `app/web/routes_settings.py:settings_page` |
 | POST | `/painel/configuracoes` | `app/web/routes_settings.py:save_settings` |
@@ -350,6 +357,7 @@
 | `migrations/versions/20261205_0014_perfil_institucional.py` | perfil institucional da imobiliária (D058) |
 | `migrations/versions/20261206_0015_canais_por_imobiliaria.py` | canais de atendimento por imobiliária: WhatsApp, Telegram e (futuro) web (D061) |
 | `migrations/versions/20261207_0016_menu_config_por_imobiliaria.py` | menu_config: cardápio numérico configurável por imobiliária (D064) |
+| `migrations/versions/20261209_0017_chat_do_site.py` | chat do site (webchat): rota pública pela chave do canal (D082) |
 
 ## Testes
 
@@ -382,6 +390,7 @@
 | `tests/unit/domain/test_state.py` | Estado da conversa (`conversation.state_json`) e mescla da extração (RF04). |
 | `tests/unit/domain/test_telegram_polish.py` | D062: fotos/link do imóvel em foco sem IA, `/start` do Telegram sem IA e sem mexer no |
 | `tests/unit/domain/test_validator.py` | Validador do texto livre do LLM (SPEC, seção 7, item 3). |
+| `tests/unit/domain/test_webchat.py` | Regras puras do chat do site (D082): chave, origens autorizadas, sessão e texto. |
 | `tests/unit/importer/test_cells.py` | — |
 | `tests/unit/importer/test_cli.py` | — |
 | `tests/unit/importer/test_convert.py` | Conversão de catálogo de demonstração: temporada → venda e locação anual (D053). |
@@ -478,6 +487,7 @@
 | `tests/integration/test_tenant_isolation.py` | Isolamento entre imobiliárias (M1): RLS no banco + filtro na aplicação. |
 | `tests/integration/test_trace.py` | Rastreio do operador: trilha por imobiliária, cadeia de hash conferida, CSV e linha do tempo. |
 | `tests/integration/test_turn_idempotency.py` | D057: a mesma mensagem nunca gera duas respostas nem duas passagens, mesmo com a IA lenta |
+| `tests/integration/test_webchat_channel.py` | Chat do site ponta a ponta (D082): painel (sites autorizados, código, troca de chave) → |
 | `tests/integration/test_webhook_flow.py` | Fluxo do M4 de ponta a ponta: webhook → banco → debounce → worker. |
 
 ### `tests/system/`

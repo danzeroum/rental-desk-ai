@@ -134,7 +134,7 @@ async def test_panel_webhook_worker_and_reply_through_the_bot(
     _enter(page, await _operator(app_sessions), demo.tenant_id)
     first = page.get("/painel/canais").text
     assert "Canais de atendimento" in first and "Nenhum número conectado" in first
-    assert "Em breve" in first
+    assert "Chat no site" in first and "Sites autorizados" in first
     bad = page.post("/painel/canais/telegram", {"enabled": "on", "token": "abc"})
     assert bad.status_code == 400 and "não parece de um bot" in bad.text
     channel, secret = await _connect(panel, app_sessions, demo.tenant_id, TOKEN_A)

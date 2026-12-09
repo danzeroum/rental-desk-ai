@@ -17,6 +17,7 @@ from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import select
 
 from app.core.rls import global_session, tenant_session
+from app.domain import webchat
 from app.domain.access import ACCESS_ACTIONS, ACCESS_EVENTS, describe_payload
 from app.domain.phones import InvalidPhoneError, to_e164
 from app.models import AppUser, AuditLog, PrivacyNotice, Tenant, TenantRoute
@@ -40,8 +41,12 @@ async def subject_page(request: Request, ctx: ManagerCtx) -> Response:
 
 
 def _phone(form: dict[str, object]) -> str:
-    """Telefone do WhatsApp ou `telegram:<chat id>` (como aparece nas passagens, D061)."""
+    """Telefone do WhatsApp, `telegram:<chat id>` (D061) ou `site:<código>` (D082), como
+    aparecem nas passagens."""
     raw = str(form.get("phone", "")).strip()
+    site = re.fullmatch(r"(?i)(?:chat do site\s*)?\(?site[:\s]+([0-9a-f]{12})\)?", raw)
+    if site:
+        return f"{webchat.SUBJECT_PREFIX}{site.group(1).lower()}"
     chat = re.fullmatch(r"(?i)telegram[:\s]+(-?\d{1,20})", raw)
     if chat:
         return f"{TELEGRAM_SUBJECT_PREFIX}{chat.group(1)}"

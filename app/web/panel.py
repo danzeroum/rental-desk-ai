@@ -31,7 +31,7 @@ from app.web import (
 )
 from app.web.common import SECURITY_HEADERS, WEB_DIR, LoginRequired, redirect, render
 
-API_PREFIXES: Final = ("/webhook", "/health")
+API_PREFIXES: Final = ("/webhook", "/health", "/api/")
 STATIC_CACHE: Final = "public, max-age=86400"
 ERROR_HEADINGS: Final = {403: "Acesso negado", 404: "Página não encontrada"}
 

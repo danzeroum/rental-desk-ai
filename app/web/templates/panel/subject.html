@@ -6,14 +6,14 @@
 {% block content %}
 <h1>Direitos do titular</h1>
 {{ abas([("titulares", "/painel/titular", "Titulares"), ("acessos", "/painel/acessos", "Acessos do suporte")], "titulares", "Privacidade") }}
-<p class="dica">Um hóspede pediu para ver ou apagar os dados dele? Busque pelo telefone (WhatsApp) ou por <code>telegram:</code> e o número do chat, como aparece nas passagens (Telegram). Responda em até 15 dias.
+<p class="dica">Um hóspede pediu para ver ou apagar os dados dele? Busque pelo telefone (WhatsApp) por <code>telegram:</code> e o número do chat (Telegram) ou pelo código <code>site:</code> do chat do site, como aparecem nas passagens. Responda em até 15 dias.
 Quem escreve PARAR na conversa já deixa de receber mensagens automáticas sozinho.</p>
 <form method="post" action="/painel/titular" class="cartao acoes">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <label>Telefone ou chat do Telegram <input name="phone" value="{{ phone or '' }}" placeholder="(11) 98888-7777 ou telegram:123456789" required></label>
+  <label>Telefone, chat do Telegram ou código do site <input name="phone" value="{{ phone or '' }}" placeholder="(11) 98888-7777, telegram:123456789 ou site:1a2b3c4d5e6f" required></label>
   <button name="action" value="buscar">Buscar</button>
 </form>
-{% if not_found %}<p class="aviso alerta">{{ icone_aviso("alerta") }}<span>Nenhum dado com esse telefone ou chat.</span></p>{% endif %}
+{% if not_found %}<p class="aviso alerta">{{ icone_aviso("alerta") }}<span>Nenhum dado com esse telefone, chat ou código.</span></p>{% endif %}
 {% if summary %}
 <section class="cartao">
   <h2>{{ phone }}</h2>

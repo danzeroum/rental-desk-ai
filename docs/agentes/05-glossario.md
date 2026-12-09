@@ -8,7 +8,7 @@ português; identificadores são em inglês.
 | No produto | No código | Observação |
 |---|---|---|
 | imobiliária | `tenant` (`app/models/tenant.py:Tenant`) | tudo de negócio tem `tenant_id` |
-| hóspede / cliente | `contact` (`Contact`) | WhatsApp: `phone_e164`; Telegram: `channel` + `external_user_id` |
+| hóspede / cliente | `contact` (`Contact`) | WhatsApp: `phone_e164`; Telegram: `channel` + `external_user_id`; chat do site: `external_user_id` = hash da sessão |
 | gestor / corretor | `tenant_member.role` = `gestor` / `corretor` | `MemberRole` em `app/models/enums.py` |
 | operador / suporte | `app_user.is_operator` | entra na conta da imobiliária pela área `/operador`; papel na sessão `operador` |
 

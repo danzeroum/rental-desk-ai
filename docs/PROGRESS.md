@@ -23,6 +23,21 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Chat do site (D082) — 09/12/2026
+
+- **D082:** canal `web` no mesmo pipeline (ingest, debounce, RF20, cota D066, worker, guardas,
+  `audit_log`); API pública `/api/webchat/{chave}` (sessão, mensagens, consulta); CORS só para os
+  sites autorizados; limites por IP; `webchat.js` vanilla em Shadow DOM; painel de canais com
+  código e troca de chave; titular por `site:<código>`; política de privacidade atualizada.
+  Migração 0017. **D081:** consentimento ativo pós-atendimento fica para a 1.2. Testes:
+  `tests/unit/domain/test_webchat.py`, `tests/integration/test_webchat_channel.py`; widget
+  conferido em navegador (Chromium) com app e worker reais.
+- **Fora deste marco:** resposta do corretor ao visitante pelo painel (mesmo limite do
+  Telegram, pergunta em aberto ao produto); landing page de assistentecerto.com (fica fora do
+  repositório, no `btv-nginx-prod`).
+
+---
+
 ## Bateria de 65 blocos com IA real (D080) — 09/12/2026
 
 - **D080:** escala do valor e modalidade pelo valor; cadastro antes de "vou confirmar" (resumo,

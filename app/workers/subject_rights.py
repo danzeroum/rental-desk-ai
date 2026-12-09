@@ -26,9 +26,10 @@ from app.core.audit import append_audit
 from app.core.erasure_ledger import Erasure, ErasureLedger
 from app.core.logging import get_logger
 from app.core.rls import tenant_session
+from app.domain import webchat
 from app.models import AuditLog, Contact, Conversation, Handoff, Intent, Message
 from app.models.enums import HandoffStatus
-from app.workers.channels import TELEGRAM, TELEGRAM_SUBJECT_PREFIX
+from app.workers.channels import TELEGRAM, TELEGRAM_SUBJECT_PREFIX, WEB
 
 log = get_logger(__name__)
 ERASED_MARK = "[apagado a pedido]"
@@ -50,7 +51,10 @@ def _iso(value: datetime | None) -> str | None:
 
 
 def _subject(identifier: str) -> ColumnElement[bool]:
-    """Telefone E.164 (WhatsApp) ou `telegram:<chat id>` (D061)."""
+    """Telefone E.164 (WhatsApp), `telegram:<chat id>` (D061) ou `site:<código>` (D082)."""
+    if identifier.startswith(webchat.SUBJECT_PREFIX):
+        code = identifier.removeprefix(webchat.SUBJECT_PREFIX)
+        return and_(Contact.channel == WEB, Contact.external_user_id.startswith(code))
     if identifier.startswith(TELEGRAM_SUBJECT_PREFIX):
         chat = identifier.removeprefix(TELEGRAM_SUBJECT_PREFIX)
         return and_(Contact.channel == TELEGRAM, Contact.external_user_id == chat)
@@ -109,7 +113,10 @@ async def export(session: AsyncSession, phone_e164: str) -> dict[str, Any] | Non
     result: dict[str, Any] = {
         "telefone": contact.phone_e164,
         "canal": contact.channel,
-        "telegram_chat_id": contact.external_user_id,
+        "telegram_chat_id": contact.external_user_id if contact.channel == TELEGRAM else None,
+        "codigo_chat_do_site": webchat.subject_code(contact.external_user_id)
+        if contact.channel == WEB and contact.external_user_id
+        else None,
         "nome_do_perfil": contact.profile_name,
         "primeiro_contato": _iso(contact.created_at),
         "sem_mensagens_automaticas_desde": _iso(contact.opted_out_at),
@@ -178,7 +185,8 @@ async def erase(
     if summary is None:
         return None
     await ledger.append(Erasure(now, tenant_id, summary.contact_id))
-    phone = None if phone_e164.startswith(TELEGRAM_SUBJECT_PREFIX) else phone_e164
+    channel_prefixes = (TELEGRAM_SUBJECT_PREFIX, webchat.SUBJECT_PREFIX)
+    phone = None if phone_e164.startswith(channel_prefixes) else phone_e164
     scrubbed = await _erase_contact(session, summary.contact_id, phone)
     await append_audit(
         session, tenant_id=tenant_id, event_type="subject_erased",

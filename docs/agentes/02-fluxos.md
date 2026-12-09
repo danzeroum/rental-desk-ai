@@ -3,7 +3,7 @@
 Notação: `arquivo:função`. A ordem dos passos é a ordem do código — **mude um passo no lugar
 dele**, não crie um caminho paralelo.
 
-## A. Mensagem do cliente → resposta (WhatsApp e Telegram)
+## A. Mensagem do cliente → resposta (WhatsApp, Telegram e chat do site)
 
 ### A1. Entrada (processo `app`)
 
@@ -11,6 +11,7 @@ dele**, não crie um caminho paralelo.
 |---|---|
 | WhatsApp | `app/api/webhook.py:receive` → confere `X-Hub-Signature-256` → `app/adapters/whatsapp_webhook.py:parse_webhook` → `app/workers/ingest.py:ingest_batch` (rota `tenant_route` pelo `phone_number_id`) |
 | Telegram | `app/api/telegram_webhook.py:receive` → rota global (`app/workers/channels.py:route_tenant`) → sob RLS, `app/workers/channels.py:inbound_channel` + `app/adapters/telegram.py:secret_matches` → `app/adapters/telegram.py:parse_update` → piloto (`chat_allowed`) → `app/workers/ingest.py:ingest_channel_message` |
+| Chat do site | `app/api/webchat.py:send_message` → rota global (`app/workers/channels.py:route_web_tenant`) → sob RLS, `web_channel` + origem autorizada (`app/domain/webchat.py:origin_allowed`) → sessão no Redis (`_visitor`) → limite por IP → `app/workers/ingest.py:ingest_channel_message` |
 | Demonstração ao Vivo | `app/web/routes_simulator.py` → `app/workers/live_simulator.py` → `app/workers/ingest.py:ingest_for_tenant` (telefones simulados; nada vai à Meta) |
 
 Depois, comum a todos: `app/workers/ingest.py:_ingest_inbound` → `_store_inbound` (contato,
@@ -79,6 +80,7 @@ comercial → corretor, institucional → resposta; **não mexem no estado**) �
 
 ### A7. Envio (`app/workers/responder.py:send_reply`)
 
+Contato do chat do site → só grava (o navegador busca em `app/api/webchat.py:list_messages`).
 Contato do Telegram → `app/workers/channels.py:telegram_target` → Bot API
 (`app/adapters/telegram.py`); telefone simulado → grava `simulated`; WhatsApp →
 `app/workers/channel.py:channel_for` → gateway. Sempre grava a mensagem de saída e o `audit_log`
