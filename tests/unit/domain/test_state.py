@@ -46,6 +46,10 @@ def test_initial_json_from_spec_round_trips() -> None:
         "presented_listings": [],
         "active_listing_code": None,
         "slots_before_edit": None,  # D080
+        "offered_slots": [],  # D085
+        "offered_property": None,
+        "booking_id": None,
+        "booking_start": None,
         "callback_requested": False,  # D083
         "menu_presented": False,  # D064
     }  # D056

@@ -6,6 +6,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D085 (agenda de visitas, etapa 3): com a agenda ligada (`tenant.agenda_config.enabled`), o pedido
+  de visita oferece 3 horários livres e o cliente escolhe pelo número, pelo dia ou pela hora; a
+  escolha vira pré-agendamento e passagem ao corretor; "outro horário" oferece os seguintes;
+  "não vou poder ir" desmarca. Leitura sem IA e textos por template; ouro V01–V07, E2E A27–A28.
 - D085 (agenda de visitas, etapa 2): serviço de oferta, pré-agendamento com travas contra
   sobreposição (testado com pedidos simultâneos), confirmação, recusa, desmarcação e expiração
   automática (job `pre_agendamentos`), com eventos na trilha. Ainda sem uso pelo assistente.

@@ -10,7 +10,7 @@ import re
 import unicodedata
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Any, Final
 
 from jinja2 import Environment, StrictUndefined, select_autoescape
@@ -22,6 +22,7 @@ from app.domain.modality import CLIENT_WORDS, LABELS, Modality, join_options
 from app.domain.pricing import Flag, Quote, Stay
 from app.domain.search import Offer, SearchOutcome
 from app.domain.state import Slots
+from app.domain.visit_chat import long_label, slot_label
 
 LEGAL_NOTICE: Final = "Valores estimados e disponibilidade sujeitos à confirmação do corretor."
 
@@ -1085,3 +1086,54 @@ def filters_echo(slots: Slots) -> str:
     if slots.budget_max_cents is not None:
         parts.append(f"até {brl(slots.budget_max_cents)}")
     return f"Anotei: {' '.join(parts)}. "
+
+
+# --- Agenda de visitas (D085, etapa 3): só template, horários vindos da agenda -------------
+
+
+def visit_offer(code: str | None, name: str | None, starts: Sequence[datetime]) -> str:
+    """Oferta numerada; o número é o que o cliente responde."""
+    head = (
+        f"Tenho estes horários para visitar *{name}* ({code}):" if code and name
+        else f"Tenho estes horários para visitar o {code}:" if code
+        else "Tenho estes horários para a visita:"
+    )  # fmt: skip
+    lines = "\n".join(f"{i}) {slot_label(start)}" for i, start in enumerate(starts, 1))
+    return (
+        f"{head}\n{lines}\n\nQual prefere? Responda com o número. A visita só vale depois da "
+        "confirmação do corretor."
+    )
+
+
+VISIT_TAKEN: Final = "Esse horário acabou de ser ocupado."
+
+
+def visit_held(code: str | None, start: datetime) -> str:
+    where = f" ao {code}" if code else ""
+    return (
+        f"Pré-agendei sua visita{where} para {long_label(start)}. Um corretor confirma em "
+        "seguida; a visita só vale depois dessa confirmação."
+    )
+
+
+def visit_choice_unclear(count: int) -> str:
+    options = ", ".join(str(i) for i in range(1, count)) + f" ou {count}" if count > 1 else "1"
+    return f"Não consegui identificar o horário. Responda com o número da opção ({options})."
+
+
+VISIT_NO_SLOTS: Final = (
+    "Não tenho outros horários livres nos próximos dias. Vou passar sua conversa para um "
+    "corretor combinar o horário com você."
+)
+
+
+def visit_cancelled(start: datetime) -> str:
+    return (
+        f"Pronto, desmarquei sua visita de {long_label(start)}. Se quiser outro horário, é só "
+        "pedir."
+    )
+
+
+VISIT_NOTHING_TO_CANCEL: Final = (
+    "Não encontrei visita marcada nesta conversa para desmarcar. Se quiser marcar uma, é só pedir."
+)

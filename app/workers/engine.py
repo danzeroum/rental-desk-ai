@@ -10,14 +10,15 @@ from __future__ import annotations
 
 import re
 import unicodedata
+import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, Final
 
 from app.adapters.llm import LLMClient, LLMUnavailableError, loads_object
 from app.core.logging import get_logger
-from app.domain import callback, notices, render, season
+from app.domain import callback, notices, render, season, visit_chat
 from app.domain.budget import (
     asks_condition,
     completes_thousands,
@@ -99,6 +100,7 @@ from app.domain.state import (
     with_focus,
 )
 from app.domain.validator import validate_phrase
+from app.domain.visit_chat import VisitAgenda
 
 MAX_WRITER_ATTEMPTS: Final = 2
 log = get_logger(__name__)
@@ -246,6 +248,9 @@ class TurnContext:
     """O corretor continua pela própria conversa (WhatsApp). Chat do site e Telegram: não (D083)."""
     callback_known: bool = False
     """O cliente já deixou WhatsApp ou telefone para o retorno numa passagem desta conversa."""
+    agenda: VisitAgenda | None = None
+    """Agenda de visitas (D085) ligada na imobiliária; `None` = pedido de visita vira passagem
+    como antes (também no simulador, que não cria pré-agendamento de verdade)."""
 
 
 INTENT_CATEGORIES: Final = {
@@ -331,6 +336,9 @@ class TurnResult:
     """Uma entrada por chamada ao LLM: modelo que respondeu, fallback, tokens, latência."""
     callback_phone: str | None = field(default=None, repr=False)
     """WhatsApp/telefone de retorno lido sem IA (D083), em E.164; vai para a passagem."""
+    agenda_step: bool = False
+    """Esta volta ofereceu, segurou ou desmarcou horário (D085): os horários oferecidos só
+    continuam valendo na volta seguinte se a desta for de agenda."""
 
     @property
     def refusal_fallbacks(self) -> list[dict[str, Any]]:
@@ -367,6 +375,11 @@ class ConversationEngine:
     async def run(self, ctx: TurnContext) -> TurnResult:
         calls: list[dict[str, Any]] = []
         result = self._callback_note(ctx, await self._body(ctx, calls))
+        if result.state.offered_slots and not result.agenda_step:
+            # Mensagem que não era sobre os horários: "a segunda" volta a ser a 2ª casa.
+            result.state = result.state.model_copy(
+                update={"offered_slots": [], "offered_property": None}
+            )
         result.llm_calls = calls
         log.info("turno_processado", **turn_telemetry(ctx.state, result))
         if ctx.first_response:
@@ -391,7 +404,11 @@ class ConversationEngine:
             )
         if started:  # "/start" e a pergunta no mesmo lote: vale só a pergunta
             ctx = replace(ctx, new_text=text)
-        shortcut = self._callback_capture(ctx, text) or self._shortcuts(ctx, text)
+        shortcut = (
+            self._callback_capture(ctx, text)
+            or await self._visit_reply(ctx, text)
+            or self._shortcuts(ctx, text)
+        )
         if shortcut is not None:
             return shortcut
         try:
@@ -422,6 +439,7 @@ class ConversationEngine:
             new_guests=bool(dates and dates.guests),
         )  # fmt: skip
         result = focused if focused is not None else await self._act(ctx, decision, calls)
+        result = await self._visit_offer(ctx, decision, result)
         result = self._capacity_note(ctx, decision, extraction, result)
         if cited is not None and result.handoff is not None and decision.property_code == cited:
             brief = render.render_brief(cited_property(ctx, cited), ctx.modalities)
@@ -430,6 +448,105 @@ class ConversationEngine:
         result.decision = decision
         result.extraction = extraction.model_dump(mode="json") if extraction else None
         return result
+
+    # --- Agenda de visitas (D085, etapa 3) -----------------------------------------------
+
+    async def _visit_offer(
+        self, ctx: TurnContext, decision: Decision, result: TurnResult
+    ) -> TurnResult:
+        """Pedido de visita a um imóvel conhecido: oferece horários livres no lugar da passagem.
+        Sem agenda, sem imóvel ou sem horário livre, segue a passagem de sempre."""
+        is_visit = decision.action is Action.HANDOFF and decision.reason is HandoffReason.VISIT
+        if ctx.agenda is None or not is_visit:
+            return result
+        code = decision.property_code or decision.state.active_listing_code
+        if code is None or (ctx.catalog and ctx.catalog.property(code) is None):
+            return result
+        slots = await ctx.agenda.offer(code)
+        if not slots:
+            return result
+        return self._offered(ctx, decision.state, code, [s.start for s in slots], decision=decision)
+
+    @staticmethod
+    def _offered(
+        ctx: TurnContext, state: ConversationState, code: str | None, starts: list[datetime],
+        *, decision: Decision | None = None, prefix: str = "",
+    ) -> TurnResult:  # fmt: skip
+        prop = ctx.catalog.property(code) if ctx.catalog and code else None
+        text = render.visit_offer(code, prop.title if prop else None, starts)
+        new_state = state.model_copy(update={"offered_slots": starts, "offered_property": code})
+        return TurnResult(f"{prefix} {text}".strip(), new_state, decision=decision,
+                          agenda_step=True)  # fmt: skip
+
+    async def _visit_reply(self, ctx: TurnContext, text: str) -> TurnResult | None:
+        """Resposta à oferta ou pedido de desmarcar, antes da IA (o horário é do código)."""
+        agenda, state = ctx.agenda, ctx.state
+        if agenda is None:
+            return None
+        if state.booking_id and visit_chat.wants_to_cancel(text):
+            return await self._visit_cancel(ctx, agenda)
+        if not state.offered_slots:
+            return None
+        return await self._visit_choice(
+            ctx, agenda, visit_chat.read_choice(text, state.offered_slots, ctx.today)
+        )
+
+    async def _visit_choice(
+        self, ctx: TurnContext, agenda: VisitAgenda, choice: visit_chat.Choice
+    ) -> TurnResult | None:
+        state, code = ctx.state, ctx.state.offered_property
+        if choice.pick is visit_chat.Pick.CHOSEN and choice.start is not None:
+            return await self._visit_hold(ctx, agenda, choice.start)
+        if choice.pick is visit_chat.Pick.UNCLEAR:
+            reply = render.visit_choice_unclear(len(state.offered_slots))
+            return TurnResult(reply, state, agenda_step=True)
+        if choice.pick is not visit_chat.Pick.MORE:
+            return None
+        more = await agenda.offer(code, after=max(state.offered_slots))
+        if more:
+            return self._offered(ctx, state, code, [s.start for s in more])
+        return self._visit_handoff(state, code, render.VISIT_NO_SLOTS)
+
+    async def _visit_hold(
+        self, ctx: TurnContext, agenda: VisitAgenda, start: datetime
+    ) -> TurnResult:
+        state, code = ctx.state, ctx.state.offered_property
+        held = await agenda.hold(start, code)
+        if held is None:  # ocupado depois da oferta: oferece de novo
+            again = await agenda.offer(code)
+            if again:
+                return self._offered(ctx, state, code, [s.start for s in again],
+                                     prefix=render.VISIT_TAKEN)  # fmt: skip
+            return self._visit_handoff(state, code, render.VISIT_NO_SLOTS)
+        booked = state.model_copy(update={
+            "offered_slots": [], "offered_property": None,
+            "booking_id": str(held.booking_id), "booking_start": held.start,
+        })  # fmt: skip
+        plan = self._handoff_plan(booked, HandoffReason.VISIT, code)
+        plan.summary.update(visita_pre_agendada=visit_chat.long_label(held.start),
+                            pre_agendamento_id=str(held.booking_id))  # fmt: skip
+        decision = Decision(Action.HANDOFF, booked, reason=HandoffReason.VISIT, property_code=code)
+        return TurnResult(render.visit_held(code, held.start), booked, decision=decision,
+                          handoff=plan, agenda_step=True)  # fmt: skip
+
+    def _visit_handoff(self, state: ConversationState, code: str | None, text: str) -> TurnResult:
+        cleared = state.model_copy(update={"offered_slots": [], "offered_property": None})
+        decision = Decision(Action.HANDOFF, cleared, reason=HandoffReason.VISIT, property_code=code)
+        plan = self._handoff_plan(cleared, HandoffReason.VISIT, code)
+        return TurnResult(text, cleared, decision=decision, agenda_step=True, handoff=plan)
+
+    @staticmethod
+    async def _visit_cancel(ctx: TurnContext, agenda: VisitAgenda) -> TurnResult:
+        state = ctx.state
+        done = await agenda.cancel(uuid.UUID(state.booking_id or ""))
+        cleared = state.model_copy(update={
+            "booking_id": None, "booking_start": None, "offered_slots": [],
+            "offered_property": None,
+        })  # fmt: skip
+        start = state.booking_start
+        reply = render.visit_cancelled(start) if done and start else render.VISIT_NOTHING_TO_CANCEL
+        log.info("visita_desmarcada" if done else "desmarcar_sem_visita")
+        return TurnResult(reply, cleared, agenda_step=True)
 
     @staticmethod
     def _callback_capture(ctx: TurnContext, text: str) -> TurnResult | None:

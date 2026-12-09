@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final
 
@@ -48,6 +48,7 @@ from app.models import (
     Tenant,
 )
 from app.models.enums import Direction, HandoffStatus, TenantStatus
+from app.workers import agenda
 from app.workers.engine import Catalog, ConversationEngine, TurnContext, TurnResult
 from app.workers.handoffs import HandoffService, hours_of
 from app.workers.processor import InboundBatch, TurnSupersededError
@@ -256,8 +257,31 @@ class ResponsePipeline:
         # Em sombra o hóspede é atendido pela equipe: a passagem que o assistente faria fica
         # só no registro (`payload.handoff`), sem passagem real nem aviso ao corretor.
         handoff_id = await self._persist(batch, loaded, result, create_handoff=not shadow)
+        await self._link_booking(batch, result, handoff_id)
         if handoff_id is not None and self.handoffs is not None:
             await self.handoffs.dispatch_new(batch.tenant_id, handoff_id)
+
+    async def _link_booking(
+        self, batch: InboundBatch, result: TurnResult, handoff_id: uuid.UUID | None
+    ) -> None:
+        """Pré-agendamento desta volta (D085) → passagem que o corretor confirma: a criada
+        agora ou, se já havia uma de visita aberta, essa."""
+        booking = result.handoff.summary.get("pre_agendamento_id") if result.handoff else None
+        if not booking:
+            return
+        if handoff_id is None:
+            async with tenant_session(self.sessions, batch.tenant_id) as session:
+                handoff_id = await session.scalar(
+                    select(Handoff.id).where(
+                        Handoff.conversation_id == batch.conversation_id,
+                        Handoff.reason == HandoffReason.VISIT,
+                        Handoff.status.in_((HandoffStatus.OPEN, HandoffStatus.ASSUMED)),
+                    ).order_by(Handoff.created_at.desc()).limit(1)
+                )  # fmt: skip
+        if handoff_id is not None:
+            await agenda.link_handoff(
+                self.sessions, batch.tenant_id, uuid.UUID(str(booking)), handoff_id
+            )
 
     async def _superseded(self, batch: InboundBatch) -> bool:
         """Mensagem nova do hóspede chegou enquanto a IA pensava? Então esta resposta está
@@ -309,6 +333,11 @@ class ResponsePipeline:
                 conversation_id=conversation.id,
                 audio_not_understood=any(m.transcription_failed for m in batch.messages),
             )  # fmt: skip
+            if agenda.enabled(tenant.agenda_config) and tenant.status != TenantStatus.SHADOW:
+                # D085: em sombra nada é reservado de verdade; segue a passagem de sempre.
+                context = replace(context, agenda=agenda.ServiceAgenda(
+                    self.sessions, tenant.id, conversation.id, now
+                ))  # fmt: skip
             return _Loaded(context, tenant.status, tenant.active_snapshot_id)
 
     @staticmethod

@@ -132,6 +132,31 @@ rodízio do plantão (`app/domain/rotation.py`). Assim quem confirma é quem vai
 
 Todo texto desses passos sai por template, sem IA, e grava `audit_log`.
 
+**Como a escolha é lida (`app/domain/visit_chat.py`, antes da IA):**
+- **Posição:** "2", "opção 3", "a 1", "pode ser a segunda", "a terceira opção".
+- **Pistas do horário:** dia da semana ("sexta", "na quinta"), "hoje", "amanhã", "dia 11",
+  "14/12", hora ("às 15h"), "de manhã" ou "à tarde". Vale quando apontam um horário só.
+- **"Segunda" e "quinta" ambíguas:** "a segunda" (com artigo) ou "segunda opção" é a posição;
+  "segunda" sozinha, "na segunda" ou "segunda-feira" é o dia, quando há horário oferecido nele.
+- **Outro horário:** "nenhum desses", "outro horário" ou "mais tarde" oferecem horários depois
+  do último oferecido. Sem mais nenhum, segue a passagem com o texto de "sem horários".
+- **Resposta que parece escolha, mas não aponta um horário** (ex.: "sábado" sem horário no
+  sábado): pede o número.
+- **Qualquer outra mensagem:** o atendimento segue normal e a oferta é descartada. Assim "a
+  segunda" volta a ser a segunda casa da busca.
+- **Desmarcar:** "desmarcar", "cancelar a visita", "não vou poder ir" ou "não posso ir", com
+  pré-agendamento na conversa. "Cancelar minha reserva" continua sendo passagem de cancelamento.
+
+**Quando a agenda vale:**
+- **`tenant.agenda_config.enabled`**, desligado por padrão. Quem já atende segue com a passagem
+  de sempre até o gestor ligar (o liga e desliga no painel entra na etapa 4).
+- **Modo sombra:** nunca segura horário. Responde como passagem, porque o cliente é atendido pela
+  equipe nesse modo.
+- **Simuladores do painel e do operador:** sem agenda. Conversa simulada não cria
+  pré-agendamento de verdade.
+- **No ouro:** a interface do motor (`VisitAgenda`) tem implementação em memória (`MemoryAgenda`)
+  com a mesma regra de cálculo.
+
 ## 6. Confirmação ao cliente, por canal
 
 | Canal | Regra |
@@ -182,7 +207,7 @@ candidato natural é o tenant da BuildToValue, M12 do SPEC).
 |---|---|---|
 | 1 ✅ | Modelo de dados (migração 0020, RLS) e cálculo puro | `tests/unit/domain/test_agenda.py`, isolamento em `test_tenant_isolation.py` |
 | 2 ✅ | Serviço (`app/workers/agenda.py`): oferecer, segurar (com travas), confirmar, recusar, desmarcar, expirar (job `pre_agendamentos` a cada 5 min) | `tests/integration/test_agenda_service.py`, com pedidos simultâneos |
-| 3 | Conversa: oferta, escolha, desmarcar; templates; estado `offered_slots` | unidade do motor + ouro + cenários da suíte E2E |
+| 3 ✅ | Conversa: oferta, escolha, desmarcar; templates; estado `offered_slots` (`app/domain/visit_chat.py`, motor) | `tests/unit/domain/test_visit_chat.py`, ouro V01–V07, suíte E2E A27–A28, pipeline em `test_agenda_service.py` |
 | 4 | Corretor: "1" confirma, painel (passagem, agenda, bloqueios, configurações), regra da janela de 24 h | integração do painel |
 | 5 | Link iCal por corretor | integração (formato, token, sem dado pessoal) |
 | 6 | Lembrete das 9h com as visitas | integração |

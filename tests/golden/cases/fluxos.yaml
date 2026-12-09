@@ -538,3 +538,78 @@
       expect: {action: search}
     - guest: Da última vez a casa estava suja, quero reclamar
       expect: {action: handoff, handoff: complaint}
+
+# --- Agenda de visitas (D085, etapa 3): hoje sábado 21/11, 8h; grade 9h-18h; antecedência 2 h ---
+
+- id: V01
+  kind: fluxo
+  description: Pedido de visita oferece horários e o número escolhido vira pré-agendamento
+  agenda: true
+  turns:
+    - guest: Quero agendar uma visita na CASA03
+      expect: {handoff: null, slots_offered: 3, contains: ["Tenho estes horários para visitar", "1) sáb 21/11 às 10h30", "só vale depois da confirmação do corretor"]}
+    - guest: "2"
+      expect: {action: handoff, handoff: visit, chosen: CASA03, booked: true, contains: ["Pré-agendei sua visita ao CASA03 para domingo, 22/11, às 9h", "Um corretor confirma em seguida"], not_contains: ["visita confirmada"]}
+
+- id: V02
+  kind: fluxo
+  description: Escolhe o horário pelo dia da semana
+  agenda: true
+  turns:
+    - guest: Quero marcar uma visita na CASA05
+      expect: {slots_offered: 3}
+    - guest: pode ser na segunda
+      expect: {handoff: visit, booked: true, contains: ["segunda-feira, 23/11, às 9h"]}
+
+- id: V03
+  kind: fluxo
+  description: Nenhum horário serve, recebe outros mais adiante e escolhe
+  agenda: true
+  turns:
+    - guest: Quero agendar uma visita na CASA02
+      expect: {slots_offered: 3}
+    - guest: nenhum desses serve, tem outro horário?
+      expect: {handoff: null, slots_offered: 3, not_contains: ["21/11"]}
+    - guest: "1"
+      expect: {handoff: visit, booked: true}
+
+- id: V04
+  kind: fluxo
+  description: Escolha que não bate com nenhum horário pede o número
+  agenda: true
+  turns:
+    - guest: Quero agendar uma visita na CASA03
+      expect: {slots_offered: 3}
+    - guest: terça
+      expect: {handoff: null, slots_offered: 3, contains: ["Responda com o número da opção (1, 2 ou 3)"]}
+    - guest: "3"
+      expect: {handoff: visit, booked: true}
+
+- id: V05
+  kind: fluxo
+  description: Cliente desmarca o pré-agendamento
+  agenda: true
+  turns:
+    - guest: Quero agendar uma visita na CASA03
+      expect: {slots_offered: 3}
+    - guest: "1"
+      expect: {handoff: visit, booked: true}
+    - guest: não vou poder ir, pode desmarcar
+      expect: {handoff: null, booked: false, contains: ["desmarquei sua visita de sábado, 21/11, às 10h30"]}
+
+- id: V06
+  kind: fluxo
+  description: Outra pergunta depois da oferta descarta os horários e segue o atendimento
+  agenda: true
+  turns:
+    - guest: Quero agendar uma visita na CASA03
+      expect: {slots_offered: 3}
+    - guest: Quero uma casa para 6 pessoas de 10/12 a 15/12
+      expect: {action: search, slots_offered: 0, offers: [CASA05, CASA03, CASA02]}
+
+- id: V07
+  kind: fluxo
+  description: Sem agenda ligada, o pedido de visita segue como passagem ao corretor
+  turns:
+    - guest: Quero agendar uma visita na CASA03
+      expect: {action: handoff, handoff: visit, chosen: CASA03, slots_offered: 0}

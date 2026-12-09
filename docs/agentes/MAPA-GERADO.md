@@ -117,6 +117,7 @@
 | `app/domain/tenant_admin.py` | Gestão de imobiliárias pelo operador (D084): regras puras, sem I/O. |
 | `app/domain/trace.py` | Regras do rastreio (área do operador), sem I/O: rótulos, grupos, filtros, resumos e CSV. |
 | `app/domain/validator.py` | Validador do texto livre escrito pelo LLM (SPEC, seção 7, item 3). Puro, sem I/O. |
+| `app/domain/visit_chat.py` | Agenda de visitas na conversa (D085, etapa 3): o que o cliente escolheu, sem IA. Puro. |
 | `app/domain/webchat.py` | Chat do site (D082): regras puras do canal `web`, sem I/O. |
 
 ### `app/importer/`
@@ -410,6 +411,7 @@
 | `tests/unit/domain/test_telegram_polish.py` | D062: fotos/link do imóvel em foco sem IA, `/start` do Telegram sem IA e sem mexer no |
 | `tests/unit/domain/test_tenant_admin.py` | Regras puras da gestão de imobiliárias pelo operador (D084). |
 | `tests/unit/domain/test_validator.py` | Validador do texto livre do LLM (SPEC, seção 7, item 3). |
+| `tests/unit/domain/test_visit_chat.py` | Agenda de visitas na conversa (D085, etapa 3): escolha do cliente lida sem IA, oferta, |
 | `tests/unit/domain/test_webchat.py` | Regras puras do chat do site (D082): chave, origens autorizadas, sessão e texto. |
 | `tests/unit/importer/test_cells.py` | — |
 | `tests/unit/importer/test_cli.py` | — |

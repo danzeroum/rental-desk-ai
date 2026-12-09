@@ -71,6 +71,8 @@ class Cenario:
     skip_se_nao_ingerido: bool = False
     pendente: str = ""
     """Decisão de negócio em aberto: aparece no relatório e conta como falha no gate."""
+    agenda: bool = False
+    """D085: agenda de visitas ligada só durante o cenário (e limpa ao fim)."""
 
 
 @dataclass
@@ -120,7 +122,7 @@ def carregar_cenarios(path: Path = CENARIOS) -> list[Cenario]:
             turnos=c["turnos"], bloqueios=c.get("bloqueios", []), gate=c.get("gate", False),
             k=c.get("k", 1), fake=c.get("fake", True),
             skip_se_nao_ingerido=c.get("skip_se_nao_ingerido", False),
-            pendente=c.get("pendente", ""),
+            pendente=c.get("pendente", ""), agenda=c.get("agenda", False),
         )
         for c in yaml.safe_load(path.read_text(encoding="utf-8"))
     ]  # fmt: skip
@@ -208,6 +210,8 @@ async def rodar_cenario(
     personas.add(wa_id)
     for b in cenario.bloqueios:
         await bancada.bloquear(b["codigo"], b["entrada"], b["saida"])
+    if cenario.agenda:
+        await bancada.agenda(ligada=True)
     voltas: list[Volta] = []
     anteriores: list[Turn] = []
     try:
@@ -235,6 +239,8 @@ async def rodar_cenario(
     finally:
         bancada.transcriber.fail = False
         await bancada.liberar()
+        if cenario.agenda:
+            await bancada.agenda(ligada=False)
     return voltas
 
 
