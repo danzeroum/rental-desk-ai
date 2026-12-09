@@ -55,19 +55,25 @@ A grade nova não duplica o que já existe.
 **Concorrência:** o banco não tem `btree_gist` e o papel dono das migrações não cria extensões.
 Por isso não há restrição de exclusão no banco. A gravação do pré-agendamento faz, numa
 transação:
-1. expira os `hold` vencidos do recurso;
-2. trava a linha do recurso (`SELECT … FOR UPDATE`) e o imóvel
-   (`pg_advisory_xact_lock(hashtext(tenant || código))`);
-3. confere de novo o conflito com `agenda.conflicts`;
-4. só então insere.
+1. trava o imóvel primeiro (`pg_advisory_xact_lock(hashtext(tenant || código))`), para todos os
+   pedidos do mesmo imóvel entrarem em fila;
+2. trava as linhas de todos os corretores candidatos de uma vez, em ordem de id
+   (`SELECT … ORDER BY id FOR UPDATE`). Dois pedidos travam na mesma ordem, então não há
+   deadlock;
+3. relê o ocupado já com as travas; um `hold` vencido não ocupa, mesmo antes de o job passar;
+4. grava no primeiro corretor livre na ordem do rodízio, ou devolve "ninguém livre".
 
-Um teste de concorrência (dois pedidos ao mesmo tempo) prova isso.
+Os testes provam isso com pedidos simultâneos: 10 pedidos para o mesmo horário e imóvel geram um
+pré-agendamento só; 6 pedidos sem imóvel em comum com 3 corretores geram um por corretor, sem
+sobreposição.
 
 ## 4. Cálculo de horários livres (`app/domain/agenda.py`, puro)
 
 `free_slots(janelas, ocupado, now, settings)` devolve os horários livres. Para entrar na lista, o
 horário:
-- começa alinhado ao passo, contado do início do turno;
+- começa alinhado ao passo, contado do início do turno, e **estritamente depois** de "agora +
+  antecedência". Com o pré-agendamento valendo até "início − antecedência", isso garante ao
+  corretor pelo menos um passo (30 min) para confirmar;
 - cabe inteiro num turno;
 - respeita a antecedência mínima e o horizonte;
 - não encosta em nada ocupado, contando a folga de deslocamento antes e depois.
@@ -175,7 +181,7 @@ candidato natural é o tenant da BuildToValue, M12 do SPEC).
 | Etapa | Entrega | Testes |
 |---|---|---|
 | 1 ✅ | Modelo de dados (migração 0020, RLS) e cálculo puro | `tests/unit/domain/test_agenda.py`, isolamento em `test_tenant_isolation.py` |
-| 2 | Serviço: oferecer, segurar (com travas), confirmar, recusar, expirar (job do scheduler) | integração, com concorrência |
+| 2 ✅ | Serviço (`app/workers/agenda.py`): oferecer, segurar (com travas), confirmar, recusar, desmarcar, expirar (job `pre_agendamentos` a cada 5 min) | `tests/integration/test_agenda_service.py`, com pedidos simultâneos |
 | 3 | Conversa: oferta, escolha, desmarcar; templates; estado `offered_slots` | unidade do motor + ouro + cenários da suíte E2E |
 | 4 | Corretor: "1" confirma, painel (passagem, agenda, bloqueios, configurações), regra da janela de 24 h | integração do painel |
 | 5 | Link iCal por corretor | integração (formato, token, sem dado pessoal) |

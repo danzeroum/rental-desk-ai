@@ -207,6 +207,7 @@
 | Arquivo | O que é (docstring) |
 |---|---|
 | `app/workers/__main__.py` | Processo `worker`: consome a fila de conversas (debounce, transcrição, resposta). |
+| `app/workers/agenda.py` | Agenda de visitas, serviço (D085, etapa 2): oferecer, segurar, confirmar, recusar, desmarcar |
 | `app/workers/app.py` | Montagem do processo `worker` a partir da configuração. |
 | `app/workers/brokers.py` | Quem pode receber avisos ativos: corretores e gestores com WhatsApp e consentimento. |
 | `app/workers/calendars.py` | Sincronização de calendários iCal (RF26). |
@@ -460,6 +461,7 @@
 |---|---|
 | `tests/integration/conftest.py` | Banco real migrado; engines por papel (app sem BYPASSRLS, ops, dono). |
 | `tests/integration/panel_client.py` | Cliente do painel para testes: CSRF, login com senha + TOTP e relógio controlado. |
+| `tests/integration/test_agenda_service.py` | Agenda de visitas, serviço (D085, etapa 2): oferta com rodízio, pré-agendamento com travas, |
 | `tests/integration/test_alerts.py` | Alertas ao operador: plataforma (fila, disco, backup) e imobiliárias, sem repetir. |
 | `tests/integration/test_audit_log.py` | Trilha de auditoria: só inclusão, encadeada por hash, detecta adulteração. |
 | `tests/integration/test_calendar_sync.py` | Calendários iCal (RF26): bloqueios do Airbnb em até 15 min, falhas e validade das datas. |

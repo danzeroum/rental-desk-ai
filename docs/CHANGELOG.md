@@ -6,6 +6,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D085 (agenda de visitas, etapa 2): serviço de oferta, pré-agendamento com travas contra
+  sobreposição (testado com pedidos simultâneos), confirmação, recusa, desmarcação e expiração
+  automática (job `pre_agendamentos`), com eventos na trilha. Ainda sem uso pelo assistente.
 - D085 (agenda de visitas, etapa 1): especificação (`docs/spec-agenda-visitas.md`), modelo de
   dados com RLS (`resource`, `availability_rule`, `booking`, `tenant.agenda_config`, rota `ical`;
   migração 0020) e cálculo puro de horários livres (`app/domain/agenda.py`). Ainda sem uso pelo
