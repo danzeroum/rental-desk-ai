@@ -41,7 +41,7 @@ from app.workers.brokers import (
     operator_emails,
 )
 from app.workers.channel import ChannelMissingError, channel_for
-from app.workers.channels import BROKER_TELEGRAM_LABEL, TELEGRAM
+from app.workers.channels import BROKER_TELEGRAM_LABEL, BROKER_WEB_LABEL, TELEGRAM, WEB
 from app.workers.responder import RecipientUnavailableError, send_reply
 
 ROTATE_AFTER: Final = timedelta(minutes=10)
@@ -92,6 +92,8 @@ class _Snapshot:
 def _broker_guest(contact: Contact | None) -> str:
     if contact is not None and contact.channel == TELEGRAM and contact.external_user_id:
         return BROKER_TELEGRAM_LABEL
+    if contact is not None and contact.channel == WEB and contact.external_user_id:
+        return BROKER_WEB_LABEL
     return contact.phone_e164 if contact and contact.phone_e164 else "(anonimizado)"
 
 

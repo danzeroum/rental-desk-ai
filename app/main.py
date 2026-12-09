@@ -19,7 +19,7 @@ from app.adapters.factory import (
     build_sheet_source,
     build_telegram,
 )
-from app.api import health, telegram_webhook, webhook
+from app.api import health, telegram_webhook, webchat, webhook
 from app.api.middleware import TraceMiddleware
 from app.core.config import Settings, get_settings
 from app.core.db import create_engine
@@ -109,6 +109,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(webhook.router)
     app.include_router(telegram_webhook.router)
+    app.include_router(webchat.router)
     install_panel(app)
     return app
 

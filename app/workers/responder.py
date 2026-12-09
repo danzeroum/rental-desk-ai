@@ -21,7 +21,13 @@ from app.domain.simulation import SIMULATED_STATUS, is_simulated_phone, simulate
 from app.models import Contact, Conversation, Message, TenantChannel
 from app.models.enums import Direction, MessageKind, MessageOrigin
 from app.workers.channel import ChannelMissingError, channel_for
-from app.workers.channels import TELEGRAM, TelegramTarget, telegram_target
+from app.workers.channels import (
+    TELEGRAM,
+    WEB,
+    TelegramTarget,
+    contact_channel_enabled,
+    telegram_target,
+)
 
 log = get_logger(__name__)
 
@@ -36,7 +42,9 @@ class _Delivery:
     status: str | None = None
     error: str | None = None
     simulated: bool = False
-    telegram_channel_id: uuid.UUID | None = None
+    channel_id: uuid.UUID | None = None
+    """Canal da imobiliária (Telegram ou site) cujo `last_outbound_at` avança."""
+    channel: str | None = None
 
 
 async def send_reply(
@@ -64,6 +72,8 @@ async def send_reply(
     nem é preciso número conectado; a mensagem é gravada com status `simulated`.
     Telegram (D061): sai pela Bot API do bot da imobiliária; erro definitivo (ex.: o cliente
     bloqueou o bot) fica gravado como `failed`, erro passageiro sobe para a fila repetir.
+    Chat do site (D082): não há gateway; a mensagem gravada aqui é o que o navegador do
+    visitante busca (`GET /api/webchat/.../mensagens`).
     """
     async with tenant_session(sessions, tenant_id) as session:
         contact = await session.scalar(
@@ -73,17 +83,24 @@ async def send_reply(
         )
         if contact is None or contact.opted_out_at is not None:
             raise RecipientUnavailableError("contato indisponível para mensagens")
-        target = None
-        if contact.channel == TELEGRAM:
+        target, web_channel = None, None
+        if contact.channel == WEB:
+            if not await contact_channel_enabled(session, contact):
+                raise ChannelMissingError("chat do site desligado")
+            web_channel = contact.channel_id
+        elif contact.channel == TELEGRAM:
             target = await telegram_target(session, keyring, tenant_id, contact)
             if target is None:
                 raise ChannelMissingError("canal Telegram desligado ou sem token")
         elif contact.phone_e164 is None:
             raise RecipientUnavailableError("contato indisponível para mensagens")
         phone = contact.phone_e164
-        simulated = target is None and is_simulated_phone(phone)
-        channel = None if simulated or target else await channel_for(session, tenant_id, keyring)
-    if target is not None:
+        simulated = target is None and web_channel is None and is_simulated_phone(phone)
+        skip_whatsapp = simulated or target is not None or web_channel is not None
+        channel = None if skip_whatsapp else await channel_for(session, tenant_id, keyring)
+    if web_channel is not None:
+        delivery = _Delivery(f"web-out:{uuid.uuid4()}", "sent", channel_id=web_channel, channel=WEB)
+    elif target is not None:
         delivery = await _send_telegram(telegram, target, text)
     elif channel is None:
         delivery = _Delivery(simulated_external_id(), SIMULATED_STATUS, simulated=True)
@@ -96,7 +113,7 @@ async def send_reply(
         audit_payload=audit_payload, snapshot_hash=snapshot_hash, audit_text=audit_text,
     )  # fmt: skip
     if delivery.status == "failed":
-        log.warning("entrega_falhou", channel=TELEGRAM, motivo=delivery.error)
+        log.warning("entrega_falhou", channel=delivery.channel, motivo=delivery.error)
     log.info(
         "resposta_simulada" if delivery.simulated else "resposta_enviada",
         event_type=event_type, conversation_id=str(conversation_id),
@@ -115,9 +132,11 @@ async def _send_telegram(
         if exc.retryable:
             raise
         failed_id = f"telegram-failed:{uuid.uuid4()}"
-        return _Delivery(failed_id, "failed", mask_pii(str(exc))[:200], False, target.channel_id)
+        return _Delivery(
+            failed_id, "failed", mask_pii(str(exc))[:200], False, target.channel_id, TELEGRAM
+        )
     external = outbound_id(target.channel_id, target.chat_id, message_id)
-    return _Delivery(external, "sent", telegram_channel_id=target.channel_id)
+    return _Delivery(external, "sent", channel_id=target.channel_id, channel=TELEGRAM)
 
 
 async def _record(
@@ -156,15 +175,15 @@ async def _record(
                 first_response_at=func.coalesce(Conversation.first_response_at, now),
             )
         )
-        if delivery.telegram_channel_id is not None and delivery.status == "sent":
+        if delivery.channel_id is not None and delivery.status == "sent":
             await session.execute(
                 update(TenantChannel)
-                .where(TenantChannel.id == delivery.telegram_channel_id)
+                .where(TenantChannel.id == delivery.channel_id)
                 .values(last_outbound_at=now)
             )
         extra: dict[str, Any] = {"simulated": True} if delivery.simulated else {}
-        if delivery.telegram_channel_id is not None:
-            extra = {"channel": TELEGRAM, "delivery_status": delivery.status}
+        if delivery.channel is not None:
+            extra = {"channel": delivery.channel, "delivery_status": delivery.status}
         await append_audit(
             session,
             tenant_id=tenant_id,

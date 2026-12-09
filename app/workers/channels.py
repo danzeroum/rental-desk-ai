@@ -1,4 +1,4 @@
-"""Canais de atendimento por imobiliária (D061): WhatsApp, Telegram e, no futuro, web.
+"""Canais de atendimento por imobiliária (D061): WhatsApp, Telegram e chat do site (D082).
 
 Tudo aqui roda sob RLS (`tenant_session`), menos a consulta da rota do webhook, que é global e
 só devolve o tenant. O token do bot e o segredo do webhook ficam cifrados (`Keyring`, com o
@@ -25,12 +25,14 @@ from app.core.audit import append_audit
 from app.core.crypto import Keyring
 from app.core.logging import get_logger
 from app.core.rls import global_session, tenant_session
+from app.domain import webchat
 from app.models import Contact, TenantChannel, TenantRoute, WhatsAppAccount
 
 log = get_logger(__name__)
 
 TELEGRAM: Final = "telegram"
 WHATSAPP: Final = "whatsapp"
+WEB: Final = webchat.CHANNEL
 TOKEN_FORMAT: Final = re.compile(r"^\d{6,12}:[A-Za-z0-9_-]{30,64}$")
 MAX_ALLOWED_CHATS: Final = 50
 BOT_REFUSED: Final = (
@@ -60,6 +62,7 @@ def webhook_url(public_base_url: str, channel_id: uuid.UUID) -> str:
 
 TELEGRAM_SUBJECT_PREFIX: Final = "telegram:"
 BROKER_TELEGRAM_LABEL: Final = "cliente do Telegram (dados no painel)"
+BROKER_WEB_LABEL: Final = "cliente do chat do site (conversa no painel)"
 
 
 def guest_label(channel: str, phone: str | None, external_user_id: str | None) -> str | None:
@@ -67,6 +70,8 @@ def guest_label(channel: str, phone: str | None, external_user_id: str | None) -
     que o gestor usa para exportar ou apagar os dados do titular)."""
     if channel == TELEGRAM and external_user_id:
         return f"Telegram {external_user_id}"
+    if channel == WEB and external_user_id:
+        return f"Chat do site ({webchat.subject_code(external_user_id)})"
     return phone
 
 
@@ -406,6 +411,9 @@ async def contact_channel_enabled(session: AsyncSession, contact: Contact) -> bo
     if contact.channel == TELEGRAM:
         row = await session.get(TenantChannel, contact.channel_id) if contact.channel_id else None
         return row is not None and row.enabled and row.credentials_enc is not None
+    if contact.channel == WEB:
+        row = await session.get(TenantChannel, contact.channel_id) if contact.channel_id else None
+        return row is not None and row.enabled and row.external_account_id is not None
     row = await channel_row(session, WHATSAPP)
     return row is None or row.enabled
 
@@ -428,3 +436,127 @@ async def telegram_target(
         return None
     token = keyring.decrypt(row.credentials_enc, context=token_context(tenant_id, row.id))
     return TelegramTarget(row.id, token, int(contact.external_user_id))
+
+
+# --- Chat do site (D082) -------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class WebStatus:
+    enabled: bool
+    key: str | None
+    allowed_origins: list[str]
+    last_inbound_at: datetime | None
+    last_outbound_at: datetime | None
+
+    @property
+    def ready(self) -> bool:
+        return self.enabled and self.key is not None and bool(self.allowed_origins)
+
+
+async def web_status(session: AsyncSession) -> WebStatus:
+    row = await channel_row(session, WEB)
+    if row is None:
+        return WebStatus(False, None, [], None, None)
+    return WebStatus(
+        enabled=row.enabled, key=row.external_account_id,
+        allowed_origins=list(row.config_json.get("allowed_origins", [])),
+        last_inbound_at=row.last_inbound_at, last_outbound_at=row.last_outbound_at,
+    )  # fmt: skip
+
+
+async def _route_key(session: AsyncSession, tenant_id: uuid.UUID, row: TenantChannel) -> None:
+    row.external_account_id = webchat.new_key()
+    await session.flush()
+    session.add(TenantRoute(channel=WEB, external_id=row.external_account_id, tenant_id=tenant_id))
+    await session.flush()
+
+
+async def _drop_route(session: AsyncSession, key: str | None) -> None:
+    if key is not None:
+        await session.execute(
+            delete(TenantRoute).where(TenantRoute.channel == WEB, TenantRoute.external_id == key)
+        )
+
+
+async def save_web(
+    session: AsyncSession,
+    tenant_id: uuid.UUID,
+    *,
+    enabled: bool,
+    origins_raw: str,
+    allow_local: bool,
+    user_id: uuid.UUID | None,
+) -> WebStatus:
+    """Liga/desliga o chat do site e grava os sites autorizados. A chave pública nasce no
+    primeiro salvamento e continua a mesma depois (o script já colado no site segue valendo)."""
+    try:
+        origins = webchat.parse_origins(origins_raw, allow_local=allow_local)
+    except webchat.OriginError as exc:
+        raise ChannelError(str(exc)) from exc
+    if enabled and not origins:
+        raise ChannelError(
+            "informe pelo menos um site autorizado (ex.: https://www.suaimobiliaria.com.br)"
+        )
+    row = await _ensure(session, tenant_id, WEB)
+    row.enabled = enabled
+    row.config_json = {**row.config_json, "allowed_origins": origins}
+    if row.external_account_id is None:
+        await _route_key(session, tenant_id, row)
+    await append_audit(
+        session, tenant_id=tenant_id, event_type="settings_changed",
+        payload={"user_id": str(user_id) if user_id else None, "channel": WEB,
+                 "enabled": enabled, "allowed_origins": origins},
+    )  # fmt: skip
+    return await web_status(session)
+
+
+async def rotate_web_key(
+    session: AsyncSession, tenant_id: uuid.UUID, *, user_id: uuid.UUID | None
+) -> str:
+    """Nova chave pública: a anterior para de funcionar na hora (o site precisa do script novo)."""
+    row = await channel_row(session, WEB)
+    if row is None or row.external_account_id is None:
+        raise ChannelError("salve o chat do site antes de trocar a chave")
+    await _drop_route(session, row.external_account_id)
+    await _route_key(session, tenant_id, row)
+    await append_audit(
+        session, tenant_id=tenant_id, event_type="channel_key_rotated",
+        payload={"user_id": str(user_id) if user_id else None, "channel": WEB},
+    )  # fmt: skip
+    return str(row.external_account_id)
+
+
+async def route_web_tenant(
+    sessions: async_sessionmaker[AsyncSession], key: str
+) -> uuid.UUID | None:
+    """Chave pública do script → imobiliária (tabela global, sem segredo)."""
+    if not webchat.valid_key(key):
+        return None
+    async with global_session(sessions) as session:
+        tenant_id: uuid.UUID | None = await session.scalar(
+            select(TenantRoute.tenant_id).where(
+                TenantRoute.channel == WEB, TenantRoute.external_id == key
+            )
+        )
+    return tenant_id
+
+
+@dataclass(frozen=True)
+class WebChannel:
+    """O que a API pública precisa do canal, lido sob RLS."""
+
+    id: uuid.UUID
+    enabled: bool
+    allowed_origins: list[str]
+
+
+async def web_channel(session: AsyncSession, key: str) -> WebChannel | None:
+    row = await session.scalar(
+        select(TenantChannel).where(
+            TenantChannel.channel == WEB, TenantChannel.external_account_id == key
+        )
+    )
+    if row is None:
+        return None
+    return WebChannel(row.id, row.enabled, list(row.config_json.get("allowed_origins", [])))

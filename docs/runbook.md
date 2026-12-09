@@ -121,7 +121,7 @@ Operador → **Rastreio** (`/operador/rastreio`):
 
 Toda consulta e exportação fica registrada na própria trilha, com quem consultou e quando.
 
-## Canais de atendimento: WhatsApp e Telegram
+## Canais de atendimento: WhatsApp, Telegram e chat do site
 
 Painel → **Canais** (gestor ou suporte dentro da conta). Cada imobiliária liga/desliga os canais
 de forma independente; catálogo, regras, perfil e corretores são os mesmos em todos.
@@ -148,6 +148,27 @@ número) e vê a conversa no painel, mas ainda não responde ao cliente do Teleg
 **WhatsApp:** com número conectado, o card mostra o número e o liga/desliga. Desligado, as
 mensagens continuam gravadas, mas o assistente não responde por esse canal. Sem número: "usando
 Simulador / Telegram".
+
+**Chat do site (D082):**
+
+1. Painel → Canais → **Chat no site**: em **Sites autorizados**, um endereço por linha, com
+   https (ex.: `https://www.suaimobiliaria.com.br` e `https://suaimobiliaria.com.br`, se o site
+   abre dos dois jeitos). Marque **O assistente responde pelo chat do site** e salve.
+2. Copie o código que aparece e cole no site, antes de `</body>`:
+   `<script src="https://<PUBLIC_BASE_URL>/static/webchat.js" data-canal="wc_…" defer></script>`.
+3. Abra o site: o botão **Converse com a gente** fica no canto inferior direito. Em qualquer
+   outro endereço o chat não responde (403).
+
+**Trocar chave…** invalida o código colado na hora (use se a chave for copiada para um site que
+não é da imobiliária); depois, cole o código novo. Desligar o canal faz o widget mostrar "O chat
+está indisponível" e nada é gravado. O visitante aparece nas passagens como
+`Chat do site (site:<código>)`; para os direitos do titular, busque por `site:<código>`.
+
+Proxy na frente do app (Caddy do compose ou o nginx da VPS): precisa repassar `/api/webchat/*`
+e `/static/*` para o app e mandar o IP real em `X-Forwarded-For` (os limites por visitante usam
+esse IP). Limites: `WEBCHAT_SESSIONS_PER_IP_PER_HOUR` (20), `WEBCHAT_MESSAGES_PER_IP_PER_MINUTE`
+(30); validade da sessão: `WEBCHAT_SESSION_TTL_DAYS` (30). Limite atual, o mesmo do Telegram: o
+corretor vê a conversa no painel, mas ainda não responde ao visitante do site por ele.
 
 ## Auditoria de isolamento entre imobiliárias
 

@@ -87,7 +87,35 @@
 
 <section class="canal" id="web" aria-labelledby="c-web">
   <div class="canal-cab"><span class="icone">{{ icone("canal") }}</span>
-    <div class="texto"><h2 id="c-web">Chat no site</h2><span class="dica">O mesmo assistente no site da imobiliária.</span></div>
-    <span class="selo info sem-ponto">Em breve</span></div>
+    <div class="texto"><h2 id="c-web">Chat no site</h2>
+      <span class="dica">O mesmo assistente numa janela de conversa no site da imobiliária.{% if web_last_in %} · última recebida {{ web_last_in }}{% endif %}</span></div>
+    <span class="selo {{ web_selo[0] }}">{{ web_selo[1] }}</span></div>
+  <div class="canal-corpo">
+    <div class="etapa"><span class="n">1</span><div>
+      <form method="post" action="/painel/canais/web">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Sites autorizados
+          <textarea name="allowed_origins" rows="3" spellcheck="false" placeholder="https://www.suaimobiliaria.com.br">{{ web_origins }}</textarea>
+          <span class="dica">Um endereço por linha, com https. O chat só abre nesses sites; em qualquer outro, não responde.</span></label>
+        <label class="opcao"><input type="checkbox" name="enabled" {% if web.enabled %}checked{% endif %}> O assistente responde pelo chat do site</label>
+        <div class="acoes"><button>Salvar</button></div>
+      </form></div></div>
+    {% if web_snippet %}
+    <div class="etapa"><span class="n">2</span><div><strong>Cole este código no site, antes de &lt;/body&gt;</strong>
+      <pre class="resposta" id="web-codigo">{{ web_snippet }}</pre>
+      <p><button type="button" class="secundario" data-copiar="web-codigo" hidden>Copiar</button></p>
+      <p class="dica">Aparece um botão de conversa no canto da página. Quem conversa vê o aviso de privacidade antes da primeira mensagem; as conversas e passagens chegam aqui como as do WhatsApp.</p></div></div>
+    {% endif %}
+  </div>
+  {% if web.key %}
+  <div class="canal-rodape"><span></span>
+    <form method="post" action="/painel/canais/web/chave"
+          data-confirmar="Trocar a chave do chat do site?"
+          data-confirmar-detalhe="O código colado hoje no site para de funcionar na hora. Depois, cole o código novo."
+          data-confirmar-botao="Trocar chave">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button class="terciario">Trocar chave…</button>
+    </form>
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

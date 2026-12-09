@@ -141,6 +141,12 @@ class Settings(BaseSettings):
     # e ajustar conforme o porte de cada imobiliária — contenção de noisy neighbor.
     tenant_rate_limit_per_minute: int = Field(default=0, ge=0, le=10_000)
 
+    # Chat do site (D082): limites por endereço IP do visitante, antes do limite por conversa
+    # (RF20). Sessão do navegador vale este número de dias sem uso.
+    webchat_sessions_per_ip_per_hour: int = Field(default=20, ge=1, le=10_000)
+    webchat_messages_per_ip_per_minute: int = Field(default=30, ge=1, le=10_000)
+    webchat_session_ttl_days: int = Field(default=30, ge=1, le=365)
+
     # Retenção (SPEC seção 9; política de privacidade): nome e telefone saem das conversas
     # paradas há mais que isto, sem passagem ao corretor em aberto.
     retention_days: int = Field(default=180, ge=30, le=3650)

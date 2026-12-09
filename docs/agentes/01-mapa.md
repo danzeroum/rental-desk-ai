@@ -27,7 +27,7 @@ dados prontos (ex.: `Catalog`, `ConversationState`) e devolve decisões/textos.
 
 | Pasta | Responsabilidade | Exemplos-chave |
 |---|---|---|
-| `app/api/` | Webhooks (WhatsApp, Telegram), saúde, rastreio de requisição | `app/api/webhook.py`, `app/api/telegram_webhook.py` |
+| `app/api/` | Webhooks (WhatsApp, Telegram), API pública do chat do site, saúde, rastreio de requisição | `app/api/webhook.py`, `app/api/telegram_webhook.py`, `app/api/webchat.py` |
 | `app/web/` | Painel (gestor/corretor), área do operador, kit de demo, páginas públicas | `app/web/routes_*.py`, `app/web/templates/` |
 | `app/workers/` | Fila, processamento de lote, motor da conversa, envio, passagem ao corretor | `app/workers/processor.py`, `app/workers/engine.py`, `app/workers/pipeline.py` |
 | `app/scheduler/` | Tarefas periódicas (escalonamento, lembrete 9h, relatório, retenção, sync) | `app/scheduler/app.py` (lista de `Job`) |
@@ -56,7 +56,7 @@ dados prontos (ex.: `Catalog`, `ConversationState`) e devolve decisões/textos.
 | Se você leu… | É isto | Não confundir com |
 |---|---|---|
 | `app/workers/channel.py` | credencial do **número de WhatsApp** (token cifrado) | `app/workers/channels.py` |
-| `app/workers/channels.py` | **canais por imobiliária** (Telegram, liga/desliga WhatsApp), D061 | `channel.py` |
+| `app/workers/channels.py` | **canais por imobiliária** (Telegram, chat do site, liga/desliga WhatsApp), D061/D082 | `channel.py`, `app/domain/webchat.py` |
 | `app/workers/simulator.py` | simulador do **painel do gestor** (`/painel/simulador`), sem fila | os dois abaixo |
 | `app/workers/live_simulator.py` | **Demonstração ao Vivo** do operador (`/operador/simulador`): pipeline real, telefones `+55 00 99999-0xxx` | `simulator.py` |
 | `app/workers/sales_demo_chat.py` + `app/adapters/demo_gateway.py` | **kit de demonstração para vendas** (`/demo/...`), números `demo-…` | os simuladores |

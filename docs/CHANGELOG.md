@@ -6,6 +6,11 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D082: chat do site (webchat) como canal no mesmo pipeline do WhatsApp e do Telegram: chave
+  pública por canal, sites autorizados (CORS por canal), sessão do visitante guardada só como
+  hash, limites por IP, aviso de privacidade antes da 1ª mensagem, respostas por consulta
+  periódica, `webchat.js` em JavaScript puro com Shadow DOM, painel com código para colar e troca
+  de chave, titular por código `site:`. D081: consentimento ativo pós-atendimento fica para a 1.2.
 - D080: escala do valor em código ("até 450" + "mil"; valor de compra com modalidade presumida
   vira compra; valor sem escala pergunta); respostas com o cadastro para resumo, valores e total
   mensal, metragem do anúncio e lotação; regra da aba Regras pela pergunta; edições de filtro

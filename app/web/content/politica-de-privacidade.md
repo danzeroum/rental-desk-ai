@@ -14,6 +14,9 @@ primeira resposta do assistente.
 ## O que tratamos
 
 - **Hóspedes:** telefone, nome do perfil do WhatsApp e as mensagens da conversa.
+- **Chat do site:** as mensagens e um código aleatório da sessão do navegador, que o servidor guarda
+  só como resumo criptográfico (hash). O endereço IP serve apenas para limitar abusos: entra no
+  controle como hash, por no máximo uma hora, e não é gravado no banco.
 - **Equipe da imobiliária:** nome, e-mail, WhatsApp (só com aceite) e registros de acesso ao painel.
 
 ## Como protegemos

@@ -1783,3 +1783,76 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   da praia e a não ler "para 10/12" como número de pessoas: limitações do dublê, não do motor.
 - **Versão 1.0.0rc1, sem tag:** os itens da definição de pronto que dependem de chave, VPS, pessoa de
   fora e advogado estão em `docs/lancamento.md`; a tag `v1.0.0` fica para quando forem cumpridos.
+
+## D081 · Consentimento ativo pós-atendimento fica fora da V1.0
+
+- **Contexto:** o plano "Assistente Certo" propunha pedir, ao fim do atendimento, consentimento
+  para mensagens de marketing (`marketing_opt_in`). O SPEC deixa disparos de marketing fora da
+  V1.0 e prevê reativação com consentimento só na 1.2.
+- **Decisão (do produto, 09/12/2026):** nada muda na V1.0. Continua valendo só o mecanismo que já
+  existe: "SAIR"/"PARAR" desliga o atendimento automático e "VOLTAR" religa, com registro em
+  `consent`/`contact.opted_out_at`. O desenho do consentimento ativo (texto, finalidade, base
+  legal, prazo de guarda, modelo aprovado na Meta) será aberto quando a 1.2 começar.
+- **Alternativas descartadas agora:** coluna `marketing_opt_in` e pergunta automática no fim da
+  conversa (regra de negócio que o SPEC não define e que exige modelo aprovado pela Meta).
+
+## D082 · Chat do site (webchat) como canal no mesmo pipeline
+
+- **Por quê:** o mesmo assistente no site da imobiliária (e em assistentecerto.com), sem criar
+  um caminho paralelo: tudo o que vale para WhatsApp e Telegram vale aqui (fatos só do banco,
+  cards por template, aviso de privacidade, limite anti-abuso, cota por imobiliária, passagem,
+  `audit_log`, retenção e direitos do titular).
+- **Modelo:** reaproveita `tenant_channel` (canal `web`, aceito desde a 0015) e `contact`
+  (`channel = 'web'`). A migração 0017 só deixa `tenant_route` aceitar o canal `web`. O
+  `external_account_id` do canal é a **chave pública** `wc_…` (24 bytes aleatórios), que é também
+  o `external_id` da rota global; `config_json.allowed_origins` guarda os sites autorizados.
+- **Por que uma chave pública e não o id da imobiliária:** o script do site é público. A chave
+  endereça só o canal, não revela o id interno, e o gestor troca a chave no painel (a anterior
+  para na hora) sem mexer em mais nada.
+- **API pública (`app/api/webchat.py`, prefixo `/api/webchat/{chave}`):**
+  - `POST /sessao` → token aleatório de 32 bytes. No Redis fica `hash → canal` com validade
+    (`WEBCHAT_SESSION_TTL_DAYS`, 30 por padrão, renovada a cada uso); no banco, o
+    `contact.external_user_id` é o SHA-256 do token. Quem lê o banco não consegue se passar pelo
+    visitante. Devolve também o nome do assistente e o link do aviso de privacidade. O contato só
+    nasce na primeira mensagem (abrir a página não cria cadastro).
+  - `POST /mensagens` (cabeçalho `X-Webchat-Sessao`) → texto limpo (sem caracteres de controle,
+    até 1000 caracteres, corpo de até 8 KB) → `ingest_channel_message`, o mesmo do Telegram, com
+    `external_id = web:{canal}:{visitante}:{id do navegador}`: reenvio do navegador não duplica
+    (RF01). Daí em diante é o pipeline de sempre: debounce de mensagens picadas, limite por
+    conversa (RF20), cota da imobiliária (D066), worker, motor e guardas. Responde 202.
+  - `GET /mensagens?depois=<cursor>` → mensagens da conversa mais recente do visitante, nas duas
+    direções e em ordem (falhas de entrega ficam fora), com `aguardando` (há mensagem dele sem
+    resposta: o widget mostra "Digitando…").
+- **Entrega por consulta periódica, não SSE:** o `responder` grava a resposta (com `audit_log`,
+  `delivery_status = sent` e `last_outbound_at` do canal) e o navegador busca. Consulta a cada
+  2 s por até 90 s depois de enviar, a cada 15 s com a janela aberta, e nada com a janela fechada
+  ou a aba escondida. SSE prenderia uma conexão por visitante no processo `app` (e no proxy) para
+  ganhar menos de 2 s num atendimento que já espera o debounce de 6 s.
+- **Proteções:** CORS por canal, sem `*`: só origens da lista do painel (comparação exata de
+  esquema, host e porta; HTTPS obrigatório; `http://localhost` só fora de produção); sem
+  `Origin` ou de outro site → 403 sem cabeçalho CORS. Limites por IP em janela fixa no Redis
+  (`WEBCHAT_SESSIONS_PER_IP_PER_HOUR=20`, `WEBCHAT_MESSAGES_PER_IP_PER_MINUTE=30`), com o IP só
+  como hash curto e chave que vence com a janela. Sessão de um canal não vale em outro (nem em
+  outra imobiliária). Canal desligado → 503 com CORS (o widget mostra "indisponível") e nada é
+  gravado. Erros da API em JSON (`/api/` entrou em `API_PREFIXES`).
+- **Widget (`app/web/static/webchat.js`):** um `<script … data-canal="wc_…" defer>`; JavaScript
+  puro, sem dependências nem build, isolado em Shadow DOM fechado (não herda nem altera o CSS do
+  site). Texto do servidor só por `textContent`; links só `https`, com `noopener noreferrer`;
+  `*negrito*` do WhatsApp vira texto simples. Antes da primeira mensagem mostra quem atende, o
+  link do aviso de privacidade e como parar (SAIR). Acessível: botão com `aria-expanded`, janela
+  `role=dialog`, lista `role=log` com `aria-live`, Esc fecha, alvos de 44 px. Não é SPA
+  (CLAUDE.md): é um componente de página com ~200 linhas.
+- **Painel (`/painel/canais`):** sites autorizados, liga/desliga, código para colar (com
+  "Copiar"), "Trocar chave…" com confirmação e selo no Início. Passagens mostram
+  "Chat do site (site:<12 hex>)"; o pedido do titular aceita esse código.
+- **LGPD:** nenhum nome nem telefone é pedido; a política de privacidade da plataforma ganhou o
+  item do chat do site; retenção e exclusão funcionam como no Telegram.
+- **Limite conhecido (o mesmo do Telegram, D061):** o corretor vê a conversa e a passagem no
+  painel, mas ainda não responde ao visitante do site por ele, e as mensagens de passagem dizem
+  que o corretor "continua por aqui". Como o corretor deve alcançar esse visitante (responder
+  pelo painel ou pedir um contato na passagem) é regra de negócio em aberto: ficou registrado
+  como pergunta ao produto, sem invenção aqui.
+- **Alternativas descartadas:** endpoint síncrono `POST /api/webchat/message` com o id da
+  imobiliária vindo da página (pularia fila, debounce, limites e auditoria, e qualquer um falaria
+  em nome de qualquer imobiliária); iframe com página própria (precisaria afrouxar
+  `frame-ancestors` do painel); WebSocket (mesmo custo de conexão do SSE).

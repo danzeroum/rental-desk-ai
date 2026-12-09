@@ -19,6 +19,9 @@ PUBLIC = {
     "/politica-de-privacidade", "/status", "/health", "/health/live",
 }  # fmt: skip
 PUBLIC_PREFIXES = ("/convite/", "/senha/nova/", "/privacidade/", "/ajuda/", "/webhooks/", "/static")
+WEBCHAT_API = "/api/webchat/"
+"""API pública do chat do site (D082): sem login nem CSRF de painel por desenho; protegida por
+origem autorizada por canal, sessão no cabeçalho e limites por IP (conferido abaixo)."""
 
 
 @pytest.fixture
@@ -67,7 +70,7 @@ def test_status_page_without_internal_details(panel: PanelClient) -> None:
 def test_every_private_route_requires_login(panel: PanelClient) -> None:
     checked = 0
     for method, path in _routes(panel):
-        if path in PUBLIC or path.startswith(PUBLIC_PREFIXES):
+        if path in PUBLIC or path.startswith((*PUBLIC_PREFIXES, WEBCHAT_API)):
             continue
         response = panel.http.request(
             method, path, follow_redirects=False, data={"csrf": panel.csrf()}
@@ -82,9 +85,22 @@ def test_every_private_route_requires_login(panel: PanelClient) -> None:
 
 def test_every_post_requires_csrf(panel: PanelClient) -> None:
     for method, path in _routes(panel):
-        if method != "POST" or path.startswith("/webhooks/"):
+        if method != "POST" or path.startswith(("/webhooks/", WEBCHAT_API)):
             continue
         response = panel.http.post(path, data={"x": "1"}, follow_redirects=False)
         assert response.status_code in {303, 403}, (path, response.status_code)
         if response.status_code == 303:
             assert response.headers["location"] == "/login", path  # sem sessão, nem chega ao CSRF
+
+
+def test_webchat_api_refuses_requests_without_an_authorized_origin(panel: PanelClient) -> None:
+    """A exceção acima não abre nada: sem `Origin` de um site autorizado, toda rota da API do
+    chat do site recusa (404 para chave desconhecida, 403 para origem fora da lista)."""
+    webchat_routes = [(m, p) for m, p in _routes(panel) if p.startswith(WEBCHAT_API)]
+    assert {p.rsplit("/", 1)[-1] for _, p in webchat_routes} >= {"sessao", "mensagens"}
+    for method, path in webchat_routes:
+        response = panel.http.request(method, path, follow_redirects=False)
+        assert response.status_code in {403, 404}, (method, path, response.status_code)
+        assert "access-control-allow-origin" not in response.headers
+        real_key = path.replace("00000000-0000-0000-0000-000000000000", "wc_" + "a" * 32)
+        assert panel.http.request(method, real_key).status_code in {403, 404}

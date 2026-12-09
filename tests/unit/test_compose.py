@@ -35,3 +35,13 @@ def test_app_env_carries_every_llm_setting() -> None:
     example = (ROOT / ".env.example").read_text()
     for name in ("LLM_BASE_URL", "LLM_REASONING_EFFORT", "LLM_TIMEOUT_SECONDS"):
         assert f"\n{name}=" in example
+
+
+def test_app_env_carries_webchat_limits() -> None:
+    """D082: limites do chat do site chegam ao contêiner e estão no .env.example."""
+    compose = yaml.safe_load((ROOT / "deploy" / "docker-compose.yml").read_text())
+    env = compose["x-app-env"]
+    fields = {name.upper() for name in Settings.model_fields if name.startswith("webchat_")}
+    assert fields and fields <= env.keys()
+    example = (ROOT / ".env.example").read_text()
+    assert all(f"{name}=" in example for name in fields)

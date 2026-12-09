@@ -53,9 +53,11 @@ from app.web.nav import load_pendencias
 from app.web.routes_auth import entry_for
 from app.workers.channels import (
     TelegramStatus,
+    WebStatus,
     WhatsAppStatus,
     guest_label,
     telegram_status,
+    web_status,
     whatsapp_status,
 )
 from app.workers.handoffs import HandoffPermissionError, HandoffService, HandoffStateError
@@ -138,7 +140,9 @@ class Overview:
     canais: list[dict[str, str]]
 
 
-def _channels(whatsapp: WhatsAppStatus, telegram: TelegramStatus) -> list[dict[str, str]]:
+def _channels(
+    whatsapp: WhatsAppStatus, telegram: TelegramStatus, web: WebStatus | None = None
+) -> list[dict[str, str]]:
     """Selos do cartão Canais, com o mesmo critério da tela de canais."""
     selos = []
     if whatsapp.display_phone and whatsapp.enabled:
@@ -147,6 +151,8 @@ def _channels(whatsapp: WhatsAppStatus, telegram: TelegramStatus) -> list[dict[s
         ok = telegram.registered
         selos.append({"nivel": "ok" if ok else "erro",
                       "texto": "Telegram conectado" if ok else "Telegram parado"})  # fmt: skip
+    if web is not None and web.ready:
+        selos.append({"nivel": "ok", "texto": "Chat do site ativo"})
     return selos
 
 
@@ -177,7 +183,10 @@ async def _overview(ctx: TenantContext) -> Overview:
         week = await collect_period(
             session, tenant, (today - timedelta(days=6), today + timedelta(days=1))
         )
-        channels = _channels(await whatsapp_status(session), await telegram_status(session))
+        channels = _channels(
+            await whatsapp_status(session), await telegram_status(session),
+            await web_status(session),
+        )  # fmt: skip
         return Overview(tenant, fila, await _catalog(session, tenant), week.metrics, channels)
 
 
