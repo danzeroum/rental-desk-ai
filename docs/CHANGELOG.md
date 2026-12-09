@@ -6,6 +6,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D085 (agenda de visitas, etapa 1): especificação (`docs/spec-agenda-visitas.md`), modelo de
+  dados com RLS (`resource`, `availability_rule`, `booking`, `tenant.agenda_config`, rota `ical`;
+  migração 0020) e cálculo puro de horários livres (`app/domain/agenda.py`). Ainda sem uso pelo
+  assistente nem pelo painel.
 - D084 (Marco 2): o operador cria imobiliárias pelo painel com convite ao gestor, reenvia ou troca
   o convite, edita nome e modalidades e suspende/reativa com motivo obrigatório; suspensa, não
   responde ao público e o painel dela fica só para consulta; regra de banco (RLS) para criar e
