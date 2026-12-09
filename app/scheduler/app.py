@@ -31,8 +31,10 @@ from app.scheduler.runner import (
     Scheduler,
     active_tenants,
     tenants_with,
+    tenants_with_due_holds,
     tenants_with_open_handoffs,
 )
+from app.workers import agenda
 from app.workers.calendars import SYNC_EVERY_SECONDS, CalendarService
 from app.workers.handoffs import HandoffService
 from app.workers.reminders import ReminderService, reminder_due
@@ -44,6 +46,7 @@ ESCALATION_EVERY_SECONDS = 60
 REMINDER_CHECK_SECONDS = 300
 REMINDER_KEY_SECONDS = 2 * 24 * 3600
 DEMO_PURGE_CHECK_SECONDS = 900
+HOLD_EXPIRY_EVERY_SECONDS = 300
 
 
 async def send_daily_reminders(
@@ -156,6 +159,14 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
     async def purge_demos() -> int:
         return await purge_sales_demos(redis, ops_engine, sessions, now=datetime.now(UTC))
 
+    async def expire_holds() -> int:
+        """D085: pré-agendamento vencido sem confirmação do corretor vira `expired`."""
+        now = datetime.now(UTC)
+        expired = 0
+        for tenant_id in await tenants_with_due_holds(ops_engine):
+            expired += len(await agenda.expire_due(sessions, tenant_id, now=now))
+        return expired
+
     async def retain() -> int:
         return await run_retention(
             redis, ops_engine, sessions, now=datetime.now(UTC), days=settings.retention_days
@@ -175,6 +186,7 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
         Job("planilha_google", SYNC_EVERY_SECONDS, sync_sheets),
         Job("limpeza_demo", DEMO_PURGE_CHECK_SECONDS, purge_demos),
         Job("retencao", RETENTION_CHECK_SECONDS, retain),
+        Job("pre_agendamentos", HOLD_EXPIRY_EVERY_SECONDS, expire_holds),
     ]
     scheduler = Scheduler(redis, jobs)
     try:

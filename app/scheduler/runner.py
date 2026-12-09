@@ -43,6 +43,18 @@ async def tenants_with_open_handoffs(ops_engine: AsyncEngine) -> list[uuid.UUID]
         return [row[0] for row in rows]
 
 
+async def tenants_with_due_holds(ops_engine: AsyncEngine) -> list[uuid.UUID]:
+    """Imobiliárias com pré-agendamento vencido (agenda de visitas, D085)."""
+    async with ops_engine.connect() as conn:
+        rows = await conn.execute(
+            text(
+                "SELECT DISTINCT tenant_id FROM booking"
+                " WHERE status = 'hold' AND hold_expires_at <= now()"
+            )
+        )
+        return [row[0] for row in rows]
+
+
 _SYNC_QUERIES: Final = {
     "calendar_feed": (
         "SELECT DISTINCT s.tenant_id FROM calendar_feed s JOIN tenant t ON t.id = s.tenant_id"

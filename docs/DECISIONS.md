@@ -1983,3 +1983,15 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   limites (antecedência, alinhamento ao passo, encostar não conflita, folga, horizonte, turno
   menor que a visita, pré-agendamento vencido, bloqueio do imóvel, oferta em dias diferentes,
   validade do pré-agendamento).
+- **Etapa 2 (serviço, `app/workers/agenda.py`):**
+  - Funções: `sync_resources` (um recurso por corretor ativo; quem sai da equipe fica inativo),
+    `offer_slots`, `hold`, `confirm`, `cancel` (recusa do corretor ou desmarcação do cliente) e
+    `expire_due`. O job `pre_agendamentos` roda a cada 5 min.
+  - Trava em ordem fixa, que os testes de pedidos simultâneos confirmaram: primeiro o imóvel,
+    depois os corretores em ordem de id.
+  - Bugs achados pelos testes: (1) a criação simultânea do recurso do corretor colidia;
+    resolvido com `ON CONFLICT DO NOTHING`. (2) Confirmar depois da validade desfazia a marcação
+    `expired` junto com o erro; agora grava primeiro e avisa depois.
+  - Regra derivada das duas aprovadas (antecedência de 2 h e validade "até 2 h antes"): o
+    horário oferecido começa estritamente depois de "agora + antecedência". Sem isso, o primeiro
+    horário venceria no instante em que fosse segurado.

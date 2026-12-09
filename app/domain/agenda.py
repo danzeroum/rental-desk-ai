@@ -8,7 +8,7 @@ Modelo genérico de disponibilidade, usado hoje só pela visita ao imóvel:
   inquilino no local) e agendamentos ativos (`hold` ainda válido ou `confirmed`).
 - **Horário livre:** começa num múltiplo do passo, cabe inteiro numa janela da grade com a
   duração da visita, não encosta em nada ocupado (com a folga de deslocamento antes e depois),
-  respeita a antecedência mínima e o horizonte.
+  começa estritamente depois de "agora + antecedência" e respeita o horizonte.
 
 O motor oferece poucos horários (`offer`), em dias diferentes primeiro, e só o código decide
 horário: a IA nunca inventa nem confirma (regra 1 do CLAUDE.md).
@@ -138,6 +138,10 @@ def free_slots(
     slots: list[Slot] = []
     for window in sorted(windows):
         start = _first_aligned(max(earliest, window.start), window.start, settings.step)
+        if start <= earliest:
+            # Estritamente depois da antecedência: com o pré-agendamento valendo até
+            # "início - antecedência", o corretor ganha ao menos um passo para confirmar.
+            start += settings.step
         while start + settings.duration <= window.end and start <= latest:
             candidate = Interval(start, start + settings.duration)
             if not any(candidate.overlaps(t) for t in taken):

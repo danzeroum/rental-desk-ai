@@ -64,6 +64,15 @@ def test_min_notice_and_alignment_to_the_step() -> None:
     assert starts(slots) == ["Mon 10:30", "Mon 11:00"]  # ≥ 10:10, alinhado a 30 min do turno
 
 
+def test_slot_at_exactly_the_notice_is_skipped_so_the_broker_has_time() -> None:
+    """Agora + antecedência = 9h: 9h sairia com o pré-agendamento vencendo na hora (vale até
+    "início - antecedência"). O primeiro oferecido é 9h30, com 30 min para o corretor."""
+    notice = Settings(min_notice=timedelta(hours=1), horizon_days=7)
+    slots = free_slots(windows(), [], now=at(0, 8), settings=notice)
+    assert starts(slots)[0] == "Mon 09:30"
+    assert hold_expiry(slots[0].start, now=at(0, 8), settings=notice) == at(0, 8, 30)
+
+
 def test_busy_interval_blocks_overlap_but_not_touching_edges() -> None:
     busy = [Interval(at(0, 10), at(0, 11))]
     slots = free_slots(windows(), busy, now=NOW, settings=BASE)
@@ -76,7 +85,7 @@ def test_buffer_keeps_travel_time_around_other_visits() -> None:
     assert starts(free_slots(windows(), busy, now=NOW, settings=travel)) == []
     longer = BusinessHours.from_json({"0": [["08:00", "13:00"]]})
     got = free_slots(windows(grade=longer), busy, now=NOW, settings=travel)
-    assert starts(got) == ["Mon 08:00", "Mon 08:30", "Mon 11:30", "Mon 12:00"]
+    assert starts(got) == ["Mon 08:30", "Mon 11:30", "Mon 12:00"]  # 8h = agora: não se oferece
 
 
 def test_horizon_limits_how_far_ahead() -> None:
