@@ -77,6 +77,7 @@
 | `app/domain/access.py` | Motivo do acesso do suporte a dados de uma imobiliária (revisão LGPD, Risco-004). Puro. |
 | `app/domain/budget.py` | Escala do valor dito pelo cliente (D080). Puro, sem I/O. |
 | `app/domain/catalog.py` | Catálogo aprovado da imobiliária: imóveis, tarifas e bloqueios. Puro, sem I/O. |
+| `app/domain/cues.py` | Mensagens de conversa que não são pedido de imóvel (D080). Puro, sem I/O. |
 | `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
 | `app/domain/filters.py` | Edição dos filtros dita pelo cliente (D080). Puro, sem I/O. |

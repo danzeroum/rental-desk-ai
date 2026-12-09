@@ -393,14 +393,18 @@ def _nights_in_text(text: str) -> int | None:
 def _phrase_span(lowered: str, today: date) -> Span | None:
     """'esse fim de semana', 'fds', 'semana que vem', 'esta semana'."""
     dow = today.weekday()
+    last_weekend = _last_weekend_of_month(lowered, today)
+    if last_weekend is not None:
+        return last_weekend
     if "fim de semana" in lowered or "final de semana" in lowered or "fds" in lowered:
+        # D080: fim de semana = entrada na sexta (ou hoje, se já é sábado) e saída no domingo;
+        # o span é das noites (a saída é o dia seguinte ao fim do span).
         if dow >= calendar.SATURDAY:
             start = today - timedelta(days=dow - calendar.SATURDAY)
-            end = today + timedelta(days=(calendar.SUNDAY - dow) % 7)
         else:
             start = today + timedelta(days=(4 - dow) % 7)
-            end = start + timedelta(days=2)
-        return Span(start, end)
+        sunday = start + timedelta(days=(calendar.SUNDAY - start.weekday()) % 7)
+        return Span(start, sunday - timedelta(days=1))
     m = re.search(r"semana\s+(que\s+)?(vem|passada|anterior)", lowered)
     if m:
         mon = _week_monday(today)
@@ -409,6 +413,24 @@ def _phrase_span(lowered: str, today: date) -> Span | None:
     if re.search(r"(?:esta|essa|nesta|nesse|neste)\s+semana", lowered):
         mon = _week_monday(today)
         return Span(mon, mon + timedelta(days=6))
+    return None
+
+
+def _last_weekend_of_month(lowered: str, today: date) -> Span | None:
+    """ "último fim de semana do mês" (D080): sexta a domingo do último sábado do mês (do mês que
+    vem, se pedido ou se o deste mês já passou)."""
+    if not re.search(r"ultimo\s+(?:fim|final)\s+de\s+semana", lowered):
+        return None
+    year, month = today.year, today.month
+    if re.search(r"mes\s+que\s+vem|proximo\s+mes", lowered):
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)  # noqa: PLR2004
+    for _ in range(2):
+        last_day = date(year, month, calendar.monthrange(year, month)[1])
+        saturday = last_day - timedelta(days=(last_day.weekday() - calendar.SATURDAY) % 7)
+        friday = saturday - timedelta(days=1)
+        if friday >= today:
+            return Span(friday, saturday)
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)  # noqa: PLR2004
     return None
 
 
@@ -436,8 +458,10 @@ def _weekday_interval(lowered: str, today: date) -> Span | None:
         base = _week_monday(today)
     shift = (first - base.weekday()) % 7
     start = base + timedelta(days=shift)
-    span_days = (last - first) % 7 or 6
-    return Span(start, start + timedelta(days=span_days))
+    # D080: "de quinta a domingo" é entrada na quinta e saída no domingo (3 noites); o span é das
+    # noites, então termina na véspera do dia de saída.
+    span_days = (last - first) % 7 or 7
+    return Span(start, start + timedelta(days=span_days - 1))
 
 
 def _checkin_with_duration(lowered: str, today: date) -> Span | None:

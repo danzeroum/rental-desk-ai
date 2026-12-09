@@ -19,6 +19,12 @@ from app.core.logging import get_logger
 from app.domain import notices, render
 from app.domain.budget import asks_condition, completes_thousands, price_concern, scale
 from app.domain.catalog import BlockData, PropertyData, RateData
+from app.domain.cues import (
+    Cue,
+    asks_exact_address,
+    asks_third_party_data,
+    conversation_cue,
+)
 from app.domain.decision import LISTING_CRITERIA, Action, Decision, HandoffReason, decide
 from app.domain.extraction import (
     THIRD_PARTY_NOTE,
@@ -95,6 +101,23 @@ _EDIT_AS_SEARCH: Final = frozenset({
 })  # fmt: skip
 """Intenções que uma edição de filtro transforma em busca (D080)."""
 _BUDGET_RECALL_CUES: Final = ("orcamento", "teto", "valor maximo", "ate quanto")
+_CUE_INTENTS: Final = frozenset({
+    IntentKind.SMALLTALK, IntentKind.OUT_OF_SCOPE, IntentKind.INFO, IntentKind.ASK_ATTRIBUTE,
+    IntentKind.SEARCH,
+})  # fmt: skip
+"""Intenções em que despedida, metapergunta etc. respondem sem passar pela decisão (D080)."""
+
+
+def _has_request(extraction: Extraction, text: str) -> bool:
+    """A mensagem traz pedido de imóvel (datas, grupo, valor, lugar, tipo, código). Datas só
+    contam se escritas: "semana que vem eu volto" não é estadia (a IA inventava, R24)."""
+    update = extraction.slots_update
+    dates = (update.check_in, update.check_out) if any(c.isdigit() for c in text) else ()
+    return extraction.refers_to is not None or any((
+        *dates, update.guests, update.budget_max_brl, update.neighborhood, update.property_type,
+        update.bedrooms_min, update.required,
+    ))  # fmt: skip
+
 
 _REGION_REROUTABLE: Final = frozenset({
     Action.SEARCH, Action.ASK, Action.ACKNOWLEDGE, Action.UNSUPPORTED_MODALITY,
@@ -208,6 +231,8 @@ class TurnContext:
     """Endereço, horário, telefone, CRECI e região cadastrados pela imobiliária (D058)."""
     menu_config: Mapping[str, Any] | None = None
     """Menu numérico configurado pela imobiliária (D064); sem configuração, vale o padrão."""
+    handoff_open: bool = False
+    """A conversa já tem passagem aberta ou assumida (D080): nova passagem vira acompanhamento."""
 
 
 INTENT_CATEGORIES: Final = {
@@ -341,11 +366,9 @@ class ConversationEngine:
             return TurnResult(render.CONTINGENCY, ctx.state, handoff=plan, llm_unavailable=True)
         extraction, state, cited = self._cite_from_catalog(ctx, extraction)
         extraction = self._modality_from_code(ctx, state, extraction)
-        if extraction is not None and self._only_price_concern(ctx, extraction):
-            # D080: "achei caro", "tá apertado" sem pedido de desconto: pergunta o teto.
-            asked = Decision(Action.ASK, state, missing=("budget",))
-            return TurnResult(render.QUESTIONS["budget"], state, decision=asked,
-                              extraction=extraction.model_dump(mode="json"))  # fmt: skip
+        early = self._early_reply(ctx, state, extraction)
+        if early is not None:
+            return early
         extraction, ambiguous = self._ground_budget(ctx, state, extraction)
         extraction, state = self._apply_filter_edit(ctx, state, extraction)
         decision = decide(extraction, state, today=ctx.today, enabled=ctx.modalities)
@@ -364,9 +387,25 @@ class ConversationEngine:
         if cited is not None and result.handoff is not None and decision.property_code == cited:
             brief = render.render_brief(cited_property(ctx, cited), ctx.modalities)
             result.text = f"{brief}\n\n{result.text}"
+        if decision.action is Action.ASK and conversation_cue(ctx.new_text or "") is Cue.EMOTIONAL:
+            result.text = f"{render.EMPATHY} {result.text}"  # D080: acolhe e segue o fluxo
         result.decision = decision
         result.extraction = extraction.model_dump(mode="json") if extraction else None
         return result
+
+    def _early_reply(
+        self, ctx: TurnContext, state: ConversationState, extraction: Extraction | None
+    ) -> TurnResult | None:
+        """Respostas antes da decisão (D080): conversa que não é pedido de imóvel e reclamação
+        de preço sem pedido de desconto ("achei caro", "tá apertado"), que pergunta o teto."""
+        conversational = self._conversation_reply(ctx, state, extraction)
+        if conversational is not None:
+            return conversational
+        if extraction is None or not self._only_price_concern(ctx, extraction):
+            return None
+        asked = Decision(Action.ASK, state, missing=("budget",))
+        return TurnResult(render.QUESTIONS["budget"], state, decision=asked,
+                          extraction=extraction.model_dump(mode="json"))  # fmt: skip
 
     @staticmethod
     def _outside_region(ctx: TurnContext, state: ConversationState, decision: Decision) -> Decision:
@@ -505,6 +544,58 @@ class ConversationEngine:
             return result
         note = render.capacity_exceeded(prop.code, prop.max_guests or 0)
         return replace(result, text=f"{note}\n\n{result.text}")
+
+    def _conversation_reply(
+        self, ctx: TurnContext, state: ConversationState, extraction: Extraction | None
+    ) -> TurnResult | None:
+        """Dado de terceiro, endereço exato, despedida, agradecimento, metapergunta, lembrete,
+        "guarda pra mim" e apagar histórico (D080): resposta fixa, sem mexer no pedido nem
+        contar tentativa de esclarecimento. Com pedido de imóvel na mensagem, segue o fluxo."""
+        text = ctx.new_text or ""
+        intent = extraction.intent if extraction else None
+        result: TurnResult | None = None
+        if asks_third_party_data(text):
+            reply = render.PRIVACY_REFUSAL + render.official_contact(ctx.institutional_profile)
+            result = TurnResult(reply, state, decision=Decision(Action.OUT_OF_SCOPE, state))
+        elif asks_exact_address(text):
+            result = TurnResult(render.ADDRESS_POLICY, state,
+                                decision=Decision(Action.ANSWER_INFO, state))  # fmt: skip
+        else:
+            result = self._cue_reply(ctx, state, extraction, intent)
+        if result is not None:
+            log.info("resposta_de_conversa", tipo=str(result.decision.action if result.decision
+                                                         else ""))  # fmt: skip
+            result.extraction = extraction.model_dump(mode="json") if extraction else None
+        return result
+
+    def _cue_reply(
+        self, ctx: TurnContext, state: ConversationState, extraction: Extraction | None,
+        intent: IntentKind | None,
+    ) -> TurnResult | None:  # fmt: skip
+        cue = conversation_cue(ctx.new_text or "")
+        if cue is None or cue is Cue.EMOTIONAL:
+            return None
+        allowed = _CUE_INTENTS | ({IntentKind.HUMAN} if cue is Cue.ABOUT_ME else set())
+        if intent is not None and intent not in allowed:
+            return None
+        soft = cue in {Cue.GOODBYE, Cue.THANKS}
+        if soft and extraction is not None and _has_request(extraction, ctx.new_text or ""):
+            return None
+        if cue is Cue.ERASURE:
+            plan = self._handoff_plan(state, HandoffReason.HUMAN, None)
+            plan.summary["observacao"] = render.ERASURE_NOTE
+            return TurnResult(
+                render.ERASURE_REQUEST,
+                state,
+                handoff=plan,
+                decision=Decision(Action.HANDOFF, state, reason=HandoffReason.HUMAN),
+            )
+        texts = {
+            Cue.REMINDER: render.NO_REMINDER, Cue.HOLD: render.NO_HOLD,
+            Cue.ABOUT_ME: render.about_me(ctx.tenant_name), Cue.GOODBYE: render.GOODBYE,
+            Cue.THANKS: render.ACKNOWLEDGE if state.last_offered else render.THANKS,
+        }  # fmt: skip
+        return TurnResult(texts[cue], state, decision=Decision(Action.ACKNOWLEDGE, state))
 
     @staticmethod
     def _apply_filter_edit(
@@ -687,6 +778,9 @@ class ConversationEngine:
                 reason = decision.reason or HandoffReason.HUMAN
                 if reason is HandoffReason.OTHER_LANGUAGE:
                     text = render.OTHER_LANGUAGE
+                elif ctx.handoff_open:
+                    # D080: a passagem já está aberta; não repete o texto de plantão.
+                    text = render.handoff_follow_up(ctx.brokers_back)
                 elif ctx.brokers_back:
                     text = notices.HANDOFF_OUT_OF_HOURS.format(when=ctx.brokers_back)
                 elif reason is HandoffReason.COMMERCIAL:
@@ -752,7 +846,12 @@ class ConversationEngine:
         for missing, text in special.items():
             if missing in decision.missing:
                 return text()
-        return render.question_for(decision.missing or ("check_in", "check_out", "guests"))
+        question = render.question_for(decision.missing or ("check_in", "check_out", "guests"))
+        slots = state.slots
+        if slots.check_in and slots.check_out and slots.check_out > slots.check_in:
+            # D080: datas resolvidas (inclusive "quinta a domingo") vão por extenso para conferir.
+            return f"{render.stay_echo(slots.check_in, slots.check_out)} {question}"
+        return question
 
     async def _search_listings(
         self,

@@ -154,6 +154,9 @@ def fact_violations(result: TurnResult) -> list[str]:
     allowed_dates: set[str] = set()
     allowed_codes: set[str] = set()
     allowed_min: set[str] = set()
+    slots = result.state.slots
+    # D080: datas por extenso vêm do estado (resolvidas em código), como as da busca.
+    allowed_dates |= {br_date(d) for d in (slots.check_in, slots.check_out) if d is not None}
     if result.search_query:
         allowed_dates |= {
             br_date(date.fromisoformat(result.search_query[k])) for k in ("check_in", "check_out")

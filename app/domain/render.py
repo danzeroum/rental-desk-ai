@@ -890,3 +890,76 @@ def answer_topic(
         "details": lambda: render_brief(prop, enabled),
     }
     return answers[topic]() if topic in answers else None
+
+
+_WEEKDAYS: Final = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
+
+
+def stay_echo(check_in: date, check_out: date) -> str:
+    """Datas por extenso para o cliente conferir (D080): "Anotei de quinta, 10/12/2026, a
+    domingo, 13/12/2026 (3 noites)." Só do estado resolvido em código."""
+    nights = (check_out - check_in).days
+    return (
+        f"Anotei de {_WEEKDAYS[check_in.weekday()]}, {br_date(check_in)}, a "
+        f"{_WEEKDAYS[check_out.weekday()]}, {br_date(check_out)} "
+        f"({plural(nights, 'noite', 'noites')})."
+    )
+
+
+# --- Conversa que não é pedido de imóvel (D080) ---------------------------------------------
+
+
+def about_me(tenant_name: str) -> str:
+    """Natureza do assistente e a fronteira "resolvo x passo ao corretor" (Lei 6.530)."""
+    return (
+        f"Sou o assistente virtual da {tenant_name}, não uma pessoa. Busco imóveis no cadastro da "
+        "imobiliária e mostro valores, fotos e regras cadastradas. Visitas, propostas, "
+        "negociação, reservas, pagamentos e documentos ficam com um corretor, que responde por "
+        "aqui mesmo. Quer que eu chame um corretor?"
+    )
+
+
+GOODBYE: Final = "Combinado! Quando quiser retomar, é só mandar mensagem por aqui. Até breve!"
+THANKS: Final = "Imagina! Se precisar de mais alguma coisa, é só me chamar por aqui."
+EMPATHY: Final = "Entendo, e vou fazer o possível para te ajudar a achar uma boa opção."
+NO_REMINDER: Final = (
+    "Por aqui eu não consigo agendar lembretes nem avisos automáticos. Quando quiser, é só voltar "
+    "a falar comigo, ou posso pedir para um corretor te acompanhar."
+)
+NO_HOLD: Final = (
+    "Não consigo segurar nem bloquear um imóvel pelo chat: a reserva é feita com um corretor. "
+    "Quer que eu chame um corretor?"
+)
+ERASURE_REQUEST: Final = (
+    "Anotei seu pedido de exclusão dos seus dados (LGPD). Quem faz a exclusão é a equipe da "
+    "imobiliária, pelo canal oficial; um corretor vai confirmar com você por aqui."
+)
+ERASURE_NOTE: Final = "pedido de exclusão de dados (LGPD)"
+PRIVACY_REFUSAL: Final = (
+    "Não posso passar dados de outras pessoas (proprietários, funcionários, vizinhos ou outros "
+    "clientes): são informações pessoais protegidas pela LGPD. O contato com o proprietário é "
+    "sempre pelo corretor."
+)
+ADDRESS_POLICY: Final = (
+    "O endereço completo do imóvel eu não passo por aqui: a visita é marcada com um corretor, "
+    "que acompanha e informa o local. Quer que eu peça o agendamento?"
+)
+HANDOFF_FOLLOW_UP: Final = (
+    "Seu pedido já está com a nossa equipe, e um corretor responde por aqui assim que assumir. "
+    "Enquanto isso, posso tirar dúvidas sobre os imóveis."
+)
+
+
+def handoff_follow_up(brokers_back: str | None) -> str:
+    """Cliente que continua falando com a passagem já aberta (D080): sem repetir o plantão."""
+    if brokers_back:
+        return (
+            f"Seu pedido já está na fila do corretor, que volta a atender {brokers_back}. "
+            "Enquanto isso, posso tirar dúvidas sobre os imóveis."
+        )
+    return HANDOFF_FOLLOW_UP
+
+
+def official_contact(profile: Mapping[str, str]) -> str:
+    phone = (profile.get("contact_phone") or "").strip()
+    return f" Nosso contato oficial é {phone}." if phone else ""

@@ -6,6 +6,8 @@ O relógio é sempre injetável (`today` fixo por caso): mesma entrada, mesma sa
 
 from datetime import date
 
+import pytest
+
 from app.domain.extraction import Extraction, IntentKind, SlotsUpdate
 from app.domain.holidays import (
     RelativeResult,
@@ -50,15 +52,15 @@ class TestFeriadosCalculadosEmCodigo:
 class TestPadrao1FimDeSemana:
     def test_quarta_esse_fds_vira_sexta_a_domingo(self) -> None:
         got = date_range_from_text("esse fim de semana", date(2026, 11, 25))
-        assert got == result("2026-11-27", "2026-11-30")
+        assert got == result("2026-11-27", "2026-11-29")  # D080: sai no domingo
 
     def test_sabado_ja_iniciado_fica_no_proprio_fds(self) -> None:
         got = date_range_from_text("esse fim de semana", date(2026, 11, 28))
-        assert got == result("2026-11-28", "2026-11-30")
+        assert got == result("2026-11-28", "2026-11-29")
 
     def test_proximo_fds_na_quarta(self) -> None:
         got = date_range_from_text("próximo fds", date(2026, 11, 25))
-        assert got == result("2026-11-27", "2026-11-30")
+        assert got == result("2026-11-27", "2026-11-29")
 
 
 class TestPadrao2SemanaQueVem:
@@ -68,7 +70,7 @@ class TestPadrao2SemanaQueVem:
 
     def test_sexta_que_vem_ate_domingo(self) -> None:
         got = date_range_from_text("sexta que vem até domingo", date(2026, 11, 25))
-        assert got == result("2026-12-04", "2026-12-07")
+        assert got == result("2026-12-04", "2026-12-06")  # D080: sai no domingo
 
 
 class TestPadrao3Reveillon:
@@ -141,11 +143,11 @@ class TestPadrao6DuracaoRelativa:
 class TestPadrao7IntervaloPorDiaDaSemana:
     def test_quinta_a_domingo_da_semana_que_vem(self) -> None:
         got = date_range_from_text("de quinta a domingo da semana que vem", date(2026, 11, 25))
-        assert got == result("2026-12-03", "2026-12-07")
+        assert got == result("2026-12-03", "2026-12-06")  # D080: sai no domingo
 
     def test_segunda_a_quarta_destasemana(self) -> None:
         got = date_range_from_text("de segunda a quarta desta semana", date(2026, 11, 25))
-        assert got == result("2026-11-23", "2026-11-26")
+        assert got == result("2026-11-23", "2026-11-25")
 
 
 class TestPadrao8MesAmbiguo:
@@ -213,7 +215,7 @@ class TestGuardaNasDatasD067:
         extraction = self._ext("2026-03-01", "2026-03-05")  # palpite errado do LLM
         got = ground_dates(extraction, "quero o próximo fim de semana", date(2026, 11, 25))
         assert got.slots_update.check_in == date(2026, 11, 27)
-        assert got.slots_update.check_out == date(2026, 11, 30)
+        assert got.slots_update.check_out == date(2026, 11, 29)
 
     def test_mes_sem_dia_apaga_datas_inventadas_e_forca_pergunta(self) -> None:
         extraction = self._ext("2027-01-05", "2027-01-12")
@@ -226,3 +228,18 @@ class TestGuardaNasDatasD067:
         got = ground_dates(extraction, "casas na praia com piscina", date(2026, 11, 25))
         assert got.slots_update.check_in == date(2026, 12, 20)
         assert got.slots_update.check_out == date(2026, 12, 27)
+
+
+class TestD080DatasRelativas:
+    """D080 (bateria L12): a saída é o último dia dito; hoje é quarta, 09/12/2026."""
+
+    @pytest.mark.parametrize(
+        ("text", "check_in", "check_out"),
+        [("quero alugar de quinta a domingo", "2026-12-10", "2026-12-13"),
+         ("na verdade fala sexta até segunda", "2026-12-11", "2026-12-14"),
+         ("e fim deste mês? pega o último fim de semana?", "2026-12-25", "2026-12-27"),
+         ("o último fim de semana do mês que vem", "2027-01-29", "2027-01-31"),
+         ("é pra JÁ, este fim de semana tem algo livre?", "2026-12-11", "2026-12-13")],
+    )  # fmt: skip
+    def test_datas_relativas(self, text: str, check_in: str, check_out: str) -> None:
+        assert date_range_from_text(text, date(2026, 12, 9)) == result(check_in, check_out)

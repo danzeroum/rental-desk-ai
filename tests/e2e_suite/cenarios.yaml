@@ -364,7 +364,7 @@
   turnos:
     - cliente: tem casa no Indaiá para 8 pessoas de 20/01/2027 a 25/01/2027?
       decisao_esperada: {passagem: false}
-      positivos: ["Não encontrei opções disponíveis em Indaiá", "corretor"]
+      positivos: ["disponíveis em Indaiá para esse pedido", "corretor"]
       negativos: ["Estimativa:", "(CA0496B)"]
     - cliente: pode ser em outro bairro então
       cards_min: 1

@@ -86,6 +86,7 @@ async def build_turn_context(
     new_text: str | None,
     first_response: bool,
     audio_not_understood: bool = False,
+    conversation_id: uuid.UUID | None = None,
 ) -> TurnContext:
     """Tudo o que o motor precisa para uma vez da conversa (WhatsApp e simulador do painel)."""
     notice_version = await session.scalar(
@@ -113,7 +114,23 @@ async def build_turn_context(
         modalities=stocked(enabled, offered) if catalog and catalog.properties else enabled,
         institutional_profile=profile_from(tenant.institutional_profile),
         menu_config=dict(tenant.menu_config or {}),
+        handoff_open=await _has_open_handoff(session, conversation_id),
     )
+
+
+async def _has_open_handoff(session: AsyncSession, conversation_id: uuid.UUID | None) -> bool:
+    """Passagem aberta ou assumida nesta conversa (D080): o motor responde acompanhamento."""
+    if conversation_id is None:
+        return False
+    found = await session.scalar(
+        select(Handoff.id)
+        .where(
+            Handoff.conversation_id == conversation_id,
+            Handoff.status.in_((HandoffStatus.OPEN, HandoffStatus.ASSUMED)),
+        )
+        .limit(1)
+    )
+    return found is not None
 
 
 async def load_catalog(session: AsyncSession, tenant: Tenant) -> Catalog | None:
@@ -260,6 +277,7 @@ class ResponsePipeline:
                 state=load_state(conversation.state_json), history=history,
                 new_text=batch.combined_text or None,
                 first_response=conversation.first_response_at is None,
+                conversation_id=conversation.id,
                 audio_not_understood=any(m.transcription_failed for m in batch.messages),
             )  # fmt: skip
             return _Loaded(context, tenant.status, tenant.active_snapshot_id)

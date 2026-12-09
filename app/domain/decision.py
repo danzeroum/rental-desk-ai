@@ -141,6 +141,39 @@ def _has_criteria(state: ConversationState) -> bool:
                 slots.budget_max_cents, slots.required, slots.sort_order))  # fmt: skip
 
 
+def _presumed_season(
+    merged: ConversationState, missing: tuple[str, ...], enabled: Sequence[Modality]
+) -> Decision | None:
+    """Datas ou grupo no pedido são de temporada (D080): presume e segue, perguntando o resto,
+    em vez de perguntar a modalidade a quem já disse "para o Carnaval, para 4 pessoas"."""
+    slots = merged.slots
+    if missing != ("modality",) or Modality.TEMPORADA not in enabled:
+        return None
+    if not (slots.check_in or slots.check_out or slots.guests):
+        return None
+    presumed = with_modality(merged, Modality.TEMPORADA, implicit=True)
+    still = tuple(missing_for_search(presumed))
+    if still:
+        return Decision(Action.ASK, _with_attempts(presumed, 0), missing=still)
+    return Decision(Action.SEARCH, _with_attempts(presumed, 0))
+
+
+def _partial_listing(
+    merged: ConversationState, missing: tuple[str, ...], enabled: Sequence[Modality]
+) -> Decision | None:
+    """D064 (opção C): há filtro útil (bairro, tipo, quartos, valor…), então vale consultar o
+    catálogo já; a modalidade fica implícita e a resposta oferece refinar. D080: só entre venda
+    e locação; com temporada (que precisa de datas) pergunta a modalidade, em vez de presumir
+    temporada e passar ao corretor por falta de datas (S12)."""
+    listing_only = [m for m in enabled if m in LISTING_MODALITIES]
+    if missing != ("modality",) or not useful_criteria(merged):
+        return None
+    if len(listing_only) != len(enabled):
+        return None
+    partial = with_modality(merged, listing_only[0], implicit=True)
+    return Decision(Action.SEARCH, _with_attempts(partial, 0), search_partial=True)
+
+
 def _decide_search(
     extraction: Extraction,
     merged: ConversationState,
@@ -148,14 +181,11 @@ def _decide_search(
     enabled: Sequence[Modality],
 ) -> Decision:
     missing = tuple(missing_for_search(merged))
-    listing_only = [m for m in enabled if m in LISTING_MODALITIES]
-    if missing == ("modality",) and useful_criteria(merged) and len(listing_only) == len(enabled):
-        # D064 (opção C): há filtro útil (bairro, tipo, quartos, valor…), então vale consultar
-        # o catálogo já; a modalidade fica implícita e a resposta oferece refinar. D080: só
-        # entre venda e locação; com temporada (que precisa de datas) pergunta a modalidade,
-        # em vez de presumir temporada e passar ao corretor por falta de datas (S12).
-        partial = with_modality(merged, listing_only[0], implicit=True)
-        return Decision(Action.SEARCH, _with_attempts(partial, 0), search_partial=True)
+    implicit = _presumed_season(merged, missing, enabled) or _partial_listing(
+        merged, missing, enabled
+    )
+    if implicit is not None:
+        return implicit
     if not missing and extraction.intent is IntentKind.SMALLTALK and merged.last_offered:
         return Decision(Action.ACKNOWLEDGE, _with_attempts(merged, 0))
     if not missing and not merged.last_offered and not _has_criteria(merged):
