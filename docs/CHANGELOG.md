@@ -5,6 +5,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Alterado
+- D086: marca "Balcão Certo" → "Assistente Certo" em todas as telas, páginas públicas, termos,
+  política de privacidade e emissor do TOTP; rodapé com `assistentecerto.com`.
+
 ### Adicionado
 - D085 (agenda de visitas, etapa 3): com a agenda ligada (`tenant.agenda_config.enabled`), o pedido
   de visita oferece 3 horários livres e o cliente escolhe pelo número, pelo dia ou pela hora; a

@@ -18,7 +18,7 @@ from app.web.common import (
 )
 
 router = APIRouter()
-ISSUER = "Balcão Certo"
+ISSUER = "Assistente Certo"
 
 
 def _client_ip(request: Request) -> str:
