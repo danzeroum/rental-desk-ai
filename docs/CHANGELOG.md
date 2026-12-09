@@ -6,6 +6,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Alterado
+- D090: `check-piloto` avisa quando a imobiliária ainda está em implantação (o assistente não
+  responde); antes saía como OK.
 - D090: em produção, `PUBLIC_BASE_URL` precisa ser https com domínio público e o cliente OAuth do
   Google vale só completo (id e segredo); aviso de privacidade padrão, assunto do e-mail de
   alertas e remetente padrão passam a "Assistente Certo"; ao recusar visita com a imobiliária

@@ -350,6 +350,9 @@ def _status_check(tenant: Tenant) -> Check:
         return fail("situação", "suspensa")
     if tenant.paused_at is not None:
         return warn("situação", f"{tenant.status}, com o assistente pausado")
+    if tenant.status == TenantStatus.ONBOARDING.value:
+        return warn("situação", "em implantação: o assistente não responde; inicie o modo sombra "
+                    "(painel > Implantação > Situação e modo sombra) antes de testar")  # fmt: skip
     if tenant.status == TenantStatus.SHADOW.value:
         return ok("situação", "modo sombra (grava a resposta, não envia)")
     return ok("situação", tenant.status)
