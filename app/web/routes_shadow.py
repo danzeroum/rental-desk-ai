@@ -88,6 +88,14 @@ async def _state(ctx: TenantContext) -> tuple[Tenant, Readiness, list[dict[str, 
         return tenant, await _readiness(session, tenant), await _samples(session)
 
 
+@router.get("/sombra/respostas", response_class=HTMLResponse)
+async def shadow_samples(request: Request, ctx: ManagerCtx) -> Response:
+    """Só a lista de respostas (HTMX a cada 20 s na tela do modo sombra)."""
+    async with ctx.db() as session:
+        samples = await _samples(session)
+    return render(request, "panel/_shadow_samples.html", {"samples": samples})
+
+
 @router.get("/sombra", response_class=HTMLResponse)
 async def shadow_page(request: Request, ctx: ManagerCtx, error: str | None = None) -> Response:
     tenant, ready, samples = await _state(ctx)

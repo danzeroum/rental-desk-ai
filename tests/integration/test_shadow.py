@@ -72,6 +72,9 @@ async def test_shadow_flow(
     assert "Respostas registradas no modo sombra: 2" in page
     assert "Hóspede:</strong> Casa para 4 de 10/12 a 15/12" in page and "(CASA08)" in page
     assert "passaria ao corretor: pediu um corretor" in page
+    assert 'hx-get="/painel/sombra/respostas" hx-trigger="every 20s"' in page  # D087
+    partial = panel.get("/painel/sombra/respostas", headers={"hx-request": "true"}).text
+    assert "Hóspede:</strong> Casa para 4 de 10/12 a 15/12" in partial and "<html" not in partial
     early = panel.post("/painel/situacao", {"target": "active"})
     assert early.status_code == 400 and "2 dias" in early.text
     assert panel.post("/painel/situacao", {"target": "active", "early": "sim"}).status_code == 303

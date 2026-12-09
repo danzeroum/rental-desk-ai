@@ -11,17 +11,20 @@ from collections.abc import Iterator
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import DBAPIError
 
 from app.adapters.mailer import FakeMailer
+from app.adapters.whatsapp_webhook import InboundMessage, WebhookBatch
 from app.core.config import Settings
 from app.core.crypto import Keyring
 from app.core.rls import global_session, tenant_session
-from app.models import AppUser, AuditLog, Tenant, TenantMember
-from app.models.enums import MemberRole, TenantStatus
+from app.models import AppUser, AuditLog, Tenant, TenantMember, TenantRoute, WhatsAppAccount
+from app.models.enums import MemberRole, MessageKind, TenantStatus
 from app.workers import tenant_admin
 from app.workers.handoffs import HandoffService
+from app.workers.ingest import ingest_batch
+from app.workers.queue import WorkQueue
 from tests.factories import create_tenant
 from tests.integration.panel_client import PanelClient, panel_client, user_with_password
 from tests.integration.test_panel_operator import Sessions, _user
@@ -269,3 +272,52 @@ async def test_ready_tenant_in_implantation_returns_in_shadow_mode(
         app_sessions, operator_id, tenant_id, reason="volta da sombra"
     )
     assert target == "shadow" and (await _tenant(app_sessions, tenant_id)).status == "shadow"
+
+
+async def test_operator_flags_test_chip_and_disconnects_keeping_everything_else(
+    panel: PanelClient, app_sessions: Sessions, ops_sessions: Sessions, keyring: Keyring
+) -> None:
+    """D087: chip de teste do operador ligado à imobiliária; no fim do teste, desconecta o
+    número (com motivo) e, se não fechou, suspende. Catálogo e equipe ficam; mensagem que
+    chegar pelo número antigo não acha mais a imobiliária."""
+    tenant_id, pnid = await setup_tenant(app_sessions, ops_sessions, keyring)
+    before = await _tenant(app_sessions, tenant_id)
+    await _operator(panel, app_sessions)
+    base = f"/operador/imobiliarias/{tenant_id}"
+    page = panel.get(base).text
+    assert "Número do WhatsApp" in page and "Desconectar número" in page
+    assert panel.post(f"{base}/numero/teste", {"teste": "on"}).status_code == 303
+    assert "chip de teste" in panel.get(base).text
+    no_reason = panel.post(f"{base}/numero/desconectar", {"motivo": ""})
+    assert no_reason.status_code == 400 and "motivo" in no_reason.text
+    done = panel.post(
+        f"{base}/numero/desconectar",
+        {"motivo": "fim do teste com o chip, sem contrato", "suspender": "on"},
+    )
+    assert done.status_code == 303 and done.headers["location"].endswith("ok=numero")
+    after = await _tenant(app_sessions, tenant_id)
+    assert after.status == "suspended" and after.active_snapshot_id == before.active_snapshot_id
+    async with tenant_session(app_sessions, tenant_id) as session:
+        accounts = await session.scalar(select(func.count()).select_from(WhatsAppAccount))
+        routes = await session.scalar(
+            select(func.count())
+            .select_from(TenantRoute)
+            .where(TenantRoute.channel == "whatsapp", TenantRoute.tenant_id == tenant_id)
+        )
+    assert accounts == 0 and routes == 0
+    events = [e.event_type for e in await _events(app_sessions, tenant_id)]
+    assert {"whatsapp_number_flagged", "whatsapp_disconnected", "tenant_suspended"} <= set(events)
+    disconnected = next(
+        e for e in await _events(app_sessions, tenant_id) if e.event_type == "whatsapp_disconnected"
+    )
+    assert disconnected.payload["test_number"] is True
+    assert "Nenhum número conectado" in panel.get(base).text
+    late = InboundMessage(
+        phone_number_id=pnid, external_id=f"wamid.x{uuid.uuid4().hex}", wa_id="5511900000000",
+        kind=MessageKind.TEXT, timestamp=NOW, text="Oi",
+    )  # fmt: skip
+    queue = WorkQueue(panel.app.state.redis)
+    result = panel.run(lambda: ingest_batch(
+        WebhookBatch(messages=[late]), sessions=app_sessions, queue=queue, now=NOW
+    ))  # fmt: skip
+    assert result.unknown_number == 1 and result.stored == 0

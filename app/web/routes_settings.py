@@ -33,6 +33,7 @@ from app.models.enums import ConsentPurpose, MemberRole, Tone
 from app.web.common import auth, redirect, render, verify_csrf
 from app.web.context import ManagerCtx, TenantContext, TenantCtx
 from app.workers.handoffs import hours_of
+from app.workers.ingest import TAKEOVER_CHOICES
 
 router = APIRouter(prefix="/painel")
 MAX_NAME: Final = 60
@@ -136,10 +137,33 @@ async def _settings(
             for t in INFO_TOPICS
         ],
         "profile_max": MAX_FIELD, "hours": _hours_rows(hours_of(tenant)),
-        "menu_options": _menu_options(tenant),
+        "menu_options": _menu_options(tenant), "takeover_choices": TAKEOVER_LABELS,
         "error": error, "notice": notice,
     }  # fmt: skip
     return render(request, "panel/settings.html", values, status_code=400 if error else 200)
+
+
+TAKEOVER_LABELS: Final = (
+    (30, "30 minutos"),
+    (60, "1 hora"),
+    (120, "2 horas"),
+    (240, "4 horas"),
+    (1440, "24 horas"),
+)
+"""As mesmas opções de `ingest.TAKEOVER_CHOICES` (conferido em teste)."""
+
+
+def _takeover(raw: object) -> int | None:
+    """D087: minutos de silêncio após resposta pelo app. Ausente (formulário antigo) = mantém."""
+    if raw is None or raw == "":
+        return None
+    try:
+        minutes = int(str(raw))
+    except ValueError:
+        minutes = -1
+    if minutes not in TAKEOVER_CHOICES:
+        raise FormError("escolha um dos tempos de silêncio da lista")
+    return minutes
 
 
 def _saved(tab: str) -> Response:
@@ -192,6 +216,7 @@ async def save_settings(request: Request, ctx: ManagerCtx) -> Response:
         phone_raw = str(form.get("contact_phone", "")).strip()
         phone = to_e164(phone_raw) if phone_raw else None
         hours = _parse_hours(form) if _has_hours(form) else None
+        takeover = _takeover(form.get("human_takeover_minutes"))
     except (FormError, InvalidPhoneError) as exc:
         return await _settings(request, ctx, "assistente", error=f"Não salvei: {exc}.")
     except ValueError:
@@ -201,6 +226,8 @@ async def save_settings(request: Request, ctx: ManagerCtx) -> Response:
     values: dict[str, Any] = {"assistant_name": name, "tone": tone, "contact_phone": phone}
     audit: dict[str, Any] = {"assistant_name": name, "tone": str(tone),
                              "contact_phone_set": phone is not None}  # fmt: skip
+    if takeover is not None:
+        values["human_takeover_minutes"] = audit["human_takeover_minutes"] = takeover
     if hours is not None:
         values["broker_hours"] = audit["broker_hours"] = hours.to_json()
     await _save_tenant(ctx, values, audit)

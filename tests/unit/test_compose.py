@@ -45,3 +45,19 @@ def test_app_env_carries_webchat_limits() -> None:
     assert fields and fields <= env.keys()
     example = (ROOT / ".env.example").read_text()
     assert all(f"{name}=" in example for name in fields)
+
+
+def test_long_running_services_restart_and_report_health() -> None:
+    """D087: todo serviço de longa duração volta sozinho se o processo cair, e os críticos têm
+    healthcheck; o do app testa a prontidão (Postgres e Redis), não só o processo."""
+    compose = yaml.safe_load((ROOT / "deploy" / "docker-compose.yml").read_text())
+    common = compose["x-app-common"]
+    services = compose["services"]
+    for name in ("caddy", "app", "worker", "scheduler", "postgres", "redis", "backup"):
+        restart = services[name].get("restart") or common.get("restart")
+        assert restart == "unless-stopped", name
+    for name in ("caddy", "app", "worker", "scheduler", "postgres", "redis"):
+        assert services[name].get("healthcheck"), name
+    probe = " ".join(services["app"]["healthcheck"]["test"])
+    assert "/health'" in probe and "/health/live" not in probe
+    assert services["worker"]["stop_grace_period"] == "30s"

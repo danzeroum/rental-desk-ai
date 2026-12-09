@@ -25,6 +25,16 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Operação real (D087) — 09/12/2026
+
+- Chip de teste e desconexão do número pelo operador; retomada humana configurável e
+  "Devolver ao assistente"; modo sombra ao vivo; healthcheck do app com Postgres e Redis;
+  migração 0021. Testes: `tests/integration/test_retomada_humana.py` (eco só na conversa,
+  tempo escolhido, devolver, configurações, reentrega da Meta), `test_operador_imobiliarias.py`
+  (chip e desconexão), `test_shadow.py` (lista ao vivo), `tests/unit/test_compose.py`.
+
+---
+
 ## Agenda de visitas, etapa 3 (D085) — 09/12/2026
 
 - Conversa: oferta de horários, escolha (número, dia, data, hora), outro horário, desmarcação;

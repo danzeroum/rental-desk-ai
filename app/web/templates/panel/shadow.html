@@ -26,16 +26,5 @@
   </form>
   {% endfor %}
 </section>
-{% if samples %}
-<section class="cartao">
-  <h2>Últimas respostas que o assistente daria</h2>
-  {% for s in samples %}
-  <div class="cartao">
-    <p class="dica">{{ s.when }}{% if s.handoff %} · passaria ao corretor: {{ s.handoff }}{% endif %}{% if s.rejected %} · <span class="selo alerta">frase recusada pelo validador</span>{% endif %}</p>
-    <p><strong>Hóspede:</strong> {{ s.guest }}</p>
-    <pre class="resposta">{{ s.reply }}</pre>
-  </div>
-  {% endfor %}
-</section>
-{% endif %}
+{% include "panel/_shadow_samples.html" %}
 {% endblock %}

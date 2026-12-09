@@ -35,6 +35,7 @@ faça as duas, uma de cada vez. Pedido sem linha: `INCOMPLETE_PLAN: <dúvida>`.
 | 25 | Operação / passo de VPS | `docs/runbook.md` (+ `scripts/`, `deploy/`) | `make shellcheck` |
 | 26 | Operador: criar, convidar gestor, editar, suspender/reativar imobiliária (D084) | `app/web/routes_tenant_admin.py`, `app/workers/tenant_admin.py`, `app/domain/tenant_admin.py`, `app/onboarding.py`, `app/web/context.py` (só leitura), migração 0019 | `tests/integration/test_operador_imobiliarias.py`, `tests/unit/domain/test_tenant_admin.py` |
 | 27 | Agenda de visitas: horários livres, pré-agendamento, bloqueios (D085, `docs/spec-agenda-visitas.md`) | `app/domain/agenda.py`, `app/domain/visit_chat.py` (escolha e textos), `app/models/agenda.py`, `app/workers/agenda.py` (serviço, travas, `ServiceAgenda`), `app/workers/engine.py` (`_visit_*`), job `pre_agendamentos` em `app/scheduler/app.py`, migração 0020 | `tests/unit/domain/test_agenda.py`, `tests/unit/domain/test_visit_chat.py`, `tests/integration/test_agenda_service.py`, ouro V01–V07, E2E A27–A28 |
+| 28 | Retomada humana (eco), devolver ao assistente, chip de teste e troca de número (D087) | `app/workers/ingest.py` (`_store_echo`), `app/workers/takeover.py`, `app/workers/tenant_admin.py` (número), `app/web/routes_panel.py`, `app/web/routes_tenant_admin.py`, migração 0021 | `tests/integration/test_retomada_humana.py`, `tests/integration/test_operador_imobiliarias.py` |
 
 ## Invariantes que nenhuma linha autoriza quebrar
 

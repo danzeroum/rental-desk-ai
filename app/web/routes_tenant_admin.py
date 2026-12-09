@@ -25,6 +25,8 @@ NOTICES: Final = {
     "suspensa": "Imobiliária suspensa: o assistente parou de responder e o painel dela ficou "
     "só para consulta.",
     "reativada": "Imobiliária reativada.",
+    "numero": "Número desconectado. Para ligar o número oficial, use Canais → Conectar o número.",
+    "teste": "Marcação do número salva.",
 }
 
 
@@ -81,6 +83,10 @@ async def _detail_page(
         return render(request, "error.html", {"heading": "Imobiliária não encontrada",
                                               "message": ""}, status_code=404)  # fmt: skip
     tenant = info.tenant
+    extra.setdefault(
+        "number",
+        await tenant_admin.number(request.app.state.sessions, operator.user_uuid, tenant_id),
+    )
     return render(
         request, "operator/tenant_detail.html",
         {"t": tenant, "gestores": info.gestores, "status_name": STATUS_NAMES.get(tenant.status),
@@ -169,3 +175,32 @@ async def reactivate(request: Request, operator: Operator, tenant_id: uuid.UUID)
         )
 
     return await _act(request, operator, tenant_id, action, "reativada")
+
+
+@router.post("/{tenant_id}/numero/teste")
+async def flag_test_number(request: Request, operator: Operator, tenant_id: uuid.UUID) -> Response:
+    """D087: marca o número conectado como chip de teste do operador (ou desmarca)."""
+    form = await verify_csrf(request)
+
+    async def action() -> None:
+        await tenant_admin.mark_test_number(
+            request.app.state.sessions, operator.user_uuid, tenant_id,
+            test=form.get("teste") == "on",
+        )  # fmt: skip
+
+    return await _act(request, operator, tenant_id, action, "teste")
+
+
+@router.post("/{tenant_id}/numero/desconectar")
+async def disconnect_number(request: Request, operator: Operator, tenant_id: uuid.UUID) -> Response:
+    """D087: fim do período de teste ou troca pelo número oficial (com a opção de suspender)."""
+    form = await verify_csrf(request)
+
+    async def action() -> None:
+        await tenant_admin.disconnect_number(
+            request.app.state.sessions, operator.user_uuid, tenant_id,
+            reason=str(form.get("motivo", "")), suspend_after=form.get("suspender") == "on",
+            now=request.app.state.auth.clock(),
+        )  # fmt: skip
+
+    return await _act(request, operator, tenant_id, action, "numero")

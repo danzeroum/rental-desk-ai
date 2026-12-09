@@ -231,6 +231,7 @@
 | `app/workers/sheets.py` | Planilha Google sincronizada (RF27). |
 | `app/workers/simulator.py` | Simulador do painel (RF28, passo 4): o gestor conversa com o assistente como se fosse um |
 | `app/workers/subject_rights.py` | Direitos do titular por telefone (RF21): consultar, exportar e apagar. |
+| `app/workers/takeover.py` | Conversas em atendimento humano (D087): quem está com o assistente em silêncio e devolver ao |
 | `app/workers/tenant_admin.py` | Gestão de imobiliárias pelo operador no painel (D084). |
 
 ## Rotas HTTP
@@ -268,6 +269,8 @@
 | GET | `/operador/imobiliarias/{tenant_id}` | `app/web/routes_tenant_admin.py:detail` |
 | POST | `/operador/imobiliarias/{tenant_id}/dados` | `app/web/routes_tenant_admin.py:save_basic` |
 | POST | `/operador/imobiliarias/{tenant_id}/gestor` | `app/web/routes_tenant_admin.py:invite` |
+| POST | `/operador/imobiliarias/{tenant_id}/numero/desconectar` | `app/web/routes_tenant_admin.py:disconnect_number` |
+| POST | `/operador/imobiliarias/{tenant_id}/numero/teste` | `app/web/routes_tenant_admin.py:flag_test_number` |
 | POST | `/operador/imobiliarias/{tenant_id}/reativar` | `app/web/routes_tenant_admin.py:reactivate` |
 | POST | `/operador/imobiliarias/{tenant_id}/suspender` | `app/web/routes_tenant_admin.py:suspend` |
 | GET | `/operador/rastreio` | `app/web/routes_trace.py:trace_page` |
@@ -308,6 +311,7 @@
 | POST | `/painel/configuracoes/modalidades` | `app/web/routes_settings.py:save_modalities` |
 | GET | `/painel/configuracoes/perfil` | `app/web/routes_settings.py:profile_page` |
 | POST | `/painel/configuracoes/perfil` | `app/web/routes_settings.py:save_profile` |
+| POST | `/painel/conversas/{conversation_id}/devolver` | `app/web/routes_panel.py:resume_assistant` |
 | GET | `/painel/dados` | `app/web/routes_data.py:data_page` |
 | POST | `/painel/dados` | `app/web/routes_data.py:upload` |
 | GET | `/painel/dados/modelo` | `app/web/routes_data.py:download_template` |
@@ -333,6 +337,7 @@
 | POST | `/painel/simulador` | `app/web/routes_onboarding.py:simulator_say` |
 | POST | `/painel/situacao` | `app/web/routes_shadow.py:change_status` |
 | GET | `/painel/sombra` | `app/web/routes_shadow.py:shadow_page` |
+| GET | `/painel/sombra/respostas` | `app/web/routes_shadow.py:shadow_samples` |
 | GET | `/painel/titular` | `app/web/routes_privacy.py:subject_page` |
 | POST | `/painel/titular` | `app/web/routes_privacy.py:subject_action` |
 | POST | `/painel/whatsapp` | `app/web/routes_onboarding.py:connect_whatsapp` |
@@ -376,6 +381,7 @@
 | `migrations/versions/20261209_0018_contato_de_retorno_na_passagem.py` | contato de retorno na passagem: canais sem retorno pela conversa (D083) |
 | `migrations/versions/20261209_0019_gestao_de_imobiliarias_pelo_operador.py` | gestão de imobiliárias pelo operador no painel (D084) |
 | `migrations/versions/20261209_0020_agenda_de_visitas.py` | agenda de visitas: recurso, regras de disponibilidade e agendamentos (D085) |
+| `migrations/versions/20261209_0021_retomada_humana_configuravel.py` | retomada humana configurável: minutos de silêncio após resposta pelo app (D087) |
 
 ## Testes
 
@@ -501,6 +507,7 @@
 | `tests/integration/test_reports.py` | Relatório semanal (RF18): agregados sem dado pessoal, gravados uma vez e enviados ao gestor. |
 | `tests/integration/test_reset_command.py` | Comando `/reset` do Telegram (D065): reinicia a conversa em demos e testes. |
 | `tests/integration/test_retention.py` | Retenção diária: conversa parada há mais de 180 dias perde nome e telefone do hóspede. |
+| `tests/integration/test_retomada_humana.py` | Operação real (D087): resposta pelo app do WhatsApp silencia só aquela conversa pelo tempo |
 | `tests/integration/test_sales_demo.py` | Kit de demonstração para vendas: link com token, conversa pelo pipeline real, aviso ao |
 | `tests/integration/test_scheduler.py` | Scheduler: trava por tarefa, intervalo e consulta global com o papel de operação. |
 | `tests/integration/test_shadow.py` | Modo sombra (SPEC seção 11): registrar sem enviar, sem passagem real, conferir e ativar. |
