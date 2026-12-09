@@ -15,7 +15,7 @@ from typing import Any, Final
 
 from jinja2 import Environment, StrictUndefined, select_autoescape
 
-from app.domain.catalog import TYPE_LABELS, PropertyData, PropertyType
+from app.domain.catalog import TYPE_LABELS, PropertyData, PropertyType, RateData
 from app.domain.institutional import institutional_lines
 from app.domain.listing import ListingOffer, ListingOutcome, monthly_total_cents
 from app.domain.modality import CLIENT_WORDS, LABELS, Modality, join_options
@@ -963,3 +963,31 @@ def handoff_follow_up(brokers_back: str | None) -> str:
 def official_contact(profile: Mapping[str, str]) -> str:
     phone = (profile.get("contact_phone") or "").strip()
     return f" Nosso contato oficial é {phone}." if phone else ""
+
+
+UNKNOWN_COMMAND: Final = (
+    "Por aqui não uso comandos. Me conte o que você procura (tipo de imóvel, bairro, datas ou "
+    "valor) que eu te ajudo."
+)
+"""D080: "/reset" e outros comandos fora do Telegram autorizado, sem passar pela IA."""
+
+
+def rates_window(rates: Sequence[RateData]) -> tuple[date, date] | None:
+    """Primeira noite e dia de saída máximo cobertos pelas tarifas da base."""
+    if not rates:
+        return None
+    return min(r.start_date for r in rates), max(r.end_date for r in rates)
+
+
+def stay_inside(stay: Stay, first_night: date, last_checkout: date) -> bool:
+    return first_night <= stay.check_in and stay.check_out <= last_checkout
+
+
+def no_rates_for_dates(first_night: date, last_checkout: date) -> str:
+    """Estadia fora dos períodos com tarifa (D080, L3/L6/L13): diz o motivo e o período da base,
+    sem inventar valor nem prometer data não operada."""
+    return (
+        "Ainda não temos valores cadastrados para essas datas. Na nossa base, as tarifas de "
+        f"temporada vão de {br_date(first_night)} a {br_date(last_checkout)}. Se quiser, me "
+        "diga outras datas nesse período, ou peça para falar com um corretor."
+    )

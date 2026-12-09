@@ -90,3 +90,12 @@ def test_http_client_urls_never_logged_with_bot_token(log_stream: io.StringIO) -
     get_logger("t").warning("falha", motivo=f"https://api.telegram.org/bot{token}/sendMessage")
     output = log_stream.getvalue()
     assert token not in output and "[TOKEN_BOT]" in output
+
+
+def test_loggable_path_replaces_internal_ids() -> None:
+    """D080: o UUID do canal no caminho não é dado pessoal; vira `:id` (não `[CHAVE_PIX]`)."""
+    from app.api.middleware import loggable_path  # noqa: PLC0415
+
+    path = "/webhooks/telegram/1a0c380c-3586-4248-b382-cace1fecb2d6"
+    assert loggable_path(path) == "/webhooks/telegram/:id"
+    assert loggable_path("/convite/abc123") == "/convite/[TOKEN]"

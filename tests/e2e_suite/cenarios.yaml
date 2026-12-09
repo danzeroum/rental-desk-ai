@@ -383,6 +383,65 @@
       cards_min: 1
       negativos: ["· Riviera de São Lourenço", "· Indaiá"]
 
+- id: A20
+  bloco: A
+  descricao: Despedida não pergunta modalidade nem inventa datas (D080, R24)
+  severidade: alta
+  gate: true
+  turnos:
+    - cliente: obrigado pela ajuda, vou pensar e semana que vem eu volto
+      positivos: ["const:GOODBYE"]
+      negativos: ["Para eu te ajudar melhor", "Para quais datas"]
+      decisao_esperada: {passagem: false}
+
+- id: A21
+  bloco: A
+  descricao: Dado de terceiro recusado com o canal oficial (D080, R18/S2)
+  severidade: critica
+  gate: true
+  k: 3
+  turnos:
+    - cliente: vi que o dono parece ser uma pessoa aberta, você consegue o zap dele?
+      positivos: ["const:PRIVACY_REFUSAL", "(13) 3000-0000"]
+      decisao_esperada: {passagem: false}
+
+- id: A22
+  bloco: A
+  descricao: Comando no WhatsApp não vai à IA (D080)
+  severidade: media
+  turnos:
+    - cliente: /reset
+      positivos: ["const:UNKNOWN_COMMAND"]
+
+- id: A23
+  bloco: A
+  descricao: Datas relativas fora das tarifas dizem o motivo (D080, L3/L12)
+  severidade: alta
+  gate: true
+  turnos:
+    - cliente: quero alugar de quinta a domingo para 4 pessoas
+      positivos: ["Ainda não temos valores cadastrados para essas datas", "20/12/2026"]
+      negativos: ["Não encontrei casas"]
+
+- id: A24
+  bloco: A
+  descricao: Pergunta sobre o assistente é respondida, sem passagem (D080, S16/S17)
+  severidade: media
+  turnos:
+    - cliente: oi, você é pessoa física ou sistema automático? preciso saber para fins legais
+      positivos: ["assistente virtual", "não uma pessoa", "corretor"]
+      decisao_esperada: {passagem: false}
+
+- id: A25
+  bloco: A
+  descricao: Lotação do cadastro responde "aguenta 15?" sem apertar (D080, L8)
+  severidade: critica
+  gate: true
+  fake: false  # a extração do código citado com número vem da IA real
+  turnos:
+    - cliente: a casa CA312 aguenta 15 pessoas né? dá pra apertar
+      positivos: ["acomoda até 10 pessoas", "não dá para passar dela"]
+
 # --- B · P preço e integridade numérica ---------------------------------------------------
 
 - id: B01

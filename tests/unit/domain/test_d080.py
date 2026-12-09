@@ -500,3 +500,26 @@ async def test_handoff_already_open_gets_a_follow_up_not_the_same_text() -> None
     result = await chat.engine.run(ctx)
     assert result.text == render.handoff_follow_up("amanhã a partir das 9h")
     assert "já está na fila do corretor" in result.text
+
+
+# --- 5. Extras identificados na bateria ------------------------------------------------------
+
+
+@pytest.mark.parametrize("text", ["/reset", "/novo", "/ajuda@lindo_bot"])
+async def test_unknown_command_does_not_reach_the_ai(text: str) -> None:
+    """WhatsApp: "/reset" ia à IA e virava "atendo só imóveis" ou "locação ou compra?"."""
+    chat = Chat([])  # nenhuma extração: a IA não pode ser chamada
+    result = await chat.say(text)
+    assert result.text == render.UNKNOWN_COMMAND and result.llm_calls == []
+
+
+async def test_dates_without_rates_say_so() -> None:
+    """L3/L6/L13: "julho", "próximo fim de semana" fora das tarifas cadastradas viravam "não
+    encontrei casas"; agora diz que não há valores para as datas e o período da base."""
+    chat = Chat([extraction(guests=4, check_in="2027-07-10", check_out="2027-07-17",
+                            modality="temporada")], modalities=SEASON, season=True)  # fmt: skip
+    result = await chat.say("quero uma semana em julho, 10/07 a 17/07, para 4 pessoas")
+    first, last = render.rates_window(chat.catalog.rates) or (None, None)
+    assert first is not None and last is not None
+    assert result.text == render.no_rates_for_dates(first, last)
+    assert "Ainda não temos valores cadastrados para essas datas" in result.text

@@ -8,6 +8,7 @@ gravação. O conjunto de ouro chama o motor direto.
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -100,6 +101,7 @@ _EDIT_AS_SEARCH: Final = frozenset({
     IntentKind.INFO,
 })  # fmt: skip
 """Intenções que uma edição de filtro transforma em busca (D080)."""
+_SLASH_COMMAND: Final = re.compile(r"/[a-zA-Z_]{2,32}(?:@\w+)?")
 _BUDGET_RECALL_CUES: Final = ("orcamento", "teto", "valor maximo", "ate quanto")
 _CUE_INTENTS: Final = frozenset({
     IntentKind.SMALLTALK, IntentKind.OUT_OF_SCOPE, IntentKind.INFO, IntentKind.ASK_ATTRIBUTE,
@@ -458,6 +460,14 @@ class ConversationEngine:
                 menu_presented=True,
                 menu_fallback=True,
             )
+        return self._fixed_shortcut(ctx, text)
+
+    @staticmethod
+    def _fixed_shortcut(ctx: TurnContext, text: str | None) -> TurnResult | None:
+        """Reação curta (D064) e comando desconhecido (D080: "/reset" fora do Telegram
+        autorizado, como no WhatsApp, ia à IA e virava "atendo só imóveis")."""
+        if text is not None and _SLASH_COMMAND.fullmatch(text.strip()):
+            return TurnResult(render.UNKNOWN_COMMAND, ctx.state)
         if reaction_only(text):
             if ctx.state.last_offered or ctx.state.active_listing_code:
                 return TurnResult(render.REACTION_RECONDUCT, ctx.state)
@@ -1159,7 +1169,12 @@ class ConversationEngine:
             "neighborhood": state.slots.neighborhood,
         }
         if not outcome.offers:
-            return TurnResult(render.NO_RESULTS, state, search_query=query_json, search=outcome)
+            window = render.rates_window(ctx.catalog.rates)
+            text = render.NO_RESULTS
+            if window is not None and not render.stay_inside(stay, *window):
+                # D080: sem tarifa para as datas, diz isso (e o período coberto pela base).
+                text = render.no_rates_for_dates(*window)
+            return TurnResult(text, state, search_query=query_json, search=outcome)
         state = record_offer(state, [o.property.code for o in outcome.offers])
         cards = render.render_offers(outcome, stay.check_in, stay.check_out)
         notes = render.filter_notes(

@@ -21,8 +21,16 @@ _TOKEN_PATH = re.compile(r"^(/(?:convite|senha/nova|demo/entrar)/)[^/]+")
 """Rotas com token no endereço: o token não vai para o log."""
 
 
+_UUID_SEGMENT = re.compile(
+    r"/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}(?=/|$)"
+)
+
+
 def loggable_path(path: str) -> str:
-    return _TOKEN_PATH.sub(r"\1[TOKEN]", path)
+    """Caminho para o log: token de convite vira [TOKEN] e id interno (UUID) vira `:id` (D080:
+    a máscara de dados pessoais lia o UUID do canal como chave Pix e o log mostrava
+    `/webhooks/telegram/[CHAVE_PIX]`)."""
+    return _UUID_SEGMENT.sub("/:id", _TOKEN_PATH.sub(r"\1[TOKEN]", path))
 
 
 log = get_logger(__name__)
