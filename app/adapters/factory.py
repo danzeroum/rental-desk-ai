@@ -6,6 +6,7 @@ from redis.asyncio import Redis
 
 from app.adapters.demo_gateway import DemoGateway, DemoOutbox, RoutingGateway
 from app.adapters.fake_llm import FakeLLM
+from app.adapters.google_calendar import FakeGoogleCalendar, GoogleCalendarApi, HttpGoogleCalendar
 from app.adapters.google_sheet import (
     DisabledSheetSource,
     GoogleSheetSource,
@@ -105,6 +106,18 @@ def build_mailer(settings: Settings) -> Mailer:
         username=settings.smtp_username,
         password=settings.smtp_password.get_secret_value() if settings.smtp_password else "",
         sender=settings.smtp_sender,
+    )
+
+
+def build_google_calendar(settings: Settings) -> GoogleCalendarApi | None:
+    """D089: testes usam o Google em memória; sem cliente OAuth configurado, só agenda interna."""
+    if settings.env == Environment.TEST:
+        return FakeGoogleCalendar()
+    if not settings.google_oauth_client_id or settings.google_oauth_client_secret is None:
+        return None
+    return HttpGoogleCalendar(
+        client_id=settings.google_oauth_client_id,
+        client_secret=settings.google_oauth_client_secret.get_secret_value(),
     )
 
 

@@ -109,7 +109,8 @@ BROKER_NOTHING_PENDING: Final = (
 )
 BROKER_ALREADY_TAKEN: Final = "Essa passagem já foi assumida por outra pessoa."
 MEMBER_HELP: Final = (
-    "Comandos por aqui: 1 assume a passagem que avisamos; OK confirma as datas das casas; "
+    "Comandos por aqui: 1 assume a passagem que avisamos (e confirma a visita pré-agendada); "
+    "2 recusa o horário da visita; OK confirma as datas das casas; "
     "CASA12 28/12-02/01 bloqueia a casa (a noite da saída fica livre)."
 )
 REMINDER_CONFIRMED: Final = (
@@ -173,6 +174,9 @@ def _context_parts(summary: dict[str, Any]) -> list[str]:
         parts.append(f"imóvel em foco {summary['active_listing_code']}")
     elif summary.get("casas_oferecidas"):
         parts.append("ofertas: " + ", ".join(summary["casas_oferecidas"]))
+    if summary.get("visita_pre_agendada"):
+        # D089: o corretor vê o horário e sabe recusar ("1" assume e confirma).
+        parts.append(f"visita pré-agendada {summary['visita_pre_agendada']} (2 recusa o horário)")
     if summary.get("observacao"):
         parts.append(str(summary["observacao"]))
     if summary.get("pendencias"):
@@ -184,3 +188,32 @@ def guest_waiting_text(contact_phone: str | None) -> str:
     return GUEST_WAITING + (
         GUEST_WAITING_PHONE.format(phone=contact_phone) if contact_phone else ""
     )
+
+
+# --- Visita (D089): respostas ao corretor pelo WhatsApp ---------------------------------------
+
+BROKER_NO_VISIT_PENDING: Final = (
+    "Não encontrei visita pré-agendada aguardando você. O 2 recusa o horário de uma visita "
+    "que avisamos."
+)
+
+
+def broker_visit_confirmed(label: str, *, google: bool, client: str) -> str:
+    where = " e já está no seu Google Agenda" if google else ""
+    return f"Visita de {label} confirmada{where}. {client}"
+
+
+def broker_visit_declined(label: str, *, client: str) -> str:
+    return f"Horário de {label} recusado e liberado na agenda. {client}"
+
+
+CLIENT_NOTIFIED: Final = "O cliente recebeu a confirmação."
+CLIENT_NOT_NOTIFIED: Final = (
+    "O cliente não pôde ser avisado por mensagem automática (fora da janela de 24 h do "
+    "WhatsApp, assistente pausado ou canal indisponível): avise você, pelo painel."
+)
+CLIENT_REOFFERED: Final = "O cliente recebeu novas opções de horário."
+CLIENT_TEAM_SCHEDULES: Final = (
+    "Limite de novas ofertas atingido: combine o horário direto com o cliente (o gestor foi "
+    "avisado)."
+)

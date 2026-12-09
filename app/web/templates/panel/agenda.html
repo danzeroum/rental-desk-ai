@@ -1,0 +1,107 @@
+{% extends "panel/_layout.html" %}
+{#- Agenda de visitas (D085 etapa 4, D089): visitas dos próximos dias com confirmar/recusar,
+    Google Agenda do corretor (conectar, situação, desconectar) e, para o gestor, as
+    configurações da agenda. Sem dado pessoal do cliente: contato fica na passagem. -#}
+{% set atual = "agenda" %}
+{% from "_icones.html" import icone, icone_aviso %}
+{% block title %}Agenda de visitas{% endblock %}
+{% block content %}
+<header class="cabecalho"><div><p class="acima">Atendimento</p><h1>Agenda de visitas</h1></div></header>
+
+{% if not enabled %}
+<p class="aviso alerta" role="status">{{ icone_aviso("alerta") }}<span>A agenda está desligada: pedidos de visita viram passagem comum, sem oferta de horários.{% if ctx.is_manager %} Ligue em “Configurações da agenda”, abaixo.{% else %} O gestor liga a agenda.{% endif %}</span></p>
+{% endif %}
+
+<section class="cartao" aria-labelledby="t-visitas">
+  <h2 id="t-visitas">Próximas visitas</h2>
+  {% if not visits %}
+  <div class="vazio">{{ icone("calendario") }}<strong>Nenhuma visita nos próximos dias</strong>
+    <span class="dica">Quando o cliente escolhe um horário, a visita aparece aqui como pré-agendada até o corretor confirmar.</span></div>
+  {% else %}
+  <div class="tabela"><table class="responsiva">
+    <thead><tr><th>Quando</th><th>Imóvel</th><th>Corretor</th><th>Situação</th><th><span class="oculto">Ações</span></th></tr></thead>
+    <tbody>
+    {% for v in visits %}
+    <tr>
+      <td data-rotulo="Quando">{{ v.when }}</td>
+      <td data-rotulo="Imóvel">{{ v.property }}</td>
+      <td data-rotulo="Corretor">{{ v.broker }}</td>
+      <td data-rotulo="Situação"><span>{% if v.hold %}<span class="selo alerta">Pré-agendada</span><br><span class="dica">vale até {{ v.expires }}</span>
+        {% else %}<span class="selo ok">Confirmada</span>{% if v.google %}<br><span class="dica">no Google Agenda</span>{% endif %}{% endif %}</span></td>
+      <td data-rotulo="Ações">{% if v.hold %}
+        <div class="acoes">
+          <form method="post" action="/painel/visitas/{{ v.id }}/confirmar"><input type="hidden" name="csrf" value="{{ csrf }}">
+            <button>Confirmar visita</button></form>
+          <form method="post" action="/painel/visitas/{{ v.id }}/recusar"><input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="secundario">Outro horário</button></form>
+        </div>
+        {% elif v.handoff %}<a href="/painel/passagens?show=todas#passagem-{{ v.handoff }}">Ver passagem</a>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="dica">“Outro horário” libera o horário e manda novas opções ao cliente, até o limite de novas ofertas; depois disso, a equipe combina direto com ele.</p>
+  {% endif %}
+</section>
+
+<section class="cartao" aria-labelledby="t-google">
+  <h2 id="t-google">Google Agenda</h2>
+  <p class="dica">Com o Google Agenda conectado, os seus compromissos bloqueiam horários antes de o assistente oferecer, e a visita confirmada entra na sua agenda (só imóvel, horário e o link da passagem; o contato do cliente fica no painel).</p>
+  {% if not google_available %}
+  <p class="aviso" role="status">{{ icone_aviso("info") }}<span>O Google Agenda ainda não está disponível neste servidor. Vale a agenda interna.</span></p>
+  {% elif is_broker and own %}
+  <div class="cartao-cab">
+    <p>Sua agenda: {% if own.status == statuses.CONNECTED %}<span class="selo ok">{{ own_label }}</span>
+      {% elif own.status == statuses.EXPIRED %}<span class="selo erro">{{ own_label }}</span>
+      {% else %}<span class="selo sem-ponto">{{ own_label }}</span>{% endif %}</p>
+    {% if own.status == statuses.CONNECTED %}
+    <form method="post" action="/painel/agenda/google/desconectar"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="resource" value="{{ own.resource_id }}">
+      <button class="secundario">Desconectar</button></form>
+    {% else %}
+    <form method="post" action="/painel/agenda/google/conectar"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button>{{ icone("calendario") }} {% if own.status == statuses.EXPIRED %}Reconectar Google Agenda{% else %}Conectar Google Agenda{% endif %}</button></form>
+    {% endif %}
+  </div>
+  {% if own.status == statuses.EXPIRED %}<p class="dica">O Google recusou o acesso (senha trocada ou permissão retirada). Até reconectar, vale só a agenda interna.</p>{% endif %}
+  {% endif %}
+
+  {% if ctx.is_manager %}
+  {% if brokers %}
+  <div class="tabela"><table class="responsiva">
+    <thead><tr><th>Corretor</th><th>Agenda</th><th>Última leitura</th><th><span class="oculto">Ações</span></th></tr></thead>
+    <tbody>
+    {% for s, label, last in brokers %}
+    <tr><td data-rotulo="Corretor">{{ s.name }}</td>
+      <td data-rotulo="Agenda">{% if s.status == statuses.CONNECTED %}<span class="selo ok">{{ label }}</span>
+        {% elif s.status == statuses.EXPIRED %}<span class="selo erro">{{ label }}</span>
+        {% else %}<span class="selo sem-ponto">{{ label }}</span>{% endif %}</td>
+      <td data-rotulo="Última leitura">{{ last or "—" }}</td>
+      <td data-rotulo="Ações">{% if s.status != statuses.INTERNAL %}
+        <form method="post" action="/painel/agenda/google/desconectar"><input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="resource" value="{{ s.resource_id }}">
+          <button class="secundario">Desconectar</button></form>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="dica">Cada corretor conecta a própria agenda, entrando no painel com o acesso dele.</p>
+  {% else %}<p class="dica">Nenhum corretor ativo na equipe.</p>{% endif %}
+  {% endif %}
+</section>
+
+{% if ctx.is_manager %}
+<form method="post" action="/painel/agenda/configuracoes" class="cartao" aria-labelledby="t-config">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2 id="t-config">Configurações da agenda</h2>
+  <label class="opcao"><input type="checkbox" name="enabled" value="1" {% if enabled %}checked{% endif %}> Oferecer horários de visita ao cliente</label>
+  <div class="grade">
+  {% for key, label, low, high, unit, value in fields %}
+    <label>{{ label }} ({{ unit }})
+      <input type="number" name="{{ key }}" value="{{ value }}" min="{{ low }}" max="{{ high }}" step="1" inputmode="numeric" required></label>
+  {% endfor %}
+  </div>
+  <p class="dica">A grade de cada corretor vem da escala de plantão (Equipe e plantão) ou, sem escala, do horário da equipe.</p>
+  <div class="barra-acao"><span></span><button>Salvar</button></div>
+</form>
+{% endif %}
+{% endblock %}

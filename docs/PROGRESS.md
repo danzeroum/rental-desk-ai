@@ -20,8 +20,24 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Simulador WhatsApp do operador (demonstração comercial ao vivo) | ✅ concluído | PR próprio | entra na próxima versão |
 | Modalidades: temporada, locação anual e venda | ✅ concluído | PR próprio | entra na próxima versão |
 | Marco 2 do plano Assistente Certo · gestão de imobiliárias pelo operador (D084) | ✅ concluído | PR próprio | entra na próxima versão |
-| V1.1 · Agenda de visitas (D085) | 🚧 etapa 3 de 7 (conversa) | PR próprio | 1.1 |
+| V1.1 · Agenda de visitas (D085, D089) | 🚧 etapa 4 de 7 (corretor, painel e Google Agenda) | PR próprio | 1.1 |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
+
+---
+
+## Agenda de visitas, etapa 4, e Google Agenda (D089) — 09/12/2026
+
+- Corretor confirma com "1" ou no painel (evento no Google Agenda dele, se conectado, e aviso ao
+  cliente por template) e recusa com "2" ou "Outro horário" (nova oferta automática sem o
+  horário recusado, até `max_reoffers`, padrão 2; depois a equipe combina e o gestor é avisado).
+  Janela de 24 h do WhatsApp respeitada. Porta `CalendarProvider` (interna e Google), free/busy
+  com tempo-limite e queda para a agenda interna, OAuth por corretor com tokens cifrados,
+  tela `/painel/agenda` (visitas, Google Agenda, configurações). Migração 0022. Rodapé público
+  "Assistente Certo · um produto BuildToValue". Testes:
+  `tests/integration/test_agenda_etapa4.py`, `tests/integration/test_painel_agenda.py`,
+  `tests/unit/domain/test_calendar_sync.py`, `tests/unit/test_google_calendar.py`,
+  `tests/integration/test_marca_balcao_certo.py`. Item humano: cliente OAuth do Google
+  (`docs/runbook.md`). Próxima: etapa 5 (link iCal por corretor).
 
 ---
 

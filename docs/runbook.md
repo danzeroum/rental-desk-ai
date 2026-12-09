@@ -100,6 +100,43 @@ make seed-demo PNID=123456789012345
   os gestores compartilharem a planilha.
 - Ajuda para o gestor: `app/web/content/ajuda/calendarios.md`.
 
+## Google Agenda dos corretores (agenda de visitas, D089)
+
+Item humano, uma vez por instalação. Sem ele, a tela "Agenda de visitas" mostra o Google Agenda
+como indisponível e vale só a agenda interna (nada quebra).
+
+1. **Projeto e API:** no Google Cloud, use o mesmo projeto da conta de serviço (ou crie um) e
+   ative a **Google Calendar API**.
+2. **Tela de consentimento OAuth:** tipo **Externo**; nome "Assistente Certo", e-mail de suporte,
+   domínio autorizado (o de `PUBLIC_BASE_URL`), links da política de privacidade
+   (`<PUBLIC_BASE_URL>/privacidade`) e dos termos. Escopos: só
+   `https://www.googleapis.com/auth/calendar.freebusy` e
+   `https://www.googleapis.com/auth/calendar.events`.
+3. **Cliente OAuth:** "ID do cliente OAuth" do tipo **Aplicativo da Web**, com a URI de
+   redirecionamento exata `<PUBLIC_BASE_URL>/painel/agenda/google/retorno` (com `https`, sem
+   barra no fim). Copie o ID e o segredo para `GOOGLE_OAUTH_CLIENT_ID` e
+   `GOOGLE_OAUTH_CLIENT_SECRET` no `.env` e rode `make up`.
+4. **Publicação e verificação:** em "Teste", só os e-mails cadastrados como testadores (até 100)
+   conectam, e o Google pede reconexão a cada 7 dias. Para uso real, publique o app; os escopos
+   do Calendar são **sensíveis** e o Google exige a verificação do app (vídeo da tela de
+   conexão, política de privacidade publicada, justificativa dos escopos) antes de liberar acima
+   de 100 usuários e tirar o aviso de "app não verificado".
+5. **Conferir:** um corretor entra no painel, abre "Agenda de visitas" → "Conectar Google
+   Agenda", autoriza as duas permissões e volta com "Conectado". Log `agenda_externa_conectada`,
+   trilha `calendar_connected`.
+
+**No dia a dia:**
+- "Token expirado" no painel: o Google recusou a credencial (senha trocada, acesso retirado em
+  myaccount.google.com/permissions ou app em "Teste" há mais de 7 dias). O corretor clica em
+  "Reconectar". Trilha `calendar_token_expired`.
+- Google fora do ar ou lento (> 6 s): log `agenda_externa_falhou`; a oferta segue só com a
+  agenda interna e a conexão continua "Conectado".
+- **Revogação:** "Desconectar" (o corretor, a própria; o gestor, qualquer uma) apaga os tokens e
+  revoga no Google. Corretor que sai da equipe: desconecte antes de desativar o acesso. Trocar o
+  segredo do cliente no Google Cloud derruba todas as conexões (todos reconectam).
+- O evento leva só imóvel, horário e o link da passagem; nenhum dado do cliente vai ao Google
+  (a política de privacidade não muda).
+
 ## Lembrete das 9h e relatório semanal
 
 - O scheduler manda o template `lembrete_datas` uma vez por dia (9h-18h) ao gestor que aceitou em "Meus

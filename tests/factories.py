@@ -16,6 +16,7 @@ from app.models import (
     AvailabilityRule,
     Block,
     Booking,
+    CalendarConnection,
     CalendarFeed,
     Consent,
     Contact,
@@ -210,6 +211,9 @@ async def seed_tenant_data(
                     conversation_id=conversation.id, starts_at=now + timedelta(days=1),
                     ends_at=now + timedelta(days=1, hours=1), status="hold",
                     hold_expires_at=now + timedelta(hours=2)),
+            # Google Agenda do corretor (D089): tokens cifrados de mentira.
+            CalendarConnection(tenant_id=tenant_id, resource_id=resource.id,
+                               access_token_enc=b"x", token_expires_at=now, scopes="s"),
         ])  # fmt: skip
         ids.update(resource_id=resource.id)
     return ids

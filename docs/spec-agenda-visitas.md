@@ -1,6 +1,7 @@
 # Agenda de visitas (V1.1) — especificação técnica
 
-Decisão: **D085** (`docs/DECISIONS.md`). Decisões do produto de 09/12/2026. Este documento
+Decisões: **D085** e **D089** (etapa 4 e Google Agenda) (`docs/DECISIONS.md`). Decisões do
+produto de 09/12/2026. Este documento
 complementa o `docs/SPEC.md`, que continua a fonte da verdade para o resto do produto.
 
 ## 1. Objetivo e escopo
@@ -12,14 +13,20 @@ escolhido com validade (**pré-agendamento**). Só confirma depois que o correto
 - Agenda interna por corretor e bloqueio por imóvel.
 - Pré-agendamento com validade, passagem ao corretor e confirmação dele por "1" no WhatsApp ou
   pelo painel.
+- Recusa do horário pelo corretor ("2" ou painel) com nova oferta automática ao cliente, até
+  `max_reoffers` vezes; depois, a equipe combina.
 - Confirmação ao cliente, quando a regra do canal permite (seção 6).
+- Google Agenda por corretor (D089): free/busy somado ao ocupado interno e evento da visita
+  confirmada, sem dado pessoal do cliente.
 - Link de assinatura iCal, só leitura, por corretor.
 - Visitas confirmadas do dia no lembrete das 9h da equipe.
 
 **Fica fora da V1.1:**
 - Lembrete automático ao cliente: fica para a 1.2, com a D081, porque exige modelo aprovado pela
   Meta e consentimento.
-- Sincronia nos dois sentidos com Google e Outlook (OAuth).
+- Outlook e agenda compartilhada da equipe no Google (só a agenda de cada corretor, D089).
+- Ler o conteúdo dos eventos do Google ou mover visita a partir do Google (só free/busy e o
+  evento criado pelo assistente).
 - Sinal e Pix.
 - Estoque por data (pousada, turismo).
 - O assistente confirmar visita sozinho.
@@ -32,7 +39,8 @@ escolhido com validade (**pré-agendamento**). Só confirma depois que o correto
 3. **Multi-tenant:** `resource`, `availability_rule` e `booking` têm `tenant_id` e RLS
    (`tenant_isolation`), cobertos pelos testes de isolamento.
 4. **Sem dado pessoal do cliente na agenda.** O agendamento aponta para a conversa e a passagem.
-   O iCal mostra imóvel e horário, nunca nome nem telefone.
+   O iCal e o evento do Google mostram imóvel e horário, nunca nome nem telefone (mantido na
+   D089).
 5. **Toda resposta enviada grava `audit_log`.** Cada mudança de agendamento também gera um evento.
 
 ## 3. Modelo de dados (migração 0020, `app/models/agenda.py`)
@@ -102,6 +110,7 @@ confirmar com a primeira imobiliária):
 | `min_notice_minutes` (antecedência mínima) | 120 | 0–10080 |
 | `horizon_days` (até quantos dias à frente) | 14 | 1–60 |
 | `hold_minutes` (validade do pré-agendamento) | 1440 | 10–10080 |
+| `max_reoffers` (novas ofertas após recusa do corretor, por passagem) | 2 | 0–5 |
 
 **Corretor do horário:** a oferta junta os horários livres de todos os corretores ativos. Quando
 o cliente escolhe, o pré-agendamento vai para um corretor livre naquele horário, na ordem do
@@ -121,11 +130,19 @@ rodízio do plantão (`app/domain/rotation.py`). Assim quem confirma é quem vai
 4. **Sem horário livre no horizonte:** passagem `visit` comum, com o texto atual.
 5. **Corretor confirma:**
    - pelo WhatsApp: "1" assume a passagem e, quando ela tem pré-agendamento, também confirma
-     (mesmo comando de hoje);
-   - pelo painel: botão "Confirmar visita".
-   O agendamento vira `confirmed` e o cliente recebe a confirmação (seção 6).
-6. **Corretor recusa o horário** (painel, "Outro horário"): o agendamento vira `cancelled` e o
-   cliente recebe "O corretor não pode nesse horário" com uma nova oferta.
+     (mesmo comando de hoje). O aviso da passagem vai ao corretor dono do pré-agendamento, com o
+     horário e "2 recusa o horário" no resumo;
+   - pelo painel: botão "Confirmar visita" (na passagem e em Agenda de visitas).
+   O agendamento vira `confirmed`; o evento entra no Google Agenda do corretor, se conectado; o
+   cliente recebe a confirmação (seção 6). Outro corretor que confirma assume a visita, se
+   estiver livre; o gestor confirma sem mudar o dono.
+6. **Corretor recusa o horário** ("2" no WhatsApp ou "Outro horário" no painel): o agendamento
+   vira `cancelled` com `declined_by`, o evento externo é apagado e o cliente recebe "O corretor
+   não pode nesse horário" com nova oferta (interna + Google, sem o horário recusado). "2" não
+   assume a passagem: a conversa volta ao assistente, que lê a escolha; o novo pré-agendamento
+   avisa o corretor dono. Passado `max_reoffers`, sem horário livre ou sem poder escrever ao
+   cliente: o cliente ouve que a equipe vai combinar, o gestor recebe a cópia da passagem com o
+   motivo e a trilha grava `visit_reoffer_stopped`.
 7. **Pré-agendamento vence sem confirmação** (job de expiração): `expired`. A passagem continua
    aberta e o cliente é avisado, se o canal permitir, de que um corretor vai falar com ele.
 8. **Cliente desmarca** ("não vou poder"): `cancelled`, e o corretor vê na passagem.
@@ -149,7 +166,7 @@ Todo texto desses passos sai por template, sem IA, e grava `audit_log`.
 
 **Quando a agenda vale:**
 - **`tenant.agenda_config.enabled`**, desligado por padrão. Quem já atende segue com a passagem
-  de sempre até o gestor ligar (o liga e desliga no painel entra na etapa 4).
+  de sempre até o gestor ligar em Agenda de visitas → Configurações da agenda.
 - **Modo sombra:** nunca segura horário. Responde como passagem, porque o cliente é atendido pela
   equipe nesse modo.
 - **Simuladores do painel e do operador:** sem agenda. Conversa simulada não cria
@@ -161,16 +178,26 @@ Todo texto desses passos sai por template, sem IA, e grava `audit_log`.
 
 | Canal | Regra |
 |---|---|
-| WhatsApp | Dentro da janela de 24 h desde a última mensagem do cliente: o bot envia. Fora dela não pode enviar texto livre (Cloud API); o painel avisa "fora da janela: confirme com o cliente" com o botão do WhatsApp. |
+| WhatsApp | Dentro da janela de 24 h desde a última mensagem do cliente (horário informado pela Meta): o bot envia. Fora dela não pode enviar texto livre (Cloud API): nada sai, a trilha grava `visit_client_not_notified` e o corretor é avisado (WhatsApp e painel) para falar com o cliente. |
 | Telegram | O bot envia (a Bot API não tem janela). |
 | Chat do site | A confirmação fica na conversa e aparece se o visitante voltar à página. O corretor fala pelo contato de retorno (D083). |
 
+Em qualquer canal: imobiliária pausada, suspensa ou em modo sombra, ou contato com PARAR, nada
+sai ao cliente.
+
 ## 7. Corretor e painel
 
-- **Agenda:** semana por corretor (pré-agendadas e confirmadas). Bloqueios do corretor (folga,
-  compromisso) e do imóvel (chave única, inquilino no local), com nota curta.
+- **Agenda de visitas (`/painel/agenda`, D089):** visitas dos próximos 14 dias (pré-agendadas e
+  confirmadas) com "Confirmar visita" e "Outro horário". O corretor vê as dele; o gestor, todas.
+- **Bloqueios** do corretor (folga, compromisso) e do imóvel (chave única, inquilino no local),
+  com nota curta: por enquanto só por dados; a tela fica para uma etapa seguinte.
 - **Passagem com visita:** mostra o horário e os botões "Confirmar visita" e "Outro horário".
-- **Configurações → Agenda:** os padrões da seção 4.
+- **Configurações da agenda (gestor, na mesma tela):** liga/desliga e os padrões da seção 4.
+- **Google Agenda (D089):** cada corretor conecta a própria agenda (OAuth, escopos
+  `calendar.freebusy` + `calendar.events`). Situação: Conectado, Token expirado ou Apenas agenda
+  interna. O gestor vê a de todos e pode desconectar. Falha ou lentidão do Google: vale a agenda
+  interna, sem travar a oferta. Sem cliente OAuth configurado no servidor, a tela diz
+  "indisponível".
 - **Link de assinatura iCal por corretor:** `GET /agenda/{token}.ics`.
   - O token é aleatório; no banco ficam só o hash e a rota `ical`.
   - O feed traz as visitas confirmadas e as pré-agendadas, estas marcadas como "pré-agendada",
@@ -182,6 +209,13 @@ Todo texto desses passos sai por template, sem IA, e grava `audit_log`.
 
 - **Eventos:** `booking_held`, `booking_confirmed` (por quem), `booking_cancelled` (por quem:
   cliente ou corretor), `booking_expired`. Levam id do agendamento, imóvel e horário; nada pessoal.
+- **D089:** `visit_confirmed_sent`, `visit_reoffer_sent`, `visit_team_schedules_sent`,
+  `visit_client_not_notified`, `visit_reoffer_stopped`, `calendar_connected`,
+  `calendar_disconnected`, `calendar_token_expired`, `calendar_event_created`,
+  `agenda_config_changed`.
+- **Google Agenda:** tokens cifrados e presos à imobiliária e ao corretor; nunca em log nem na
+  página. O evento leva só imóvel, horário e o link da passagem; a política de privacidade não
+  muda (nenhum dado do cliente vai ao Google).
 - **Retenção e titular:** o agendamento não guarda dado pessoal. Apagar o titular apaga a
   conversa; o agendamento fica com `conversation_id` nulo, para a agenda do corretor não ganhar
   buracos.
@@ -208,7 +242,7 @@ candidato natural é o tenant da BuildToValue, M12 do SPEC).
 | 1 ✅ | Modelo de dados (migração 0020, RLS) e cálculo puro | `tests/unit/domain/test_agenda.py`, isolamento em `test_tenant_isolation.py` |
 | 2 ✅ | Serviço (`app/workers/agenda.py`): oferecer, segurar (com travas), confirmar, recusar, desmarcar, expirar (job `pre_agendamentos` a cada 5 min) | `tests/integration/test_agenda_service.py`, com pedidos simultâneos |
 | 3 ✅ | Conversa: oferta, escolha, desmarcar; templates; estado `offered_slots` (`app/domain/visit_chat.py`, motor) | `tests/unit/domain/test_visit_chat.py`, ouro V01–V07, suíte E2E A27–A28, pipeline em `test_agenda_service.py` |
-| 4 | Corretor: "1" confirma, painel (passagem, agenda, bloqueios, configurações), regra da janela de 24 h | integração do painel |
+| 4 ✅ | Corretor: "1" confirma e "2" recusa com nova oferta limitada; painel (passagem, agenda, configurações); janela de 24 h; Google Agenda por corretor (D089) | `tests/integration/test_agenda_etapa4.py`, `tests/integration/test_painel_agenda.py`, `tests/unit/domain/test_calendar_sync.py`, `tests/unit/test_google_calendar.py` |
 | 5 | Link iCal por corretor | integração (formato, token, sem dado pessoal) |
 | 6 | Lembrete das 9h com as visitas | integração |
 | 7 | Bateria com IA real (Maritaca) e `verificar.sh` | E2E |

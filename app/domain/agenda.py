@@ -30,6 +30,7 @@ CANCELLED: Final = "cancelled"
 EXPIRED: Final = "expired"
 BOOKING_STATUSES: Final = (HOLD, CONFIRMED, CANCELLED, EXPIRED)
 ACTIVE_STATUSES: Final = frozenset({HOLD, CONFIRMED})
+MAX_REOFFERS: Final = 5
 
 
 @dataclass(frozen=True)
@@ -44,26 +45,36 @@ class Settings:
     horizon_days: int = 14
     hold_for: timedelta = timedelta(hours=24)
     """Validade do pré-agendamento enquanto o corretor não confirma."""
+    max_reoffers: int = 2
+    """Novas ofertas automáticas depois de recusas do corretor, antes de a equipe combinar o
+    horário direto com o cliente (D089)."""
 
     @classmethod
     def from_json(cls, raw: dict[str, Any] | None) -> Settings:
         data = raw or {}
         defaults = cls()
 
-        def minutes(key: str, default: timedelta, low: int, high: int) -> timedelta:
+        def whole(key: str, low: int, high: int) -> int | None:
+            """Inteiro na faixa; `true`/`false` do JSON não valem como número."""
             value = data.get(key)
-            if not isinstance(value, int) or not low <= value <= high:
-                return default
-            return timedelta(minutes=value)
+            if isinstance(value, bool) or not isinstance(value, int):
+                return None
+            return value if low <= value <= high else None
 
-        horizon = data.get("horizon_days")
+        def minutes(key: str, default: timedelta, low: int, high: int) -> timedelta:
+            value = whole(key, low, high)
+            return default if value is None else timedelta(minutes=value)
+
+        horizon = whole("horizon_days", 1, 60)
+        reoffers = whole("max_reoffers", 0, MAX_REOFFERS)
         return cls(
             duration=minutes("duration_minutes", defaults.duration, 15, 480),
             step=minutes("step_minutes", defaults.step, 5, 240),
             buffer=minutes("buffer_minutes", defaults.buffer, 0, 240),
             min_notice=minutes("min_notice_minutes", defaults.min_notice, 0, 7 * 24 * 60),
-            horizon_days=horizon if isinstance(horizon, int) and 1 <= horizon <= 60 else 14,  # noqa: PLR2004
+            horizon_days=defaults.horizon_days if horizon is None else horizon,
             hold_for=minutes("hold_minutes", defaults.hold_for, 10, 7 * 24 * 60),
+            max_reoffers=defaults.max_reoffers if reoffers is None else reoffers,
         )
 
 

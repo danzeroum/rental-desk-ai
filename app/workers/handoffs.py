@@ -39,6 +39,7 @@ from app.models.enums import (
     MemberRole,
     TenantStatus,
 )
+from app.workers.agenda import AgendaError
 from app.workers.brokers import (
     brokers_on_duty,
     last_assignments,
@@ -49,12 +50,20 @@ from app.workers.brokers import (
 from app.workers.channel import ChannelMissingError, channel_for
 from app.workers.channels import BROKER_TELEGRAM_LABEL, BROKER_WEB_LABEL, TELEGRAM, WEB
 from app.workers.responder import RecipientUnavailableError, send_reply
+from app.workers.visits import (
+    VisitService,
+    booking_of_handoff,
+    owner_of_handoff_visit,
+    pending_visit_for,
+)
 
 ROTATE_AFTER: Final = timedelta(minutes=10)
 ALERT_AFTER: Final = timedelta(minutes=15)
 GUEST_AFTER: Final = timedelta(minutes=60)
 MUTE_FOR: Final = timedelta(hours=24)
 ASSUME_WORDS: Final = frozenset({"1", "assumir", "assumo"})
+DECLINE_WORDS: Final = frozenset({"2", "recusar", "recuso", "outro horario", "outro horário"})
+"""D089: recusa do horário da visita pré-agendada (o cliente recebe novas opções)."""
 
 log = get_logger(__name__)
 Clock = Callable[[], datetime]
@@ -117,9 +126,11 @@ class HandoffService:
         mailer: Mailer,
         clock: Clock = _utcnow,
         telegram: TelegramGateway | None = None,
+        visits: VisitService | None = None,
     ) -> None:
         self.sessions, self.gateway, self.keyring = sessions, gateway, keyring
         self.mailer, self.clock, self.telegram = mailer, clock, telegram
+        self.visits = visits
 
     # --- Nova passagem (RF10) --------------------------------------------------------
 
@@ -239,7 +250,12 @@ class HandoffService:
             if handoff.status != HandoffStatus.OPEN:
                 return 0
             snap = await self._snapshot(session, tenant_id, handoff)
-            if first and handoff.assigned_to is None:
+            owner = await owner_of_handoff_visit(session, handoff_id) if first else None
+            preferred = next((b for b in snap.brokers if b.user_id == owner), None)
+            broker: Broker | None
+            if preferred is not None and handoff.assigned_to is None:
+                broker = preferred  # quem confirma é quem vai (D085): o corretor da visita
+            elif first and handoff.assigned_to is None:
                 broker = pick_for_new(snap.brokers, await last_assignments(session))
             else:
                 broker = next_in_cycle(snap.brokers, handoff.assigned_to)
@@ -355,7 +371,11 @@ class HandoffService:
     async def handle_member_message(
         self, tenant_id: uuid.UUID, conversation_id: uuid.UUID, phone_e164: str, text: str
     ) -> bool:
-        """Mensagem de corretor/gestor ao número da imobiliária. `True` se foi tratada."""
+        """Mensagem de corretor/gestor ao número da imobiliária. `True` se foi tratada.
+
+        "1" assume a passagem avisada e, se ela tem visita pré-agendada, confirma a visita;
+        sem passagem aberta, confirma o pré-agendamento dele que estiver esperando (nova
+        oferta numa passagem já assumida). "2" recusa o horário (D089)."""
         async with tenant_session(self.sessions, tenant_id) as session:
             member = await member_by_phone(session, phone_e164)
             if member is None:
@@ -367,18 +387,14 @@ class HandoffService:
                 query.order_by(Handoff.notified_at.desc().nulls_last(), Handoff.created_at.desc())
             )
             user_id, pending_id = member.user_id, pending.id if pending else None
-        wants_to_assume = text.strip().lower() in ASSUME_WORDS
-        reply = notices.BROKER_NOTHING_PENDING if wants_to_assume else notices.MEMBER_HELP
-        audit_reply: str | None = None
-        if wants_to_assume and pending_id is not None:
-            try:
-                handoff = await self.assume(tenant_id, pending_id, user_id, via="whatsapp")
-                async with tenant_session(self.sessions, tenant_id) as session:
-                    snap = await self._snapshot(session, tenant_id, handoff)
-                reply = notices.BROKER_ASSUMED.format(guest=snap.guest_phone)
-                audit_reply = notices.BROKER_ASSUMED.format(guest="[TELEFONE]")
-            except HandoffStateError as exc:
-                reply = str(exc)
+            is_manager = member.role != MemberRole.CORRETOR
+            visit_id = await pending_visit_for(session, user_id, is_manager=is_manager)
+        command = text.strip().lower()
+        reply, audit_reply = notices.MEMBER_HELP, None
+        if command in ASSUME_WORDS:
+            reply, audit_reply = await self._member_assume(tenant_id, user_id, pending_id, visit_id)
+        elif command in DECLINE_WORDS and self.visits is not None:
+            reply = await self._member_decline(self.visits, tenant_id, user_id, visit_id)
         await send_reply(
             self.sessions, self.gateway, self.keyring,
             tenant_id=tenant_id, conversation_id=conversation_id, text=reply,
@@ -386,6 +402,52 @@ class HandoffService:
             snapshot_hash=None, now=self.clock(), audit_text=audit_reply,
         )  # fmt: skip
         return True
+
+    async def _member_assume(
+        self, tenant_id: uuid.UUID, user_id: uuid.UUID, pending_id: uuid.UUID | None,
+        visit_id: uuid.UUID | None,
+    ) -> tuple[str, str | None]:  # fmt: skip
+        if pending_id is None:
+            if visit_id is not None and self.visits is not None:
+                return await self._member_confirm(self.visits, tenant_id, user_id, visit_id), None
+            return notices.BROKER_NOTHING_PENDING, None
+        try:
+            handoff = await self.assume(tenant_id, pending_id, user_id, via="whatsapp")
+            async with tenant_session(self.sessions, tenant_id) as session:
+                snap = await self._snapshot(session, tenant_id, handoff)
+                booking = await booking_of_handoff(session, pending_id)
+        except HandoffStateError as exc:
+            return str(exc), None
+        reply = notices.BROKER_ASSUMED.format(guest=snap.guest_phone)
+        audit = notices.BROKER_ASSUMED.format(guest="[TELEFONE]")
+        if booking is not None and self.visits is not None:
+            extra = await self._member_confirm(self.visits, tenant_id, user_id, booking)
+            reply, audit = f"{reply} {extra}", f"{audit} {extra}"
+        return reply, audit
+
+    @staticmethod
+    async def _member_confirm(
+        visits: VisitService, tenant_id: uuid.UUID, user_id: uuid.UUID, booking_id: uuid.UUID
+    ) -> str:
+        try:
+            outcome = await visits.confirm(tenant_id, booking_id, user_id, via="whatsapp")
+        except AgendaError as exc:
+            return f"{str(exc).capitalize()}."
+        return notices.broker_visit_confirmed(
+            outcome.label, google=outcome.google, client=outcome.client_line()
+        )
+
+    @staticmethod
+    async def _member_decline(
+        visits: VisitService, tenant_id: uuid.UUID, user_id: uuid.UUID, visit_id: uuid.UUID | None
+    ) -> str:
+        if visit_id is None:
+            return notices.BROKER_NO_VISIT_PENDING
+        try:
+            outcome = await visits.decline(tenant_id, visit_id, user_id, via="whatsapp")
+        except AgendaError as exc:
+            return f"{str(exc).capitalize()}."
+        return notices.broker_visit_declined(outcome.label, client=outcome.client_line())
 
     # --- Desfecho (RF17) e pausa (RF19) ----------------------------------------------
 

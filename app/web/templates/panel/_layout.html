@@ -43,6 +43,7 @@
     {% endif %}
     <p class="grupo">Atendimento</p>
     {{ item("passagens", "/painel/passagens", "Passagens", nav.passagens_abertas if nav else 0) }}
+    {{ item("agenda", "/painel/agenda", "Agenda de visitas") }}
     {{ item("datas", "/painel/bloqueios", "Datas e calendários", tipo="alerta" if nav and nav.datas_alerta else "") }}
     {% if gestor %}
       {{ item("simulador", "/painel/simulador", "Simulador") }}
@@ -73,7 +74,7 @@
   </main>
 </div>
 
-{# Celular: barra inferior. Corretor: Passagens · Datas · Eu. Gestor: Passagens · Datas · Início · Menu. #}
+{# Celular: barra inferior. Corretor: Passagens · Datas · Agenda · Eu. Gestor: Passagens · Datas · Início · Menu. #}
 <nav class="barra-inferior" aria-label="Menu">
   <a href="/painel/passagens"{% if atual == "passagens" %} aria-current="page"{% endif %}>
     {{ icone("passagem") }}Passagens{% if nav and nav.passagens_abertas %}<span class="contagem" aria-label="{{ nav.passagens_abertas }} abertas">{{ nav.passagens_abertas }}</span>{% endif %}</a>
@@ -82,6 +83,7 @@
   <a href="/painel"{% if atual == "inicio" %} aria-current="page"{% endif %}>{{ icone("inicio") }}Início</a>
   <a href="/painel/menu"{% if atual == "menu" %} aria-current="page"{% endif %}>{{ icone("config") }}Menu</a>
   {% else %}
+  <a href="/painel/agenda"{% if atual == "agenda" %} aria-current="page"{% endif %}>{{ icone("calendario") }}Agenda</a>
   <a href="/painel/avisos"{% if atual == "avisos" %} aria-current="page"{% endif %}>{{ icone("pessoa") }}Eu</a>
   {% endif %}
 </nav>

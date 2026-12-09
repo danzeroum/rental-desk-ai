@@ -11,7 +11,17 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, time
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, SmallInteger, String, Time, text
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    SmallInteger,
+    String,
+    Time,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -142,3 +152,44 @@ class Booking(TenantScoped, Timestamped, Base):
         UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="SET NULL")
     )
     cancelled_at: Mapped[datetime | None]
+    declined_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="SET NULL")
+    )
+    """Corretor que recusou o horário (D089): conta as novas ofertas da passagem."""
+    external_event_id: Mapped[str | None] = mapped_column(String(256))
+    """Evento criado na agenda externa do corretor na confirmação (D089)."""
+
+
+CONNECTION_PROVIDERS = ("google",)
+CONNECTED = "connected"
+EXPIRED_CONNECTION = "expired"
+CONNECTION_STATUSES = (CONNECTED, EXPIRED_CONNECTION)
+
+
+class CalendarConnection(TenantScoped, Timestamped, Base):
+    """Agenda externa de um corretor (D089). Tokens OAuth cifrados (`Keyring`, contexto
+    `calendar:<tenant>:<recurso>`); nunca aparecem em log nem no painel."""
+
+    __tablename__ = "calendar_connection"
+    __table_args__ = (
+        CheckConstraint(check_in("provider", CONNECTION_PROVIDERS), name="provider"),
+        CheckConstraint(check_in("status", CONNECTION_STATUSES), name="status"),
+        UniqueConstraint("tenant_id", "resource_id"),
+    )
+
+    id: Mapped[UuidPk]
+    resource_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("resource.id", ondelete="CASCADE")
+    )
+    provider: Mapped[str] = mapped_column(String(20), server_default="google")
+    calendar_id: Mapped[str] = mapped_column(String(200), server_default="primary")
+    access_token_enc: Mapped[bytes] = mapped_column(LargeBinary)
+    refresh_token_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    token_expires_at: Mapped[datetime]
+    scopes: Mapped[str] = mapped_column(String(500))
+    status: Mapped[str] = mapped_column(String(12), server_default=CONNECTED)
+    last_ok_at: Mapped[datetime | None]
+    last_error_at: Mapped[datetime | None]
+    connected_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="SET NULL")
+    )

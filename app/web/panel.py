@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
 from app.web import (
+    routes_agenda,
     routes_auth,
     routes_channels,
     routes_data,
@@ -94,6 +95,7 @@ def install_panel(app: FastAPI) -> None:
     for module in (
         routes_auth,
         routes_panel,
+        routes_agenda,
         routes_data,
         routes_settings,
         routes_channels,

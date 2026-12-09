@@ -50,10 +50,12 @@ async def _operator(app: Sessions) -> str:
 async def test_broker_sees_only_attendance(panel: PanelClient, team: Team) -> None:
     panel.login(team.corretor_email)
     page = panel.get("/painel/passagens").text
-    assert _itens(_lateral(page)) == ["Passagens", "Datas e calendários", "Meus avisos", "Ajuda"]
+    assert _itens(_lateral(page)) == [
+        "Passagens", "Agenda de visitas", "Datas e calendários", "Meus avisos", "Ajuda",
+    ]  # fmt: skip
     assert "Catálogo" not in _lateral(page) and "Planilha" not in page.split("<main")[0]
     inferior = _inferior(page)
-    assert re.findall(r"</svg>(\w+)", inferior) == ["Passagens", "Datas", "Eu"]
+    assert re.findall(r"</svg>(\w+)", inferior) == ["Passagens", "Datas", "Agenda", "Eu"]
     # O menu não dá permissão nenhuma: as rotas do gestor continuam fechadas.
     assert panel.get("/painel/dados").status_code == 403
     assert panel.get("/painel/configuracoes").status_code == 403

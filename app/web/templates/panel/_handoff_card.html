@@ -29,6 +29,21 @@
   </div>
   {% endif %}
 
+  {% if r.visit %}
+  <div class="opcao visita">
+    <strong>{% if r.visit.hold %}Visita pré-agendada{% else %}Visita confirmada{% endif %}: {{ r.visit.when }}</strong>
+    {% if r.visit.google %}<br><span class="dica">No Google Agenda do corretor.</span>{% endif %}
+    {% if r.visit.can_act %}
+    <div class="acoes">
+      <form method="post" action="/painel/visitas/{{ r.visit.id }}/confirmar"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="next" value="/painel/passagens?show={{ show }}"><button>Confirmar visita</button></form>
+      <form method="post" action="/painel/visitas/{{ r.visit.id }}/recusar"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="next" value="/painel/passagens?show={{ show }}"><button class="secundario">Outro horário</button></form>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
   {% if r.status == "open" %}
   <form method="post" action="/painel/passagens/{{ r.id }}/assumir"
         hx-post="/painel/passagens/{{ r.id }}/assumir" hx-target="#passagem-{{ r.id }}" hx-swap="outerHTML">
