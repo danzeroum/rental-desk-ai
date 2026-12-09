@@ -25,6 +25,7 @@ class Cue(StrEnum):
     GOODBYE = "goodbye"
     THANKS = "thanks"
     EMOTIONAL = "emotional"  # desabafo/pressa: acolhe e segue o fluxo
+    PENDING = "pending"  # "ficou algo pendente?": responde com o que o estado tem
     NO_INVENT = "no_invent"  # "se não constar, não inventa": confirma a regra do assistente
 
 
@@ -48,9 +49,13 @@ _PATTERNS: Final = (
         r"|pessoa fisica ou sistema|sistema automatico|o que (?:voce|vc) (?:consegue )?"
         r"(?:resolve|faz|consegue fazer)|quem responde pel[ao]s? informac|posso responsabiliz")),
     (Cue.GOODBYE, re.compile(
-        r"\b(?:tchau\w*|ate (?:logo|breve|mais|amanha|a proxima|terca|segunda|quarta|quinta|"
-        r"sexta|sabado|domingo)|falamos (?:amanha|depois)|vou pensar|eu volto|depois (?:eu )?"
-        r"volto|nos vemos|ate then|bye|um abraco|abracos|te aviso|vou decidir|decido amanha)\b")),
+        # D080: "até segunda" fica de fora (é data em "de sexta até segunda").
+        r"\b(?:tchau\w*|ate (?:logo|breve|mais|a proxima)|falamos (?:amanha|depois)|vou pensar|"
+        r"eu volto|depois (?:eu )?volto|nos vemos|ate then|bye|um abraco|abracos|te aviso|"
+        r"vou decidir|decido amanha)\b")),
+    (Cue.PENDING, re.compile(
+        r"\b(?:promessa|pendente|pendencia"
+        r"|ficou (?:algo|alguma coisa|nada) (?:aberto|em aberto))")),
     (Cue.NO_INVENT, re.compile(r"\bnao invent|\bsem inventar\b|\bnao chut")),
     (Cue.EMOTIONAL, re.compile(
         r"(?:preciso muito|ultima chance|pelo amor|passando mal|socorro|desesper|😭|🙏|😢)")),

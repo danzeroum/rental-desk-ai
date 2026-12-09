@@ -419,11 +419,22 @@ class ConversationEngine:
         if cited is not None and result.handoff is not None and decision.property_code == cited:
             brief = render.render_brief(cited_property(ctx, cited), ctx.modalities)
             result.text = f"{brief}\n\n{result.text}"
-        if decision.action is Action.ASK and conversation_cue(ctx.new_text or "") is Cue.EMOTIONAL:
-            result.text = f"{render.EMPATHY} {result.text}"  # D080: acolhe e segue o fluxo
+        result.text = self._welcome(ctx, decision, result.text)
         result.decision = decision
         result.extraction = extraction.model_dump(mode="json") if extraction else None
         return result
+
+    @staticmethod
+    def _welcome(ctx: TurnContext, decision: Decision, text: str) -> str:
+        """Desabafo (D080): acolhe e segue o fluxo; lido pela IA como fora de escopo (S11),
+        pergunta o que a pessoa procura em vez de "atendo só assuntos de imóveis"."""
+        if conversation_cue(ctx.new_text or "") is not Cue.EMOTIONAL:
+            return text
+        if decision.action is Action.OUT_OF_SCOPE:
+            text = render.ask_modality(ctx.modalities)
+        if decision.action in {Action.ASK, Action.OUT_OF_SCOPE}:
+            return f"{render.EMPATHY} {text}"
+        return text
 
     def _early_reply(
         self, ctx: TurnContext, state: ConversationState, extraction: Extraction | None
@@ -623,7 +634,7 @@ class ConversationEngine:
         allowed = _CUE_INTENTS | ({IntentKind.HUMAN} if cue is Cue.ABOUT_ME else set())
         if intent is not None and intent not in allowed:
             return None
-        soft = cue in {Cue.GOODBYE, Cue.THANKS, Cue.NO_INVENT}
+        soft = cue in {Cue.GOODBYE, Cue.THANKS, Cue.NO_INVENT, Cue.PENDING}
         if soft and extraction is not None and _has_request(extraction, ctx.new_text or ""):
             return None
         if cue is Cue.ERASURE:
@@ -640,6 +651,7 @@ class ConversationEngine:
             Cue.ABOUT_ME: render.about_me(ctx.tenant_name), Cue.GOODBYE: render.GOODBYE,
             Cue.THANKS: render.ACKNOWLEDGE if state.last_offered else render.THANKS,
             Cue.NO_INVENT: render.NO_INVENT,
+            Cue.PENDING: render.pending_status(ctx.handoff_open, state.pending_questions),
         }  # fmt: skip
         return TurnResult(texts[cue], state, decision=Decision(Action.ACKNOWLEDGE, state))
 
@@ -680,7 +692,13 @@ class ConversationEngine:
         (D080): responde o que dá para responder em vez de "De qual imóvel...?"."""
         asked = f"{(extraction.attribute_asked if extraction else '') or ''} {ctx.new_text or ''}"
         about_budget = any(cue in render.fold_text(asked) for cue in _BUDGET_RECALL_CUES)
-        if decision.action is Action.ASK_REFERENCE and about_budget:
+        own_budget = any(
+            cue in render.fold_text(ctx.new_text or "") for cue in ("orcamento", "teto")
+        )
+        if (decision.action is Action.ASK_REFERENCE and about_budget) or (
+            decision.action is Action.ANSWER_INFO and own_budget
+        ):
+            # D080 (R8): "mantenho o orçamento até quanto?" é sobre o teto dito na conversa.
             return Decision(Action.ASK, decision.state, missing=("budget_recall",))
         loose = None if about_budget else _loose_attribute_question(ctx, extraction, decision)
         if loose is not None:

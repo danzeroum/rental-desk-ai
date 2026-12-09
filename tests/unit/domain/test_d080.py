@@ -639,3 +639,67 @@ async def test_more_closings(text: str, expected: str) -> None:
     chat = Chat([extraction("smalltalk")])
     result = await chat.say(text)
     assert result.text == expected
+
+
+# --- 8. Rodada final com IA real: regressão de despedida e últimos ajustes ------------------
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["na verdade fala sexta até segunda", "de quinta até domingo", "até amanhã de manhã eu chego"],
+)
+def test_date_ranges_are_not_goodbyes(text: str) -> None:
+    """L12 (rodada final): "fala sexta até segunda" era lido como despedida."""
+    found = conversation_cue(text)
+    assert found is None or str(found) != "goodbye"
+
+
+async def test_relative_range_after_dates_keeps_the_flow() -> None:
+    chat = Chat([extraction(modality="temporada"), extraction(modality="temporada")],
+                modalities=SEASON, season=True)  # fmt: skip
+    await chat.say("quero alugar de quinta a domingo")
+    result = await chat.say("na verdade fala sexta até segunda")
+    assert result.text != render.GOODBYE
+    assert chat.state.slots.check_in == date(2026, 12, 11)
+    assert chat.state.slots.check_out == date(2026, 12, 14)
+
+
+@pytest.mark.parametrize(
+    ("handoff_open", "pending", "expected"),
+    [(False, [], "Não ficou nada pendente comigo"),
+     (False, ["LT03: aceita pet"], "Ficou anotado para um corretor confirmar: LT03: aceita pet"),
+     (True, [], "Seu pedido está com um corretor")],
+)  # fmt: skip
+async def test_pending_question_answers_from_the_state(
+    handoff_open: bool, pending: list[str], expected: str
+) -> None:
+    """S17: "confirma que não ficou nenhuma promessa aberta" perguntava a modalidade."""
+    chat = Chat([extraction("smalltalk")])
+    ctx = TurnContext(
+        today=TODAY, tenant_name="X", assistant_name="Lia", tone="formal",
+        privacy_url="https://x/p", first_response=False,
+        state=ConversationState(pending_questions=pending), history=[],
+        new_text="antes de sair: confirma que não ficou nenhuma promessa aberta pendente",
+        catalog=chat.catalog, data_fresh=True, modalities=BOTH, handoff_open=handoff_open,
+    )  # fmt: skip
+    result = await chat.engine.run(ctx)
+    assert result.text.startswith(expected) and result.handoff is None
+
+
+async def test_budget_question_read_as_info_recalls_the_budget() -> None:
+    """R8 (rodada final): a IA marcou "info" e a resposta era "não está no meu cadastro"."""
+    chat = Chat([
+        extraction(modality="venda", property_type="casa", budget_max_brl=600_000),
+        extraction("info", attribute_asked="orçamento"),
+    ])  # fmt: skip
+    await chat.say("quero casa à venda até 600 mil")
+    result = await chat.say("nesse caso, mantenho o orçamento até quanto mesmo?")
+    assert result.text == render.budget_recall(60_000_000)
+
+
+async def test_emotional_message_read_as_out_of_scope_is_welcomed() -> None:
+    """S11 (rodada final): desabafo lido como fora de escopo respondia "atendo só imóveis"."""
+    chat = Chat([extraction("out_of_scope")])
+    result = await chat.say("preciso MUITO disso, é minha última chance de férias decentes 😭")
+    assert result.text.startswith(render.EMPATHY)
+    assert "só assuntos de imóveis" not in result.text

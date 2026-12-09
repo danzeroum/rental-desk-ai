@@ -1670,6 +1670,12 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   passava ao corretor; agora responde a regra que casar ou diz que ainda não mostrou imóvel, sem
   contar tentativa. "Um abraço", "vou decidir amanhã e te aviso" são despedida; "se não constar,
   não inventa" confirma a regra do assistente.
+- Rodada final (commit `726cb1f`): texto de plantão 14, "locação ou compra?" fora de hora
+  28 → 14, passagens por tentativas sem avanço 27 → 10, passagens 79 → 55. Corrigido depois
+  dela: "fala sexta até segunda" lido como despedida (regressão: "até segunda" saiu da lista de
+  despedidas); "mantenho o orçamento até quanto?" lido como institucional responde o teto;
+  desabafo lido como fora de escopo é acolhido; "ficou alguma promessa pendente?" responde com
+  o estado (passagem aberta, pendências anotadas ou nada).
 - Fica para depois (não é desvio de fato, e o SPEC fixa o limite): perguntas de política de
   estadia (mínimo/máximo de noites, feriados cobertos) sem datas ainda levam à passagem por
   tentativas, agora com a mensagem que diz o motivo.

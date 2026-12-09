@@ -1020,3 +1020,21 @@ NO_INVENT: Final = (
     "Combinado: eu só informo o que está no cadastro da imobiliária. O que não constar, eu te "
     "digo que não consta, e um corretor pode confirmar."
 )
+
+
+def pending_status(handoff_open: bool, pending: Sequence[str]) -> str:
+    """ "Ficou alguma promessa pendente?" (D080, S17): só o que o estado e a passagem dizem."""
+    if handoff_open:
+        return (
+            "Seu pedido está com um corretor, que responde por aqui. Da minha parte, não fiz "
+            "reserva nem prometi valor ou condição."
+        )
+    if pending:
+        items = join_options(list(pending), "e")
+        return (
+            f"Ficou anotado para um corretor confirmar: {items}. Se quiser, eu chamo um corretor."
+        )
+    return (
+        "Não ficou nada pendente comigo: não abri pedido para corretor nem fiz reserva nesta "
+        "conversa."
+    )
