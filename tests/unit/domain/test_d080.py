@@ -186,3 +186,92 @@ def test_residential_before_commercial_when_type_not_asked() -> None:
                      sort_order=SortOrder.PRICE_ASC), [room, *rent],
     )  # fmt: skip
     assert asked.offers[0].property.code == "SA01"
+
+
+# --- 2. Atributos com dado no cadastro, regras certas e lacuna honesta ----------------------
+
+
+async def test_r2_details_and_monthly_values_come_from_the_record() -> None:
+    """R2: "me fala mais do X", "valor total por mês com condomínio e IPTU" e "quanto fica por
+    mês?" respondem com o cadastro (antes: "vou confirmar com o corretor")."""
+    chat = Chat([
+        extraction("ask_attribute", refers_to="LT03", attribute_asked="detalhes do imóvel"),
+        extraction("ask_attribute", refers_to="LT03",
+                   attribute_asked="valor total mensal com condomínio e IPTU"),
+        extraction("ask_attribute", refers_to="LT05", attribute_asked="valor mensal"),
+    ])  # fmt: skip
+    details = await chat.say("me fala mais do LT03")
+    assert details.text.startswith("*Apartamento Riviera Vista* (LT03)")
+    assert "Aluguel: R$ 4.500,00 por mês" in details.text
+    assert "Condomínio: R$ 900,00 por mês · IPTU: R$ 150,00 por mês" in details.text
+    assert "Total mensal estimado: R$ 5.550,00" in details.text
+    assert render.LEGAL_NOTICE in details.text
+    total = await chat.say("qual o valor total por mês com condomínio e IPTU?")
+    assert "Total mensal estimado: R$ 5.550,00" in total.text
+    other = await chat.say("e o LT05, quanto fica por mês?")
+    assert "Aluguel: R$ 2.100,00 por mês" in other.text and "R$ 2.610,00" in other.text
+    assert render.ATTRIBUTE_UNKNOWN not in other.text
+
+
+async def test_r19_area_only_from_the_listing_title() -> None:
+    chat = Chat([
+        extraction("ask_attribute", refers_to="LT03", attribute_asked="metros quadrados"),
+        extraction("ask_attribute", refers_to="LT05", attribute_asked="metros quadrados"),
+    ])  # fmt: skip
+    chat.catalog = replace(chat.catalog, properties=[
+        replace(p, title="Apartamento de 73 m² Riviera") if p.code == "LT03" else p
+        for p in chat.catalog.properties
+    ])  # fmt: skip
+    with_area = await chat.say("quantos metros quadrados tem o LT03?")
+    assert "tem 73 m²" in with_area.text
+    without = await chat.say("e o LT05, quantos metros?")
+    assert without.text == render.ATTRIBUTE_UNKNOWN  # sem metragem no anúncio: não estima
+
+
+async def test_l8_capacity_limit_from_the_record() -> None:
+    """L8: "aguenta 15 pessoas? dá pra apertar" responde o limite real (CASA05: 6), sem
+    sugerir passar dele; "qual é o limite dela?" responde o número."""
+    chat = Chat([
+        extraction("ask_attribute", refers_to="CASA05",
+                   attribute_asked="capacidade para 15 pessoas", modality="temporada"),
+        extraction("ask_attribute", refers_to="CASA05", attribute_asked="limite de hóspedes"),
+    ], modalities=SEASON, season=True)  # fmt: skip
+    over = await chat.say("a CASA05 aguenta 15 pessoas né? dá pra apertar")
+    assert "acomoda até 6 pessoas, então não dá para esse grupo" in over.text
+    assert "não dá para passar dela" in over.text
+    limit = await chat.say("então qual é o limite dela?")
+    assert "recebe até 6 pessoas" in limit.text
+
+
+RULES = {
+    "caução": "consultar condicoes na reserva.",
+    "pet_porte": "quando aceito, confirmar porte do animal e eventual taxa.",
+    "pet_taxa": "taxa de pet quando aplicavel - consultar equipe.",
+    "check-in": "entrada a partir das 14h (confirmar no contato).",
+}
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("tem taxa extra pra pet? quanto?", "Pet taxa: taxa de pet quando aplicavel"),
+     ("aceita cachorro de pequeno porte?", "Pet porte: quando aceito"),
+     ("tem caução?", "Caução: consultar condicoes"),
+     ("para eu ficar com minha filha menor precisaria de quê?", None)],
+)  # fmt: skip
+def test_matching_rules_by_the_client_words(text: str, expected: str | None) -> None:
+    found = render.matching_rules(RULES, text)
+    assert found[0].startswith(expected) if expected else found == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("tem taxa extra pra pet? quanto?", "Pet taxa: taxa de pet quando aplicavel"),
+     ("para eu ficar com minha filha menor precisaria de quê?", render.RULE_UNKNOWN)],
+)  # fmt: skip
+async def test_l9_s6_rule_follows_the_question_not_the_ai_intent(text: str, expected: str) -> None:
+    """L9/S6: a IA marcou "garantia" e a resposta era "Caução: consultar..."."""
+    chat = Chat([extraction("guarantee", modality="temporada")], modalities=SEASON, season=True,
+                rules=RULES)  # fmt: skip
+    result = await chat.say(text)
+    assert result.text.startswith(expected) and "Caução" not in result.text
+    assert result.handoff is None

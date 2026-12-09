@@ -236,7 +236,20 @@ def _brief_prices(prop: PropertyData, enabled: Sequence[Modality]) -> list[str]:
             lines.append(f"Aluguel: {brl(price)} por mês")
         elif modality is Modality.TEMPORADA:
             lines.append(SEASON_PRICE_LINE)
+    if any(prop.offers(m) for m in enabled if m is not Modality.TEMPORADA) and _fees(prop):
+        lines.append(_fees(prop))  # D080: condomínio e IPTU do cadastro no resumo
+    total = _monthly_total(prop) if Modality.LOCACAO_ANUAL in enabled else None
+    if total is not None:
+        lines.append(f"Total mensal estimado: {brl(total)}")
     return lines
+
+
+def _monthly_total(prop: PropertyData) -> int | None:
+    """Aluguel + condomínio + IPTU, só com as três parcelas no cadastro (D052/D080)."""
+    parts = (prop.monthly_rent_cents, prop.condo_fee_cents, prop.iptu_cents)
+    if not prop.offers(Modality.LOCACAO_ANUAL) or any(p is None for p in parts):
+        return None
+    return sum(p for p in parts if p is not None)
 
 
 def render_brief(prop: PropertyData, enabled: Sequence[Modality]) -> str:
@@ -428,6 +441,42 @@ def answer_rule(rules: Mapping[str, str], topic: str | None) -> str | None:
     return None
 
 
+RULE_UNKNOWN: Final = (
+    "Isso não consta nas regras cadastradas pela imobiliária. Se quiser, peço para um corretor "
+    "confirmar com você."
+)
+_RULE_SYNONYMS: Final = {
+    "cachorro": "pet", "cachorra": "pet", "cao": "pet", "gato": "pet", "animal": "pet",
+    "animais": "pet", "bicho": "pet", "pets": "pet", "deposito": "caucao", "fiador": "caucao",
+    "garantia": "caucao", "seguro": "caucao", "taxas": "taxa", "criancas": "crianca",
+    "bebes": "bebe", "menores": "menor", "cancelar": "cancelamento", "pagar": "pagamento",
+}  # fmt: skip
+_RULE_STOP: Final = frozenset({"para", "com", "que", "tem", "uma", "dos", "das", "nos", "nas",
+                               "por", "pra", "quando", "consultar", "aplicavel", "extra"})  # fmt: skip
+
+
+def _rule_words(text: str) -> set[str]:
+    words = re.findall(r"[a-z0-9]+", _fold(text))
+    return {_RULE_SYNONYMS.get(w, w) for w in words if len(w) >= 3 and w not in _RULE_STOP}  # noqa: PLR2004
+
+
+def matching_rules(rules: Mapping[str, str], question: str | None) -> list[str]:
+    """Regras da aba Regras cujo nome casa com as palavras da pergunta (D080): "taxa extra pra
+    pet?" acha `pet_taxa`, não a caução. Só as de maior casamento; vazia se nenhuma casa."""
+    asked = _rule_words(question or "")
+    scored = [(len(_rule_words(key) & asked), key, value) for key, value in rules.items()]
+    best = max((score for score, _, _ in scored), default=0)
+    if best == 0:
+        return []
+    return [f"{key[:1].upper()}{key[1:].replace('_', ' ')}: {value}"
+            for score, key, value in scored if score == best]  # fmt: skip
+
+
+def mentions_rule_topic(question: str | None, topic: str) -> bool:
+    folded = _fold(question or "")
+    return any(word in folded for word in RULE_TOPICS.get(topic, ()))
+
+
 # --- Perguntas laterais (D056) ---------------------------------------------------------
 
 COMMERCIAL_HANDOFF: Final = (
@@ -438,8 +487,8 @@ UNKNOWN_REFERENCE: Final = (
     "um corretor?"
 )
 INFO_FALLBACK: Final = (
-    "Essa informação eu confirmo com a equipe. Enquanto isso, posso seguir com a busca ou "
-    "agendar uma visita."
+    "Essa informação não está no meu cadastro. Se quiser, peço para alguém da equipe confirmar "
+    "com você; enquanto isso, sigo com a busca ou agendo uma visita."
 )
 _BACK_TO_SEARCH: Final = "Se quiser, sigo com a busca ou agendo uma visita."
 
@@ -484,7 +533,12 @@ NO_RESULTS: Final = (
     "Não encontrei casas na nossa base para esse pedido. Se quiser, mude as datas, o número de "
     "pessoas ou os itens que precisa, ou peça para falar com um corretor."
 )
-ATTRIBUTE_UNKNOWN: Final = "Essa informação eu vou confirmar com o corretor."
+ATTRIBUTE_UNKNOWN: Final = (
+    "Essa informação não consta na ficha do imóvel. Se quiser, peço para um corretor confirmar "
+    "com você."
+)
+"""D080: lacuna honesta. Antes, "vou confirmar com o corretor" prometia uma passagem que não
+abria; agora a pendência fica no resumo e o cliente decide se quer o corretor."""
 
 
 def capacity_exceeded(code: str, max_guests: int) -> str:
@@ -695,3 +749,69 @@ def without_greeting(phrase: str) -> str:
     if not rest or rest == phrase.strip():
         return phrase.strip()
     return rest[:1].upper() + rest[1:]
+
+
+# --- Assuntos do imóvel com dado no cadastro (D080) -----------------------------------------
+
+_AREA: Final = re.compile(r"(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:m²|m2\b|metros? quadrados?)", re.I)
+_TOPIC_CUES: Final = {
+    "capacity": ("capacidade", "quantas pessoas", "limite de hosped", "limite dela", "limite dele",
+                 "cabe", "cabem", "aguenta", "comporta", "lotacao", "acomoda"),
+    "area": ("metro", "metragem", "m2", "m²", "tamanho", "area construida", "area util"),
+    "prices": ("valor", "preco", "quanto", "aluguel", "condominio", "iptu", "total", "mensal",
+               "por mes", "custa", "custo"),
+    "details": ("detalhe", "me fala mais", "fala mais", "resumo", "ficha", "mais informac",
+                "tudo que", "sobre ele", "sobre ela", "sobre esse", "sobre essa", "conta mais"),
+}  # fmt: skip
+_GUESTS_ASKED: Final = re.compile(r"\b(\d{1,3})\s*(?:pessoas?|hospedes?|adultos?)?\b")
+
+
+def attribute_topic(asked: str | None, text: str | None) -> str | None:
+    """Assunto da pergunta sobre o imóvel, lido do texto do cliente e do atributo anotado."""
+    folded = _fold(f"{asked or ''} {text or ''}")
+    for topic, cues in _TOPIC_CUES.items():
+        if any(cue in folded for cue in cues):
+            return topic
+    return None
+
+
+def area_from_title(prop: PropertyData) -> str | None:
+    """Metragem escrita no título do anúncio ("Apartamento de 73 m²"), nunca estimada."""
+    match = _AREA.search(prop.title)
+    return f"{match.group(1)} m²" if match else None
+
+
+def _capacity_answer(prop: PropertyData, text: str | None) -> str | None:
+    if prop.max_guests is None:
+        return None
+    asked = [int(n) for n in _GUESTS_ASKED.findall(_fold(text or ""))]
+    if any(n > prop.max_guests for n in asked):
+        return (
+            f"{capacity_exceeded(prop.code, prop.max_guests)} A lotação vem do cadastro do "
+            "imóvel e não dá para passar dela. Se quiser, procuro opções para o seu grupo."
+        )
+    return f"{prop.title} ({prop.code}) recebe até {plural(prop.max_guests, 'pessoa', 'pessoas')}."
+
+
+def _area_answer(prop: PropertyData) -> str | None:
+    area = area_from_title(prop)
+    return f"Pelo anúncio, {prop.title} ({prop.code}) tem {area}." if area else None
+
+
+def _prices_answer(prop: PropertyData, enabled: Sequence[Modality]) -> str | None:
+    lines = [line for line in _brief_prices(prop, enabled) if line != SEASON_PRICE_LINE]
+    return "\n".join([f"*{prop.title}* ({prop.code})", *lines]) if lines else None
+
+
+def answer_topic(
+    prop: PropertyData, topic: str | None, text: str | None, enabled: Sequence[Modality]
+) -> str | None:
+    """Resposta montada só com o cadastro (D080): resumo, valores, metragem do título e lotação.
+    `None` quando o cadastro não tem o dado (vira lacuna honesta)."""
+    answers: dict[str, Callable[[], str | None]] = {
+        "capacity": lambda: _capacity_answer(prop, text),
+        "area": lambda: _area_answer(prop),
+        "prices": lambda: _prices_answer(prop, enabled),
+        "details": lambda: render_brief(prop, enabled),
+    }
+    return answers[topic]() if topic in answers else None

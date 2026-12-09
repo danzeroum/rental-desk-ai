@@ -129,9 +129,9 @@ def test_attribute_answers_come_from_data(asked: str, expected: str) -> None:
 
 @pytest.mark.parametrize("asked", ["pet", "carregador de carro elétrico", "piscina aquecida", None])
 def test_unknown_attribute_has_no_answer(asked: str | None) -> None:
-    """RF09: vazio ou desconhecido → "vou confirmar com o corretor"."""
+    """RF09: vazio ou desconhecido → lacuna honesta, com o corretor como opção (D080)."""
     assert answer_attribute(PROP, asked) is None
-    assert "confirmar com o corretor" in ATTRIBUTE_UNKNOWN
+    assert "não consta na ficha" in ATTRIBUTE_UNKNOWN and "corretor" in ATTRIBUTE_UNKNOWN
 
 
 @pytest.mark.parametrize(

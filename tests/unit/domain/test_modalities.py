@@ -346,7 +346,7 @@ async def test_guarantee_question_end_to_end_by_tenant() -> None:
     assert answered.handoff is None
     assert answered.text == "Caução: R$ 1.000, devolvida após a vistoria"
     unknown = await engine.run(ctx(DEFAULT_MODALITIES, replace(catalog, rules={})))
-    assert unknown.handoff is None and unknown.text == render.ATTRIBUTE_UNKNOWN
+    assert unknown.handoff is None and unknown.text == render.RULE_UNKNOWN  # D080
     assert unknown.state.pending_questions == ["regra: caução"]
     (rent,) = await _turns(["Tem caução? Aceitam fiador?"], (Modality.LOCACAO_ANUAL,))
     assert rent.handoff is not None and rent.handoff.reason == "guarantee"

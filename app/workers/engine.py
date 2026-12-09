@@ -769,25 +769,50 @@ class ConversationEngine:
 
     @staticmethod
     def _answer_rule(ctx: TurnContext, decision: Decision) -> TurnResult:
-        """Regra aprovada (ex.: caução da temporada); sem regra, anota para o corretor."""
-        answer = render.answer_rule(ctx.catalog.rules if ctx.catalog else {}, decision.attribute)
+        """Regra aprovada que casa com a pergunta do cliente (D080: "taxa de pet" é `pet_taxa`,
+        nunca a caução por engano da IA); sem regra, lacuna honesta e pendência no resumo."""
+        rules = ctx.catalog.rules if ctx.catalog else {}
+        matched = render.matching_rules(rules, ctx.new_text)
+        if matched:
+            return TurnResult("\n".join(matched), decision.state)
+        topic = decision.attribute or ""
+        answer = (
+            render.answer_rule(rules, topic)
+            if render.mentions_rule_topic(ctx.new_text, topic)
+            else None
+        )
         if answer is not None:
             return TurnResult(answer, decision.state)
         pending = f"regra: {decision.attribute}"
         questions = list(dict.fromkeys([*decision.state.pending_questions, pending]))[-10:]
         state = decision.state.model_copy(update={"pending_questions": questions})
-        return TurnResult(render.ATTRIBUTE_UNKNOWN, state)
+        return TurnResult(render.RULE_UNKNOWN, state)
 
     def _answer_attribute(self, ctx: TurnContext, decision: Decision) -> TurnResult:
         prop = ctx.catalog.property(decision.property_code or "") if ctx.catalog else None
-        answer = render.answer_attribute(prop, decision.attribute) if prop else None
+        answer = self._from_record(ctx, decision, prop) if prop else None
         if answer is not None:
             return TurnResult(answer, decision.state)
-        # RF09: sem dado → "vou confirmar com o corretor" + pendência no resumo.
+        # RF09: sem dado → lacuna honesta + pendência no resumo (D080).
         pending = f"{decision.property_code}: {decision.attribute or 'item não identificado'}"
         questions = list(dict.fromkeys([*decision.state.pending_questions, pending]))[-10:]
         state = decision.state.model_copy(update={"pending_questions": questions})
         return TurnResult(render.ATTRIBUTE_UNKNOWN, state)
+
+    @staticmethod
+    def _from_record(ctx: TurnContext, decision: Decision, prop: PropertyData) -> str | None:
+        """Resposta com o cadastro: o atributo exato (piscina, pet…) e, sem ele, o assunto da
+        pergunta (resumo, valores e total mensal, metragem do título, lotação; D080). Lotação
+        com número acima do limite responde o limite antes de tudo."""
+        topic = render.attribute_topic(decision.attribute, ctx.new_text)
+        if topic == "capacity":
+            by_topic = render.answer_topic(prop, topic, ctx.new_text, ctx.modalities)
+            if by_topic is not None:
+                return by_topic
+        exact = render.answer_attribute(prop, decision.attribute)
+        if exact is not None or render.attribute_spec(decision.attribute) is not None:
+            return exact
+        return render.answer_topic(prop, topic, ctx.new_text, ctx.modalities)
 
     def _quote_target(
         self, ctx: TurnContext, decision: Decision, cited: str | None, *, new_dates: bool
