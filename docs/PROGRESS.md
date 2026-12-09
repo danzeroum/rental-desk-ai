@@ -23,6 +23,16 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Contato de retorno na passagem (D083) — 09/12/2026
+
+- **D083:** passagem no chat do site e no Telegram pede WhatsApp/telefone para o retorno, sem
+  prometer "por aqui"; número lido sem IA, guardado na passagem (migração 0018) e auditado sem
+  o número; aviso ao corretor, cartão e botão do WhatsApp com esse número; retenção, exclusão e
+  busca do titular cobrem o número. Testes: `tests/unit/domain/test_callback.py`, integração em
+  `test_webchat_channel.py` e `test_retention.py`.
+
+---
+
 ## Chat do site (D082) — 09/12/2026
 
 - **D082:** canal `web` no mesmo pipeline (ingest, debounce, RF20, cota D066, worker, guardas,

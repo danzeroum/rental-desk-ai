@@ -331,6 +331,11 @@ def _card(
     contact_ok = can_contact(is_manager=ctx.is_manager, assumed_by_me=mine)
     simulated = is_simulated_phone(phone)
     whatsapp = channel == "whatsapp" and not simulated and h.status != HandoffStatus.OPEN
+    # D083: cliente do site/Telegram que deixou contato: o corretor fala com ele por esse número.
+    callback_link = h.callback_phone is not None and h.status != HandoffStatus.OPEN
+    guest = guest_label(channel, phone, chat) or "(apagado a pedido)"
+    if h.callback_phone:
+        guest = f"{guest} · retorno: {h.callback_phone}"
     return {
         "id": h.id,
         "created": local(h.created_at),
@@ -339,9 +344,7 @@ def _card(
         "status": h.status,
         "status_label": STATUS_LABELS.get(h.status, h.status),
         "guest_name": profile_name or "Cliente",
-        "guest": (guest_label(channel, phone, chat) or "(apagado a pedido)")
-        if contact_ok
-        else None,
+        "guest": guest if contact_ok else None,
         "assumed_by": assumed_name,
         "assumed_by_me": mine,
         "assumed": local_time(h.assumed_at, "%H:%M") if h.assumed_at else None,
@@ -350,7 +353,9 @@ def _card(
         "waiting_label": waiting_label(h.created_at, now),
         "waiting_long": waiting_long(h.created_at, now),
         "channel_label": channel_label(channel, simulated=simulated),
-        "wa_link": wa_link(phone) if whatsapp and contact_ok else None,
+        "wa_link": (wa_link(h.callback_phone) if callback_link else wa_link(phone))
+        if (whatsapp or callback_link) and contact_ok
+        else None,
         "can_set_outcome": can_set_outcome(
             status=h.status, is_manager=ctx.is_manager, assumed_by_me=mine
         ),

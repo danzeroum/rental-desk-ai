@@ -17,7 +17,7 @@ from typing import Any, Final
 
 from app.adapters.llm import LLMClient, LLMUnavailableError, loads_object
 from app.core.logging import get_logger
-from app.domain import notices, render, season
+from app.domain import callback, notices, render, season
 from app.domain.budget import (
     asks_condition,
     completes_thousands,
@@ -242,6 +242,10 @@ class TurnContext:
     """Menu numérico configurado pela imobiliária (D064); sem configuração, vale o padrão."""
     handoff_open: bool = False
     """A conversa já tem passagem aberta ou assumida (D080): nova passagem vira acompanhamento."""
+    returns_here: bool = True
+    """O corretor continua pela própria conversa (WhatsApp). Chat do site e Telegram: não (D083)."""
+    callback_known: bool = False
+    """O cliente já deixou WhatsApp ou telefone para o retorno numa passagem desta conversa."""
 
 
 INTENT_CATEGORIES: Final = {
@@ -255,6 +259,7 @@ INTENT_CATEGORIES: Final = {
 
 
 START_INTENT: Final = "start_command"
+CALLBACK_INTENT: Final = "callback_contact"
 SHORT_REQUEST_WORDS: Final = 10
 
 
@@ -324,6 +329,8 @@ class TurnResult:
     """A cotação determinística do imóvel citado/em foco respondeu (D068), não a ação decidida."""
     llm_calls: list[dict[str, Any]] = field(default_factory=list)
     """Uma entrada por chamada ao LLM: modelo que respondeu, fallback, tokens, latência."""
+    callback_phone: str | None = field(default=None, repr=False)
+    """WhatsApp/telefone de retorno lido sem IA (D083), em E.164; vai para a passagem."""
 
     @property
     def refusal_fallbacks(self) -> list[dict[str, Any]]:
@@ -359,7 +366,7 @@ class ConversationEngine:
 
     async def run(self, ctx: TurnContext) -> TurnResult:
         calls: list[dict[str, Any]] = []
-        result = await self._body(ctx, calls)
+        result = self._callback_note(ctx, await self._body(ctx, calls))
         result.llm_calls = calls
         log.info("turno_processado", **turn_telemetry(ctx.state, result))
         if ctx.first_response:
@@ -384,7 +391,7 @@ class ConversationEngine:
             )
         if started:  # "/start" e a pergunta no mesmo lote: vale só a pergunta
             ctx = replace(ctx, new_text=text)
-        shortcut = self._shortcuts(ctx, text)
+        shortcut = self._callback_capture(ctx, text) or self._shortcuts(ctx, text)
         if shortcut is not None:
             return shortcut
         try:
@@ -422,6 +429,45 @@ class ConversationEngine:
         result.text = self._welcome(ctx, decision, result.text)
         result.decision = decision
         result.extraction = extraction.model_dump(mode="json") if extraction else None
+        return result
+
+    @staticmethod
+    def _callback_capture(ctx: TurnContext, text: str) -> TurnResult | None:
+        """Resposta ao pedido de contato da passagem (D083), antes da IA: o telefone nunca vai
+        ao modelo. Número válido vai para a passagem; recusa encerra o pedido; dígitos sem
+        telefone pedem de novo; qualquer outra coisa segue o atendimento normal."""
+        if ctx.returns_here or not ctx.state.callback_requested:
+            return None
+        done = ctx.state.model_copy(update={"callback_requested": False})
+        phone = callback.find_phone(text)
+        if phone is not None:
+            log.info("contato_de_retorno_recebido")
+            return TurnResult(render.CALLBACK_THANKS, done, callback_phone=phone,
+                              telemetry_intent=CALLBACK_INTENT)  # fmt: skip
+        if callback.declines(text):
+            reply = render.CALLBACK_DECLINED + render.official_contact(ctx.institutional_profile)
+            return TurnResult(reply, done, telemetry_intent=CALLBACK_INTENT)
+        if callback.looks_like_phone_attempt(text):
+            return TurnResult(render.CALLBACK_INVALID, ctx.state, telemetry_intent=CALLBACK_INTENT)
+        return None
+
+    @staticmethod
+    def _callback_note(ctx: TurnContext, result: TurnResult) -> TurnResult:
+        """Canal sem retorno pela conversa (D083): tira a promessa de "por aqui" e, na passagem,
+        pede um WhatsApp ou telefone (ou lembra o que já foi informado)."""
+        if ctx.returns_here:
+            return result
+        result.text = callback.without_return_here(result.text)
+        if result.handoff is None:
+            return result
+        if ctx.callback_known:
+            result.text = f"{result.text}\n\n{render.CALLBACK_KNOWN}"
+            return result
+        ask = render.CALLBACK_REQUEST
+        if result.handoff.reason == HandoffReason.OTHER_LANGUAGE:
+            ask = f"{ask}\n\n{render.CALLBACK_REQUEST_EN}"
+        result.text = f"{result.text}\n\n{ask}"
+        result.state = result.state.model_copy(update={"callback_requested": True})
         return result
 
     @staticmethod

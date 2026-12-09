@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, delete, func, select, update
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.audit import append_audit
@@ -58,7 +58,13 @@ def _subject(identifier: str) -> ColumnElement[bool]:
     if identifier.startswith(TELEGRAM_SUBJECT_PREFIX):
         chat = identifier.removeprefix(TELEGRAM_SUBJECT_PREFIX)
         return and_(Contact.channel == TELEGRAM, Contact.external_user_id == chat)
-    return Contact.phone_e164 == identifier
+    # D083: o cliente do site/Telegram é achado também pelo número de retorno que deixou.
+    by_callback = (
+        select(Conversation.contact_id)
+        .join(Handoff, Handoff.conversation_id == Conversation.id)
+        .where(Handoff.callback_phone == identifier)
+    )
+    return or_(Contact.phone_e164 == identifier, Contact.id.in_(by_callback))
 
 
 async def find(session: AsyncSession, phone_e164: str) -> SubjectSummary | None:
@@ -163,6 +169,7 @@ async def export(session: AsyncSession, phone_e164: str) -> dict[str, Any] | Non
                         "motivo": h.reason,
                         "resumo": h.summary,
                         "situacao": h.status,
+                        "contato_de_retorno": h.callback_phone,
                     }
                     for h in handoffs
                 ],

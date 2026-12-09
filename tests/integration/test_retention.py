@@ -144,3 +144,23 @@ async def test_telegram_chat_id_is_anonymized_too(
     assert result.contacts == 1
     contact = await _contact(app_sessions, tenant_id)
     assert contact.external_user_id is None and contact.profile_name is None
+
+
+async def test_callback_phone_leaves_with_the_retention(
+    app_sessions: Sessions, ops_sessions: Sessions, redis: Redis, keyring: Keyring
+) -> None:
+    """D083: o número de retorno deixado na passagem (site/Telegram) sai junto com o resto."""
+    tenant_id, last = await _guest_with_history(app_sessions, ops_sessions, redis, keyring)
+    async with tenant_session(app_sessions, tenant_id) as session:
+        conversation = await session.scalar(select(Conversation))
+        assert conversation is not None
+        session.add(Handoff(
+            tenant_id=tenant_id, conversation_id=conversation.id, reason="human", summary={},
+            status=HandoffStatus.CLOSED, callback_phone="+5511988887777", callback_phone_at=last,
+        ))  # fmt: skip
+    later = last + timedelta(days=DAYS, minutes=1)
+    assert (await anonymize_tenant(app_sessions, tenant_id, now=later, days=DAYS)).contacts == 1
+    async with tenant_session(app_sessions, tenant_id) as session:
+        handoff = await session.scalar(select(Handoff))
+    assert handoff is not None and handoff.callback_phone is None
+    assert handoff.callback_phone_at is None

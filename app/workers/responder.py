@@ -17,6 +17,7 @@ from app.core.crypto import Keyring
 from app.core.logging import get_logger
 from app.core.masking import mask_pii
 from app.core.rls import tenant_session
+from app.domain.callback import returns_here, without_return_here
 from app.domain.simulation import SIMULATED_STATUS, is_simulated_phone, simulated_external_id
 from app.models import Contact, Conversation, Message, TenantChannel
 from app.models.enums import Direction, MessageKind, MessageOrigin
@@ -83,6 +84,9 @@ async def send_reply(
         )
         if contact is None or contact.opted_out_at is not None:
             raise RecipientUnavailableError("contato indisponível para mensagens")
+        if not returns_here(contact.channel):
+            # D083: sem retorno pela conversa, nenhum texto promete o corretor "por aqui".
+            text = without_return_here(text)
         target, web_channel = None, None
         if contact.channel == WEB:
             if not await contact_channel_enabled(session, contact):

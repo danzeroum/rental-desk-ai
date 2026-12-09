@@ -23,6 +23,8 @@ from app.core.config import TIMEZONE
 from app.core.crypto import Keyring
 from app.core.logging import get_logger
 from app.core.rls import tenant_session
+from app.domain import callback
+from app.domain.callback import returns_here
 from app.domain.catalog import BlockData, RateData
 from app.domain.decision import HandoffReason
 from app.domain.extraction import SCHEMA_VERSION
@@ -33,6 +35,7 @@ from app.domain.search import is_data_stale
 from app.domain.state import ConversationState, load_state
 from app.models import (
     Block,
+    Contact,
     Conversation,
     DataSnapshot,
     Handoff,
@@ -115,7 +118,33 @@ async def build_turn_context(
         institutional_profile=profile_from(tenant.institutional_profile),
         menu_config=dict(tenant.menu_config or {}),
         handoff_open=await _has_open_handoff(session, conversation_id),
+        returns_here=returns_here(await _contact_channel(session, conversation_id)),
+        callback_known=await _callback_known(session, conversation_id),
     )
+
+
+async def _contact_channel(session: AsyncSession, conversation_id: uuid.UUID | None) -> str | None:
+    """Canal do cliente da conversa; `None` sem conversa (simulador do painel)."""
+    if conversation_id is None:
+        return None
+    channel: str | None = await session.scalar(
+        select(Contact.channel)
+        .join(Conversation, Conversation.contact_id == Contact.id)
+        .where(Conversation.id == conversation_id)
+    )
+    return channel
+
+
+async def _callback_known(session: AsyncSession, conversation_id: uuid.UUID | None) -> bool:
+    """Alguma passagem desta conversa já tem o contato de retorno (D083)."""
+    if conversation_id is None:
+        return False
+    found = await session.scalar(
+        select(Handoff.id)
+        .where(Handoff.conversation_id == conversation_id, Handoff.callback_phone.is_not(None))
+        .limit(1)
+    )
+    return found is not None
 
 
 async def _has_open_handoff(session: AsyncSession, conversation_id: uuid.UUID | None) -> bool:
@@ -371,6 +400,26 @@ class ResponsePipeline:
         found = await session.scalar(query.limit(1))
         return found is not None
 
+    async def _store_callback(self, session: AsyncSession, batch: InboundBatch, phone: str) -> None:
+        """Contato de retorno (D083) na passagem mais recente da conversa. A trilha imutável
+        registra o fato e a finalidade, nunca o número (que precisa poder ser apagado)."""
+        handoff = await session.scalar(
+            select(Handoff)
+            .where(Handoff.conversation_id == batch.conversation_id)
+            .order_by(Handoff.created_at.desc())
+            .limit(1)
+            .with_for_update()
+        )
+        if handoff is None:
+            log.warning("contato_de_retorno_sem_passagem")
+            return
+        handoff.callback_phone, handoff.callback_phone_at = phone, self.clock()
+        await append_audit(
+            session, tenant_id=batch.tenant_id, conversation_id=batch.conversation_id,
+            event_type="handoff_callback_contact",
+            payload={"handoff_id": str(handoff.id), "purpose": callback.PURPOSE},
+        )  # fmt: skip
+
     async def _persist(
         self, batch: InboundBatch, loaded: _Loaded, result: TurnResult, *, create_handoff: bool
     ) -> uuid.UUID | None:
@@ -401,6 +450,8 @@ class ResponsePipeline:
                         results=stored,
                     )
                 )
+            if result.callback_phone is not None and create_handoff:
+                await self._store_callback(session, batch, result.callback_phone)
             if result.handoff is None or not create_handoff:
                 return None
             if await self._open_handoff(session, batch.conversation_id, str(result.handoff.reason)):

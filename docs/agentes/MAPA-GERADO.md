@@ -77,6 +77,7 @@
 |---|---|
 | `app/domain/access.py` | Motivo do acesso do suporte a dados de uma imobiliária (revisão LGPD, Risco-004). Puro. |
 | `app/domain/budget.py` | Escala do valor dito pelo cliente (D080). Puro, sem I/O. |
+| `app/domain/callback.py` | Contato de retorno na passagem ao corretor (D083). Puro, sem I/O. |
 | `app/domain/catalog.py` | Catálogo aprovado da imobiliária: imóveis, tarifas e bloqueios. Puro, sem I/O. |
 | `app/domain/cues.py` | Mensagens de conversa que não são pedido de imóvel (D080). Puro, sem I/O. |
 | `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
@@ -358,6 +359,7 @@
 | `migrations/versions/20261206_0015_canais_por_imobiliaria.py` | canais de atendimento por imobiliária: WhatsApp, Telegram e (futuro) web (D061) |
 | `migrations/versions/20261207_0016_menu_config_por_imobiliaria.py` | menu_config: cardápio numérico configurável por imobiliária (D064) |
 | `migrations/versions/20261209_0017_chat_do_site.py` | chat do site (webchat): rota pública pela chave do canal (D082) |
+| `migrations/versions/20261209_0018_contato_de_retorno_na_passagem.py` | contato de retorno na passagem: canais sem retorno pela conversa (D083) |
 
 ## Testes
 
@@ -366,6 +368,7 @@
 
 | Arquivo | Cobre |
 |---|---|
+| `tests/unit/domain/test_callback.py` | Contato de retorno na passagem (D083): canais sem retorno pela conversa (site, Telegram). |
 | `tests/unit/domain/test_catalog_citation.py` | D060: visita/proposta citando um código do catálogo aprovado sem busca antes. |
 | `tests/unit/domain/test_d080.py` | D080: desvios da bateria de 65 blocos com IA real (Maritaca S5-br-sp). |
 | `tests/unit/domain/test_decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7, e seção 7, item 6). |

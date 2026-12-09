@@ -89,7 +89,11 @@ class _Snapshot:
     managers: list[Broker] = field(default_factory=list)
 
 
-def _broker_guest(contact: Contact | None) -> str:
+def _broker_guest(contact: Contact | None, callback_phone: str | None = None) -> str:
+    """Como o cliente aparece no aviso ao corretor. Canal sem retorno pela conversa com contato
+    deixado na passagem (D083): o número de retorno, que é por onde o corretor fala com ele."""
+    if callback_phone:
+        return callback_phone
     if contact is not None and contact.channel == TELEGRAM and contact.external_user_id:
         return BROKER_TELEGRAM_LABEL
     if contact is not None and contact.channel == WEB and contact.external_user_id:
@@ -196,7 +200,7 @@ class HandoffService:
         return _Snapshot(
             tenant_name=tenant.name,
             contact_phone=tenant.contact_phone,
-            guest_phone=_broker_guest(contact),
+            guest_phone=_broker_guest(contact, handoff.callback_phone),
             reason=notices.reason_label(handoff.reason),
             summary=notices.summary_text(handoff.summary),
             conversation_id=conversation.id,

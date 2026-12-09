@@ -95,6 +95,47 @@ async def _contact(app: Sessions, tenant_id: uuid.UUID, token: str) -> Contact |
         return contact
 
 
+async def _check_records(app_sessions: Sessions, tenant_id: uuid.UUID, contact: Contact) -> None:
+    """Trilha, saídas, passagem com contato de retorno (D083) e canal, depois da conversa."""
+    async with tenant_session(app_sessions, tenant_id) as session:
+        conversation = await session.scalar(
+            select(Conversation).where(Conversation.contact_id == contact.id)
+        )
+        assert conversation is not None
+        events = list(await session.scalars(
+            select(AuditLog.event_type).where(AuditLog.conversation_id == conversation.id)
+        ))  # fmt: skip
+        outbound = list(await session.scalars(
+            select(Message).where(Message.conversation_id == conversation.id,
+                                  Message.direction == "out")
+        ))  # fmt: skip
+        handoff = await session.scalar(
+            select(Handoff).where(Handoff.conversation_id == conversation.id)
+        )
+        row = await session.scalar(select(TenantChannel).where(TenantChannel.channel == "web"))
+    assert events.count("message_received") == 3 and "response_sent" in events
+    assert {m.delivery_status for m in outbound} == {"sent"} and len(outbound) == 3
+    assert handoff is not None and handoff.summary["casa_escolhida"] == "LT02"
+    assert handoff.callback_phone == "+5511988887777" and handoff.callback_phone_at
+    assert "handoff_callback_contact" in events
+    async with tenant_session(app_sessions, tenant_id) as session:
+        trail = await session.scalar(
+            select(AuditLog).where(AuditLog.event_type == "handoff_callback_contact",
+                                   AuditLog.conversation_id == conversation.id)
+        )  # fmt: skip
+    assert trail is not None and "98888" not in str(trail.payload)  # nunca o número na trilha
+    assert row is not None and row.last_inbound_at and row.last_outbound_at
+
+
+def _check_subject_by_callback(panel: PanelClient) -> None:
+    """O titular do site também é achado pelo número de retorno que deixou (RF21, D083)."""
+    found = panel.post("/painel/titular", {"phone": "(11) 98888-7777", "action": "exportar"})
+    exported = found.json()
+    assert exported["canal"] == "web"
+    passagens = exported["conversas"][0]["passagens_ao_corretor"]
+    assert passagens[0]["contato_de_retorno"] == "+5511988887777"
+
+
 async def test_panel_api_worker_and_reply_by_polling(
     panel: PanelClient, app_sessions: Sessions, ops_sessions: Sessions,
     redis: Redis, keyring: Keyring,
@@ -135,34 +176,25 @@ async def test_panel_api_worker_and_reply_by_polling(
 
     _send(panel, key, token, "Quero agendar uma visita no LT02 amanhã às 10h")
     await worker.drain()
-    answer = _poll(panel, key, token, got["cursor"])["mensagens"][-1]["texto"]
+    visit = _poll(panel, key, token, got["cursor"])
+    answer = visit["mensagens"][-1]["texto"]
     assert answer.startswith("*Casa Indaiá Família* (LT02)") and render.LEGAL_NOTICE in answer
+    # D083: no site o corretor não chama de volta pela conversa: pede um contato, sem prometer
+    # retorno "por aqui"; o número volta sem passar pela IA e fica na passagem.
+    assert answer.endswith(render.CALLBACK_REQUEST) and "por aqui" not in answer
+    _send(panel, key, token, "meu whats é (11) 98888-7777")
+    await worker.drain()
+    thanks = _poll(panel, key, token, visit["cursor"])["mensagens"][-1]["texto"]
+    assert thanks == render.CALLBACK_THANKS
 
     contact = await _contact(app_sessions, demo.tenant_id, token)
     assert contact is not None and contact.channel == "web" and contact.phone_e164 is None
     assert token not in (contact.external_user_id or "")
-    async with tenant_session(app_sessions, demo.tenant_id) as session:
-        conversation = await session.scalar(
-            select(Conversation).where(Conversation.contact_id == contact.id)
-        )
-        assert conversation is not None
-        events = list(await session.scalars(
-            select(AuditLog.event_type).where(AuditLog.conversation_id == conversation.id)
-        ))  # fmt: skip
-        outbound = list(await session.scalars(
-            select(Message).where(Message.conversation_id == conversation.id,
-                                  Message.direction == "out")
-        ))  # fmt: skip
-        handoff = await session.scalar(
-            select(Handoff).where(Handoff.conversation_id == conversation.id)
-        )
-        row = await session.scalar(select(TenantChannel).where(TenantChannel.channel == "web"))
-    assert events.count("message_received") == 2 and "response_sent" in events
-    assert {m.delivery_status for m in outbound} == {"sent"} and len(outbound) == 2
-    assert handoff is not None and handoff.summary["casa_escolhida"] == "LT02"
-    assert row is not None and row.last_inbound_at and row.last_outbound_at
+    await _check_records(app_sessions, demo.tenant_id, contact)
     code = webchat.subject_code(contact.external_user_id or "")
-    assert f"Chat do site ({code})" in panel.get("/painel/passagens").text
+    cards = panel.get("/painel/passagens").text
+    assert f"Chat do site ({code}) · retorno: +5511988887777" in cards
+    _check_subject_by_callback(panel)
     assert "Chat do site ativo" in panel.get("/painel").text
 
 
