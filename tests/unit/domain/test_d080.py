@@ -600,3 +600,42 @@ def test_rate_limit_notice_is_transparent() -> None:
     assert "muitas mensagens em sequência" in text and "10 minutos" in text
     assert "ficaram guardadas" in text and "corretor" in text
     assert "cerca de 1 minuto," in rate_limit_notice(45)
+
+
+# --- 7. Rodada de validação do D080 com IA real: pergunta solta e fechamentos ----------------
+
+
+async def test_loose_pet_question_answers_the_rule_without_asking_modality() -> None:
+    """L9 (rodada de validação): "aceita cachorro de pequeno porte?" sem imóvel na conversa
+    perguntava "temporada ou compra?"; com regra cadastrada, responde a regra."""
+    chat = Chat([extraction("ask_attribute", attribute_asked="aceita cachorro de pequeno porte")],
+                modalities=(Modality.TEMPORADA, Modality.VENDA), season=True,
+                rules=RULES)  # fmt: skip
+    result = await chat.say("aceita cachorro de pequeno porte?")
+    assert result.text.startswith("Pet porte: quando aceito") and result.handoff is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["tem vídeo desse lugar? queria mostrar pra minha esposa",
+     "minha mãe usa cadeira de rodas, essas casas são adaptadas?"],
+)  # fmt: skip
+async def test_loose_question_without_listing_says_nothing_shown(text: str) -> None:
+    """L17/L18: sem imóvel na conversa e sem regra que case, diz que ainda não mostrou nenhum
+    (antes: "temporada ou compra?" duas vezes e passagem por tentativas sem avanço)."""
+    turns = [extraction("ask_attribute", attribute_asked="fotos")] * 3
+    chat = Chat(turns, modalities=(Modality.TEMPORADA, Modality.VENDA), season=True)
+    for _ in range(3):
+        result = await chat.say(text)
+        assert result.text == render.NOTHING_SHOWN and result.handoff is None
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("um abraço", render.GOODBYE), ("gostei muito, vou decidir amanhã e te aviso", render.GOODBYE),
+     ("se algo não constar, não inventa, beleza?", render.NO_INVENT)],
+)  # fmt: skip
+async def test_more_closings(text: str, expected: str) -> None:
+    chat = Chat([extraction("smalltalk")])
+    result = await chat.say(text)
+    assert result.text == expected

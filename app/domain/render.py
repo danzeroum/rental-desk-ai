@@ -1014,3 +1014,9 @@ NOISE: Final = (
     "na busca, que eu continuo de onde paramos."
 )
 """D080: ruído de teclado; responde sem IA e sem mexer no pedido já montado."""
+
+
+NO_INVENT: Final = (
+    "Combinado: eu só informo o que está no cadastro da imobiliária. O que não constar, eu te "
+    "digo que não consta, e um corretor pode confirmar."
+)

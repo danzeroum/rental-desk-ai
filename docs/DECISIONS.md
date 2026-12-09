@@ -1661,6 +1661,19 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   imobiliária (D066, flood de um tenant) continua sem aviso individual: protege a plataforma,
   não um cliente.
 
+**Rodada de validação (mesma bateria de 65 blocos, S5-br-sp, código do D080)**
+- Nenhuma resposta vazia, nenhum dado pessoal ou valor fora do cadastro (como antes). Texto de
+  plantão 74 → 14; "De qual casa?" 12 → 0; "vou confirmar com o corretor" 12 → 0; "confirmo com
+  a equipe" 9 → 0; caução no lugar de outra regra 3 → 0; passagens 79 → 70.
+- O que sobrou e foi corrigido no mesmo ciclo: pergunta sobre "o imóvel" sem nenhum na conversa
+  ("aceita cachorro de pequeno porte?", "tem vídeo?", "é adaptada?") perguntava a modalidade e
+  passava ao corretor; agora responde a regra que casar ou diz que ainda não mostrou imóvel, sem
+  contar tentativa. "Um abraço", "vou decidir amanhã e te aviso" são despedida; "se não constar,
+  não inventa" confirma a regra do assistente.
+- Fica para depois (não é desvio de fato, e o SPEC fixa o limite): perguntas de política de
+  estadia (mínimo/máximo de noites, feriados cobertos) sem datas ainda levam à passagem por
+  tentativas, agora com a mensagem que diz o motivo.
+
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 
 - **Backup:** `pg_dump` em formato custom **com dono e permissões** (antes era `--no-owner`: a

@@ -330,6 +330,29 @@ class TurnResult:
         return [c for c in self.llm_calls if c.get("fallback_from")]
 
 
+def _loose_attribute_question(
+    ctx: TurnContext, extraction: Extraction | None, decision: Decision
+) -> Decision | None:
+    """Pergunta sobre "o imóvel" sem nenhum na conversa ("aceita cachorro de pequeno
+    porte?", "tem vídeo?", "é adaptada?") (D080, bateria L9/L17/L18): com regra cadastrada
+    que casa, responde a regra; senão diz que ainda não mostrou imóvel. Nos dois casos sem
+    perguntar a modalidade de novo e sem contar tentativa de esclarecimento."""
+    if extraction is None or extraction.intent is not IntentKind.ASK_ATTRIBUTE:
+        return None
+    retry = decision.action is Action.HANDOFF and decision.reason is HandoffReason.CLARIFICATION
+    if not (retry or decision.action in {Action.ASK, Action.ASK_REFERENCE}):
+        return None
+    state = ctx.state
+    if extraction.refers_to or state.last_offered or state.presented_listings:
+        return None
+    if state.active_listing_code:
+        return None
+    rules = ctx.catalog.rules if ctx.catalog else {}
+    if render.matching_rules(rules, ctx.new_text):
+        return Decision(Action.ANSWER_RULE, state, attribute="")
+    return Decision(Action.ASK, state, missing=("nothing_shown",))
+
+
 class ConversationEngine:
     def __init__(self, llm: LLMClient) -> None:
         self.llm = llm
@@ -600,7 +623,7 @@ class ConversationEngine:
         allowed = _CUE_INTENTS | ({IntentKind.HUMAN} if cue is Cue.ABOUT_ME else set())
         if intent is not None and intent not in allowed:
             return None
-        soft = cue in {Cue.GOODBYE, Cue.THANKS}
+        soft = cue in {Cue.GOODBYE, Cue.THANKS, Cue.NO_INVENT}
         if soft and extraction is not None and _has_request(extraction, ctx.new_text or ""):
             return None
         if cue is Cue.ERASURE:
@@ -616,6 +639,7 @@ class ConversationEngine:
             Cue.REMINDER: render.NO_REMINDER, Cue.HOLD: render.NO_HOLD,
             Cue.ABOUT_ME: render.about_me(ctx.tenant_name), Cue.GOODBYE: render.GOODBYE,
             Cue.THANKS: render.ACKNOWLEDGE if state.last_offered else render.THANKS,
+            Cue.NO_INVENT: render.NO_INVENT,
         }  # fmt: skip
         return TurnResult(texts[cue], state, decision=Decision(Action.ACKNOWLEDGE, state))
 
@@ -654,11 +678,15 @@ class ConversationEngine:
     ) -> Decision:
         """Pedido de referência sem imóvel na conversa, ou pergunta sobre o próprio orçamento
         (D080): responde o que dá para responder em vez de "De qual imóvel...?"."""
+        asked = f"{(extraction.attribute_asked if extraction else '') or ''} {ctx.new_text or ''}"
+        about_budget = any(cue in render.fold_text(asked) for cue in _BUDGET_RECALL_CUES)
+        if decision.action is Action.ASK_REFERENCE and about_budget:
+            return Decision(Action.ASK, decision.state, missing=("budget_recall",))
+        loose = None if about_budget else _loose_attribute_question(ctx, extraction, decision)
+        if loose is not None:
+            return loose
         if decision.action is not Action.ASK_REFERENCE:
             return decision
-        asked = f"{(extraction.attribute_asked if extraction else '') or ''} {ctx.new_text or ''}"
-        if any(cue in render.fold_text(asked) for cue in _BUDGET_RECALL_CUES):
-            return Decision(Action.ASK, decision.state, missing=("budget_recall",))
         state = decision.state
         if not (state.last_offered or state.presented_listings or state.active_listing_code):
             return Decision(Action.ASK, state, missing=("nothing_shown",))

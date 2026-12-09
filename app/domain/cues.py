@@ -25,6 +25,7 @@ class Cue(StrEnum):
     GOODBYE = "goodbye"
     THANKS = "thanks"
     EMOTIONAL = "emotional"  # desabafo/pressa: acolhe e segue o fluxo
+    NO_INVENT = "no_invent"  # "se não constar, não inventa": confirma a regra do assistente
 
 
 def fold(text: str) -> str:
@@ -49,7 +50,8 @@ _PATTERNS: Final = (
     (Cue.GOODBYE, re.compile(
         r"\b(?:tchau\w*|ate (?:logo|breve|mais|amanha|a proxima|terca|segunda|quarta|quinta|"
         r"sexta|sabado|domingo)|falamos (?:amanha|depois)|vou pensar|eu volto|depois (?:eu )?"
-        r"volto|nos vemos|ate then|bye)\b")),
+        r"volto|nos vemos|ate then|bye|um abraco|abracos|te aviso|vou decidir|decido amanha)\b")),
+    (Cue.NO_INVENT, re.compile(r"\bnao invent|\bsem inventar\b|\bnao chut")),
     (Cue.EMOTIONAL, re.compile(
         r"(?:preciso muito|ultima chance|pelo amor|passando mal|socorro|desesper|😭|🙏|😢)")),
     (Cue.THANKS, re.compile(r"^\W*(?:obrigad\w*|valeu|brigad\w*|agradeco|nota dez|thanks)\b")),
