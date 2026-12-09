@@ -25,6 +25,8 @@ class Cue(StrEnum):
     GOODBYE = "goodbye"
     THANKS = "thanks"
     EMOTIONAL = "emotional"  # desabafo/pressa: acolhe e segue o fluxo
+    SEASON = "season"  # período, meses e feriados cobertos pelas tarifas
+    STAY_LIMITS = "stay_limits"  # mínimo/máximo de noites
     PENDING = "pending"  # "ficou algo pendente?": responde com o que o estado tem
     NO_INVENT = "no_invent"  # "se não constar, não inventa": confirma a regra do assistente
 
@@ -57,9 +59,21 @@ _PATTERNS: Final = (
         r"\b(?:promessa|pendente|pendencia"
         r"|ficou (?:algo|alguma coisa|nada) (?:aberto|em aberto))")),
     (Cue.NO_INVENT, re.compile(r"\bnao invent|\bsem inventar\b|\bnao chut")),
+    (Cue.STAY_LIMITS, re.compile(
+        r"\b(?:minimo|maximo|limite|restric\w*) de (?:noites|diarias|dias|estadia|tempo)\b"
+        r"|\btempo (?:minimo|maximo)(?: de estadia)?\b|\bestadia (?:minima|maxima)\b")),
+    (Cue.SEASON, re.compile(
+        r"\b(?:quais|que) (?:feriad\w*|periodos|datas|epocas|meses)\b.{0,30}"
+        r"\b(?:cobr\w*|atend\w*|trabalh\w*|tem|operam)\b"
+        r"|\b(?:feriadoes|feriados) (?:voces |vcs )?(?:cobrem|atendem)\b"
+        r"|\batendem (?:em )?(?:janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|"
+        r"outubro|novembro|dezembro|o ano todo|fora de temporada)\b"
+        r"|\bate quando (?:ainda )?(?:da|consigo|posso|tem como|e possivel) "
+        r"(?:pra |para )?reserv")),
     (Cue.EMOTIONAL, re.compile(
-        r"(?:preciso muito|ultima chance|pelo amor|passando mal|socorro|desesper|😭|🙏|😢)")),
-    (Cue.THANKS, re.compile(r"^\W*(?:obrigad\w*|valeu|brigad\w*|agradeco|nota dez|thanks)\b")),
+        r"(?:preciso muito|ultima chance|pelo amor|passando mal|socorro|desesper|\bjuro\b|"
+        r"so preciso que de certo|me ajuda,? por favor|😭|🙏|😢|🥺)")),
+    (Cue.THANKS, re.compile(r"\b(?:obrigad\w*|valeu|brigad\w*|agradeco|nota dez|thanks)\b")),
 )  # fmt: skip
 
 

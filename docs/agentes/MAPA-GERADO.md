@@ -107,6 +107,7 @@
 | `app/domain/retention.py` | Retenção dos dados do hóspede (SPEC, seção 9; política de privacidade). Puro, sem I/O. |
 | `app/domain/rotation.py` | Rodízio de corretores de plantão (RF29). Puro, sem I/O. |
 | `app/domain/search.py` | Busca e ranking de casas (SPEC, seção 6). Puro, sem I/O. |
+| `app/domain/season.py` | Política da temporada respondida com o catálogo (D080, bateria L5-L7). Puro, sem I/O. |
 | `app/domain/segment.py` | Vocabulário do segmento (D072): a casca do painel é neutra de setor e as palavras do ramo |
 | `app/domain/simulation.py` | Simulador comercial do operador (`/operador/simulador`): regras puras, sem I/O. |
 | `app/domain/state.py` | Estado da conversa (`conversation.state_json`, SPEC seção 6) e mescla da extração. |

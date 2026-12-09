@@ -1676,9 +1676,15 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   despedidas); "mantenho o orçamento até quanto?" lido como institucional responde o teto;
   desabafo lido como fora de escopo é acolhido; "ficou alguma promessa pendente?" responde com
   o estado (passagem aberta, pendências anotadas ou nada).
-- Fica para depois (não é desvio de fato, e o SPEC fixa o limite): perguntas de política de
-  estadia (mínimo/máximo de noites, feriados cobertos) sem datas ainda levam à passagem por
-  tentativas, agora com a mensagem que diz o motivo.
+- Sobras da rodada final, corrigidas (`season.py`): "atendem julho?", "quais feriadões vocês
+  cobrem?", "até quando dá pra reservar?" respondem com o período das tarifas aprovadas, os
+  feriados dentro dele e os pacotes; "mínimo de noites?", "tempo máximo de estadia?" respondem
+  com o mínimo das tarifas e dizem que não há máximo cadastrado; datas anotadas fora das
+  tarifas ("Corpus Christi") dizem isso antes de pedir o número de pessoas; nada disso conta
+  tentativa de esclarecimento (L5–L7 fecham sem passagem). Com a modalidade ainda em aberto,
+  cada edição de filtro é reconhecida ("Anotei: apartamentos em Bertioga que tem piscina.")
+  antes da pergunta (S12). "Juro que fecho agora" é desabafo e "…obrigado por não enrolar" é
+  agradecimento mesmo no meio da frase (S11).
 
 ## D041 · Operação: backup, alertas, capacidade, falhas e modo sombra (M8)
 

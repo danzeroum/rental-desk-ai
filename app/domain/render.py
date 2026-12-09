@@ -21,6 +21,7 @@ from app.domain.listing import ListingOffer, ListingOutcome, monthly_total_cents
 from app.domain.modality import CLIENT_WORDS, LABELS, Modality, join_options
 from app.domain.pricing import Flag, Quote, Stay
 from app.domain.search import Offer, SearchOutcome
+from app.domain.state import Slots
 
 LEGAL_NOTICE: Final = "Valores estimados e disponibilidade sujeitos à confirmação do corretor."
 
@@ -1038,3 +1039,26 @@ def pending_status(handoff_open: bool, pending: Sequence[str]) -> str:
         "Não ficou nada pendente comigo: não abri pedido para corretor nem fiz reserva nesta "
         "conversa."
     )
+
+
+def filters_echo(slots: Slots) -> str:
+    """Filtros já anotados quando ainda falta a modalidade (D080, S12): cada edição ("com
+    piscina", "sem bairro") é reconhecida em vez de repetir só a pergunta. Vazio sem filtro."""
+    parts: list[str] = []
+    kind = KIND_TERMS.get(slots.property_type) if slots.property_type else None
+    head = kind or (
+        "imóveis" if (slots.neighborhood or slots.bedrooms_min or slots.required) else ""
+    )
+    if not head and slots.budget_max_cents is None:
+        return ""
+    parts.append(head or "imóveis")
+    if slots.neighborhood:
+        parts.append(f"em {slots.neighborhood}")
+    if slots.bedrooms_min:
+        parts.append(f"com {plural(slots.bedrooms_min, 'quarto', 'quartos')} ou mais")
+    labels = [ATTRIBUTE_LABELS.get(str(a), str(a)) for a in slots.required]
+    if labels:
+        parts.append(f"que {join_options(labels, 'e')}")
+    if slots.budget_max_cents is not None:
+        parts.append(f"até {brl(slots.budget_max_cents)}")
+    return f"Anotei: {' '.join(parts)}. "

@@ -17,7 +17,7 @@ from typing import Any, Final
 
 from app.adapters.llm import LLMClient, LLMUnavailableError, loads_object
 from app.core.logging import get_logger
-from app.domain import notices, render
+from app.domain import notices, render, season
 from app.domain.budget import (
     asks_condition,
     completes_thousands,
@@ -629,13 +629,7 @@ class ConversationEngine:
         intent: IntentKind | None,
     ) -> TurnResult | None:  # fmt: skip
         cue = conversation_cue(ctx.new_text or "")
-        if cue is None or cue is Cue.EMOTIONAL:
-            return None
-        allowed = _CUE_INTENTS | ({IntentKind.HUMAN} if cue is Cue.ABOUT_ME else set())
-        if intent is not None and intent not in allowed:
-            return None
-        soft = cue in {Cue.GOODBYE, Cue.THANKS, Cue.NO_INVENT, Cue.PENDING}
-        if soft and extraction is not None and _has_request(extraction, ctx.new_text or ""):
+        if cue is None or cue is Cue.EMOTIONAL or not self._cue_applies(ctx, extraction, cue):
             return None
         if cue is Cue.ERASURE:
             plan = self._handoff_plan(state, HandoffReason.HUMAN, None)
@@ -646,6 +640,13 @@ class ConversationEngine:
                 handoff=plan,
                 decision=Decision(Action.HANDOFF, state, reason=HandoffReason.HUMAN),
             )
+        if cue in {Cue.SEASON, Cue.STAY_LIMITS}:
+            # D080 (L5-L7): política da temporada respondida com as tarifas aprovadas.
+            rates = ctx.catalog.rates if ctx.catalog else []
+            answer = season.coverage(rates) if cue is Cue.SEASON else season.stay_limits(rates)
+            if answer is None:
+                return None
+            return TurnResult(answer, state, decision=Decision(Action.ANSWER_INFO, state))
         texts = {
             Cue.REMINDER: render.NO_REMINDER, Cue.HOLD: render.NO_HOLD,
             Cue.ABOUT_ME: render.about_me(ctx.tenant_name), Cue.GOODBYE: render.GOODBYE,
@@ -654,6 +655,21 @@ class ConversationEngine:
             Cue.PENDING: render.pending_status(ctx.handoff_open, state.pending_questions),
         }  # fmt: skip
         return TurnResult(texts[cue], state, decision=Decision(Action.ACKNOWLEDGE, state))
+
+    @staticmethod
+    def _cue_applies(ctx: TurnContext, extraction: Extraction | None, cue: Cue) -> bool:
+        """A resposta de conversa só vale nas intenções de conversa; as "leves" (despedida,
+        agradecimento, política da temporada…) não passam por cima de um pedido de imóvel."""
+        intent = extraction.intent if extraction else None
+        allowed = _CUE_INTENTS | ({IntentKind.HUMAN} if cue is Cue.ABOUT_ME else set())
+        if intent is not None and intent not in allowed:
+            return False
+        soft = cue in {
+            Cue.GOODBYE, Cue.THANKS, Cue.NO_INVENT, Cue.PENDING, Cue.SEASON, Cue.STAY_LIMITS,
+        }  # fmt: skip
+        return not (
+            soft and extraction is not None and _has_request(extraction, ctx.new_text or "")
+        )
 
     @staticmethod
     def _apply_filter_edit(
@@ -914,7 +930,9 @@ class ConversationEngine:
             return render.PAST_DATES
         state = decision.state
         special: dict[str, Callable[[], str]] = {
-            "modality": lambda: render.ask_modality(ctx.modalities),
+            "modality": lambda: (
+                render.filters_echo(state.slots) + render.ask_modality(ctx.modalities)
+            ),
             "budget_recall": lambda: render.budget_recall(state.slots.budget_max_cents),
             "nothing_shown": lambda: render.NOTHING_SHOWN,
             "budget_scale": lambda: render.ask_budget_scale(_budget_brl(state) or 0),
@@ -926,7 +944,12 @@ class ConversationEngine:
                 return text()
         question = render.question_for(decision.missing or ("check_in", "check_out", "guests"))
         slots = state.slots
-        if slots.check_in and slots.check_out and slots.check_out > slots.check_in:
+        window = render.rates_window(ctx.catalog.rates) if ctx.catalog else None
+        if slots.check_in and slots.check_out and slots.check_out > slots.check_in and window:
+            stay = Stay(slots.check_in, slots.check_out)
+            if not render.stay_inside(stay, *window):
+                # D080 (L6): datas fora das tarifas cadastradas: diz já, sem pedir o resto.
+                return render.no_rates_for_dates(*window)
             # D080: datas resolvidas (inclusive "quinta a domingo") vão por extenso para conferir.
             return f"{render.stay_echo(slots.check_in, slots.check_out)} {question}"
         return question

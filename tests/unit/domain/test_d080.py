@@ -15,7 +15,7 @@ import pytest
 
 from app.adapters.fake_llm import FakeLLM
 from app.adapters.llm import LLMResponse
-from app.domain import render
+from app.domain import render, season
 from app.domain.budget import completes_thousands, price_concern, scale, split_thousands
 from app.domain.catalog import PropertyType, SortOrder
 from app.domain.cues import asks_third_party_data, conversation_cue, keyboard_noise
@@ -703,3 +703,86 @@ async def test_emotional_message_read_as_out_of_scope_is_welcomed() -> None:
     result = await chat.say("preciso MUITO disso, é minha última chance de férias decentes 😭")
     assert result.text.startswith(render.EMPATHY)
     assert "só assuntos de imóveis" not in result.text
+
+
+# --- 9. Sobras da rodada final: política da temporada, edições sem modalidade, desabafo -----
+
+
+def test_season_answers_come_from_rates_and_calendar() -> None:
+    rates = build_sample(2026).rates
+    text = season.coverage(rates) or ""
+    first, last = season.window(rates) or (None, None)
+    assert first is not None and last is not None
+    assert text.startswith(f"Na nossa base, as tarifas de temporada vão de {first:%d/%m/%Y}")
+    assert "Carnaval" in text and "Réveillon" in text and "Julho" not in text
+    limits = season.stay_limits(rates) or ""
+    assert "Não há limite máximo de estadia cadastrado" in limits
+    assert season.coverage([]) is None and season.stay_limits([]) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "cue"),
+    [("vocês atendem julho também? quero uma semana na praia com as crianças", "season"),
+     ("então quais feriadões vocês cobrem mesmo?", "season"),
+     ("até quando ainda dá pra reservar nessa faixa?", "season"),
+     ("tem restrição de tempo máximo de estadia?", "stay_limits"),
+     ("e mínimo de noites, qual é?", "stay_limits"),
+     ("juro que fecho agora, só preciso que dê certo, vai", "emotional"),
+     ("brincadeiras à parte, obrigado por não enrolar 💙", "thanks"),
+     ("tem casa na Riviera pro Carnaval?", None)],
+)  # fmt: skip
+def test_season_and_feeling_cues(text: str, cue: str | None) -> None:
+    found = conversation_cue(text)
+    assert (str(found) if found else None) == cue
+
+
+@pytest.mark.parametrize(
+    ("text", "start"),
+    [("então quais feriadões vocês cobrem mesmo?", "Na nossa base, as tarifas de temporada"),
+     ("tem restrição de tempo máximo de estadia?", "O mínimo de noites varia"),
+     ("e mínimo de noites, qual é?", "O mínimo de noites varia")],
+)  # fmt: skip
+async def test_l6_l7_policy_questions_answered_without_handoff(text: str, start: str) -> None:
+    """L6/L7: antes pediam datas duas vezes e passavam ao corretor por tentativas."""
+    chat = Chat([extraction(modality="temporada")] * 3, modalities=SEASON, season=True)
+    for _ in range(3):  # repetir não leva ao corretor: não conta tentativa
+        result = await chat.say(text)
+        assert result.text.startswith(start) and result.handoff is None
+
+
+async def test_s12_filter_edits_are_acknowledged_while_modality_is_missing() -> None:
+    """S12: cada edição recebia só "temporada ou compra?"; agora diz o que foi anotado."""
+    modalities = (Modality.TEMPORADA, Modality.VENDA)
+    chat = Chat([
+        extraction(property_type="apartamento", neighborhood="Bertioga"),
+        extraction(required=["piscina"]),
+        extraction(),
+    ], modalities=modalities, season=True)  # fmt: skip
+    first = await chat.say("mostra todos apartamentos de Bertioga")
+    assert first.text.startswith("Anotei: apartamentos em Bertioga.")
+    second = await chat.say("agora filtra só com piscina")
+    assert second.text.startswith("Anotei: apartamentos em Bertioga que tem piscina.")
+    third = await chat.say("hmm, deixa sem piscina")
+    assert (
+        third.text.startswith("Anotei: apartamentos em Bertioga.") and "piscina" not in third.text
+    )
+    assert "temporada (aluguel por dias) ou compra?" in third.text and third.handoff is None
+
+
+async def test_s11_promise_and_late_thanks() -> None:
+    chat = Chat([extraction("smalltalk"), extraction("smalltalk")])
+    promise = await chat.say("juro que fecho agora, só preciso que dê certo, vai")
+    assert promise.text.startswith(render.EMPATHY)
+    thanks = await chat.say("brincadeiras à parte, obrigado por não enrolar 💙")
+    assert thanks.text == render.THANKS
+
+
+async def test_l6_dates_outside_rates_are_said_before_asking_the_rest() -> None:
+    """L6: "e Corpus Christi?" calculava 27 a 31/05/2027 e pedia o número de pessoas, embora não
+    haja tarifa nessas datas; agora diz isso de cara, com o período da base."""
+    chat = Chat([extraction(modality="temporada")], modalities=SEASON, season=True)
+    result = await chat.say("e Corpus Christi, têm programação?")
+    first, last = render.rates_window(chat.catalog.rates) or (None, None)
+    assert first is not None and last is not None
+    assert chat.state.slots.check_in == date(2027, 5, 27)
+    assert result.text == render.no_rates_for_dates(first, last)
