@@ -145,6 +145,6 @@
 body.apresentando .topo-operador, body.apresentando [data-so-operador], body.apresentando .lateral,
 body.apresentando .faixa-suporte, body.apresentando .barra-inferior, body.apresentando .pular { display: none !important; }
 body.apresentando .marca-apresentacao { display: flex; align-items: center; gap: .5rem; margin: 0 0 .5rem; font-weight: 700; color: var(--suave); }
-body.apresentando .marca-apresentacao svg { width: 22px; height: 22px; }
+body.apresentando .marca-apresentacao .marca-simbolo { flex: none; }
 body.apresentando .sim { font-size: 125%; }
 body.apresentando .sim-pagina { max-width: none; }

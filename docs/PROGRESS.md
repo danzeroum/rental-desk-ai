@@ -25,6 +25,16 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Marca v3 (D088) — 09/12/2026
+
+- Ativos da marca em `app/web/static/marca/` (sem estilo nem script), macro `marca(altura, tema)`
+  97 × 91 com `<picture>` e versão de 16 px, favicon no `<head>`, `og:*` só nas páginas públicas
+  (`url_absoluta` com `PUBLIC_BASE_URL`), `--borda-forte` da `main` mantido. Testes:
+  `tests/integration/test_marca_v3.py`; capturas 1440 px claro/escuro e 390 px conferidas com o
+  protótipo.
+
+---
+
 ## Operação real (D087) — 09/12/2026
 
 - Chip de teste e desconexão do número pelo operador; retomada humana configurável e

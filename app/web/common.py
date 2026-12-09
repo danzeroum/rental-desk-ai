@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+from collections.abc import Mapping
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
@@ -13,6 +14,7 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from jinja2 import pass_context
 
 from app.core.config import TIMEZONE
 from app.core.security import new_token
@@ -47,6 +49,20 @@ def static_url(name: str) -> str:
 
 
 templates.env.globals["static_url"] = static_url
+
+
+@pass_context
+def url_absoluta(context: Mapping[str, Any], path: str) -> str:
+    """URL absoluta (D088) para o que sai do site, como a `og:image`: `PUBLIC_BASE_URL` da
+    instância + o caminho. Sem requisição no contexto, devolve o caminho como veio."""
+    request = context.get("request")
+    if request is None or not path.startswith("/"):
+        return path
+    base = str(request.app.state.settings.public_base_url).rstrip("/")
+    return f"{base}{path}"
+
+
+templates.env.globals["url_absoluta"] = url_absoluta
 
 SECURITY_HEADERS: Final = {
     "Content-Security-Policy": (

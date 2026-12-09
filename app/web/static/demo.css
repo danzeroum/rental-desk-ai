@@ -18,6 +18,8 @@
 body.demo { margin: 0; background: var(--casca-fundo); color: var(--texto); line-height: 1.4; min-height: 100vh; }
 a { color: var(--acento); }
 .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.demo-marca { display: flex; align-items: center; gap: .5rem; }
+.demo-marca img { display: block; }
 .demo-topo { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between;
              padding: .6rem 1rem; background: var(--casca-topo); color: var(--casca-topo-texto); }
 .selo-demo { font-size: .8rem; padding: .15rem .55rem; border-radius: 999px; background: rgba(255,255,255,.18); }

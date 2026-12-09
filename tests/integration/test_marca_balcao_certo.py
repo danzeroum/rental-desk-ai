@@ -28,7 +28,7 @@ def test_login_has_brand_card_and_signature(panel: PanelClient) -> None:
     page = panel.get("/login").text
     assert "<title>Entrar · Assistente Certo</title>" in page
     assert 'class="topo-simples"' in page and 'class="cartao-acesso"' in page
-    assert "marca.svg" in page and ASSINATURA in page
+    assert "marca/simbolo-claro.svg" in page and ASSINATURA in page  # marca v3 (D088)
     assert 'style="' not in page and "Rental Desk" not in page
 
 
@@ -53,7 +53,8 @@ def test_error_page_uses_the_brand(panel: PanelClient) -> None:
 async def test_panel_shell_brand_and_notice_icon(panel: PanelClient, team: Team) -> None:
     panel.login(team.gestor_email)
     home = panel.get("/painel").text
-    assert "· Assistente Certo</title>" in home and 'class="lateral' in home and "marca.svg" in home
+    assert "· Assistente Certo</title>" in home and 'class="lateral' in home
+    assert "marca/simbolo-claro.svg" in home and "marca/simbolo-escuro.svg" in home
     saved = panel.post(
         "/painel/canais/telegram",
         {"enabled": "on", "token": "111111111:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},
