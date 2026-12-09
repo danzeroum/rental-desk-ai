@@ -2241,6 +2241,8 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   o nome técnico `rental-desk-ai` não conta), ativos da marca v3 íntegros e sem estilo/script,
   contraste AA de `painel.css` com `--borda-forte` fixo em `#83867d`/`#6b7672`, e a imobiliária
   (situação, número e marca de teste, planilha aprovada, equipe com WhatsApp). FALHA dá código 1.
+  Imobiliária ainda em implantação é AVISO: o assistente não responde, e testar o chip assim não
+  mostra nada (achado no ensaio com a planilha da Rita).
   As funções de contraste saíram do teste para `app/piloto.py` (uma fonte só).
 - **Marca antiga achada e corrigida:** o aviso de privacidade padrão dizia "plataforma Rental
   Desk" (vale para imobiliárias novas; versões já publicadas são imutáveis), o assunto do e-mail

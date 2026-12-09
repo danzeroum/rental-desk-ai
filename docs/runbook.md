@@ -85,7 +85,9 @@ ou `whatsapp_disconnected` com o operador, sem token nem telefone.
 **Piloto com chip de teste (D090), em ordem:**
 1. `make check-piloto SLUG=<slug-da-imobiliária>`: migrações, configuração, Postgres, Redis,
    marca, contraste e a imobiliária (situação, número, planilha aprovada, equipe com WhatsApp).
-   Qualquer FALHA devolve código 1; AVISO é decisão sua.
+   Qualquer FALHA devolve código 1; AVISO é decisão sua. "Em implantação" quer dizer que o
+   assistente ainda não responde: inicie o modo sombra (painel > Implantação > Situação e modo
+   sombra) antes do teste.
 2. Comece em modo sombra (Operador → Gerenciar) e passe a "atendendo" quando a equipe aprovar as
    respostas gravadas.
 3. Teste como cliente com um celular **fora da equipe**: mensagem de quem está na equipe é lida

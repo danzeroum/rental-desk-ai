@@ -100,3 +100,18 @@ async def test_paused_suspended_and_unlinked_tenant(
 
     (unknown,) = await piloto.check_tenant(settings, "nao-existe-" + uuid.uuid4().hex[:6])
     assert unknown.level is Level.FAIL and "não encontrado" in unknown.detail
+
+
+async def test_tenant_still_in_onboarding_is_a_warning(
+    settings: Settings, app_sessions: Sessions, ops_sessions: Sessions, keyring: Keyring
+) -> None:
+    """Em implantação o assistente não responde: testar o chip assim não mostra nada (D090)."""
+    tenant_id, slug = await _pilot(app_sessions, ops_sessions, keyring)
+    async with ops_sessions() as session, session.begin():
+        await session.execute(
+            update(Tenant).where(Tenant.id == tenant_id).values(status="onboarding")
+        )
+    checks = {c.name: c for c in await piloto.check_tenant(settings, slug)}
+    assert checks["situação"].level is Level.WARN
+    assert "não responde" in checks["situação"].detail
+    assert "modo sombra" in checks["situação"].detail
