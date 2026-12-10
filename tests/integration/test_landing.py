@@ -1,7 +1,8 @@
 # ruff: noqa: F811 - a fixture `team` vem de test_panel_manager
-"""Página inicial pública (D091): o que é o Assistente Certo antes do login, sem preço, com prévia
-`og:*` completa (é o link que vai no WhatsApp), rodapé oficial e CSP sem nada embutido. Com sessão
-ativa, o botão principal leva ao painel de cada papel."""
+"""Página inicial pública (D091, revista na D092): o que é o Assistente Certo para imobiliárias de
+temporada antes do login, sem preço do produto, com prévia `og:*` completa (é o link que vai no
+WhatsApp), rodapé oficial e CSP sem nada embutido. Com sessão ativa, o botão principal leva ao
+painel de cada papel. O texto não promete o que o produto não faz (SPEC seção 1)."""
 
 from __future__ import annotations
 
@@ -19,12 +20,17 @@ from tests.integration.test_panel_manager import Team, team  # noqa: F401
 
 pytestmark = pytest.mark.integration
 SITE = "https://assistentecerto.com"
-HERO = "Atendimento no WhatsApp da sua imobiliária que resolve ou chama o corretor certo."
-PILARES = (
-    "Atendimento imediato com dados reais",
-    "Agendamento sincronizado com a agenda",
-    "Passagem humana sem atrito",
+HERO = "Seu WhatsApp respondendo hóspede às 23h de sábado."
+PASSOS = (
+    "O hóspede chama.",
+    "O assistente responde com o seu catálogo.",
+    "Quem quer fechar vai para a sua equipe.",
+    "Sua equipe fecha.",
 )
+# Promessas que o produto não cumpre: pausa por eco só com WHATSAPP_ECHO_MUTE após a coexistência
+# (D087/D090); reserva, bloqueio de datas e sinal são sempre da equipe (SPEC seção 1).
+NAO_PROMETE = ("pelo celular", "pausa automaticamente", "pré-reserva", "aguardando sinal",
+               "datas ficam seguras", "sem atrito")  # fmt: skip
 
 
 @pytest.fixture
@@ -44,10 +50,12 @@ def test_anonymous_visitor_sees_the_landing_with_login_buttons(panel: PanelClien
     assert response.status_code == 200
     page = response.text
     assert HERO in page and LANDING_SUBTITLE in page
-    assert all(pilar in page for pilar in PILARES)
-    assert "imóveis de venda, locação e temporada" in page  # as três modalidades (D052)
-    assert "e a equipe pode assumir a conversa a qualquer momento" in page
-    assert "pausa automaticamente" not in page  # depende de WHATSAPP_ECHO_MUTE (coexistência)
+    assert all(f"<h3>{passo}</h3>" in page for passo in PASSOS)
+    assert page.count('class="passo-num"') == 4  # um só sistema de numeração
+    assert "Para imobiliárias de aluguel por temporada" in page
+    assert "Quando alguém da equipe assume, o assistente sai da conversa." in page
+    assert not [frase for frase in NAO_PROMETE if frase in page.lower()]
+    assert "landing-paisagem" not in page and "pilar" not in page
     assert page.count('href="/login">Entrar no painel</a>') == 3  # barra, chamada e fecho
     assert "Ir para o painel" not in page and "/sair" not in page
     assert "marca/simbolo-claro.svg" in page and "marca/simbolo-escuro.svg" in page
