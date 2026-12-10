@@ -87,10 +87,12 @@ def test_base_has_skip_link_first_and_loads_painel_js() -> None:
 LANDING = CSS.split("/* ================= página inicial pública (D091)", 1)[1]
 LANDING_TEXT = [  # (texto, fundo) da página inicial: 4,5:1
     ("suave", "l-areia"), ("texto", "l-areia"), ("l-mar-texto", "l-mar"), ("l-mar-suave", "l-mar"),
-    ("acento-texto", "l-areia"), ("suave", "l-concha"),
+    ("acento-texto", "l-areia"), ("suave", "l-concha"), ("texto", "l-concha"),
+    ("acento-texto", "l-concha"),
+    ("l-mata", "superficie"),  # estado no cartão do mock
 ]  # fmt: skip
-LANDING_UI = [  # números grandes, ícones e filetes: 3:1
-    ("l-terra", "l-concha"), ("l-terra", "l-areia"), ("l-praia", "l-mar"), ("l-mata", "fundo"),
+LANDING_UI = [  # ícones e filetes: 3:1
+    ("l-mar-texto", "l-mar"), ("acento", "l-concha"), ("borda-forte", "fundo"),
 ]  # fmt: skip
 
 

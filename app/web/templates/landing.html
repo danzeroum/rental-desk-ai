@@ -1,14 +1,15 @@
-{#- Página inicial pública (D091): o que é o Assistente Certo, antes do login. É o link que vai
-    no WhatsApp para as imobiliárias do piloto, por isso tem prévia `og:*` completa. Sem preço.
-    Identidade do litoral (paleta Maré: mar, mata, areia, terra), títulos com serifa e o painel de
-    verdade (classes `.passagem`), não uma ilustração genérica. Com sessão ativa, o botão leva ao
+{#- Página inicial pública (D091, revista na D092): o que é o Assistente Certo para quem aluga por
+    temporada, antes do login. É o link que vai no WhatsApp, por isso tem prévia `og:*` completa.
+    Sem preço do produto. Texto com situações da temporada, não atributos; uma cor de destaque (o
+    mar) e o painel de verdade (classes `.passagem`) no mock. Com sessão ativa, o botão leva ao
     painel (`painel_url`) em vez do login. -#}
 {% extends "_publico.html" %}
 {% from "_icones.html" import icone %}
 {% set cta_url = painel_url or "/login" %}
 {% set cta_rotulo = "Ir para o painel" if painel_url else "Entrar no painel" %}
-{% block title %}Atendimento no WhatsApp para imobiliárias{% endblock %}
-{% block og_titulo %}Assistente Certo · atendimento no WhatsApp para imobiliárias{% endblock %}
+{#- `base.html` acrescenta " · Assistente Certo" ao <title>; a prévia usa o mesmo texto completo. -#}
+{% block title %}Atendimento de reservas no WhatsApp para imobiliárias de temporada{% endblock %}
+{% block og_titulo %}{{ self.title() }} · Assistente Certo{% endblock %}
 {% block og_descricao %}{{ subtitulo }}{% endblock %}
 {% block og_extra %}
 <meta property="og:url" content="{{ url_absoluta('/') }}">
@@ -18,13 +19,13 @@
 {% block topo %}
 <header class="topo-landing">
   <div class="topo-landing-linha">
-    <a class="marca" href="/">{{ marca(36) }} <span>Assistente <em>Certo</em></span></a>
+    <a class="marca" href="/">{{ marca(36) }} <span>Assistente Certo</span></a>
     <nav aria-label="Seções">
       <a href="#como-funciona">Como funciona</a>
       <a href="#confianca">Segurança</a>
-      <a href="/ajuda">Ajuda</a>
+      <a href="#perguntas">Perguntas</a>
     </nav>
-    <a class="botao" href="{{ cta_url }}">{{ cta_rotulo }}</a>
+    <a class="botao" href="{{ cta_url }}" aria-label="{{ cta_rotulo }}"><span class="landing-longo">{{ cta_rotulo }}</span><span class="landing-curto" aria-hidden="true">{{ "Painel" if painel_url else "Entrar" }}</span></a>
   </div>
 </header>
 {% endblock %}
@@ -32,91 +33,107 @@
 {% block content %}
 <section class="landing-hero" aria-labelledby="t-hero">
   <div class="landing-hero-texto">
-    <p class="landing-sobre">Para imobiliárias de venda, locação e temporada</p>
-    <h1 id="t-hero">Atendimento no WhatsApp da sua imobiliária que resolve ou chama o corretor certo.</h1>
+    <p class="landing-sobre">Para imobiliárias de aluguel por temporada</p>
+    <h1 id="t-hero">Seu WhatsApp respondendo hóspede às 23h de sábado.</h1>
     <p class="landing-sub">{{ subtitulo }}</p>
     <p class="acoes">
       <a class="botao landing-cta" href="{{ cta_url }}">{{ cta_rotulo }}</a>
       <a class="landing-link" href="#como-funciona">Ver como funciona</a>
     </p>
   </div>
+  {#- Exemplo fictício. O balão do assistente segue o cartão de `app/domain/render.py` (nome, código,
+      capacidade, estimativa e aviso legal), que o código monta; o cartão de baixo segue
+      `panel/_handoff_card.html`. Sem visita: na temporada, o hóspede quer fechar as datas. -#}
   <figure class="landing-tela">
-    <div class="landing-tela-barra"><span>Passagens</span><span>Plantão de hoje</span></div>
+    <div class="landing-tela-barra landing-tela-barra-conversa"><span>WhatsApp da imobiliária</span><span>23:04</span></div>
+    <div class="landing-conversa" aria-hidden="true">
+      <p class="fala hospede">Oi! Tem casa pra 6 pessoas no feriado de novembro? Com piscina, perto da praia</p>
+      <p class="fala assistente"><strong>Casa com piscina na Riviera</strong> (CASA03)<br>Até 8 pessoas · Riviera<br>Estimativa: R$ 2.400,00 (3 noites, 14/11 a 17/11)<br><span class="aviso-valor">Valores estimados e disponibilidade sujeitos à confirmação do corretor.</span></p>
+      <p class="fala hospede">Quero essa. Como faço pra reservar?</p>
+    </div>
+    <div class="landing-tela-barra"><span>Conversas para a equipe</span><span>Hoje</span></div>
     <div class="landing-tela-corpo" aria-hidden="true">
       <article class="passagem">
         <div class="linha-topo"><span class="selo">Esperando há 3 min</span><span class="dica">WhatsApp</span></div>
         <div>
-          <p class="pedido">Casa para 6 pessoas no feriado, com piscina, perto da praia</p>
-          <p class="dica">Cliente · quer visitar antes de fechar</p>
+          <p class="pedido">Casa para 6 no feriado, com piscina, perto da praia</p>
+          <p class="landing-estado">Quer fechar: 14 a 17/11, 6 pessoas</p>
         </div>
-        <div class="opcao"><strong>CASA03 · Casa com piscina na Riviera</strong><br>
-          <span class="aviso-valor">Valor estimado, sujeito à confirmação do corretor.</span></div>
-        <div class="opcao visita"><strong>Visita pré-agendada: sábado, às 10h</strong></div>
+        <div class="opcao"><strong>Casa com piscina na Riviera · 14 a 17/11 · R$ 2.400</strong><br>
+          <span class="aviso-valor">Valor da planilha: confirme com o hóspede antes de fechar.</span></div>
         <div class="acoes"><span class="botao">Assumir</span><span class="botao secundario">Abrir no WhatsApp</span></div>
       </article>
     </div>
-    <figcaption>Exemplo de passagem como o corretor vê no painel: o pedido, o imóvel escolhido e a visita, num lugar só.</figcaption>
+    <figcaption>A conversa acima vira este cartão no painel da sua equipe.</figcaption>
   </figure>
-</section>
-
-<div class="landing-paisagem">
-  <picture>
-    <source srcset="{{ static_url('landing/paisagem-noite.svg') }}" media="(prefers-color-scheme: dark)">
-    <img src="{{ static_url('landing/paisagem-dia.svg') }}" alt="" width="1440" height="240">
-  </picture>
-</div>
-
-<section class="landing-faixa landing-concha" aria-labelledby="t-pilares">
-  <div class="landing-largura">
-    <h2 id="t-pilares">O que o assistente faz pela sua equipe</h2>
-    <ol class="landing-pilares">
-      <li class="pilar pilar-mar">
-        <span class="pilar-num">1</span>
-        <h3>Atendimento imediato com dados reais</h3>
-        <p>Responde dúvidas sobre imóveis de venda, locação e temporada usando apenas o catálogo cadastrado pela imobiliária.</p>
-      </li>
-      <li class="pilar pilar-mata">
-        <span class="pilar-num">2</span>
-        <h3>Agendamento sincronizado com a agenda</h3>
-        <p>Verifica a disponibilidade real dos corretores (incluindo integração com Google Agenda) e confirma visitas sem conflito de horário.</p>
-      </li>
-      <li class="pilar pilar-terra">
-        <span class="pilar-num">3</span>
-        <h3>Passagem humana sem atrito</h3>
-        <p>Encaminha leads prontos para o corretor de plantão com resumo da conversa, e a equipe pode assumir a conversa a qualquer momento.</p>
-      </li>
-    </ol>
-  </div>
 </section>
 
 <section class="landing-faixa landing-areia" id="como-funciona" aria-labelledby="t-como">
   <div class="landing-largura">
-    <h2 id="t-como">Como funciona no dia a dia</h2>
+    <h2 id="t-como">Como funciona</h2>
     <ol class="landing-passos">
-      <li><span class="passo-num">1</span><div><h3>O cliente chama</h3><p>No WhatsApp da imobiliária, a qualquer hora, inclusive à noite e no fim de semana.</p></div></li>
-      <li><span class="passo-num">2</span><div><h3>O assistente responde</h3><p>Com os imóveis, datas e valores do seu catálogo. O que não está na planilha, ele não inventa.</p></div></li>
-      <li><span class="passo-num">3</span><div><h3>A visita entra na agenda</h3><p>Oferece só horários livres do plantão e reserva o escolhido para o corretor confirmar.</p></div></li>
-      <li><span class="passo-num">4</span><div><h3>O corretor assume</h3><p>Recebe o resumo da conversa e continua o atendimento de onde parou.</p></div></li>
+      <li><span class="passo-num">1</span><div><h3>O hóspede chama.</h3><p>No WhatsApp da imobiliária, de madrugada, no domingo, no meio da alta temporada.</p></div></li>
+      <li><span class="passo-num">2</span><div><h3>O assistente responde com o seu catálogo.</h3><p>Datas livres, diária, capacidade e regras da casa. O que não está na planilha, ele não inventa.</p></div></li>
+      <li><span class="passo-num">3</span><div><h3>Quem quer fechar vai para a sua equipe.</h3><p>O assistente não confirma reserva nem cobra sinal: avisa quem está de plantão.</p></div></li>
+      <li><span class="passo-num">4</span><div><h3>Sua equipe fecha.</h3><p>A conversa chega resumida para quem está de plantão. Quando alguém da equipe assume, o assistente sai da conversa.</p></div></li>
     </ol>
+  </div>
+</section>
+
+<section class="landing-faixa landing-paraquem" aria-labelledby="t-paraquem">
+  <div class="landing-largura">
+    <h2 id="t-paraquem">Para quem é</h2>
+    <p>Feito para imobiliárias que perdem reserva por mensagem respondida tarde, repetem a mesma cotação dezenas de vezes no feriado e têm equipe pequena na alta temporada.</p>
   </div>
 </section>
 
 <section class="landing-faixa landing-mar" id="confianca" aria-labelledby="t-confianca">
   <div class="landing-largura">
-    <h2 id="t-confianca">Feito para a imobiliária confiar</h2>
+    <h2 id="t-confianca">Por que dá para confiar</h2>
     <ul class="landing-confianca">
-      <li>{{ icone("ok") }}<div><h3>WhatsApp oficial</h3><p>Só a API oficial do WhatsApp, da Meta. Nada de aplicativo paralelo ou QR code que derruba o número.</p></div></li>
-      <li>{{ icone("planilha") }}<div><h3>Valores do seu catálogo</h3><p>Valores, datas e disponibilidade vêm da planilha aprovada por vocês, sempre com “sujeito à confirmação do corretor”.</p></div></li>
-      <li>{{ icone("escudo") }}<div><h3>Dados protegidos</h3><p>Servidor e backups no Brasil, cada imobiliária separada das outras, de acordo com a LGPD.</p></div></li>
-      <li>{{ icone("pessoa") }}<div><h3>Quem decide é o corretor</h3><p>O assistente não fecha negócio: ele organiza o atendimento e passa a conversa para a sua equipe.</p></div></li>
+      <li>{{ icone("ok") }}<div><h3>WhatsApp oficial da Meta</h3><p>Nada de aplicativo paralelo ou QR code que derruba o número.</p></div></li>
+      <li>{{ icone("planilha") }}<div><h3>Só os seus valores</h3><p>Diárias e datas vêm da planilha que vocês aprovam.</p></div></li>
+      <li>{{ icone("escudo") }}<div><h3>Dados no Brasil</h3><p>Servidor e backups no Brasil. Cada imobiliária isolada das outras, conforme a LGPD.</p></div></li>
+      <li>{{ icone("pessoa") }}<div><h3>Quem fecha é a sua equipe</h3><p>O assistente não confirma reserva sozinho.</p></div></li>
     </ul>
+  </div>
+</section>
+
+<section class="landing-faixa landing-perguntas" id="perguntas" aria-labelledby="t-perguntas">
+  <div class="landing-largura">
+    <h2 id="t-perguntas">Perguntas frequentes</h2>
+    <details>
+      <summary>Preciso trocar de número?</summary>
+      <p>Não. Vocês conectam o número que já usam pelo parceiro oficial da Meta, e o app WhatsApp Business continua funcionando.</p>
+    </details>
+    <details>
+      <summary>Como atualizo valores e datas?</summary>
+      <p>Pela planilha modelo no painel ou por uma planilha Google ligada a ele. Os calendários do Airbnb e do Booking sincronizam a cada 15 minutos. Mudança de valor só vale depois que vocês aprovam.</p>
+    </details>
+    <details>
+      <summary>E quando o assistente não sabe responder?</summary>
+      <p>Ele diz que vai confirmar com a equipe, em vez de inventar, e a dúvida entra no resumo que a equipe recebe.</p>
+    </details>
+    <details>
+      <summary>Quanto tempo leva para começar?</summary>
+      <p>A implantação tem 7 passos no próprio painel. Depois de aprovar a planilha, o assistente passa 2 dias só lendo as conversas, sem responder, antes de atender.</p>
+    </details>
+    <details>
+      <summary>Onde ficam os dados?</summary>
+      <p>Servidor e backups no Brasil, com cada imobiliária isolada das outras. O hóspede pode pedir para parar de receber mensagens escrevendo PARAR.</p>
+    </details>
+    <details>
+      <summary>Também atende venda e locação?</summary>
+      <p>Sim, também responde sobre imóveis de venda e aluguel mensal. A temporada é o foco.</p>
+    </details>
+    <p class="dica">Mais respostas na <a href="/ajuda">central de ajuda</a>.</p>
   </div>
 </section>
 
 <section class="landing-faixa landing-areia landing-final" aria-labelledby="t-final">
   <div class="landing-largura">
-    <h2 id="t-final">Sua equipe já usa o Assistente Certo?</h2>
-    <p>Entre com o seu e-mail e o código do autenticador. Para conhecer, fale com quem enviou este link.</p>
+    <h2 id="t-final">Já usa o Assistente Certo?</h2>
+    <p>Entre com o seu e-mail e o código do autenticador.</p>
     <p class="acoes"><a class="botao landing-cta" href="{{ cta_url }}">{{ cta_rotulo }}</a></p>
   </div>
 </section>
@@ -125,5 +142,8 @@
 <footer class="rodape-publico rodape-landing">
   <nav aria-label="Links"><a href="/ajuda">Ajuda</a><a href="/termos">Termos</a><a href="/politica-de-privacidade">Privacidade</a><a href="/status">Status</a></nav>
   <span>Assistente Certo · um produto BuildToValue</span>
+  {#- Contato comercial (e-mail, WhatsApp) e CNPJ entram aqui quando existirem; com eles, o topo e
+      o fecho ganham "Falar com a gente" (D092). -#}
+  <span class="landing-empresa">DANZEROUM TECNOLOGIA DA INFORMACAO LTDA - ME</span>
 </footer>
 {% endblock %}

@@ -6,6 +6,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Alterado
+- D092: página inicial voltada às imobiliárias de temporada: texto novo (hero, como funciona,
+  para quem é, confiança, perguntas frequentes), mock com a conversa e o cartão da equipe, visual
+  com dois fundos e um destaque, sem a paisagem; rodapé com a razão social.
 - D090: `check-piloto` avisa quando a imobiliária ainda está em implantação (o assistente não
   responde); antes saía como OK.
 - D090: em produção, `PUBLIC_BASE_URL` precisa ser https com domínio público e o cliente OAuth do

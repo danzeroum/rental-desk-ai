@@ -23,9 +23,23 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | V1.1 · Agenda de visitas (D085, D089) | 🚧 etapa 4 de 7 (corretor, painel e Google Agenda) | PR próprio | 1.1 |
 | Piloto com chip de teste (D090) | ✅ concluído | PR próprio | entra na próxima versão |
 | Página inicial pública em `/` (D091) | ✅ concluído | PR próprio | entra na próxima versão |
+| Página inicial voltada à temporada (D092) | ✅ concluído | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Página inicial voltada à temporada (D092) — 10/12/2026
+
+- Texto para imobiliárias de aluguel por temporada (hero, "Como funciona" em 4 passos, "Para quem
+  é", confiança, 6 perguntas frequentes) sem promessas que o produto não cumpre; mock com a
+  conversa no WhatsApp e o cartão da equipe; CSS com dois fundos e um destaque, sans de sistema,
+  sem paisagem. Rodapé com a razão social.
+- Testes: `tests/integration/test_landing.py` (texto, frases proibidas, mock fiel ao
+  `render.py`, perguntas, sem marcador), `tests/unit/test_painel_acessibilidade.py` (pares de
+  contraste novos).
+- Validação visual em 1280, 768 e 360 px, claro e escuro, sem estouro de largura (antes, 9 px em
+  360 px).
+- Fica de fora: "Falar com a gente" e contato no rodapé (faltam e-mail, WhatsApp comercial e CNPJ).
 
 ## Página inicial pública (D091) — 09/12/2026
 

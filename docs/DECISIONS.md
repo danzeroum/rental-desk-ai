@@ -2300,3 +2300,45 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   manter `/` redirecionando e criar `/sobre` (o link principal precisa ser o mais curto).
 - **Fica de fora:** formulário de contato ou de demonstração; tabela de preços; página por
   segmento (M12).
+
+## D092 · Página inicial voltada à temporada, sem cara de modelo gerado
+
+- **Contexto:** a página de D091 tinha texto e padrões visuais de landing gerada (duas listas
+  numeradas seguidas repetindo atendimento, agenda e passagem; títulos-rótulo como "sem atrito";
+  borda lateral de acento; três colunas com borda colorida; sombra deslocada; paisagem decorativa
+  de até 240 px; cinco cores e quatro fundos alternados) e falava a língua da venda (visita,
+  corretor, plantão) para um público que aluga por diária. Revisão pedida pelo produto
+  (10/12/2026), com diagnóstico e texto aprovados antes do código.
+- **Decisão (texto):** público principal são imobiliárias de aluguel por temporada; hero curto
+  ("Seu WhatsApp respondendo hóspede às 23h de sábado."); uma seção "Como funciona" com 4 passos
+  no lugar dos pilares e dos passos; "Para quem é" em prosa; confiança enxuta; seis perguntas
+  frequentes em `<details>` com respostas de `/ajuda` e do SPEC; título e `og:title` iguais;
+  description no `LANDING_SUBTITLE` (só o texto da constante mudou). Frases de até ~18 palavras,
+  situações em vez de atributos, vocabulário da temporada, nada de número ou depoimento inventado.
+- **O que o texto não promete** (o teste barra): pausa quando a equipe responde pelo celular
+  (depende de `WHATSAPP_ECHO_MUTE`, D087/D090); pré-reserva, bloqueio de datas e sinal (o
+  assistente não confirma reserva nem cobra sinal, SPEC seção 1); passagem automática quando
+  falta um dado (RF09: "vou confirmar" e pendência no resumo).
+- **Decisão (visual):** duas cores de fundo (concha e areia) e uma faixa mar para a confiança; o
+  mar é a única cor de destaque; mata só no mock, como cor de estado. Saem `--l-serifa`,
+  `--l-terra`, `--l-praia`, `.pilar*`, `.landing-pilares`, `.landing-concha`, `.landing-paisagem`
+  e os SVGs de `static/landing/` (sem substituto), as faixas amarelas de 3 px, a borda lateral do
+  selo e a sombra deslocada (agora `--sombra-1`). Um só padrão de numeração (número simples em
+  `--suave`). Marca inteira na cor do texto. No topo, em até 24 rem, o botão mostra só "Entrar"
+  (nome completo no `aria-label`), o que acaba com o estouro de largura em 360 px.
+- **Tipografia:** caminho (b), a sans de sistema em peso 600 com `letter-spacing: -.015em`,
+  `text-wrap: balance` nos títulos e `pretty` nos parágrafos, 60ch de largura. Alternativa
+  descartada: auto-hospedar uma serifa (Source Serif 4) só para títulos; seria mais um arquivo e
+  uma licença a manter, por pouco ganho.
+- **Mock do hero:** a conversa no WhatsApp em cima (`.fala`) e o cartão da equipe embaixo
+  (`.passagem`). O balão do assistente repete o cartão que o código monta (`render.py`: nome,
+  código, capacidade, estimativa e `LEGAL_NOTICE`), porque o hóspede vê o código; o cartão da
+  equipe não mostra código nem visita e traz o estado "Quer fechar". O teste de "sem preço"
+  ignora só o mock, onde está a diária fictícia.
+- **Contato comercial:** a página não tem "Falar com a gente" porque ainda não há e-mail,
+  WhatsApp comercial nem CNPJ definidos; o rodapé traz a razão social (DANZEROUM TECNOLOGIA DA
+  INFORMACAO LTDA - ME). Com os dados, o topo e o fecho ganham o botão e o rodapé o contato.
+  Botão sem destino ou marcador no HTML seria "TODO" no caminho do cliente.
+- **Fica fora do escopo:** `base.html` acrescenta " · Assistente Certo" a todo `<title>`, por isso
+  a marca vai no fim do título e do `og:title` (iguais), e não no começo.
+

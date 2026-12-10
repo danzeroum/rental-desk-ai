@@ -446,106 +446,108 @@ dialog.confirmar form label { display: flex; }
 .fala .meta .selo { font-size: var(--t-xs); }
 
 /* ================= página inicial pública (D091) =================
-   Identidade do litoral (manual da marca): mar, mata, areia, terra e concha; títulos com serifa
-   de sistema (nada a baixar, cabe na CSP); cantos discretos e bordas visíveis, cara de sistema. */
+   Revista na D092: duas cores de fundo (concha e areia) e uma faixa escura (mar) para a confiança;
+   uma cor de destaque, o mar. Mata só dentro do mock, como cor de estado, que é a função dela no
+   painel. Títulos na sans de sistema, peso 600; um só padrão de numeração; nada de sombra
+   deslocada, borda lateral de acento ou ilustração decorativa. */
 :root {
-  --l-serifa: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
   --l-mar: #1f5a6e; --l-mar-texto: #fffdf8; --l-mar-suave: #d7e6e9;
-  --l-mata: #3d6a2c; --l-terra: #a65a3a; --l-praia: #e0b356;
+  --l-mata: #3d6a2c;
   --l-areia: #efe6d4; --l-areia-borda: #ddd0b4; --l-concha: #fffdf8;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --l-mar: #133a45; --l-mar-texto: #ece6da; --l-mar-suave: #c6d6d6;
-    --l-mata: #9ccc7a; --l-terra: #e3a07e; --l-praia: #e0b356;
+    --l-mata: #9ccc7a;
     --l-areia: #172225; --l-areia-borda: #2a3a3e; --l-concha: #0f1719;
   }
 }
-.topo-landing { background: var(--l-concha); border-bottom: 3px solid var(--l-praia); }
+.topo-landing { background: var(--l-concha); border-bottom: 1px solid var(--l-areia-borda); }
 .topo-landing-linha { display: flex; align-items: center; gap: var(--e-6); max-width: 72rem; margin: 0 auto;
                       padding: var(--e-3) var(--e-6); }
 .topo-landing .marca { display: flex; align-items: center; gap: var(--e-3); min-height: var(--alvo); margin-right: auto;
-                       font-size: 1.25rem; font-weight: 700; color: var(--texto); text-decoration: none; }
-.topo-landing .marca em { font-style: normal; color: var(--acento-texto); }
+                       font-size: 1.25rem; font-weight: 600; letter-spacing: -.015em; color: var(--texto); text-decoration: none; }
 .topo-landing nav { display: flex; gap: var(--e-4); }
 .topo-landing nav a { display: inline-flex; align-items: center; min-height: var(--alvo); color: var(--texto); font-weight: 600;
                       text-decoration: none; border-bottom: 2px solid transparent; }
-.topo-landing nav a:hover { border-bottom-color: var(--l-praia); }
+.topo-landing nav a:hover { border-bottom-color: var(--acento); }
 .topo-landing .botao, .landing .botao { border-radius: var(--r-sm); }
+.topo-landing .landing-curto { display: none; }
 
-.landing { padding: 0; }
-.landing h1, .landing h2, .landing h3 { font-family: var(--l-serifa); letter-spacing: 0; }
+.landing { padding: 0; background: var(--l-concha); }
+.landing h1, .landing h2, .landing h3 { font-weight: 600; letter-spacing: -.015em; text-wrap: balance; }
+.landing p { text-wrap: pretty; }
 .landing-largura { max-width: 72rem; margin: 0 auto; padding: 0 var(--e-6); }
 
-.landing-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--e-12); align-items: center;
-                max-width: 72rem; margin: 0 auto; padding: var(--e-12) var(--e-6) var(--e-8); }
-.landing-sobre { margin: 0 0 var(--e-4); padding-left: var(--e-3); border-left: 3px solid var(--l-mata);
-                 font-size: var(--t-sm); font-weight: 600; color: var(--suave); }
-.landing-hero h1 { margin: 0 0 var(--e-4); font-size: clamp(1.9rem, 1.3rem + 2.2vw, 2.9rem); line-height: 1.12; font-weight: 700; }
-.landing-sub { margin: 0 0 var(--e-6); font-size: var(--t-lg); line-height: 1.6; color: var(--suave); }
+.landing-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--e-12); align-items: center;
+                max-width: 72rem; margin: 0 auto; padding: var(--e-12) var(--e-6); }
+.landing-sobre { margin: 0 0 var(--e-4); font-size: var(--t-sm); font-weight: 600; color: var(--suave); }
+.landing-hero h1 { margin: 0 0 var(--e-4); font-size: clamp(2rem, 1.4rem + 2.2vw, 3rem); line-height: 1.1; }
+.landing-sub { max-width: 60ch; margin: 0 0 var(--e-6); font-size: var(--t-lg); line-height: 1.6; color: var(--suave); }
 .landing-cta { min-height: 52px; padding: 0 var(--e-8); font-size: var(--t-md); }
 .landing-link { display: inline-flex; align-items: center; min-height: var(--alvo); color: var(--acento-texto); font-weight: 600; }
 
 .landing-tela { margin: 0; border: 1px solid var(--borda-forte); border-radius: var(--r-sm); background: var(--fundo);
-                box-shadow: 6px 6px 0 var(--l-areia-borda); }
+                box-shadow: var(--sombra-1); }
 .landing-tela-barra { display: flex; justify-content: space-between; padding: var(--e-2) var(--e-4); background: var(--l-mar);
                       color: var(--l-mar-texto); font-size: var(--t-sm); font-weight: 600; border-radius: var(--r-sm) var(--r-sm) 0 0; }
+.landing-tela-barra-conversa { background: var(--superficie-2); color: var(--texto); border-bottom: 1px solid var(--borda); }
+.landing-tela-barra + .landing-tela-corpo, .landing-conversa + .landing-tela-barra { border-radius: 0; }
+.landing-conversa { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4); font-size: var(--t-sm); line-height: 1.45; }
+.landing-conversa .fala { margin: 0; }
+.landing-conversa .aviso-valor { display: block; margin-top: var(--e-1); font-size: var(--t-xs); color: var(--suave); }
 .landing-tela-corpo { padding: var(--e-4); }
+.landing-estado { margin-top: var(--e-1); font-size: var(--t-sm); font-weight: 600; color: var(--l-mata); }
 .landing-tela .passagem { border-radius: var(--r-sm); display: flex; flex-direction: column; gap: var(--e-3); }
 .landing-tela .passagem p { margin: 0; }
-.landing-tela .passagem .opcao.visita { border-left: 3px solid var(--l-mata); }
 .landing-tela figcaption { padding: var(--e-3) var(--e-4); border-top: 1px solid var(--borda); font-size: var(--t-sm); color: var(--suave); }
-
-.landing-paisagem { line-height: 0; }
-.landing-paisagem img { display: block; width: 100%; height: clamp(110px, 16vw, 240px); object-fit: cover; object-position: bottom; }
 
 .landing-faixa { padding: var(--e-12) 0; }
 .landing-faixa h2 { margin: 0 0 var(--e-8); font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); }
-.landing-concha { background: var(--l-concha); }
+.landing-faixa p { max-width: 60ch; }
 .landing-areia { background: var(--l-areia); border-top: 1px solid var(--l-areia-borda); border-bottom: 1px solid var(--l-areia-borda); }
 .landing-mar { background: var(--l-mar); color: var(--l-mar-texto); }
 .landing-mar h2, .landing-mar h3 { color: var(--l-mar-texto); }
 
-.landing-pilares { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-6);
-                   grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
-.pilar { border-top: 4px solid var(--acento); padding-top: var(--e-4); }
-.pilar-mata { border-top-color: var(--l-mata); }
-.pilar-terra { border-top-color: var(--l-terra); }
-.pilar-num { font-family: var(--l-serifa); font-size: 2.25rem; font-weight: 700; line-height: 1; color: var(--l-terra); }
-.pilar h3 { margin: var(--e-3) 0 var(--e-2); font-size: 1.25rem; }
-.pilar p { margin: 0; line-height: 1.6; color: var(--suave); }
-
-.landing-passos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0;
-                  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); border: 1px solid var(--l-areia-borda);
-                  background: var(--l-concha); border-radius: var(--r-sm); }
-.landing-passos li { display: flex; gap: var(--e-3); padding: var(--e-6) var(--e-4); border-right: 1px solid var(--l-areia-borda); }
-.landing-passos li:last-child { border-right: 0; }
-.passo-num { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; border: 2px solid var(--l-terra);
-             border-radius: 50%; font-family: var(--l-serifa); font-weight: 700; color: var(--l-terra); }
-.landing-passos h3 { margin: 0 0 var(--e-1); font-size: 1.125rem; }
+.landing-passos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-8);
+                  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.landing-passos li { padding-top: var(--e-4); border-top: 1px solid var(--l-areia-borda); }
+.passo-num { display: block; margin-bottom: var(--e-2); font-size: 1.5rem; font-weight: 600; line-height: 1;
+             color: var(--suave); font-variant-numeric: tabular-nums; }
+.landing-passos h3 { margin: 0 0 var(--e-2); font-size: 1.125rem; }
 .landing-passos p { margin: 0; line-height: 1.55; color: var(--suave); }
+
+.landing-paraquem h2 { margin-bottom: var(--e-4); }
+.landing-paraquem p { margin: 0; font-size: var(--t-lg); line-height: 1.6; }
 
 .landing-confianca { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-6) var(--e-8);
                      grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .landing-confianca li { display: flex; gap: var(--e-4); }
-.landing-confianca .ic { width: 28px; height: 28px; color: var(--l-praia); margin-top: 2px; }
+.landing-confianca .ic { width: 28px; height: 28px; color: var(--l-mar-texto); margin-top: 2px; }
 .landing-confianca h3 { margin: 0 0 var(--e-1); font-size: 1.125rem; }
 .landing-confianca p { margin: 0; line-height: 1.6; color: var(--l-mar-suave); }
 
+.landing-perguntas details { max-width: 60ch; padding: var(--e-3) 0; border-top: 1px solid var(--l-areia-borda); }
+.landing-perguntas details:last-of-type { border-bottom: 1px solid var(--l-areia-borda); }
+.landing-perguntas summary { min-height: var(--alvo); gap: var(--e-4); color: var(--texto); }
+.landing-perguntas summary::after { content: "+"; margin-left: auto; font-size: 1.25rem; font-weight: 600; color: var(--acento-texto); }
+.landing-perguntas details[open] > summary::after { content: "−"; }
+.landing-perguntas details p { margin: 0 0 var(--e-2); line-height: 1.6; color: var(--suave); }
+.landing-perguntas > .landing-largura > .dica { margin-top: var(--e-6); }
+
 .landing-final { text-align: center; }
 .landing-final h2 { margin-bottom: var(--e-3); }
-.landing-final p { color: var(--suave); }
+.landing-final p { margin-left: auto; margin-right: auto; color: var(--suave); }
 .landing-final .acoes { justify-content: center; margin-top: var(--e-4); }
 
-.rodape-landing { padding-top: var(--e-6); background: var(--l-concha); border-top: 3px solid var(--l-praia); }
+.rodape-landing { padding-top: var(--e-6); background: var(--l-concha); border-top: 1px solid var(--l-areia-borda); }
 .rodape-publico nav a { display: inline-flex; align-items: center; min-height: var(--alvo); }
+.rodape-landing .landing-empresa { font-size: var(--t-xs); color: var(--suave); }
 
 @media (max-width: 60rem) {
   .landing-hero { grid-template-columns: 1fr; gap: var(--e-8); padding-top: var(--e-8); }
   .landing-confianca { grid-template-columns: 1fr; }
   .topo-landing nav { display: none; }
-  .landing-passos li { border-right: 0; border-bottom: 1px solid var(--l-areia-borda); }
-  .landing-passos li:last-child { border-bottom: 0; }
 }
 @media (max-width: 40rem) {
   .topo-landing-linha { padding: var(--e-2) var(--e-4); gap: var(--e-3); }
@@ -554,5 +556,8 @@ dialog.confirmar form label { display: flex; }
   .landing-largura, .landing-hero { padding-left: var(--e-4); padding-right: var(--e-4); }
   .landing-faixa { padding: var(--e-8) 0; }
   .landing-cta { width: 100%; }
-  .landing-tela { box-shadow: 4px 4px 0 var(--l-areia-borda); }
+}
+@media (max-width: 24rem) {  /* 360 px: no topo, só "Entrar" (o nome completo fica no aria-label) */
+  .topo-landing .landing-longo { display: none; }
+  .topo-landing .landing-curto { display: inline; }
 }
