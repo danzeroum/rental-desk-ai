@@ -5,6 +5,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Documentação
+- D093: processos do atendimento em BPMN (`docs/processos/`): análise de ponta a ponta, nove
+  modelos (nível 0 e subprocessos com entradas e saídas) e as imagens.
+
 ### Alterado
 - D092: página inicial voltada às imobiliárias de temporada: texto novo (hero, como funciona,
   para quem é, confiança, perguntas frequentes), mock com a conversa e o cartão da equipe, visual

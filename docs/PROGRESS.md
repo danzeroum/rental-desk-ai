@@ -24,9 +24,22 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Piloto com chip de teste (D090) | ✅ concluído | PR próprio | entra na próxima versão |
 | Página inicial pública em `/` (D091) | ✅ concluído | PR próprio | entra na próxima versão |
 | Página inicial voltada à temporada (D092) | ✅ concluído | PR próprio | entra na próxima versão |
+| Processos do atendimento em BPMN (D093) | ✅ concluído | PR próprio | documentação |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Processos do atendimento em BPMN (D093) — 10/12/2026
+
+- Análise do atendimento de ponta a ponta em `docs/processos/ANALISE.md`: participantes, eventos
+  de início, desfechos D1 a D10, os oito subprocessos com entradas e saídas, diferenças por canal
+  e cinco pontos de atenção (conversa esquecida não é medida nem fechada; silêncio de 24 h vence
+  mesmo com o corretor conversando; eco depende de `WHATSAPP_ECHO_MUTE`; mensagem ativa só na
+  janela ou por template).
+- Nove modelos BPMN 2.0 em `docs/processos/bpmn/` (nível 0 e um por subprocesso), gerados por
+  `docs/processos/fonte/` com a biblioteca `danzeroum/bpmn`: 0 erros de validação, lint e
+  soundness, ida e volta do XML sem perda. Imagens em `docs/processos/imagens/`.
+- Sem mudança de código do produto.
 
 ## Página inicial voltada à temporada (D092) — 10/12/2026
 

@@ -2342,3 +2342,21 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Fica fora do escopo:** `base.html` acrescenta " · Assistente Certo" a todo `<title>`, por isso
   a marca vai no fim do título e do `og:title` (iguais), e não no começo.
 
+
+## D093 · Processos do atendimento documentados em BPMN
+
+- **Contexto:** pedido do produto (10/12/2026) de ver o atendimento inteiro em BPMN, da primeira
+  mensagem do hóspede até a imobiliária, com subprocessos e entradas e saídas, incluindo a
+  conversa que fica parada depois da resposta. Não havia mapa de processo no repositório.
+- **Decisão:** análise em `docs/processos/ANALISE.md` (lida do código, não do SPEC) e nove modelos
+  BPMN 2.0 em `docs/processos/bpmn/`: o nível 0 de ponta a ponta com os subprocessos recolhidos e
+  um arquivo por subprocesso. Os modelos são escritos em código (`docs/processos/fonte/`) e
+  gerados com a biblioteca `danzeroum/bpmn`, que valida, faz lint e checa soundness a cada
+  geração; as imagens saem do visualizador da mesma biblioteca pelo bpmnPlay.
+- **Por que gerar em vez de desenhar:** o XML fica revisável em diff, as posições seguem uma
+  grade, e a validação roda toda vez. A biblioteca exporta um processo por documento, por isso
+  cada subprocesso tem o seu arquivo.
+- **Sem dependência nova no produto:** o gerador não entra no `pyproject`, no Docker nem no CI;
+  roda só quando os processos mudam, com `BPMN_LIB` apontando para a biblioteca compilada.
+- **Alternativas:** bpmn-js ou Camunda Modeler (desenho à mão, sem validação no repositório);
+  Mermaid (não é BPMN).
