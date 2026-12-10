@@ -12,6 +12,7 @@ from html import unescape
 import pytest
 
 from app.core.config import Settings
+from app.web.routes_auth import LANDING_SUBTITLE
 from tests.conftest import make_settings
 from tests.integration.panel_client import PanelClient, panel_client
 from tests.integration.test_panel_manager import Team, team  # noqa: F401
@@ -42,7 +43,7 @@ def test_anonymous_visitor_sees_the_landing_with_login_buttons(panel: PanelClien
     response = panel.get("/")
     assert response.status_code == 200
     page = response.text
-    assert HERO in page and "Responde clientes 24h com base no seu catálogo" in page
+    assert HERO in page and LANDING_SUBTITLE in page
     assert all(pilar in page for pilar in PILARES)
     assert "imóveis de venda, locação e temporada" in page  # as três modalidades (D052)
     assert "e a equipe pode assumir a conversa a qualquer momento" in page
@@ -62,12 +63,13 @@ def test_landing_has_absolute_open_graph_for_whatsapp(panel: PanelClient) -> Non
     assert _meta(page, "og:site_name") == "Assistente Certo"
     assert _meta(page, "og:type") == "website"
     assert _meta(page, "og:url") == f"{SITE}/"
-    assert _meta(page, "og:title").startswith("Assistente Certo")
-    assert _meta(page, "og:description").startswith("Responde clientes 24h")
+    title = "Atendimento de reservas no WhatsApp para imobiliárias de temporada · Assistente Certo"
+    assert _meta(page, "og:title") == title and f"<title>{title}</title>" in page
+    assert _meta(page, "og:description") == LANDING_SUBTITLE
     assert re.fullmatch(rf"{SITE}/static/marca/og-image\.png\?v=[0-9a-f]{{12}}",
                         _meta(page, "og:image"))  # fmt: skip
     assert f'<link rel="canonical" href="{SITE}/">' in page
-    assert '<meta name="description" content="Responde clientes 24h' in page
+    assert f'<meta name="description" content="{LANDING_SUBTITLE}">' in page
 
 
 def test_landing_footer_and_csp(panel: PanelClient) -> None:

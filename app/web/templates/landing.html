@@ -7,8 +7,9 @@
 {% from "_icones.html" import icone %}
 {% set cta_url = painel_url or "/login" %}
 {% set cta_rotulo = "Ir para o painel" if painel_url else "Entrar no painel" %}
-{% block title %}Atendimento no WhatsApp para imobiliárias{% endblock %}
-{% block og_titulo %}Assistente Certo · atendimento no WhatsApp para imobiliárias{% endblock %}
+{#- `base.html` acrescenta " · Assistente Certo" ao <title>; a prévia usa o mesmo texto completo. -#}
+{% block title %}Atendimento de reservas no WhatsApp para imobiliárias de temporada{% endblock %}
+{% block og_titulo %}{{ self.title() }} · Assistente Certo{% endblock %}
 {% block og_descricao %}{{ subtitulo }}{% endblock %}
 {% block og_extra %}
 <meta property="og:url" content="{{ url_absoluta('/') }}">
