@@ -10,7 +10,7 @@
   <bpmn:process id="P08_conversa_parada" name="08 · Conversa parada (esquecida) e retenção" isExecutable="false">
     <bpmn:extensionElements>
       <bpmnr:diagram originalId="P08_conversa_parada" description="O hóspede teve a resposta e não escreveu mais: o que acontece com a conversa e com os dados." />
-      <bpmnr:version versionId="80bd20d1-13da-494f-ad9f-ed2a28f1ac3e" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:24:26.333Z" />
+      <bpmnr:version versionId="ff129762-6c7b-4680-a5ed-ae79ec6c1d65" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:38:27.465Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_P08_conversa_parada">
       <bpmn:lane id="L_conversa" name="Conversa">

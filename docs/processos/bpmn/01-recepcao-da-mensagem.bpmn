@@ -7,7 +7,7 @@
   <bpmn:process id="P01_recepcao" name="01 · Recepção da mensagem" isExecutable="false">
     <bpmn:extensionElements>
       <bpmnr:diagram originalId="P01_recepcao" description="Webhook oficial: assinatura, tipo de evento, gravação idempotente, anti-abuso e debounce." />
-      <bpmnr:version versionId="42f6eb3a-a480-4db4-bfa1-9ae09e1817b8" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:24:26.301Z" />
+      <bpmnr:version versionId="8309e6c5-9d11-486a-b635-ea08b8e536e9" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:38:27.417Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_P01_recepcao">
       <bpmn:lane id="L_webhook" name="Webhook (app)">

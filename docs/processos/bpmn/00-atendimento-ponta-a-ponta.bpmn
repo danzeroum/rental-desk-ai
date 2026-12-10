@@ -22,7 +22,7 @@
   <bpmn:process id="P00_atendimento" name="00 · Atendimento de ponta a ponta" isExecutable="false">
     <bpmn:extensionElements>
       <bpmnr:diagram originalId="P00_atendimento" description="Da primeira mensagem do hóspede ao desfecho da conversa, inclusive a esquecida." />
-      <bpmnr:version versionId="43522420-20cf-4a11-bdd9-3144fcf98e3a" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:24:26.281Z" />
+      <bpmnr:version versionId="002baae6-fd6f-4de9-b72a-2c9e76e2c158" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:38:27.390Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_P00_atendimento">
       <bpmn:lane id="L_resposta" name="Recepção e resposta (app e worker)">

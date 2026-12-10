@@ -6,7 +6,7 @@
   <bpmn:process id="P03_motor" name="03 · Motor de resposta" isExecutable="false">
     <bpmn:extensionElements>
       <bpmnr:diagram originalId="P03_motor" description="Uma volta da conversa: atalhos, extração pela IA, decisão e busca pelo código, texto por template e validador." />
-      <bpmnr:version versionId="1175fb01-75fd-47d7-89d6-ebd964ed0dc0" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:24:26.310Z" />
+      <bpmnr:version versionId="c2a2e1af-f463-4447-bfe5-428bebd7b578" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:38:27.431Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_P03_motor">
       <bpmn:lane id="L_motor" name="Motor (código)">

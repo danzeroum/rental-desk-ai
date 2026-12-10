@@ -6,7 +6,7 @@
   <bpmn:process id="P02_portoes" name="02 · Portões de atendimento" isExecutable="false">
     <bpmn:extensionElements>
       <bpmnr:diagram originalId="P02_portoes" description="O worker reserva o lote e decide se a conversa recebe resposta; áudio vira texto." />
-      <bpmnr:version versionId="0e2b3788-a2cf-4ffe-9180-d5200a9f72bf" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:24:26.306Z" />
+      <bpmnr:version versionId="69fa37d0-f18d-448f-866e-4939c5a42f8a" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:38:27.426Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_P02_portoes">
       <bpmn:lane id="L_proc" name="Processador (worker)">

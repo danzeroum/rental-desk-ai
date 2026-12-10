@@ -2360,3 +2360,35 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   roda só quando os processos mudam, com `BPMN_LIB` apontando para a biblioteca compilada.
 - **Alternativas:** bpmn-js ou Camunda Modeler (desenho à mão, sem validação no repositório);
   Mermaid (não é BPMN).
+
+
+## D094 · Página pública /fluxo com os processos em BPMN explicados
+
+- **Contexto:** pedido do produto (10/12/2026) de uma página em `assistentecerto.com/fluxo` que
+  explique os nove modelos da D093 a quem nunca viu BPMN (o dono de imobiliária), com os desenhos
+  originais abertos em tela grande e a explicação de cada fluxo e de como foi feito, seguindo as
+  ideias do "Prompt Universal de Página Educativa Autoexplicativa" (THEI).
+- **Decisão:** rota pública `GET /fluxo` em `app/web/routes_public.py`, template
+  `public/fluxo.html` sobre `_publico.html` (mesmo rodapé e prévia `og:*`), com `static/fluxo.css`
+  e `static/fluxo.js` próprios. Do prompt ficaram: barra de progresso da leitura, sumário com
+  seção ativa e progresso guardado no navegador, trilhas de leitura, atalhos de teclado, tema
+  claro/escuro escolhido pela pessoa (`localStorage.theme`, padrão do sistema), metáfora única
+  (linha de metrô), "Em uma frase" no fim de cada seção, glossário com definição ao passar o mouse,
+  quiz, flashcards, simulador de situações, matriz de participação, FAQ, impressão e movimento
+  reduzido.
+- **Os originais:** cada fluxo mostra o SVG desenhado pelo visualizador da biblioteca BPMN (vetor,
+  dá zoom sem perder nitidez) e oferece o `.bpmn` para baixar. O visor em tela grande tem zoom,
+  arraste e pinça, e leva o desenho até as peças de cada passo, destacadas a partir das caixas do
+  próprio diagrama (`diagramas.json`, gerado por `docs/processos/fonte/pagina.mjs`).
+- **Partes divididas em vez de arquivo único:** o prompt pede um HTML autossuficiente, mas a CSP do
+  site (`script-src 'self'; style-src 'self'`) proíbe script e estilo embutidos; por isso CSS e JS
+  vão em arquivos, e o JS só ajusta posição e transformação pelo CSSOM.
+- **Conteúdo:** tirado de `docs/processos/ANALISE.md`; não promete o que o produto não faz (o
+  silêncio pelo eco do app só com a opção ligada, D087/D090; visita só confirmada pelo corretor;
+  dois prazos que dependem da configuração aparecem sem número). O exemplo guiado é marcado como
+  ilustrativo.
+- **Sem dependência nova:** JavaScript sem biblioteca. Os arquivos de `static/fluxo/` são gerados
+  e versionados (cerca de 600 KB), porque o produto não roda Node.
+- **Alternativas:** PNG em vez de SVG (pesado e borra no zoom); bpmn-js para desenhar o `.bpmn` no
+  navegador (dependência grande e desenho diferente do da biblioteca); página fora do app, num
+  site estático (perde o rodapé, a CSP e os testes do resto do site).

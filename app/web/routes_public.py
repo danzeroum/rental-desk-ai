@@ -1,4 +1,5 @@
-"""Páginas de produto (RF31): central de ajuda, termos, política de privacidade e status.
+"""Páginas de produto (RF31): central de ajuda, termos, política de privacidade, status e o mapa
+dos processos do atendimento em BPMN (/fluxo, D094).
 
 Públicas (sem login). Os textos ficam em `app/web/content` (Markdown) e são lidos uma vez.
 A página de status diz só se cada parte está funcionando, sem detalhe interno.
@@ -60,6 +61,12 @@ async def product_page(request: Request) -> Response:
     return render(
         request, "public/page.html", {"title": title, "body": body, "back": None, "pages": None}
     )
+
+
+@router.get("/fluxo", response_class=HTMLResponse)
+async def flow_page(request: Request) -> Response:
+    """Os processos do atendimento em BPMN, explicados para quem nunca viu BPMN (D094)."""
+    return render(request, "public/fluxo.html")
 
 
 async def _service_alive(redis: Any, service: str) -> str:

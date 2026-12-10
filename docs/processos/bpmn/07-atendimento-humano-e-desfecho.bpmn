@@ -10,7 +10,7 @@
   <bpmn:process id="P07_atendimento_humano" name="07 · Atendimento humano, devolução e desfecho" isExecutable="false">
     <bpmn:extensionElements>
       <bpmnr:diagram originalId="P07_atendimento_humano" description="A equipe atende pelo app; o assistente fica em silêncio até a devolução ou o fim do prazo; o desfecho é marcado no painel." />
-      <bpmnr:version versionId="d0f7c5dd-f5f1-4c21-ac10-277bf533a3f5" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:24:26.329Z" />
+      <bpmnr:version versionId="52bdde7b-8f3b-4caa-9cce-80c70297d095" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:38:27.459Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_P07_atendimento_humano">
       <bpmn:lane id="L_conversa" name="Conversa (worker)">

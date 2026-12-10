@@ -60,6 +60,24 @@ docs/processos/fonte/imagens/fotografar.cjs`. Os rótulos de eventos, gateways, 
 desenhados por essa página com quebra mais larga, porque o visualizador corta o rótulo na largura
 do símbolo (36 px num evento).
 
+## Página pública /fluxo (D094)
+
+A página `assistentecerto.com/fluxo` (`app/web/templates/public/fluxo.html`) explica os nove
+modelos para quem nunca viu BPMN e mostra os desenhos originais em tela grande. Ela usa os arquivos
+de `app/web/static/fluxo/`: o `.bpmn`, o SVG de cada modelo e `diagramas.json` (o `viewBox` de
+cada SVG e a caixa de cada elemento, lida do diagrama), com que o visor leva o desenho até o passo
+clicado. Depois de regenerar os modelos, com o bpmnPlay no ar como acima:
+
+```bash
+BPMN_DIR=docs/processos/bpmn OUT=/tmp/svgs node docs/processos/fonte/imagens/exportar-svg.cjs
+SVG_DIR=/tmp/svgs node docs/processos/fonte/pagina.mjs
+```
+
+O `exportar-svg.cjs` grava o SVG desenhado pelo `ViewerCanvas` como arquivo autossuficiente (cores
+e fontes fixadas, sem `var()`, `style` nem classes), porque a CSP do site não aceita estilo
+embutido. Os passos da página citam elementos pelo `id` do modelo (`data-nos`); se um `id` mudar em
+`modelos.mjs`, `tests/integration/test_fluxo.py` aponta o passo que ficou sem elemento.
+
 ## Avisos conhecidos do gerador
 
 - `START_EVENT_INCOMING` em evento de início de mensagem: a biblioteca conta o fluxo de mensagem

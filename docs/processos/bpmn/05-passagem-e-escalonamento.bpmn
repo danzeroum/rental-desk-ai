@@ -16,7 +16,7 @@
   <bpmn:process id="P05_passagem" name="05 · Passagem ao corretor e escalonamento" isExecutable="false">
     <bpmn:extensionElements>
       <bpmnr:diagram originalId="P05_passagem" description="Aviso ao corretor da vez, rodízio a cada 10 min, alerta aos 15 min, aviso ao hóspede aos 60 min." />
-      <bpmnr:version versionId="7490623f-d4ee-4799-8000-b0481a27aa69" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:24:26.320Z" />
+      <bpmnr:version versionId="8ec66260-a355-404c-9afe-61f49a35dc85" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:38:27.445Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_P05_passagem">
       <bpmn:lane id="L_worker" name="Worker">
@@ -91,7 +91,7 @@
         <bpmn:timeCycle>R/PT60S</bpmn:timeCycle>
       </bpmn:timerEventDefinition>
     </bpmn:startEvent>
-    <bpmn:serviceTask id="mede" name="Mede o tempo sem assumir (cada passagem aberta)">
+    <bpmn:serviceTask id="mede" name="Mede o tempo de cada passagem">
       <bpmn:extensionElements>
         <bpmnr:meta />
         <bpmnr:property name="entradas" value="&quot;Passagens abertas, horário dos corretores&quot;" />

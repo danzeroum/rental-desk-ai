@@ -6,6 +6,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Documentação
+- D094: página pública `/fluxo` com os nove fluxos em BPMN explicados para quem nunca viu BPMN:
+  desenhos originais em tela grande com destaque de cada passo, legenda das peças, simulador,
+  finais, glossário, quiz e flashcards.
 - D093: processos do atendimento em BPMN (`docs/processos/`): análise de ponta a ponta, nove
   modelos (nível 0 e subprocessos com entradas e saídas) e as imagens.
 

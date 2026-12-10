@@ -1,0 +1,486 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="Definitions_P06_visita" targetNamespace="http://bpmn-react.io/bpmn" exporter="bpmn-react" exporterVersion="1.0.0">
+  <bpmn:message id="M_escolha" name="Horário escolhido pelo hóspede" />
+  <bpmn:message id="M_hold" name="Aviso do pré-agendamento" />
+  <bpmn:message id="M_confirma" name="Corretor confirma a visita" />
+  <bpmn:message id="M_recusa" name="Corretor recusa o horário" />
+  <bpmn:message id="M_combinar" name="Combinar a visita com o hóspede" />
+  <bpmn:collaboration id="Collaboration_P06_visita">
+    <bpmn:participant id="Pool_assistente" name="Assistente Certo" processRef="P06_visita" />
+    <bpmn:participant id="Pool_imobiliaria" name="Imobiliária" processRef="P06_visita" />
+    <bpmn:messageFlow id="P06_visita_f33" sourceRef="hold" targetRef="c_aviso" name="aviso com o horário" />
+    <bpmn:messageFlow id="P06_visita_f34" sourceRef="c_confirma" targetRef="confirmou" name="1" />
+    <bpmn:messageFlow id="P06_visita_f35" sourceRef="c_recusa" targetRef="recusou" name="2" />
+    <bpmn:messageFlow id="P06_visita_f36" sourceRef="combina" targetRef="g_aviso" name="combinar" />
+  </bpmn:collaboration>
+  <bpmn:process id="P06_visita" name="06 · Visita (pré-agendamento)" isExecutable="false">
+    <bpmn:extensionElements>
+      <bpmnr:diagram originalId="P06_visita" description="Oferta de horários livres, escolha do hóspede, confirmação ou recusa do corretor, nova oferta e vencimento." />
+      <bpmnr:version versionId="85c2768a-b51e-45be-9444-e68c47fcfaae" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:38:27.452Z" />
+    </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_P06_visita">
+      <bpmn:lane id="L_agenda" name="Conversa e agenda (worker)">
+        <bpmn:flowNodeRef>inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>junta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>livres</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>ha</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>oferece</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>escolhe</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>hold</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>aguarda</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>confirmou</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>confirma</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>avisa_hospede</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_confirmada</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>recusou</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>libera</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>reoferta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>junta_combina</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>combina</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_combinar</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_sched" name="Scheduler (a cada 5 min)">
+        <bpmn:flowNodeRef>vence</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>expira</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_vencido</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_corretor" name="Corretor">
+        <bpmn:flowNodeRef>c_aviso</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_pode</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_confirma</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_recusa</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_junta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_fim</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_gestor" name="Gestor">
+        <bpmn:flowNodeRef>g_aviso</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g_combina</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g_fim</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="inicio" name="Pedido de visita com imóvel em foco" />
+    <bpmn:exclusiveGateway id="junta" name="" />
+    <bpmn:dataStoreReference id="agendas" name="Agenda interna e Google Agenda">
+      <bpmn:extensionElements>
+        <bpmnr:meta type="dataStore" />
+      </bpmn:extensionElements>
+    </bpmn:dataStoreReference>
+    <bpmn:serviceTask id="livres" name="Busca horários livres de verdade">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Agenda interna, free/busy do Google, horários recusados&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Até 3 horários livres&quot;" />
+        <bpmnr:property name="regra" value="&quot;Google fora do ar: cai na agenda interna&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:dataInputAssociation id="P06_visita_f23">
+        <bpmn:sourceRef>agendas</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="ha" name="Há horário livre?" />
+    <bpmn:sendTask id="oferece" name="Oferece até 3 horários">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Horários livres&quot;" />
+        <bpmnr:property name="saidas" value="&quot;\&quot;1) qui 17/12 às 10h, 2) …\&quot;&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="escolhe" name="Hóspede escolhe (lido sem IA)">
+      <bpmn:messageEventDefinition id="escolhe_def" messageRef="M_escolha" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="hold" name="Pré-agenda e liga à passagem">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Horário escolhido&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Pré-agendamento (hold) ligado à passagem de visita&quot;" />
+        <bpmnr:property name="regra" value="&quot;D085: o assistente nunca confirma sozinho&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:eventBasedGateway id="aguarda" name="Aguarda o corretor" />
+    <bpmn:intermediateCatchEvent id="confirmou" name="Corretor confirma">
+      <bpmn:messageEventDefinition id="confirmou_def" messageRef="M_confirma" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="confirma" name="Confirma e cria o evento no Google Agenda">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Pré-agendamento, corretor&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Visita confirmada; evento externo, se conectado&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="avisa_hospede" name="Avisa o hóspede da visita confirmada">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Visita confirmada&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Mensagem ao hóspede&quot;" />
+        <bpmnr:property name="regra" value="&quot;WhatsApp: só dentro da janela de 24 h, senão o painel avisa o corretor&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="fim_confirmada" name="Visita confirmada" />
+    <bpmn:intermediateCatchEvent id="recusou" name="Corretor recusa o horário">
+      <bpmn:messageEventDefinition id="recusou_def" messageRef="M_recusa" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="libera" name="Libera o horário (e o evento externo)">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Pré-agendamento recusado&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Horário livre de novo&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="reoferta" name="Ainda pode reoferecer?" />
+    <bpmn:textAnnotation id="nota_reoferta" name="Até max_reoffers (padrão 2) por passagem, com horário livre e janela para escrever ao hóspede." />
+    <bpmn:exclusiveGateway id="junta_combina" name="" />
+    <bpmn:sendTask id="combina" name="A equipe combina direto; avisa o gestor">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Sem horário, limite de reofertas ou sem janela&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Aviso ao gestor&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="fim_combinar" name="Combinar com a equipe" />
+    <bpmn:intermediateCatchEvent id="vence" name="Pré-agendamento vence sem resposta">
+      <bpmn:timerEventDefinition id="vence_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="expira" name="Marca como vencido">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Hold vencido&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Pré-agendamento expirado&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="fim_vencido" name="Visita vencida" />
+    <bpmn:startEvent id="c_aviso" name="Aviso com o horário pré-agendado">
+      <bpmn:messageEventDefinition id="c_aviso_def" messageRef="M_hold" />
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="c_pode" name="Pode no horário?" />
+    <bpmn:userTask id="c_confirma" name="Responde 1 ou confirma no painel">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Horário&quot;" />
+        <bpmnr:property name="saidas" value="&quot;\&quot;1\&quot; ou Confirmar&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="c_recusa" name="Responde 2 ou pede outro horário">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Horário&quot;" />
+        <bpmnr:property name="saidas" value="&quot;\&quot;2\&quot; ou Outro horário no painel&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="c_junta" name="" />
+    <bpmn:endEvent id="c_fim" name="Respondeu" />
+    <bpmn:startEvent id="g_aviso" name="Aviso: combinar com o hóspede">
+      <bpmn:messageEventDefinition id="g_aviso_def" messageRef="M_combinar" />
+    </bpmn:startEvent>
+    <bpmn:manualTask id="g_combina" name="Combina a visita com o hóspede">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Aviso ao gestor&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Visita combinada fora do sistema&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:manualTask>
+    <bpmn:endEvent id="g_fim" name="Combinado" />
+    <bpmn:sequenceFlow id="P06_visita_f1" sourceRef="inicio" targetRef="junta" />
+    <bpmn:sequenceFlow id="P06_visita_f2" sourceRef="junta" targetRef="livres" />
+    <bpmn:sequenceFlow id="P06_visita_f3" sourceRef="livres" targetRef="ha" />
+    <bpmn:sequenceFlow id="P06_visita_f4" sourceRef="ha" targetRef="oferece" name="sim" />
+    <bpmn:sequenceFlow id="P06_visita_f5" sourceRef="ha" targetRef="junta_combina" name="não" />
+    <bpmn:sequenceFlow id="P06_visita_f6" sourceRef="junta_combina" targetRef="combina" />
+    <bpmn:sequenceFlow id="P06_visita_f7" sourceRef="oferece" targetRef="escolhe" />
+    <bpmn:sequenceFlow id="P06_visita_f8" sourceRef="escolhe" targetRef="hold" />
+    <bpmn:sequenceFlow id="P06_visita_f9" sourceRef="hold" targetRef="aguarda" />
+    <bpmn:sequenceFlow id="P06_visita_f10" sourceRef="aguarda" targetRef="confirmou" />
+    <bpmn:sequenceFlow id="P06_visita_f11" sourceRef="aguarda" targetRef="recusou" />
+    <bpmn:sequenceFlow id="P06_visita_f12" sourceRef="aguarda" targetRef="vence" />
+    <bpmn:sequenceFlow id="P06_visita_f13" sourceRef="confirmou" targetRef="confirma" />
+    <bpmn:sequenceFlow id="P06_visita_f14" sourceRef="confirma" targetRef="avisa_hospede" />
+    <bpmn:sequenceFlow id="P06_visita_f15" sourceRef="avisa_hospede" targetRef="fim_confirmada" />
+    <bpmn:sequenceFlow id="P06_visita_f16" sourceRef="recusou" targetRef="libera" />
+    <bpmn:sequenceFlow id="P06_visita_f17" sourceRef="libera" targetRef="reoferta" />
+    <bpmn:sequenceFlow id="P06_visita_f18" sourceRef="reoferta" targetRef="junta" name="sim" />
+    <bpmn:sequenceFlow id="P06_visita_f19" sourceRef="reoferta" targetRef="junta_combina" name="não" />
+    <bpmn:sequenceFlow id="P06_visita_f20" sourceRef="combina" targetRef="fim_combinar" />
+    <bpmn:sequenceFlow id="P06_visita_f21" sourceRef="vence" targetRef="expira" />
+    <bpmn:sequenceFlow id="P06_visita_f22" sourceRef="expira" targetRef="fim_vencido" />
+    <bpmn:association id="P06_visita_f24" sourceRef="reoferta" targetRef="nota_reoferta" />
+    <bpmn:sequenceFlow id="P06_visita_f25" sourceRef="c_aviso" targetRef="c_pode" />
+    <bpmn:sequenceFlow id="P06_visita_f26" sourceRef="c_pode" targetRef="c_confirma" name="sim" />
+    <bpmn:sequenceFlow id="P06_visita_f27" sourceRef="c_pode" targetRef="c_recusa" name="não" />
+    <bpmn:sequenceFlow id="P06_visita_f28" sourceRef="c_confirma" targetRef="c_junta" />
+    <bpmn:sequenceFlow id="P06_visita_f29" sourceRef="c_recusa" targetRef="c_junta" />
+    <bpmn:sequenceFlow id="P06_visita_f30" sourceRef="c_junta" targetRef="c_fim" />
+    <bpmn:sequenceFlow id="P06_visita_f31" sourceRef="g_aviso" targetRef="g_combina" />
+    <bpmn:sequenceFlow id="P06_visita_f32" sourceRef="g_combina" targetRef="g_fim" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_P06_visita">
+      <bpmndi:BPMNShape id="Pool_assistente_di" bpmnElement="Pool_assistente" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="2668" height="500" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_agenda_di" bpmnElement="L_agenda" isHorizontal="true">
+        <dc:Bounds x="30" y="0" width="2638" height="380" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_sched_di" bpmnElement="L_sched" isHorizontal="true">
+        <dc:Bounds x="30" y="380" width="2638" height="120" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_imobiliaria_di" bpmnElement="Pool_imobiliaria" isHorizontal="true">
+        <dc:Bounds x="0" y="530" width="2668" height="360" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_corretor_di" bpmnElement="L_corretor" isHorizontal="true">
+        <dc:Bounds x="30" y="530" width="2638" height="230" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_gestor_di" bpmnElement="L_gestor" isHorizontal="true">
+        <dc:Bounds x="30" y="760" width="2638" height="130" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="inicio_di" bpmnElement="inicio">
+        <dc:Bounds x="122" y="172" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="junta_di" bpmnElement="junta">
+        <dc:Bounds x="290" y="165" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="agendas_di" bpmnElement="agendas">
+        <dc:Bounds x="465" y="25" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="livres_di" bpmnElement="livres">
+        <dc:Bounds x="425" y="154" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ha_di" bpmnElement="ha">
+        <dc:Bounds x="640" y="165" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="oferece_di" bpmnElement="oferece">
+        <dc:Bounds x="775" y="154" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="escolhe_di" bpmnElement="escolhe">
+        <dc:Bounds x="997" y="172" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="hold_di" bpmnElement="hold">
+        <dc:Bounds x="1125" y="154" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="aguarda_di" bpmnElement="aguarda">
+        <dc:Bounds x="1340" y="165" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="confirmou_di" bpmnElement="confirmou">
+        <dc:Bounds x="1477" y="52" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="confirma_di" bpmnElement="confirma">
+        <dc:Bounds x="1650" y="34" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="avisa_hospede_di" bpmnElement="avisa_hospede">
+        <dc:Bounds x="1825" y="34" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_confirmada_di" bpmnElement="fim_confirmada">
+        <dc:Bounds x="2047" y="52" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="recusou_di" bpmnElement="recusou">
+        <dc:Bounds x="1567" y="172" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="libera_di" bpmnElement="libera">
+        <dc:Bounds x="1670" y="154" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="reoferta_di" bpmnElement="reoferta">
+        <dc:Bounds x="1865" y="165" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="nota_reoferta_di" bpmnElement="nota_reoferta">
+        <dc:Bounds x="2155" y="158" width="170" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="junta_combina_di" bpmnElement="junta_combina">
+        <dc:Bounds x="2040" y="265" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="combina_di" bpmnElement="combina">
+        <dc:Bounds x="2175" y="254" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_combinar_di" bpmnElement="fim_combinar">
+        <dc:Bounds x="2397" y="272" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="vence_di" bpmnElement="vence">
+        <dc:Bounds x="1412" y="422" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="expira_di" bpmnElement="expira">
+        <dc:Bounds x="1670" y="404" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_vencido_di" bpmnElement="fim_vencido">
+        <dc:Bounds x="1892" y="422" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_aviso_di" bpmnElement="c_aviso">
+        <dc:Bounds x="1172" y="627" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_pode_di" bpmnElement="c_pode">
+        <dc:Bounds x="1340" y="620" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_confirma_di" bpmnElement="c_confirma">
+        <dc:Bounds x="1430" y="554" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_recusa_di" bpmnElement="c_recusa">
+        <dc:Bounds x="1520" y="664" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_junta_di" bpmnElement="c_junta">
+        <dc:Bounds x="1730" y="620" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_fim_di" bpmnElement="c_fim">
+        <dc:Bounds x="1872" y="627" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_aviso_di" bpmnElement="g_aviso">
+        <dc:Bounds x="2222" y="807" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_combina_di" bpmnElement="g_combina">
+        <dc:Bounds x="2350" y="789" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_fim_di" bpmnElement="g_fim">
+        <dc:Bounds x="2572" y="807" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="P06_visita_f1_di" bpmnElement="P06_visita_f1">
+        <di:waypoint x="158" y="190" />
+        <di:waypoint x="290" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f2_di" bpmnElement="P06_visita_f2">
+        <di:waypoint x="340" y="190" />
+        <di:waypoint x="425" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f3_di" bpmnElement="P06_visita_f3">
+        <di:waypoint x="555" y="190" />
+        <di:waypoint x="640" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f4_di" bpmnElement="P06_visita_f4">
+        <di:waypoint x="690" y="190" />
+        <di:waypoint x="775" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f5_di" bpmnElement="P06_visita_f5">
+        <di:waypoint x="665" y="215" />
+        <di:waypoint x="665" y="340" />
+        <di:waypoint x="2065" y="340" />
+        <di:waypoint x="2065" y="315" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f6_di" bpmnElement="P06_visita_f6">
+        <di:waypoint x="2090" y="290" />
+        <di:waypoint x="2175" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f7_di" bpmnElement="P06_visita_f7">
+        <di:waypoint x="905" y="190" />
+        <di:waypoint x="997" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f8_di" bpmnElement="P06_visita_f8">
+        <di:waypoint x="1033" y="190" />
+        <di:waypoint x="1125" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f9_di" bpmnElement="P06_visita_f9">
+        <di:waypoint x="1255" y="190" />
+        <di:waypoint x="1340" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f10_di" bpmnElement="P06_visita_f10">
+        <di:waypoint x="1365" y="165" />
+        <di:waypoint x="1365" y="70" />
+        <di:waypoint x="1477" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f11_di" bpmnElement="P06_visita_f11">
+        <di:waypoint x="1390" y="190" />
+        <di:waypoint x="1567" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f12_di" bpmnElement="P06_visita_f12">
+        <di:waypoint x="1365" y="215" />
+        <di:waypoint x="1365" y="440" />
+        <di:waypoint x="1412" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f13_di" bpmnElement="P06_visita_f13">
+        <di:waypoint x="1513" y="70" />
+        <di:waypoint x="1650" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f14_di" bpmnElement="P06_visita_f14">
+        <di:waypoint x="1780" y="70" />
+        <di:waypoint x="1825" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f15_di" bpmnElement="P06_visita_f15">
+        <di:waypoint x="1955" y="70" />
+        <di:waypoint x="2047" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f16_di" bpmnElement="P06_visita_f16">
+        <di:waypoint x="1603" y="190" />
+        <di:waypoint x="1670" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f17_di" bpmnElement="P06_visita_f17">
+        <di:waypoint x="1800" y="190" />
+        <di:waypoint x="1865" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f18_di" bpmnElement="P06_visita_f18">
+        <di:waypoint x="1890" y="165" />
+        <di:waypoint x="1890" y="132" />
+        <di:waypoint x="315" y="132" />
+        <di:waypoint x="315" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f19_di" bpmnElement="P06_visita_f19">
+        <di:waypoint x="1890" y="215" />
+        <di:waypoint x="1890" y="290" />
+        <di:waypoint x="2040" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f20_di" bpmnElement="P06_visita_f20">
+        <di:waypoint x="2305" y="290" />
+        <di:waypoint x="2397" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f21_di" bpmnElement="P06_visita_f21">
+        <di:waypoint x="1448" y="440" />
+        <di:waypoint x="1670" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f22_di" bpmnElement="P06_visita_f22">
+        <di:waypoint x="1800" y="440" />
+        <di:waypoint x="1892" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f23_di" bpmnElement="P06_visita_f23">
+        <di:waypoint x="490" y="75" />
+        <di:waypoint x="490" y="154" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f24_di" bpmnElement="P06_visita_f24">
+        <di:waypoint x="1915" y="190" />
+        <di:waypoint x="2155" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f25_di" bpmnElement="P06_visita_f25">
+        <di:waypoint x="1208" y="645" />
+        <di:waypoint x="1340" y="645" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f26_di" bpmnElement="P06_visita_f26">
+        <di:waypoint x="1365" y="620" />
+        <di:waypoint x="1365" y="590" />
+        <di:waypoint x="1430" y="590" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f27_di" bpmnElement="P06_visita_f27">
+        <di:waypoint x="1365" y="670" />
+        <di:waypoint x="1365" y="700" />
+        <di:waypoint x="1520" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f28_di" bpmnElement="P06_visita_f28">
+        <di:waypoint x="1560" y="590" />
+        <di:waypoint x="1755" y="590" />
+        <di:waypoint x="1755" y="620" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f29_di" bpmnElement="P06_visita_f29">
+        <di:waypoint x="1650" y="700" />
+        <di:waypoint x="1755" y="700" />
+        <di:waypoint x="1755" y="670" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f30_di" bpmnElement="P06_visita_f30">
+        <di:waypoint x="1780" y="645" />
+        <di:waypoint x="1872" y="645" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f31_di" bpmnElement="P06_visita_f31">
+        <di:waypoint x="2258" y="825" />
+        <di:waypoint x="2350" y="825" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f32_di" bpmnElement="P06_visita_f32">
+        <di:waypoint x="2480" y="825" />
+        <di:waypoint x="2572" y="825" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f33_di" bpmnElement="P06_visita_f33">
+        <di:waypoint x="1190" y="226" />
+        <di:waypoint x="1190" y="627" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f34_di" bpmnElement="P06_visita_f34">
+        <di:waypoint x="1495" y="554" />
+        <di:waypoint x="1495" y="88" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f35_di" bpmnElement="P06_visita_f35">
+        <di:waypoint x="1585" y="664" />
+        <di:waypoint x="1585" y="208" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P06_visita_f36_di" bpmnElement="P06_visita_f36">
+        <di:waypoint x="2240" y="326" />
+        <di:waypoint x="2240" y="807" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

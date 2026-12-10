@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="Definitions_P01_recepcao" targetNamespace="http://bpmn-react.io/bpmn" exporter="bpmn-react" exporterVersion="1.0.0">
+  <bpmn:message id="M_webhook" name="Evento do webhook da Meta" />
+  <bpmn:collaboration id="Collaboration_P01_recepcao">
+    <bpmn:participant id="Pool_assistente" name="Assistente Certo" processRef="P01_recepcao" />
+  </bpmn:collaboration>
+  <bpmn:process id="P01_recepcao" name="01 · Recepção da mensagem" isExecutable="false">
+    <bpmn:extensionElements>
+      <bpmnr:diagram originalId="P01_recepcao" description="Webhook oficial: assinatura, tipo de evento, gravação idempotente, anti-abuso e debounce." />
+      <bpmnr:version versionId="8309e6c5-9d11-486a-b635-ea08b8e536e9" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:38:27.417Z" />
+    </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_P01_recepcao">
+      <bpmn:lane id="L_webhook" name="Webhook (app)">
+        <bpmn:flowNodeRef>inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>assinatura</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>valida</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_401</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tipo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>status</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_status</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>eco</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>eco_mudo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>silencia</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>eco_junta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_eco</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>identifica</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>grava</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>repetida</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_repetida</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_fila" name="Fila (Redis) e banco">
+        <bpmn:flowNodeRef>abuso</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>limite</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>aviso</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_silencio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>agenda</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_fila</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:dataObjectReference id="in_corpo" name="Corpo bruto e assinatura">
+      <bpmn:extensionElements>
+        <bpmnr:meta type="dataObject" />
+      </bpmn:extensionElements>
+    </bpmn:dataObjectReference>
+    <bpmn:startEvent id="inicio" name="Evento do webhook (POST)">
+      <bpmn:messageEventDefinition id="inicio_def" messageRef="M_webhook" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="assinatura" name="Confere a assinatura">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Corpo bruto, cabeçalho X-Hub-Signature-256, segredo do app&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Evento autenticado&quot;" />
+        <bpmnr:property name="regra" value="&quot;RF01: sem assinatura válida nada é gravado&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:dataInputAssociation id="P01_recepcao_f23">
+        <bpmn:sourceRef>in_corpo</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="valida" name="Assinatura válida?" />
+    <bpmn:endEvent id="fim_401" name="Recusado (401)" />
+    <bpmn:exclusiveGateway id="tipo" name="Tipo de evento" />
+    <bpmn:serviceTask id="status" name="Atualiza o status da mensagem enviada">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Status da Meta (enviada, entregue, lida, falhou) e wamid&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Status na mensagem e na trilha&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="fim_status" name="Status registrado" />
+    <bpmn:serviceTask id="eco" name="Grava o eco do app WhatsApp Business">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Mensagem enviada pela equipe pelo app (coexistência)&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Mensagem da equipe na conversa&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="eco_mudo" name="WHATSAPP_ECHO_MUTE ligado?" />
+    <bpmn:serviceTask id="silencia" name="Silencia a conversa (passagem assumida)">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Prazo de silêncio da imobiliária (30 min a 24 h)&quot;" />
+        <bpmnr:property name="saidas" value="&quot;muted_until; passagem assumida por eco&quot;" />
+        <bpmnr:property name="regra" value="&quot;D087: só depois do teste de coexistência&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="eco_junta" name="" />
+    <bpmn:endEvent id="fim_eco" name="Eco registrado" />
+    <bpmn:serviceTask id="identifica" name="Identifica contato e conversa aberta">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Número da imobiliária, telefone e nome do perfil&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Contato e conversa (abre uma se não houver)&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="grava" name="Grava a mensagem (idempotente)">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Texto ou referência do áudio, ID externo&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Mensagem de entrada gravada&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:dataOutputAssociation id="P01_recepcao_f24">
+        <bpmn:targetRef>banco</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="repetida" name="Já recebida?" />
+    <bpmn:endEvent id="fim_repetida" name="Ignorada (repetida)" />
+    <bpmn:dataStoreReference id="banco" name="Postgres: contato, conversa, mensagem">
+      <bpmn:extensionElements>
+        <bpmnr:meta type="dataStore" />
+      </bpmn:extensionElements>
+    </bpmn:dataStoreReference>
+    <bpmn:serviceTask id="abuso" name="Confere anti-abuso e cota da imobiliária">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Mensagens do contato no último minuto&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Dentro ou acima do limite&quot;" />
+        <bpmnr:property name="regra" value="&quot;RF20: mais de 15 por minuto; D066: cota por imobiliária&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="limite" name="Acima do limite?" />
+    <bpmn:sendTask id="aviso" name="Avisa e silencia por 10 min">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Contato acima do limite&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Aviso único; contato em silêncio&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="fim_silencio" name="Contato em silêncio" />
+    <bpmn:serviceTask id="agenda" name="Agenda o lote (6 s; máx. 20 s)">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Conversa e horário da mensagem&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Lote agendado; contato novo vai à fila prioritária&quot;" />
+        <bpmnr:property name="regra" value="&quot;RF05 (debounce), RF20 (prioridade do contato novo)&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:dataOutputAssociation id="P01_recepcao_f25">
+        <bpmn:targetRef>redis</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:dataStoreReference id="redis" name="Redis: debounce e filas">
+      <bpmn:extensionElements>
+        <bpmnr:meta type="dataStore" />
+      </bpmn:extensionElements>
+    </bpmn:dataStoreReference>
+    <bpmn:endEvent id="fim_fila" name="Lote na fila; 200 à Meta" />
+    <bpmn:textAnnotation id="nota_200" name="Responde 200 logo depois de gravar. Erro interno: 500, a Meta reenvia e a idempotência evita duplicar." />
+    <bpmn:sequenceFlow id="P01_recepcao_f1" sourceRef="inicio" targetRef="assinatura" />
+    <bpmn:sequenceFlow id="P01_recepcao_f2" sourceRef="assinatura" targetRef="valida" />
+    <bpmn:sequenceFlow id="P01_recepcao_f3" sourceRef="valida" targetRef="fim_401" name="não" />
+    <bpmn:sequenceFlow id="P01_recepcao_f4" sourceRef="valida" targetRef="tipo" name="sim" />
+    <bpmn:sequenceFlow id="P01_recepcao_f5" sourceRef="tipo" targetRef="status" name="status de entrega" />
+    <bpmn:sequenceFlow id="P01_recepcao_f6" sourceRef="tipo" targetRef="eco" name="eco do app" />
+    <bpmn:sequenceFlow id="P01_recepcao_f7" sourceRef="tipo" targetRef="identifica" name="mensagem do contato" />
+    <bpmn:sequenceFlow id="P01_recepcao_f8" sourceRef="status" targetRef="fim_status" />
+    <bpmn:sequenceFlow id="P01_recepcao_f9" sourceRef="eco" targetRef="eco_mudo" />
+    <bpmn:sequenceFlow id="P01_recepcao_f10" sourceRef="eco_mudo" targetRef="silencia" name="sim" />
+    <bpmn:sequenceFlow id="P01_recepcao_f11" sourceRef="eco_mudo" targetRef="eco_junta" name="não" />
+    <bpmn:sequenceFlow id="P01_recepcao_f12" sourceRef="silencia" targetRef="eco_junta" />
+    <bpmn:sequenceFlow id="P01_recepcao_f13" sourceRef="eco_junta" targetRef="fim_eco" />
+    <bpmn:sequenceFlow id="P01_recepcao_f14" sourceRef="identifica" targetRef="grava" />
+    <bpmn:sequenceFlow id="P01_recepcao_f15" sourceRef="grava" targetRef="repetida" />
+    <bpmn:sequenceFlow id="P01_recepcao_f16" sourceRef="repetida" targetRef="fim_repetida" name="sim" />
+    <bpmn:sequenceFlow id="P01_recepcao_f17" sourceRef="repetida" targetRef="abuso" name="não" />
+    <bpmn:sequenceFlow id="P01_recepcao_f18" sourceRef="abuso" targetRef="limite" />
+    <bpmn:sequenceFlow id="P01_recepcao_f19" sourceRef="limite" targetRef="aviso" name="sim" />
+    <bpmn:sequenceFlow id="P01_recepcao_f20" sourceRef="limite" targetRef="agenda" name="não" />
+    <bpmn:sequenceFlow id="P01_recepcao_f21" sourceRef="aviso" targetRef="fim_silencio" />
+    <bpmn:sequenceFlow id="P01_recepcao_f22" sourceRef="agenda" targetRef="fim_fila" />
+    <bpmn:association id="P01_recepcao_f26" sourceRef="inicio" targetRef="nota_200" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_P01_recepcao">
+      <bpmndi:BPMNShape id="Pool_assistente_di" bpmnElement="Pool_assistente" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="1968" height="610" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_webhook_di" bpmnElement="L_webhook" isHorizontal="true">
+        <dc:Bounds x="30" y="0" width="1938" height="380" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_fila_di" bpmnElement="L_fila" isHorizontal="true">
+        <dc:Bounds x="30" y="380" width="1938" height="230" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="in_corpo_di" bpmnElement="in_corpo">
+        <dc:Bounds x="297" y="35" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="inicio_di" bpmnElement="inicio">
+        <dc:Bounds x="122" y="272" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="assinatura_di" bpmnElement="assinatura">
+        <dc:Bounds x="250" y="254" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="valida_di" bpmnElement="valida">
+        <dc:Bounds x="465" y="265" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_401_di" bpmnElement="fim_401">
+        <dc:Bounds x="472" y="182" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tipo_di" bpmnElement="tipo">
+        <dc:Bounds x="640" y="265" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="status_di" bpmnElement="status">
+        <dc:Bounds x="775" y="24" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_status_di" bpmnElement="fim_status">
+        <dc:Bounds x="997" y="42" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="eco_di" bpmnElement="eco">
+        <dc:Bounds x="775" y="124" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="eco_mudo_di" bpmnElement="eco_mudo">
+        <dc:Bounds x="990" y="135" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="silencia_di" bpmnElement="silencia">
+        <dc:Bounds x="1125" y="124" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="eco_junta_di" bpmnElement="eco_junta">
+        <dc:Bounds x="1340" y="135" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_eco_di" bpmnElement="fim_eco">
+        <dc:Bounds x="1522" y="142" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="identifica_di" bpmnElement="identifica">
+        <dc:Bounds x="775" y="254" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="grava_di" bpmnElement="grava">
+        <dc:Bounds x="950" y="254" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="repetida_di" bpmnElement="repetida">
+        <dc:Bounds x="1165" y="265" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_repetida_di" bpmnElement="fim_repetida">
+        <dc:Bounds x="1347" y="272" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="banco_di" bpmnElement="banco">
+        <dc:Bounds x="990" y="530" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="abuso_di" bpmnElement="abuso">
+        <dc:Bounds x="1125" y="419" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="limite_di" bpmnElement="limite">
+        <dc:Bounds x="1340" y="430" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="aviso_di" bpmnElement="aviso">
+        <dc:Bounds x="1475" y="419" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_silencio_di" bpmnElement="fim_silencio">
+        <dc:Bounds x="1697" y="437" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="agenda_di" bpmnElement="agenda">
+        <dc:Bounds x="1475" y="519" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="redis_di" bpmnElement="redis">
+        <dc:Bounds x="1710" y="530" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_fila_di" bpmnElement="fim_fila">
+        <dc:Bounds x="1872" y="537" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="nota_200_di" bpmnElement="nota_200">
+        <dc:Bounds x="55" y="98" width="170" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="P01_recepcao_f1_di" bpmnElement="P01_recepcao_f1">
+        <di:waypoint x="158" y="290" />
+        <di:waypoint x="250" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f2_di" bpmnElement="P01_recepcao_f2">
+        <di:waypoint x="380" y="290" />
+        <di:waypoint x="465" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f3_di" bpmnElement="P01_recepcao_f3">
+        <di:waypoint x="490" y="265" />
+        <di:waypoint x="490" y="218" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f4_di" bpmnElement="P01_recepcao_f4">
+        <di:waypoint x="515" y="290" />
+        <di:waypoint x="640" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f5_di" bpmnElement="P01_recepcao_f5">
+        <di:waypoint x="665" y="265" />
+        <di:waypoint x="665" y="60" />
+        <di:waypoint x="775" y="60" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f6_di" bpmnElement="P01_recepcao_f6">
+        <di:waypoint x="665" y="265" />
+        <di:waypoint x="665" y="160" />
+        <di:waypoint x="775" y="160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f7_di" bpmnElement="P01_recepcao_f7">
+        <di:waypoint x="690" y="290" />
+        <di:waypoint x="775" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f8_di" bpmnElement="P01_recepcao_f8">
+        <di:waypoint x="905" y="60" />
+        <di:waypoint x="997" y="60" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f9_di" bpmnElement="P01_recepcao_f9">
+        <di:waypoint x="905" y="160" />
+        <di:waypoint x="990" y="160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f10_di" bpmnElement="P01_recepcao_f10">
+        <di:waypoint x="1040" y="160" />
+        <di:waypoint x="1125" y="160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f11_di" bpmnElement="P01_recepcao_f11">
+        <di:waypoint x="1015" y="185" />
+        <di:waypoint x="1015" y="215" />
+        <di:waypoint x="1365" y="215" />
+        <di:waypoint x="1365" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f12_di" bpmnElement="P01_recepcao_f12">
+        <di:waypoint x="1255" y="160" />
+        <di:waypoint x="1340" y="160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f13_di" bpmnElement="P01_recepcao_f13">
+        <di:waypoint x="1390" y="160" />
+        <di:waypoint x="1522" y="160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f14_di" bpmnElement="P01_recepcao_f14">
+        <di:waypoint x="905" y="290" />
+        <di:waypoint x="950" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f15_di" bpmnElement="P01_recepcao_f15">
+        <di:waypoint x="1080" y="290" />
+        <di:waypoint x="1165" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f16_di" bpmnElement="P01_recepcao_f16">
+        <di:waypoint x="1215" y="290" />
+        <di:waypoint x="1347" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f17_di" bpmnElement="P01_recepcao_f17">
+        <di:waypoint x="1190" y="315" />
+        <di:waypoint x="1190" y="419" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f18_di" bpmnElement="P01_recepcao_f18">
+        <di:waypoint x="1255" y="455" />
+        <di:waypoint x="1340" y="455" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f19_di" bpmnElement="P01_recepcao_f19">
+        <di:waypoint x="1390" y="455" />
+        <di:waypoint x="1475" y="455" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f20_di" bpmnElement="P01_recepcao_f20">
+        <di:waypoint x="1365" y="480" />
+        <di:waypoint x="1365" y="555" />
+        <di:waypoint x="1475" y="555" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f21_di" bpmnElement="P01_recepcao_f21">
+        <di:waypoint x="1605" y="455" />
+        <di:waypoint x="1697" y="455" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f22_di" bpmnElement="P01_recepcao_f22">
+        <di:waypoint x="1605" y="555" />
+        <di:waypoint x="1872" y="555" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f23_di" bpmnElement="P01_recepcao_f23">
+        <di:waypoint x="315" y="85" />
+        <di:waypoint x="315" y="254" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f24_di" bpmnElement="P01_recepcao_f24">
+        <di:waypoint x="1015" y="326" />
+        <di:waypoint x="1015" y="530" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f25_di" bpmnElement="P01_recepcao_f25">
+        <di:waypoint x="1605" y="555" />
+        <di:waypoint x="1710" y="555" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P01_recepcao_f26_di" bpmnElement="P01_recepcao_f26">
+        <di:waypoint x="140" y="272" />
+        <di:waypoint x="140" y="162" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -25,9 +25,23 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Página inicial pública em `/` (D091) | ✅ concluído | PR próprio | entra na próxima versão |
 | Página inicial voltada à temporada (D092) | ✅ concluído | PR próprio | entra na próxima versão |
 | Processos do atendimento em BPMN (D093) | ✅ concluído | PR próprio | documentação |
+| Página pública /fluxo com os processos explicados (D094) | ✅ concluído | PR próprio | site |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Página pública /fluxo (D094) — 10/12/2026
+
+- `GET /fluxo` (`app/web/routes_public.py:flow_page`, `public/fluxo.html`, `static/fluxo.css`,
+  `static/fluxo.js`): os nove fluxos da D093 explicados para quem nunca viu BPMN, com o desenho
+  original de cada um, visor em tela grande que vai até as peças de cada passo, legenda das peças,
+  exemplo guiado, simulador, os 10 finais com filtro e busca, matriz de quem faz o quê, glossário,
+  quiz, flashcards, FAQ e como o mapa foi feito.
+- `app/web/static/fluxo/`: os `.bpmn`, os SVG e `diagramas.json`, gerados por
+  `docs/processos/fonte/imagens/exportar-svg.cjs` e `docs/processos/fonte/pagina.mjs`.
+- Testes: `tests/integration/test_fluxo.py` (página, arquivos, peça citada existe no desenho,
+  glossário, CSP, prévia, promessas proibidas). Conferido no navegador (claro, escuro, celular):
+  sem erro no console e os 112 botões "Ver no desenho" abrem com destaque.
 
 ## Processos do atendimento em BPMN (D093) — 10/12/2026
 

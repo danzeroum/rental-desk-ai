@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="Definitions_P07_atendimento_humano" targetNamespace="http://bpmn-react.io/bpmn" exporter="bpmn-react" exporterVersion="1.0.0">
+  <bpmn:message id="M_hospede" name="Mensagem do hóspede" />
+  <bpmn:message id="M_devolve" name="Conversa devolvida ao assistente" />
+  <bpmn:collaboration id="Collaboration_P07_atendimento_humano">
+    <bpmn:participant id="Pool_assistente" name="Assistente Certo" processRef="P07_atendimento_humano" />
+    <bpmn:participant id="Pool_imobiliaria" name="Imobiliária" processRef="P07_atendimento_humano" />
+    <bpmn:messageFlow id="P07_atendimento_humano_f27" sourceRef="g_devolve" targetRef="devolvida" name="devolve" />
+  </bpmn:collaboration>
+  <bpmn:process id="P07_atendimento_humano" name="07 · Atendimento humano, devolução e desfecho" isExecutable="false">
+    <bpmn:extensionElements>
+      <bpmnr:diagram originalId="P07_atendimento_humano" description="A equipe atende pelo app; o assistente fica em silêncio até a devolução ou o fim do prazo; o desfecho é marcado no painel." />
+      <bpmnr:version versionId="52bdde7b-8f3b-4caa-9cce-80c70297d095" semanticVersion="1.0.0" status="draft" changeSummary="Modelo do atendimento (docs/processos/ANALISE.md)" createdBy="assistente-certo" createdAt="2026-12-10T23:38:27.459Z" />
+    </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_P07_atendimento_humano">
+      <bpmn:lane id="L_conversa" name="Conversa (worker)">
+        <bpmn:flowNodeRef>inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>silencio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>junta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>enquanto</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>msg_hospede</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>guarda</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>devolvida</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>prazo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>junta_volta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>volta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_corretor" name="Corretor que assumiu">
+        <bpmn:flowNodeRef>c_inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_atende</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_marca</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_qual</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_fechou</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_perdeu</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_pendente</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_gestor" name="Gestor">
+        <bpmn:flowNodeRef>g_inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g_precisa</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g_devolve</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g_marca</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g_junta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g_fim</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="inicio" name="Passagem assumida" />
+    <bpmn:serviceTask id="silencio" name="Conversa em silêncio (muted_until)">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Passagem assumida&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Assistente não responde esta conversa&quot;" />
+        <bpmnr:property name="regra" value="&quot;Só esta conversa; a imobiliária segue atendida&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="junta" name="" />
+    <bpmn:eventBasedGateway id="enquanto" name="Enquanto em silêncio" />
+    <bpmn:intermediateCatchEvent id="msg_hospede" name="Mensagem do hóspede">
+      <bpmn:messageEventDefinition id="msg_hospede_def" messageRef="M_hospede" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="guarda" name="Grava sem responder">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Mensagem do hóspede&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Mensagem tratada sem resposta (portão \&quot;conversa com humano\&quot;)&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="devolvida" name="Gestor devolve pelo painel">
+      <bpmn:messageEventDefinition id="devolvida_def" messageRef="M_devolve" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="prazo" name="Vence o silêncio">
+      <bpmn:timerEventDefinition id="prazo_def">
+        <bpmn:timeDuration>PT24H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:textAnnotation id="nota_prazo" name="24 h ao assumir por 1 ou painel; prazo da imobiliária (30 min a 24 h) no eco. Vale mesmo com o corretor ainda conversando pelo app." />
+    <bpmn:exclusiveGateway id="junta_volta" name="" />
+    <bpmn:serviceTask id="volta" name="O assistente volta a responder">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Fim do silêncio&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Próxima mensagem do hóspede vai ao motor (SP2, SP3)&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="fim" name="Conversa com o assistente" />
+    <bpmn:startEvent id="c_inicio" name="Assumiu a passagem" />
+    <bpmn:manualTask id="c_atende" name="Atende pelo app WhatsApp Business">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Resumo da passagem, conversa&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Reserva, visita, proposta ou recusa (fora do sistema)&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:manualTask>
+    <bpmn:userTask id="c_marca" name="Marca o desfecho no painel">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Resultado do atendimento&quot;" />
+        <bpmnr:property name="saidas" value="&quot;outcome: won, lost ou pending&quot;" />
+        <bpmnr:property name="regra" value="&quot;RF17: quem assumiu ou o gestor&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:dataOutputAssociation id="P07_atendimento_humano_f20">
+        <bpmn:targetRef>desfechos</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:dataStoreReference id="desfechos" name="Passagens: desfecho e status">
+      <bpmn:extensionElements>
+        <bpmnr:meta type="dataStore" />
+      </bpmn:extensionElements>
+    </bpmn:dataStoreReference>
+    <bpmn:exclusiveGateway id="c_qual" name="Desfecho" />
+    <bpmn:endEvent id="c_fechou" name="Fechou (D3)" />
+    <bpmn:endEvent id="c_perdeu" name="Perdeu (D4)" />
+    <bpmn:endEvent id="c_pendente" name="Pendente (D5)" />
+    <bpmn:startEvent id="g_inicio" name="Acompanha as passagens" />
+    <bpmn:exclusiveGateway id="g_precisa" name="O que precisa?" />
+    <bpmn:userTask id="g_devolve" name="Devolve a conversa ao assistente">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Conversa em silêncio&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Silêncio encerrado antes do prazo&quot;" />
+        <bpmnr:property name="regra" value="&quot;D087&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="g_marca" name="Marca o desfecho que faltou">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Passagens sem desfecho&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Desfecho registrado&quot;" />
+        <bpmnr:property name="regra" value="&quot;RF17, RF18&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:dataOutputAssociation id="P07_atendimento_humano_f28">
+        <bpmn:targetRef>desfechos</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="g_junta" name="" />
+    <bpmn:endEvent id="g_fim" name="Acompanhou" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f1" sourceRef="inicio" targetRef="silencio" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f2" sourceRef="silencio" targetRef="junta" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f3" sourceRef="junta" targetRef="enquanto" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f4" sourceRef="enquanto" targetRef="msg_hospede" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f5" sourceRef="enquanto" targetRef="devolvida" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f6" sourceRef="enquanto" targetRef="prazo" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f7" sourceRef="msg_hospede" targetRef="guarda" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f8" sourceRef="guarda" targetRef="junta" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f9" sourceRef="devolvida" targetRef="junta_volta" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f10" sourceRef="prazo" targetRef="junta_volta" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f11" sourceRef="junta_volta" targetRef="volta" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f12" sourceRef="volta" targetRef="fim" />
+    <bpmn:association id="P07_atendimento_humano_f13" sourceRef="prazo" targetRef="nota_prazo" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f14" sourceRef="c_inicio" targetRef="c_atende" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f15" sourceRef="c_atende" targetRef="c_marca" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f16" sourceRef="c_marca" targetRef="c_qual" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f17" sourceRef="c_qual" targetRef="c_fechou" name="fechou" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f18" sourceRef="c_qual" targetRef="c_perdeu" name="perdeu" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f19" sourceRef="c_qual" targetRef="c_pendente" name="pendente" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f21" sourceRef="g_inicio" targetRef="g_precisa" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f22" sourceRef="g_precisa" targetRef="g_devolve" name="devolver" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f23" sourceRef="g_precisa" targetRef="g_marca" name="desfecho" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f24" sourceRef="g_devolve" targetRef="g_junta" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f25" sourceRef="g_marca" targetRef="g_junta" />
+    <bpmn:sequenceFlow id="P07_atendimento_humano_f26" sourceRef="g_junta" targetRef="g_fim" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_P07_atendimento_humano">
+      <bpmndi:BPMNShape id="Pool_assistente_di" bpmnElement="Pool_assistente" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="1618" height="340" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_conversa_di" bpmnElement="L_conversa" isHorizontal="true">
+        <dc:Bounds x="30" y="0" width="1588" height="340" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_imobiliaria_di" bpmnElement="Pool_imobiliaria" isHorizontal="true">
+        <dc:Bounds x="0" y="370" width="1618" height="500" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_corretor_di" bpmnElement="L_corretor" isHorizontal="true">
+        <dc:Bounds x="30" y="370" width="1588" height="260" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_gestor_di" bpmnElement="L_gestor" isHorizontal="true">
+        <dc:Bounds x="30" y="630" width="1588" height="240" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="inicio_di" bpmnElement="inicio">
+        <dc:Bounds x="122" y="152" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="silencio_di" bpmnElement="silencio">
+        <dc:Bounds x="250" y="134" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="junta_di" bpmnElement="junta">
+        <dc:Bounds x="465" y="145" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="enquanto_di" bpmnElement="enquanto">
+        <dc:Bounds x="640" y="145" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="msg_hospede_di" bpmnElement="msg_hospede">
+        <dc:Bounds x="822" y="52" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="guarda_di" bpmnElement="guarda">
+        <dc:Bounds x="950" y="34" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="devolvida_di" bpmnElement="devolvida">
+        <dc:Bounds x="997" y="252" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="prazo_di" bpmnElement="prazo">
+        <dc:Bounds x="822" y="152" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="nota_prazo_di" bpmnElement="nota_prazo">
+        <dc:Bounds x="405" y="238" width="170" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="junta_volta_di" bpmnElement="junta_volta">
+        <dc:Bounds x="1165" y="145" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="volta_di" bpmnElement="volta">
+        <dc:Bounds x="1300" y="134" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_di" bpmnElement="fim">
+        <dc:Bounds x="1522" y="152" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_inicio_di" bpmnElement="c_inicio">
+        <dc:Bounds x="122" y="482" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_atende_di" bpmnElement="c_atende">
+        <dc:Bounds x="250" y="464" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_marca_di" bpmnElement="c_marca">
+        <dc:Bounds x="425" y="464" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="desfechos_di" bpmnElement="desfechos">
+        <dc:Bounds x="555" y="375" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_qual_di" bpmnElement="c_qual">
+        <dc:Bounds x="640" y="475" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_fechou_di" bpmnElement="c_fechou">
+        <dc:Bounds x="822" y="402" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_perdeu_di" bpmnElement="c_perdeu">
+        <dc:Bounds x="822" y="482" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_pendente_di" bpmnElement="c_pendente">
+        <dc:Bounds x="822" y="562" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_inicio_di" bpmnElement="g_inicio">
+        <dc:Bounds x="122" y="732" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_precisa_di" bpmnElement="g_precisa">
+        <dc:Bounds x="290" y="725" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_devolve_di" bpmnElement="g_devolve">
+        <dc:Bounds x="425" y="659" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_marca_di" bpmnElement="g_marca">
+        <dc:Bounds x="425" y="769" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_junta_di" bpmnElement="g_junta">
+        <dc:Bounds x="640" y="725" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_fim_di" bpmnElement="g_fim">
+        <dc:Bounds x="822" y="732" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f1_di" bpmnElement="P07_atendimento_humano_f1">
+        <di:waypoint x="158" y="170" />
+        <di:waypoint x="250" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f2_di" bpmnElement="P07_atendimento_humano_f2">
+        <di:waypoint x="380" y="170" />
+        <di:waypoint x="465" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f3_di" bpmnElement="P07_atendimento_humano_f3">
+        <di:waypoint x="515" y="170" />
+        <di:waypoint x="640" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f4_di" bpmnElement="P07_atendimento_humano_f4">
+        <di:waypoint x="665" y="145" />
+        <di:waypoint x="665" y="70" />
+        <di:waypoint x="822" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f5_di" bpmnElement="P07_atendimento_humano_f5">
+        <di:waypoint x="665" y="195" />
+        <di:waypoint x="665" y="270" />
+        <di:waypoint x="997" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f6_di" bpmnElement="P07_atendimento_humano_f6">
+        <di:waypoint x="690" y="170" />
+        <di:waypoint x="822" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f7_di" bpmnElement="P07_atendimento_humano_f7">
+        <di:waypoint x="858" y="70" />
+        <di:waypoint x="950" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f8_di" bpmnElement="P07_atendimento_humano_f8">
+        <di:waypoint x="1015" y="34" />
+        <di:waypoint x="1015" y="20" />
+        <di:waypoint x="490" y="20" />
+        <di:waypoint x="490" y="145" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f9_di" bpmnElement="P07_atendimento_humano_f9">
+        <di:waypoint x="1033" y="270" />
+        <di:waypoint x="1190" y="270" />
+        <di:waypoint x="1190" y="195" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f10_di" bpmnElement="P07_atendimento_humano_f10">
+        <di:waypoint x="858" y="170" />
+        <di:waypoint x="1165" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f11_di" bpmnElement="P07_atendimento_humano_f11">
+        <di:waypoint x="1215" y="170" />
+        <di:waypoint x="1300" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f12_di" bpmnElement="P07_atendimento_humano_f12">
+        <di:waypoint x="1430" y="170" />
+        <di:waypoint x="1522" y="170" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f13_di" bpmnElement="P07_atendimento_humano_f13">
+        <di:waypoint x="822" y="170" />
+        <di:waypoint x="698.5" y="170" />
+        <di:waypoint x="698.5" y="270" />
+        <di:waypoint x="575" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f14_di" bpmnElement="P07_atendimento_humano_f14">
+        <di:waypoint x="158" y="500" />
+        <di:waypoint x="250" y="500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f15_di" bpmnElement="P07_atendimento_humano_f15">
+        <di:waypoint x="380" y="500" />
+        <di:waypoint x="425" y="500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f16_di" bpmnElement="P07_atendimento_humano_f16">
+        <di:waypoint x="555" y="500" />
+        <di:waypoint x="640" y="500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f17_di" bpmnElement="P07_atendimento_humano_f17">
+        <di:waypoint x="690" y="500" />
+        <di:waypoint x="756" y="500" />
+        <di:waypoint x="756" y="420" />
+        <di:waypoint x="822" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f18_di" bpmnElement="P07_atendimento_humano_f18">
+        <di:waypoint x="690" y="500" />
+        <di:waypoint x="822" y="500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f19_di" bpmnElement="P07_atendimento_humano_f19">
+        <di:waypoint x="690" y="500" />
+        <di:waypoint x="756" y="500" />
+        <di:waypoint x="756" y="580" />
+        <di:waypoint x="822" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f20_di" bpmnElement="P07_atendimento_humano_f20">
+        <di:waypoint x="490" y="464" />
+        <di:waypoint x="490" y="444.5" />
+        <di:waypoint x="580" y="444.5" />
+        <di:waypoint x="580" y="425" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f21_di" bpmnElement="P07_atendimento_humano_f21">
+        <di:waypoint x="158" y="750" />
+        <di:waypoint x="290" y="750" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f22_di" bpmnElement="P07_atendimento_humano_f22">
+        <di:waypoint x="340" y="750" />
+        <di:waypoint x="382.5" y="750" />
+        <di:waypoint x="382.5" y="695" />
+        <di:waypoint x="425" y="695" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f23_di" bpmnElement="P07_atendimento_humano_f23">
+        <di:waypoint x="340" y="750" />
+        <di:waypoint x="382.5" y="750" />
+        <di:waypoint x="382.5" y="805" />
+        <di:waypoint x="425" y="805" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f24_di" bpmnElement="P07_atendimento_humano_f24">
+        <di:waypoint x="555" y="695" />
+        <di:waypoint x="597.5" y="695" />
+        <di:waypoint x="597.5" y="750" />
+        <di:waypoint x="640" y="750" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f25_di" bpmnElement="P07_atendimento_humano_f25">
+        <di:waypoint x="555" y="805" />
+        <di:waypoint x="597.5" y="805" />
+        <di:waypoint x="597.5" y="750" />
+        <di:waypoint x="640" y="750" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f26_di" bpmnElement="P07_atendimento_humano_f26">
+        <di:waypoint x="690" y="750" />
+        <di:waypoint x="822" y="750" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f27_di" bpmnElement="P07_atendimento_humano_f27">
+        <di:waypoint x="520" y="659" />
+        <di:waypoint x="520" y="642" />
+        <di:waypoint x="1015" y="642" />
+        <di:waypoint x="1015" y="288" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="P07_atendimento_humano_f28_di" bpmnElement="P07_atendimento_humano_f28">
+        <di:waypoint x="490" y="769" />
+        <di:waypoint x="490" y="597" />
+        <di:waypoint x="580" y="597" />
+        <di:waypoint x="580" y="425" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

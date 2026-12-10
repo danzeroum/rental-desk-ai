@@ -521,7 +521,7 @@ function passagem(core) {
     .seq('silencia', 'fim');
 
   d.node('ciclo', 'startEvent', 'Ciclo do escalonamento', at('L_sched', 0, -60), timer('cycle', 'R/PT60S'))
-    .node('mede', 'serviceTask', 'Mede o tempo sem assumir (cada passagem aberta)', at('L_sched', 1, -60), {
+    .node('mede', 'serviceTask', 'Mede o tempo de cada passagem', at('L_sched', 1, -60), {
       ...io('Passagens abertas, horário dos corretores', 'Minutos comerciais desde o aviso', 'RF12: fora do horário o relógio para'),
       marker: 'parallelMultiInstance',
     })
