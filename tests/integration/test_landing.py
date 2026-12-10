@@ -13,6 +13,7 @@ from html import unescape
 import pytest
 
 from app.core.config import Settings
+from app.domain.render import LEGAL_NOTICE
 from app.web.routes_auth import LANDING_SUBTITLE
 from tests.conftest import make_settings
 from tests.integration.panel_client import PanelClient, panel_client
@@ -64,8 +65,25 @@ def test_anonymous_visitor_sees_the_landing_with_login_buttons(panel: PanelClien
 
 
 def test_landing_has_no_price(panel: PanelClient) -> None:
+    """Sem preço do produto. O mock do hero mostra a diária de uma casa fictícia: só ali há R$."""
     page = panel.get("/").text.lower()
-    assert not re.search(r"r\$|preço|plano|mensalidade|/mês", page)
+    mock = re.search(r'<figure class="landing-tela">.*?</figure>', page, re.S)
+    assert mock and "r$ 2.400" in mock.group(0)
+    assert not re.search(r"r\$|preço|plano|mensalidade|/mês", page.replace(mock.group(0), ""))
+
+
+def test_hero_mock_shows_the_conversation_and_the_team_card(panel: PanelClient) -> None:
+    page = panel.get("/").text
+    mock = re.search(r'<figure class="landing-tela">.*?</figure>', page, re.S)
+    assert mock
+    figure = mock.group(0)
+    assert figure.count('class="fala hospede"') == 2 and figure.count('class="fala assistente"') == 1
+    # o balão do assistente repete o cartão do código (render.py), com o código e o aviso legal
+    assert "<strong>Casa com piscina na Riviera</strong> (CASA03)" in figure
+    assert LEGAL_NOTICE in figure
+    assert '<article class="passagem">' in figure and "Quer fechar: 14 a 17/11, 6 pessoas" in figure
+    assert "Conversas para a equipe" in figure and "Passagens" not in figure
+    assert "Visita" not in figure and "CASA03 ·" not in figure  # sem código no cartão da equipe
 
 
 def test_landing_has_absolute_open_graph_for_whatsapp(panel: PanelClient) -> None:

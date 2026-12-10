@@ -491,7 +491,13 @@ dialog.confirmar form label { display: flex; }
                 box-shadow: var(--sombra-1); }
 .landing-tela-barra { display: flex; justify-content: space-between; padding: var(--e-2) var(--e-4); background: var(--l-mar);
                       color: var(--l-mar-texto); font-size: var(--t-sm); font-weight: 600; border-radius: var(--r-sm) var(--r-sm) 0 0; }
+.landing-tela-barra-conversa { background: var(--superficie-2); color: var(--texto); border-bottom: 1px solid var(--borda); }
+.landing-tela-barra + .landing-tela-corpo, .landing-conversa + .landing-tela-barra { border-radius: 0; }
+.landing-conversa { display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4); font-size: var(--t-sm); line-height: 1.45; }
+.landing-conversa .fala { margin: 0; }
+.landing-conversa .aviso-valor { display: block; margin-top: var(--e-1); font-size: var(--t-xs); color: var(--suave); }
 .landing-tela-corpo { padding: var(--e-4); }
+.landing-estado { margin-top: var(--e-1); font-size: var(--t-sm); font-weight: 600; color: var(--l-mata); }
 .landing-tela .passagem { border-radius: var(--r-sm); display: flex; flex-direction: column; gap: var(--e-3); }
 .landing-tela .passagem p { margin: 0; }
 .landing-tela figcaption { padding: var(--e-3) var(--e-4); border-top: 1px solid var(--borda); font-size: var(--t-sm); color: var(--suave); }

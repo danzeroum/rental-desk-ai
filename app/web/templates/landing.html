@@ -41,22 +41,30 @@
       <a class="landing-link" href="#como-funciona">Ver como funciona</a>
     </p>
   </div>
+  {#- Exemplo fictício. O balão do assistente segue o cartão de `app/domain/render.py` (nome, código,
+      capacidade, estimativa e aviso legal), que o código monta; o cartão de baixo segue
+      `panel/_handoff_card.html`. Sem visita: na temporada, o hóspede quer fechar as datas. -#}
   <figure class="landing-tela">
-    <div class="landing-tela-barra"><span>Passagens</span><span>Plantão de hoje</span></div>
+    <div class="landing-tela-barra landing-tela-barra-conversa"><span>WhatsApp da imobiliária</span><span>23:04</span></div>
+    <div class="landing-conversa" aria-hidden="true">
+      <p class="fala hospede">Oi! Tem casa pra 6 pessoas no feriado de novembro? Com piscina, perto da praia</p>
+      <p class="fala assistente"><strong>Casa com piscina na Riviera</strong> (CASA03)<br>Até 8 pessoas · Riviera<br>Estimativa: R$ 2.400,00 (3 noites, 14/11 a 17/11)<br><span class="aviso-valor">Valores estimados e disponibilidade sujeitos à confirmação do corretor.</span></p>
+      <p class="fala hospede">Quero essa. Como faço pra reservar?</p>
+    </div>
+    <div class="landing-tela-barra"><span>Conversas para a equipe</span><span>Hoje</span></div>
     <div class="landing-tela-corpo" aria-hidden="true">
       <article class="passagem">
         <div class="linha-topo"><span class="selo">Esperando há 3 min</span><span class="dica">WhatsApp</span></div>
         <div>
-          <p class="pedido">Casa para 6 pessoas no feriado, com piscina, perto da praia</p>
-          <p class="dica">Cliente · quer visitar antes de fechar</p>
+          <p class="pedido">Casa para 6 no feriado, com piscina, perto da praia</p>
+          <p class="landing-estado">Quer fechar: 14 a 17/11, 6 pessoas</p>
         </div>
-        <div class="opcao"><strong>CASA03 · Casa com piscina na Riviera</strong><br>
-          <span class="aviso-valor">Valor estimado, sujeito à confirmação do corretor.</span></div>
-        <div class="opcao visita"><strong>Visita pré-agendada: sábado, às 10h</strong></div>
+        <div class="opcao"><strong>Casa com piscina na Riviera · 14 a 17/11 · R$ 2.400</strong><br>
+          <span class="aviso-valor">Valor da planilha: confirme com o hóspede antes de fechar.</span></div>
         <div class="acoes"><span class="botao">Assumir</span><span class="botao secundario">Abrir no WhatsApp</span></div>
       </article>
     </div>
-    <figcaption>Exemplo de passagem como o corretor vê no painel: o pedido, o imóvel escolhido e a visita, num lugar só.</figcaption>
+    <figcaption>A conversa acima vira este cartão no painel da sua equipe.</figcaption>
   </figure>
 </section>
 
