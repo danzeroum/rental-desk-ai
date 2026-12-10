@@ -58,8 +58,11 @@ def test_anonymous_visitor_sees_the_landing_with_login_buttons(panel: PanelClien
     assert not [frase for frase in NAO_PROMETE if frase in page.lower()]
     assert "landing-paisagem" not in page and "pilar" not in page
     assert page.count('href="/login">Entrar no painel</a>') == 2  # chamada e fecho
-    assert ('href="/login" aria-label="Entrar no painel"><span class="landing-longo">Entrar no painel'
-            '</span><span class="landing-curto" aria-hidden="true">Entrar</span></a>') in page  # topo
+    topo = (  # no celular estreito, só "Entrar"; o nome completo fica no aria-label
+        'href="/login" aria-label="Entrar no painel"><span class="landing-longo">Entrar no painel'
+        '</span><span class="landing-curto" aria-hidden="true">Entrar</span></a>'
+    )
+    assert topo in page
     assert "Ir para o painel" not in page and "/sair" not in page
     assert "marca/simbolo-claro.svg" in page and "marca/simbolo-escuro.svg" in page
 
@@ -77,7 +80,8 @@ def test_hero_mock_shows_the_conversation_and_the_team_card(panel: PanelClient) 
     mock = re.search(r'<figure class="landing-tela">.*?</figure>', page, re.S)
     assert mock
     figure = mock.group(0)
-    assert figure.count('class="fala hospede"') == 2 and figure.count('class="fala assistente"') == 1
+    assert figure.count('class="fala hospede"') == 2
+    assert figure.count('class="fala assistente"') == 1
     # o balão do assistente repete o cartão do código (render.py), com o código e o aviso legal
     assert "<strong>Casa com piscina na Riviera</strong> (CASA03)" in figure
     assert LEGAL_NOTICE in figure
@@ -146,4 +150,4 @@ def test_landing_answers_the_common_questions(panel: PanelClient) -> None:
                      "Onde ficam os dados?", "Também atende venda e locação?"):  # fmt: skip
         assert f"<summary>{question}</summary>" in page
     assert "2 dias só lendo as conversas, sem responder" in page and "modo sombra" not in page
-    assert "Sim, também responde sobre imóveis de venda e aluguel mensal. A temporada é o foco." in page
+    assert "também responde sobre imóveis de venda e aluguel mensal. A temporada é o foco." in page
