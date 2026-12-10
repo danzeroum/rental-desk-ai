@@ -56,7 +56,9 @@ def test_anonymous_visitor_sees_the_landing_with_login_buttons(panel: PanelClien
     assert "Quando alguém da equipe assume, o assistente sai da conversa." in page
     assert not [frase for frase in NAO_PROMETE if frase in page.lower()]
     assert "landing-paisagem" not in page and "pilar" not in page
-    assert page.count('href="/login">Entrar no painel</a>') == 3  # barra, chamada e fecho
+    assert page.count('href="/login">Entrar no painel</a>') == 2  # chamada e fecho
+    assert ('href="/login" aria-label="Entrar no painel"><span class="landing-longo">Entrar no painel'
+            '</span><span class="landing-curto" aria-hidden="true">Entrar</span></a>') in page  # topo
     assert "Ir para o painel" not in page and "/sair" not in page
     assert "marca/simbolo-claro.svg" in page and "marca/simbolo-escuro.svg" in page
 
@@ -105,7 +107,8 @@ async def test_signed_in_users_get_a_button_to_their_own_panel(
     panel.login(team.gestor_email)
     page = panel.get("/").text
     assert panel.get("/").status_code == 200  # a página continua aberta para consulta
-    assert page.count('href="/painel">Ir para o painel</a>') == 3
+    assert page.count('href="/painel">Ir para o painel</a>') == 2
+    assert 'href="/painel" aria-label="Ir para o painel">' in page
     assert "Entrar no painel" not in page
     panel.post("/sair")
 

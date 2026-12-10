@@ -25,7 +25,7 @@
       <a href="#confianca">Segurança</a>
       <a href="/ajuda">Ajuda</a>
     </nav>
-    <a class="botao" href="{{ cta_url }}">{{ cta_rotulo }}</a>
+    <a class="botao" href="{{ cta_url }}" aria-label="{{ cta_rotulo }}"><span class="landing-longo">{{ cta_rotulo }}</span><span class="landing-curto" aria-hidden="true">{{ "Painel" if painel_url else "Entrar" }}</span></a>
   </div>
 </header>
 {% endblock %}
