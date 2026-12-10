@@ -104,6 +104,8 @@ def test_landing_footer_and_csp(panel: PanelClient) -> None:
     response = panel.get("/")
     page = response.text
     assert "Assistente Certo · um produto BuildToValue" in page
+    assert "DANZEROUM TECNOLOGIA DA INFORMACAO LTDA - ME" in page
+    assert "TODO" not in page and "[SEU_" not in page  # nada de marcador no caminho do cliente
     for href in ("/ajuda", "/termos", "/politica-de-privacidade", "/status"):
         assert f'href="{href}"' in page
         assert panel.get(href).status_code != 404  # /status responde 503 quando algo cai
@@ -133,3 +135,15 @@ async def test_signed_in_users_get_a_button_to_their_own_panel(
     panel.totp_secret = None
     panel.login(team.corretor_email)
     assert 'href="/painel/passagens">Ir para o painel</a>' in panel.get("/").text
+
+
+def test_landing_answers_the_common_questions(panel: PanelClient) -> None:
+    page = panel.get("/").text
+    assert 'href="#perguntas">Perguntas</a>' in page and 'id="perguntas"' in page
+    assert page.count("<details>") == 6
+    for question in ("Preciso trocar de número?", "Como atualizo valores e datas?",
+                     "E quando o assistente não sabe responder?", "Quanto tempo leva para começar?",
+                     "Onde ficam os dados?", "Também atende venda e locação?"):  # fmt: skip
+        assert f"<summary>{question}</summary>" in page
+    assert "2 dias só lendo as conversas, sem responder" in page and "modo sombra" not in page
+    assert "Sim, também responde sobre imóveis de venda e aluguel mensal. A temporada é o foco." in page

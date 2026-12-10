@@ -23,7 +23,7 @@
     <nav aria-label="Seções">
       <a href="#como-funciona">Como funciona</a>
       <a href="#confianca">Segurança</a>
-      <a href="/ajuda">Ajuda</a>
+      <a href="#perguntas">Perguntas</a>
     </nav>
     <a class="botao" href="{{ cta_url }}" aria-label="{{ cta_rotulo }}"><span class="landing-longo">{{ cta_rotulo }}</span><span class="landing-curto" aria-hidden="true">{{ "Painel" if painel_url else "Entrar" }}</span></a>
   </div>
@@ -99,6 +99,37 @@
   </div>
 </section>
 
+<section class="landing-faixa landing-perguntas" id="perguntas" aria-labelledby="t-perguntas">
+  <div class="landing-largura">
+    <h2 id="t-perguntas">Perguntas frequentes</h2>
+    <details>
+      <summary>Preciso trocar de número?</summary>
+      <p>Não. Vocês conectam o número que já usam pelo parceiro oficial da Meta, e o app WhatsApp Business continua funcionando.</p>
+    </details>
+    <details>
+      <summary>Como atualizo valores e datas?</summary>
+      <p>Pela planilha modelo no painel ou por uma planilha Google ligada a ele. Os calendários do Airbnb e do Booking sincronizam a cada 15 minutos. Mudança de valor só vale depois que vocês aprovam.</p>
+    </details>
+    <details>
+      <summary>E quando o assistente não sabe responder?</summary>
+      <p>Ele diz que vai confirmar com a equipe, em vez de inventar, e a dúvida entra no resumo que a equipe recebe.</p>
+    </details>
+    <details>
+      <summary>Quanto tempo leva para começar?</summary>
+      <p>A implantação tem 7 passos no próprio painel. Depois de aprovar a planilha, o assistente passa 2 dias só lendo as conversas, sem responder, antes de atender.</p>
+    </details>
+    <details>
+      <summary>Onde ficam os dados?</summary>
+      <p>Servidor e backups no Brasil, com cada imobiliária isolada das outras. O hóspede pode pedir para parar de receber mensagens escrevendo PARAR.</p>
+    </details>
+    <details>
+      <summary>Também atende venda e locação?</summary>
+      <p>Sim, também responde sobre imóveis de venda e aluguel mensal. A temporada é o foco.</p>
+    </details>
+    <p class="dica">Mais respostas na <a href="/ajuda">central de ajuda</a>.</p>
+  </div>
+</section>
+
 <section class="landing-faixa landing-areia landing-final" aria-labelledby="t-final">
   <div class="landing-largura">
     <h2 id="t-final">Já usa o Assistente Certo?</h2>
@@ -111,5 +142,8 @@
 <footer class="rodape-publico rodape-landing">
   <nav aria-label="Links"><a href="/ajuda">Ajuda</a><a href="/termos">Termos</a><a href="/politica-de-privacidade">Privacidade</a><a href="/status">Status</a></nav>
   <span>Assistente Certo · um produto BuildToValue</span>
+  {#- Contato comercial (e-mail, WhatsApp) e CNPJ entram aqui quando existirem; com eles, o topo e
+      o fecho ganham "Falar com a gente" (D092). -#}
+  <span class="landing-empresa">DANZEROUM TECNOLOGIA DA INFORMACAO LTDA - ME</span>
 </footer>
 {% endblock %}

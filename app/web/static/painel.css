@@ -527,6 +527,14 @@ dialog.confirmar form label { display: flex; }
 .landing-confianca h3 { margin: 0 0 var(--e-1); font-size: 1.125rem; }
 .landing-confianca p { margin: 0; line-height: 1.6; color: var(--l-mar-suave); }
 
+.landing-perguntas details { max-width: 60ch; padding: var(--e-3) 0; border-top: 1px solid var(--l-areia-borda); }
+.landing-perguntas details:last-of-type { border-bottom: 1px solid var(--l-areia-borda); }
+.landing-perguntas summary { min-height: var(--alvo); gap: var(--e-4); color: var(--texto); }
+.landing-perguntas summary::after { content: "+"; margin-left: auto; font-size: 1.25rem; font-weight: 600; color: var(--acento-texto); }
+.landing-perguntas details[open] > summary::after { content: "−"; }
+.landing-perguntas details p { margin: 0 0 var(--e-2); line-height: 1.6; color: var(--suave); }
+.landing-perguntas > .landing-largura > .dica { margin-top: var(--e-6); }
+
 .landing-final { text-align: center; }
 .landing-final h2 { margin-bottom: var(--e-3); }
 .landing-final p { margin-left: auto; margin-right: auto; color: var(--suave); }
@@ -534,6 +542,7 @@ dialog.confirmar form label { display: flex; }
 
 .rodape-landing { padding-top: var(--e-6); background: var(--l-concha); border-top: 1px solid var(--l-areia-borda); }
 .rodape-publico nav a { display: inline-flex; align-items: center; min-height: var(--alvo); }
+.rodape-landing .landing-empresa { font-size: var(--t-xs); color: var(--suave); }
 
 @media (max-width: 60rem) {
   .landing-hero { grid-template-columns: 1fr; gap: var(--e-8); padding-top: var(--e-8); }
