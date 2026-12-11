@@ -57,7 +57,8 @@ async def test_panel_shell_brand_and_notice_icon(panel: PanelClient, team: Team)
     panel.login(team.gestor_email)
     home = panel.get("/painel").text
     assert "· Assistente Certo</title>" in home and 'class="lateral' in home
-    assert "marca/simbolo-claro.svg" in home and "marca/simbolo-escuro.svg" in home
+    # D096: a barra lateral é navy nos dois temas, então o símbolo é sempre a versão escura.
+    assert "marca/simbolo-escuro.svg" in home and "marca/simbolo-claro.svg" not in home
     saved = panel.post(
         "/painel/canais/telegram",
         {"enabled": "on", "token": "111111111:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},

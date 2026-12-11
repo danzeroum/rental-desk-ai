@@ -3,6 +3,7 @@ regras da CSP nos templates (nada de estilo, script ou evento inline)."""
 
 from __future__ import annotations
 
+import math
 import re
 from pathlib import Path
 
@@ -29,6 +30,12 @@ TEXT_PAIRS = [  # (texto, fundo): 4,5:1 (WCAG 1.4.3)
     ("ok", "ok-suave"), ("alerta", "alerta-suave"), ("erro", "erro-suave"),
     ("acento-texto", "acento-suave"), ("acento-texto", "fundo"), ("suave", "superficie-2"),
     ("texto", "superficie-2"), ("suporte-texto", "suporte"), ("acento-contraste", "acento-hover"),
+    # Paleta Farol (D096): marca, chamada pública, barra lateral navy e balão do mock.
+    ("marca-texto", "fundo"), ("marca-texto", "cartao"), ("cta-publico-texto", "cta-publico"),
+    ("cta-publico-texto", "cta-publico-hover"), ("lateral-texto", "lateral-fundo"),
+    ("lateral-suave", "lateral-fundo"), ("lateral-texto", "lateral-hover"),
+    ("lateral-texto", "lateral-ativo"), ("lateral-fundo", "lateral-texto"),
+    ("texto", "fala-equipe"), ("suave", "fala-equipe"),
 ]  # fmt: skip
 UI_PAIRS = [  # (contorno/indicador, fundo): 3:1 (WCAG 1.4.11)
     ("borda-forte", "fundo"),
@@ -53,6 +60,45 @@ def test_controls_contrast_is_aa(theme: str, fg: str, bg: str) -> None:
     tokens = _themes()[theme]
     ratio = contrast(tokens[fg], tokens[bg])
     assert ratio >= 3, f"{theme}: --{fg} sobre --{bg} = {ratio:.2f}:1"
+
+
+def _lab(color: str) -> tuple[float, float, float]:
+    """sRGB → CIELAB (D65), para a distância de cor CIE76."""
+    channels = [int(color.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+    xyz = (
+        (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047,
+        0.2126 * r + 0.7152 * g + 0.0722 * b,
+        (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883,
+    )
+    x, y, z = (t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116 for t in xyz)
+    return 116 * y - 16, 500 * (x - y), 200 * (y - z)
+
+
+def _delta_e(a: str, b: str) -> float:
+    return math.dist(_lab(a), _lab(b))
+
+
+# D096: a terracota é marca, nunca estado; o carmim de erro e o ocre de aviso se distinguem dela e
+# entre si só pela cor. ΔE (CIE76) acima de 25 é diferença evidente à primeira vista.
+DISTINCT_COLORS = [
+    ("marca-texto", "erro"), ("marca-texto", "alerta"), ("erro", "alerta"), ("ok", "erro"),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("theme", ["claro", "escuro"])
+@pytest.mark.parametrize(("a", "b"), DISTINCT_COLORS)
+def test_brand_and_states_are_told_apart_by_color(theme: str, a: str, b: str) -> None:
+    tokens = _themes()[theme]
+    distance = _delta_e(tokens[a], tokens[b])
+    assert distance >= 25, f"{theme}: --{a} e --{b} parecidas demais (ΔE {distance:.1f})"
+
+
+def test_brand_color_is_not_used_as_a_state() -> None:
+    """Selos, avisos e contagens usam os tokens de estado. A terracota fica no marcador do item
+    ativo e na chamada principal das páginas públicas."""
+    for rule in re.findall(r"\.(?:selo|aviso|contagem)\.[a-z]+ \{[^}]*\}", CSS):
+        assert "--marca" not in rule and "--cta-publico" not in rule, rule
 
 
 def test_controls_use_the_accessible_tokens() -> None:

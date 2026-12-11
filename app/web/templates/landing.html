@@ -1,8 +1,8 @@
-{#- Página inicial pública (D091, revista na D092): o que é o Assistente Certo para quem aluga por
-    temporada, antes do login. É o link que vai no WhatsApp, por isso tem prévia `og:*` completa.
-    Sem preço do produto. Texto com situações da temporada, não atributos; uma cor de destaque (o
-    mar) e o painel de verdade (classes `.passagem`) no mock. Com sessão ativa, o botão leva ao
-    painel (`painel_url`) em vez do login. -#}
+{#- Página inicial pública (D091, revista na D092 e na D096): o que é o Assistente Certo para quem
+    aluga por temporada, antes do login. É o link que vai no WhatsApp, por isso tem prévia `og:*`
+    completa. Sem preço do produto. Texto com situações da temporada, não atributos; paleta Farol
+    (navy na estrutura, terracota só na chamada principal) e o painel de verdade (classes
+    `.passagem`) no mock. Com sessão ativa, o botão leva ao painel (`painel_url`) em vez do login. -#}
 {% extends "_publico.html" %}
 {% from "_icones.html" import icone %}
 {% set cta_url = painel_url or "/login" %}
@@ -41,14 +41,18 @@
       <a class="landing-link" href="#como-funciona">Ver como funciona</a>
     </p>
   </div>
-  {#- Exemplo fictício. O balão do assistente segue o cartão de `app/domain/render.py` (nome, código,
-      capacidade, estimativa e aviso legal), que o código monta; o cartão de baixo segue
-      `panel/_handoff_card.html`. Sem visita: na temporada, o hóspede quer fechar as datas. -#}
+  {#- Exemplo fictício, visto do WhatsApp da imobiliária (D096): o hóspede à esquerda e o que a
+      imobiliária envia à direita, como no app. O balão do assistente repete o cartão que o código
+      monta (`app/domain/render.py`: nome, código, capacidade, estimativa e `LEGAL_NOTICE`). O cartão
+      de baixo repete `panel/_handoff_card.html` com uma passagem aberta como o corretor a vê antes
+      de assumir: resumo de `summary_text`, motivo de `reason_label`, valor de `option_estimate` e o
+      aviso do cartão. O teste de integração confere esses textos contra o código. -#}
   <figure class="landing-tela">
     <div class="landing-tela-barra landing-tela-barra-conversa"><span>WhatsApp da imobiliária</span><span>23:04</span></div>
     <div class="landing-conversa" aria-hidden="true">
       <p class="fala hospede">Oi! Tem casa pra 6 pessoas no feriado de novembro? Com piscina, perto da praia</p>
-      <p class="fala assistente"><strong>Casa com piscina na Riviera</strong> (CASA03)<br>Até 8 pessoas · Riviera<br>Estimativa: R$ 2.400,00 (3 noites, 14/11 a 17/11)<br><span class="aviso-valor">Valores estimados e disponibilidade sujeitos à confirmação do corretor.</span></p>
+      <p class="fala-autor">Assistente</p>
+      <p class="fala assistente"><strong>Casa com piscina na Riviera</strong> (CASA03)<br>Até 8 pessoas · Riviera<br>Estimativa: R$ 2.400,00 (3 noites, 14/11/2027 a 17/11/2027)<br><span class="aviso-valor">Valores estimados e disponibilidade sujeitos à confirmação do corretor.</span></p>
       <p class="fala hospede">Quero essa. Como faço pra reservar?</p>
     </div>
     <div class="landing-tela-barra"><span>Conversas para a equipe</span><span>Hoje</span></div>
@@ -56,15 +60,15 @@
       <article class="passagem">
         <div class="linha-topo"><span class="selo">Esperando há 3 min</span><span class="dica">WhatsApp</span></div>
         <div>
-          <p class="pedido">Casa para 6 no feriado, com piscina, perto da praia</p>
-          <p class="landing-estado">Quer fechar: 14 a 17/11, 6 pessoas</p>
+          <p class="pedido">6 pessoas · 14/11/2027 a 17/11/2027 · piscina · escolheu CASA03</p>
+          <p class="dica">Marina · escolheu uma casa</p>
         </div>
-        <div class="opcao"><strong>Casa com piscina na Riviera · 14 a 17/11 · R$ 2.400</strong><br>
-          <span class="aviso-valor">Valor da planilha: confirme com o hóspede antes de fechar.</span></div>
-        <div class="acoes"><span class="botao">Assumir</span><span class="botao secundario">Abrir no WhatsApp</span></div>
+        <div class="opcao"><strong>CASA03 · Casa com piscina na Riviera</strong><br>R$ 2.400,00 por 3 noites<br>
+          <span class="aviso-valor">Valor estimado, sujeito à confirmação do corretor.</span></div>
+        <span class="botao largo">Assumir</span>
       </article>
     </div>
-    <figcaption>A conversa acima vira este cartão no painel da sua equipe.</figcaption>
+    <figcaption>Exemplo ilustrativo. A conversa acima vira este cartão no painel da sua equipe.</figcaption>
   </figure>
 </section>
 

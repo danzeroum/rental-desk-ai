@@ -1,45 +1,45 @@
 /* Página pública /fluxo (D094): os processos do atendimento em BPMN, explicados.
-   Carregado só nesta página, depois de painel.css: usa os mesmos tokens (paleta Maré) e acrescenta
+   Carregado só nesta página, depois de painel.css: usa os mesmos tokens (paleta Farol, D096) e acrescenta
    a escolha manual de tema (html[data-tema]), que vence a preferência do sistema. CSP: nada de
    estilo embutido no HTML; o JS só mexe em posição e transformação pelo CSSOM. */
 
 /* ---------- tema escolhido pela pessoa ---------- */
 html[data-tema="claro"] {
-  --fundo: #f6f2ea; --superficie: #fffdf8; --superficie-2: #efe8db;
-  --texto: #1b2422; --suave: #5a615c; --borda: #e4ddd0; --borda-forte: #83867d;
-  --acento: #1f5a6e; --acento-hover: #194b5c; --acento-texto: #1f5a6e; --acento-suave: #e2eef0;
-  --acento-contraste: #fffdf8; --foco: #1f5a6e;
-  --ok: #3d6a2c; --ok-suave: #e7efdc; --alerta: #8a5a00; --alerta-suave: #f7ecd3;
-  --erro: #a63a24; --erro-suave: #f8e6df; --linha-grade: #e9e2d5;
-  --sombra-1: 0 1px 2px rgb(27 36 34 / .06), 0 1px 3px rgb(27 36 34 / .08);
-  --sombra-2: 0 12px 32px rgb(27 36 34 / .16), 0 2px 6px rgb(27 36 34 / .08);
+  --fundo: #f6f4ef; --superficie: #ffffff; --superficie-2: #eeebe4;
+  --texto: #161d2b; --suave: #545b68; --borda: #dedad1; --borda-forte: #827c72;
+  --acento: #22304a; --acento-hover: #131b2c; --acento-texto: #22304a; --acento-suave: #e6eaf2;
+  --acento-contraste: #ffffff; --foco: #22304a;
+  --ok: #2c6a4a; --ok-suave: #e3efe7; --alerta: #8a5a00; --alerta-suave: #f6ecd5;
+  --erro: #b4233f; --erro-suave: #f9e5e9; --linha-grade: #e7e3db;
+  --sombra-1: 0 1px 2px rgb(19 27 44 / .06), 0 1px 3px rgb(19 27 44 / .08);
+  --sombra-2: 0 12px 32px rgb(19 27 44 / .18), 0 2px 6px rgb(19 27 44 / .08);
   color-scheme: light;
 }
 html[data-tema="escuro"] {
-  --fundo: #0f1719; --superficie: #162124; --superficie-2: #1d2b2f;
-  --texto: #ece6da; --suave: #a9b1a9; --borda: #26353a; --borda-forte: #6b7672;
-  --acento: #7cc0cf; --acento-hover: #95ceda; --acento-texto: #7cc0cf; --acento-suave: #1c3a42;
-  --acento-contraste: #0f1719; --foco: #7cc0cf;
-  --ok: #9ccc7a; --ok-suave: #1a2a18; --alerta: #e0b356; --alerta-suave: #2c2312;
-  --erro: #f08a6e; --erro-suave: #331912; --linha-grade: #22302f;
+  --fundo: #121a29; --superficie: #19233a; --superficie-2: #212d46;
+  --texto: #eeebe5; --suave: #a7afbf; --borda: #2a3650; --borda-forte: #6c7891;
+  --acento: #a8bbdf; --acento-hover: #c1cfea; --acento-texto: #a8bbdf; --acento-suave: #22304d;
+  --acento-contraste: #121a29; --foco: #a8bbdf;
+  --ok: #7cc79f; --ok-suave: #173126; --alerta: #e0b356; --alerta-suave: #2d2615;
+  --erro: #f2839a; --erro-suave: #3a1a25; --linha-grade: #222d42;
   --sombra-1: 0 1px 2px rgb(0 0 0 / .4);
   --sombra-2: 0 12px 32px rgb(0 0 0 / .5);
   color-scheme: dark;
 }
 
-/* Cores das duas linhas do metrô. Assistente = mar (acento); equipe = musgo; fim da linha = areia. */
+/* Cores das duas linhas do metrô. Assistente = navy (acento); equipe = verde (ok); fim da linha = ocre (alerta). */
 :root {
-  --linha-assistente: #1f5a6e;
-  --linha-equipe: #3d6a2c;
+  --linha-assistente: #22304a;
+  --linha-equipe: #2c6a4a;
   --linha-parada: #8a5a00;
   --desenho-fundo: #faf9f6;
   --f-largura: 76rem;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --linha-assistente: #7cc0cf; --linha-equipe: #9ccc7a; --linha-parada: #e0b356; }
+  :root { --linha-assistente: #a8bbdf; --linha-equipe: #7cc79f; --linha-parada: #e0b356; }
 }
-html[data-tema="claro"] { --linha-assistente: #1f5a6e; --linha-equipe: #3d6a2c; --linha-parada: #8a5a00; }
-html[data-tema="escuro"] { --linha-assistente: #7cc0cf; --linha-equipe: #9ccc7a; --linha-parada: #e0b356; }
+html[data-tema="claro"] { --linha-assistente: #22304a; --linha-equipe: #2c6a4a; --linha-parada: #8a5a00; }
+html[data-tema="escuro"] { --linha-assistente: #a8bbdf; --linha-equipe: #7cc79f; --linha-parada: #e0b356; }
 
 html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
 html.visor-aberto { overflow: hidden; }
@@ -207,12 +207,12 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 .35em; border: 1px sol
 .peca .ver-desenho { margin-top: auto; align-self: flex-start; }
 .peca .simbolo { align-self: flex-start; padding: 4px; border-radius: var(--r-sm); background: var(--desenho-fundo); border: 1px solid var(--borda); }
 .simbolo { flex: none; }
-.s-evento, .s-caixa, .s-losango { fill: #ffffff; stroke: #1b2422; stroke-width: 2; }
+.s-evento, .s-caixa, .s-losango { fill: #ffffff; stroke: #161d2b; stroke-width: 2; }
 .s-grosso { stroke-width: 4.5; }
-.s-linha { fill: none; stroke: #1b2422; stroke-width: 1.6; }
-.s-fina { fill: none; stroke: #5a615c; stroke-width: 1.2; }
-.s-cheio { fill: #1b2422; stroke: #1b2422; stroke-width: 1; }
-.s-grosso-linha { fill: none; stroke: #1b2422; stroke-width: 3.5; }
+.s-linha { fill: none; stroke: #161d2b; stroke-width: 1.6; }
+.s-fina { fill: none; stroke: #545b68; stroke-width: 1.2; }
+.s-cheio { fill: #161d2b; stroke: #161d2b; stroke-width: 1; }
+.s-grosso-linha { fill: none; stroke: #161d2b; stroke-width: 3.5; }
 .s-pontilhado { stroke-dasharray: 3 3; }
 
 /* ---------- quiz ---------- */

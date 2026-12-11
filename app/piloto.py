@@ -61,8 +61,8 @@ MARCA_REQUIRED = (
 MAGIC = {".png": b"\x89PNG\r\n\x1a\n", ".ico": b"\x00\x00\x01\x00"}
 INLINE_CODE = re.compile(r"<style|<script|\sstyle=|\son[a-z]+=", re.IGNORECASE)
 
-# Contorno de campo e controle (D088): valores aprovados no WCAG 1.4.11.
-BORDA_FORTE = {"claro": "#83867d", "escuro": "#6b7672"}
+# Contorno de campo e controle (D088, paleta Farol na D096): valores aprovados no WCAG 1.4.11.
+BORDA_FORTE = {"claro": "#827c72", "escuro": "#6c7891"}
 TEXT_PAIRS = (  # (texto, fundo): 4,5:1 (WCAG 1.4.3)
     ("texto", "fundo"), ("texto", "cartao"), ("suave", "fundo"), ("suave", "cartao"),
     ("suave", "superficie-2"), ("texto", "superficie-2"), ("acento-contraste", "acento"),
@@ -155,7 +155,7 @@ def check_contrast(css: str) -> list[Check]:
                     problems.append(f"{theme}: --{fg} sobre --{bg} = {ratio:.2f}:1")
     if problems:
         return [fail("contraste WCAG AA (painel.css)", "; ".join(problems))]
-    return [ok("contraste WCAG AA (painel.css)", "claro e escuro; --borda-forte #83867d/#6b7672")]
+    return [ok("contraste WCAG AA (painel.css)", "claro e escuro; --borda-forte #827c72/#6c7891")]
 
 
 # --- Marca e textos --------------------------------------------------------------------------
