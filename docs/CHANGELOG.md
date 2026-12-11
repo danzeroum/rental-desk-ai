@@ -5,6 +5,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Alterado
+- D097: telas do painel, da página inicial e do site com as cores da identidade Danzeroum
+  (navy e terracota), nos temas claro e escuro; o logo do Assistente Certo continua o mesmo.
+
 ### Corrigido
 - D096: o aviso de demora dos 60 min ao hóspede não sai mais fora da janela de 24 h do WhatsApp
   (texto livre proibido pela Cloud API). Fica retido, a equipe vê no cartão da passagem e ele sai

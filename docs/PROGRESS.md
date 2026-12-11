@@ -28,9 +28,15 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Página pública /fluxo com os processos explicados (D094) | ✅ concluído | PR próprio | site |
 | Arquitetura de processos em níveis, com DMN (D095) | ✅ concluído | PR próprio | documentação e site |
 | Avaliação cruzada desenho × motor (D096) | ✅ concluído | mesmo PR da D095 | código, documentação e site |
+| Cores das telas no padrão Danzeroum (D097) | ✅ concluído | mesmo PR da D095 | painel, página inicial e site |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Cores no padrão Danzeroum (D097) — 11/12/2026
+
+- Tokens de cor de `painel.css`, `fluxo.css` e `demo.css` no navy e terracota da Danzeroum, nos
+  temas claro e escuro; logo do Assistente Certo mantido. Contraste AA conferido pelos testes.
 
 ## Avaliação cruzada desenho × motor (D096) — 11/12/2026
 

@@ -6,34 +6,36 @@
      ok 5,4 / 8,9 · alerta 5,1 / 8,4 · erro 5,3 / 6,7 · borda de campo 3,2 / 3,3 · faixa de suporte 7,1 */
 
 :root {
-  /* superfícies e texto (areia, concha, rocha, névoa) */
-  --fundo: #f6f2ea;
-  --superficie: #fffdf8;
-  --superficie-2: #efe8db;
+  /* superfícies e texto (D097: identidade Danzeroum, névoa e navy) */
+  --fundo: #f6f8fb;
+  --superficie: #ffffff;
+  --superficie-2: #eaeef4;
   --cartao: var(--superficie);
-  --texto: #1b2422;
-  --suave: #5a615c;
-  --borda: #e4ddd0;          /* divisórias e contorno de cartão (decorativo) */
-  --borda-forte: #83867d;    /* contorno de campo e controle: ≥ 3:1 sobre fundo, superfície e superfície-2 (WCAG 1.4.11) */
+  --texto: #141d2f;
+  --suave: #4f5b70;
+  --borda: #dde3ec;          /* divisórias e contorno de cartão (decorativo) */
+  --borda-forte: #7a8699;    /* contorno de campo e controle: ≥ 3:1 sobre fundo, superfície e superfície-2 (WCAG 1.4.11) */
 
-  /* acento único (mar) */
-  --acento: #1f5a6e;
-  --acento-hover: #194b5c;
-  --acento-texto: #1f5a6e;
-  --acento-suave: #e2eef0;
-  --acento-contraste: #fffdf8;
-  --foco: #1f5a6e;
+  /* acento único (terracota Danzeroum) e navy da marca */
+  --acento: #b3470f;
+  --acento-hover: #963a0a;
+  --acento-texto: #b3470f;
+  --acento-suave: #fbeadf;
+  --acento-contraste: #fff8f1;
+  --foco: #b3470f;
+  --navy: #24324a;
+  --navy-texto: #fbf7f1;
 
   /* estados */
   --ok: #3d6a2c;        --ok-suave: #e7efdc;
   --alerta: #8a5a00;    --alerta-suave: #f7ecd3;
-  --erro: #a63a24;      --erro-suave: #f8e6df;   --erro-contraste: #fffdf8;
+  --erro: #b3261e;      --erro-suave: #fbe5e1;   --erro-contraste: #fff8f1;
   --suporte: #e0b356;   --suporte-texto: #3b2a00;
 
   /* decoração e gráficos */
-  --areia-deco: #c9a46a;   /* 2,3:1: NUNCA em texto */
-  --serie: #1f5a6e; --serie-2: #5e8c4a; --serie-3: #c9a46a; --serie-4: #a65a3a; --serie-5: #6f8f9a;
-  --linha-grade: #e9e2d5;
+  --areia-deco: #e8772f;   /* laranja de destaque: NUNCA em texto pequeno */
+  --serie: #24324a; --serie-2: #bd4e1c; --serie-3: #0f7d6b; --serie-4: #e8772f; --serie-5: #93a3bd;
+  --linha-grade: #e3e8f0;
 
   /* tipografia (fonte do sistema: zero download, cabe na CSP) */
   --fonte: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
@@ -43,8 +45,8 @@
   /* espaço (base 4 px), raios, sombras, toque, layout */
   --e-1: .25rem; --e-2: .5rem; --e-3: .75rem; --e-4: 1rem; --e-6: 1.5rem; --e-8: 2rem; --e-12: 3rem;
   --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-pilula: 999px;
-  --sombra-1: 0 1px 2px rgb(27 36 34 / .06), 0 1px 3px rgb(27 36 34 / .08);
-  --sombra-2: 0 12px 32px rgb(27 36 34 / .16), 0 2px 6px rgb(27 36 34 / .08);
+  --sombra-1: 0 1px 2px rgb(20 29 47 / .06), 0 1px 3px rgb(20 29 47 / .08);
+  --sombra-2: 0 12px 32px rgb(20 29 47 / .16), 0 2px 6px rgb(20 29 47 / .08);
   --alvo: 44px;
   --lateral: 15.5rem;
 
@@ -54,15 +56,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --fundo: #0f1719; --superficie: #162124; --superficie-2: #1d2b2f;
-    --texto: #ece6da; --suave: #a9b1a9; --borda: #26353a; --borda-forte: #6b7672;
-    --acento: #7cc0cf; --acento-hover: #95ceda; --acento-texto: #7cc0cf; --acento-suave: #1c3a42;
-    --acento-contraste: #0f1719; --foco: #7cc0cf;
+    --fundo: #0f1626; --superficie: #18223a; --superficie-2: #1f2b45;
+    --texto: #f2f5f9; --suave: #a8b5ca; --borda: #22304a; --borda-forte: #6f819c;
+    --acento: #e8772f; --acento-hover: #f0934d; --acento-texto: #f0934d; --acento-suave: #3a2619;
+    --acento-contraste: #141d2f; --foco: #f0934d;
+    --navy: #1c2a44; --navy-texto: #f2f5f9;
     --ok: #9ccc7a; --ok-suave: #1a2a18;
     --alerta: #e0b356; --alerta-suave: #2c2312;
-    --erro: #f08a6e; --erro-suave: #331912; --erro-contraste: #0f1719;
+    --erro: #f08a6e; --erro-suave: #331912; --erro-contraste: #0f1626;
     --suporte: #e0b356; --suporte-texto: #3b2a00;
-    --linha-grade: #22302f;
+    --linha-grade: #22304a;
     --sombra-1: 0 1px 2px rgb(0 0 0 / .4);
     --sombra-2: 0 12px 32px rgb(0 0 0 / .5);
   }
@@ -247,18 +250,18 @@ dialog.confirmar .acoes { justify-content: flex-end; margin-top: var(--e-4); }
 .acoes { display: flex; gap: var(--e-2); flex-wrap: wrap; align-items: center; }
 
 /* ---------- operador ---------- */
-.topo-operador { display: flex; align-items: center; gap: var(--e-6); flex-wrap: wrap; padding: 10px var(--e-8); background: #1b2422; color: #fffdf8; }
-.topo-operador nav a { min-height: var(--alvo); display: inline-flex; align-items: center; padding: 0 14px; border-radius: var(--r-md); color: #cdd3cb; text-decoration: none; font-weight: 600; }
-.topo-operador nav a[aria-current="page"] { background: #2a3936; color: #fffdf8; }
+.topo-operador { display: flex; align-items: center; gap: var(--e-6); flex-wrap: wrap; padding: 10px var(--e-8); background: #24324a; color: #fbf7f1; }
+.topo-operador nav a { min-height: var(--alvo); display: inline-flex; align-items: center; padding: 0 14px; border-radius: var(--r-md); color: #c3cee0; text-decoration: none; font-weight: 600; }
+.topo-operador nav a[aria-current="page"] { background: #33445f; color: #fbf7f1; }
 .conversa-linha { display: flex; flex-direction: column; gap: var(--e-2); }
 .fala { margin: 0; padding: var(--e-2) var(--e-3); border-radius: 12px; max-width: 85%; white-space: pre-wrap; font: inherit; }
 .fala.cliente { align-self: flex-end; background: var(--superficie-2); }
 .fala.assistente { align-self: flex-start; background: var(--superficie); border: 1px solid var(--borda); }
-.topo-operador .marca { display: flex; align-items: center; gap: var(--e-2); color: #fffdf8; font-weight: 700; text-decoration: none; }
+.topo-operador .marca { display: flex; align-items: center; gap: var(--e-2); color: #fbf7f1; font-weight: 700; text-decoration: none; }
 .busca-operador { margin-left: auto; display: flex; align-items: center; gap: var(--e-2); min-height: 40px; padding: 0 12px;
-                  border-radius: var(--r-md); background: #2a3936; color: #cdd3cb; min-width: 16rem; }
-.busca-operador input { border: 0; background: transparent; color: #fffdf8; min-height: 38px; padding: 0; }
-.busca-operador input::placeholder { color: #cdd3cb; }
+                  border-radius: var(--r-md); background: #33445f; color: #c3cee0; min-width: 16rem; }
+.busca-operador input { border: 0; background: transparent; color: #fbf7f1; min-height: 38px; padding: 0; }
+.busca-operador input::placeholder { color: #c3cee0; }
 .ic { width: 20px; height: 20px; flex: none; }
 
 /* ================= v2: classes usadas pelo protótipo completo ================= */
@@ -441,7 +444,7 @@ details.cartao > summary { font-size: var(--t-lg); }
 form.com-dialogo { display: none; }
 dialog.confirmar form label { display: flex; }
 .motivos { display: block; margin-top: 4px; }
-.sair-operador button { color: #fffdf8; }
+.sair-operador button { color: #fbf7f1; }
 .evento-trilha { align-self: center; text-align: center; margin: var(--e-1) 0; }
 .fala .meta .selo { font-size: var(--t-xs); }
 
@@ -451,15 +454,15 @@ dialog.confirmar form label { display: flex; }
    painel. Títulos na sans de sistema, peso 600; um só padrão de numeração; nada de sombra
    deslocada, borda lateral de acento ou ilustração decorativa. */
 :root {
-  --l-mar: #1f5a6e; --l-mar-texto: #fffdf8; --l-mar-suave: #d7e6e9;
+  --l-mar: #24324a; --l-mar-texto: #fbf7f1; --l-mar-suave: #c3cee0;
   --l-mata: #3d6a2c;
-  --l-areia: #efe6d4; --l-areia-borda: #ddd0b4; --l-concha: #fffdf8;
+  --l-areia: #eef1f6; --l-areia-borda: #d5dce7; --l-concha: #fbfcfe;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --l-mar: #133a45; --l-mar-texto: #ece6da; --l-mar-suave: #c6d6d6;
+    --l-mar: #1c2a44; --l-mar-texto: #f2f5f9; --l-mar-suave: #c3cee0;
     --l-mata: #9ccc7a;
-    --l-areia: #172225; --l-areia-borda: #2a3a3e; --l-concha: #0f1719;
+    --l-areia: #141d2f; --l-areia-borda: #2a3856; --l-concha: #0f1626;
   }
 }
 .topo-landing { background: var(--l-concha); border-bottom: 1px solid var(--l-areia-borda); }

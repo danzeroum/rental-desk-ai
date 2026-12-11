@@ -2471,3 +2471,28 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   marcar o hóspede como avisado mesmo sem enviar (esconde da equipe que ninguém falou com ele);
   alertar o gestor de novo por WhatsApp (repete o alerta dos 15 min); ajustar o código para os
   desenhos nos outros seis pontos (o código era o comportamento certo e testado).
+
+## D097 · Cores das telas no padrão visual Danzeroum (Dan 01), com o logo do Assistente Certo
+
+- **Contexto:** pedido do produto (11/12/2026), com o pacote visual da Danzeroum (capas, avatar,
+  portfólio): trazer a coloração da Dan 01 para as telas do Assistente Certo, mantendo o logo
+  atual. O sistema visual Danzeroum usa navy (`#141d2f` a `#24324a`), terracota (`#bd4e1c`,
+  `#e8772f`) e texto claro `#fbf7f1` / `#c3cee0`.
+- **Decisão:** trocar só os tokens de cor, que já centralizam tudo (`painel.css`, mais os blocos
+  espelhados de `fluxo.css` e a casca de `demo.css`):
+  - claro: fundo névoa `#f6f8fb`, superfície branca, texto navy `#141d2f`, acento terracota
+    `#b3470f` (a variação mais escura da marca, para passar AA com texto claro e sobre o fundo);
+  - escuro: fundo `#0f1626`, superfície `#18223a`, acento `#e8772f` com texto navy;
+  - faixas de destaque da página inicial e barra do operador em navy `#24324a`;
+  - séries de gráfico com navy, terracota e o verde-petróleo `#0f7d6b` do portfólio;
+  - estados (ok, alerta, erro) continuam verdes, âmbar e vermelho, para não confundir erro com o
+    acento terracota.
+  - Novos tokens `--navy` e `--navy-texto` para quem quiser usar o navy direto.
+- **Mantido:** o logo, o símbolo e os ícones do Assistente Certo (pedido explícito); o celular
+  simulado do demo segue com as cores de app de mensagem; a fonte do sistema (IBM Plex viria do
+  Google Fonts, que a CSP `default-src 'self'` bloqueia; hospedar a fonte seria arquivo novo).
+- **Contraste:** todos os pares de `tests/unit/test_painel_acessibilidade.py` (texto 4,5:1 e
+  controles 3:1, nos dois temas, painel e página inicial) passam com os valores novos.
+- **Alternativas:** usar `#bd4e1c` como acento (passa por pouco no fundo e falha com texto claro
+  no hover); refazer o logo nas cores Danzeroum (fora do pedido); trazer IBM Plex hospedada no
+  próprio servidor (arquivo de fonte novo, sem pedido para isso).
