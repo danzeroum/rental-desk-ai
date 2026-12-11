@@ -5,7 +5,14 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Corrigido
+- D096: o aviso de demora dos 60 min ao hóspede não sai mais fora da janela de 24 h do WhatsApp
+  (texto livre proibido pela Cloud API). Fica retido, a equipe vê no cartão da passagem e ele sai
+  se o hóspede voltar a escrever.
+
 ### Documentação
+- D096: desenhos conferidos contra o motor e corrigidos (recepção, motor, próxima ação,
+  atendimento humano e exclusão a pedido do titular).
 - D095: processos em níveis 0 a 3 com código hierárquico (`AC-02.3.1`), cadeia de valor, proteção
   dos dados como processo de apoio, instrução de busca e cotação e quatro tabelas de regra em DMN;
   `CATALOGO.md` com a matriz de interfaces. A página `/fluxo` ganhou as seções de níveis, proteção

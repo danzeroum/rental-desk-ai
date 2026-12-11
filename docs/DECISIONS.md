@@ -2433,3 +2433,41 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   fluxo com regra); DMN executado pelo produto (muda o motor de decisão, risco sem pedido);
   inventar desenhos para AC-01 e AC-03 sem a análise (regra de negócio sem fonte).
 
+
+## D096 · Avaliação cruzada desenho × motor: aviso dos 60 min só na janela de 24 h e desenhos corrigidos
+
+- **Contexto:** pedido do produto (11/12/2026) de conferir os desenhos da D095 contra o que o
+  código faz e ficar com o melhor de cada lado. Saíram sete divergências: uma em que o desenho
+  estava certo e o código não, e seis em que o código estava certo e o desenho não.
+- **Código (o desenho estava melhor):** o aviso de demora dos 60 min (`handoffs.py`,
+  `_tell_guest_to_wait`) é texto livre e saía sem conferir a janela de 24 h do WhatsApp, que a
+  Cloud API exige (a visita já conferia). Agora:
+  - Telegram, chat do site e simulador seguem como antes (não há janela);
+  - no WhatsApp, fora da janela, **nada sai**, `guest_notified_at` fica vazio (o hóspede não é
+    dado como avisado), `handoff.guest_notice_blocked_at` marca a retenção (migração 0023), a
+    trilha recebe `handoff_guest_waiting_blocked` **uma vez** e o cartão da passagem aberta no
+    painel diz à equipe que o cliente não foi avisado e por quê;
+  - o escalonamento confere de novo a cada volta: se o hóspede voltar a escrever (a janela
+    reabre) e a passagem ainda estiver aberta, o aviso sai e a marca de retenção é limpa.
+  - Sem template novo: um modelo aprovado para esse aviso dependeria de cadastro na Meta (item
+    humano); a equipe já recebeu o alerta dos 15 min e agora vê o cartão.
+- **Desenhos (o código estava certo):**
+  - `AC-02.3`: a IA escreve só a abertura e o fechamento dos cards de busca; perguntas,
+    atributos, respostas fixas e passagem saem por template. Entraram o áudio sem transcrição
+    (resposta fixa), a resposta antes da decisão (conversa e "achei caro" → pergunta o teto), a
+    cotação do imóvel em foco sem nova busca, a busca sem resultado (texto fixo, sem frases da
+    IA) e a busca de venda e locação anual separada do `AC-02.3.1`.
+  - `AC-02.1`: 413 (corpo grande), 400 (JSON inválido), número que não é de nenhuma imobiliária
+    (ignorado) e a cota da imobiliária (guarda sem agendar e sem aviso) separada do limite por
+    contato (avisa uma vez e silencia; depois guarda sem resposta).
+  - `DMN-02.3`: coluna "há imóvel em foco" e as linhas da pergunta sobre imóvel sem foco
+    (pergunta qual é o imóvel; na 2ª vez sem entender, passagem). "Imóvel citado" passou a ser
+    "não achado" quando citou um que não está na conversa. 17 regras.
+  - `AC-02.7`: o corretor que assumiu também devolve a conversa (como `takeover.resume` já fazia).
+  - `AC-04.2`: consulta e exportação, palavra de confirmação, livro de eliminações fora do banco
+    gravado antes de apagar e reaplicado depois de restaurar um backup (`replay-erasures`).
+  - `AC-02.5` e `DMN-02.5`: o aviso dos 60 min diz o que acontece fora da janela.
+- **Alternativas:** enviar o aviso por template (exige modelo aprovado na Meta, que não existe);
+  marcar o hóspede como avisado mesmo sem enviar (esconde da equipe que ninguém falou com ele);
+  alertar o gestor de novo por WhatsApp (repete o alerta dos 15 min); ajustar o código para os
+  desenhos nos outros seis pontos (o código era o comportamento certo e testado).

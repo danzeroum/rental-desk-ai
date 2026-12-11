@@ -398,6 +398,8 @@ def _card(
         "assumed": local_time(h.assumed_at, "%H:%M") if h.assumed_at else None,
         "outcome": OUTCOME_LABELS.get(h.outcome or "", None),
         "opted_out": opted_out is not None,
+        "guest_notice_blocked": h.status == HandoffStatus.OPEN
+        and h.guest_notice_blocked_at is not None,
         "waiting_label": waiting_label(h.created_at, now),
         "waiting_long": waiting_long(h.created_at, now),
         "channel_label": channel_label(channel, simulated=simulated),

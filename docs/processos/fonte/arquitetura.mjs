@@ -135,25 +135,65 @@ function exclusao(core) {
   const d = diagramBuilder(core, {
     id: 'AC-04.2',
     name: 'AC-04.2 · Exclusão a pedido do titular',
-    description: 'O gestor executa no painel o pedido do hóspede de apagar os dados dele.',
+    description: 'Direitos do titular no painel (RF21): consultar, exportar e apagar. A exclusão vai antes para o livro de eliminações, fora do banco, que é reaplicado depois de restaurar um backup.',
   });
   d.message('M_titular', 'Pedido do titular');
   d.pool('Pool_imobiliaria', 'Imobiliária', [{ id: 'L_gestor', label: 'Gestor', height: 150 }])
-    .pool('Pool_assistente', 'Assistente Certo', [{ id: 'L_painel', label: 'Painel (app)', height: 170 }]);
-  d.node('g_inicio', 'startEvent', 'Titular pede exclusão', at('L_gestor', 0))
-    .node('g_pede', 'userTask', 'Executa a exclusão em Titulares', at('L_gestor', 1), io(
-      'Telefone do titular', 'Pedido de exclusão'))
+    .pool('Pool_assistente', 'Assistente Certo', [
+      { id: 'L_painel', label: 'Painel (Titulares)', height: 440 },
+      { id: 'L_ops', label: 'Operação (restauração de backup)', height: 170 },
+    ]);
+  const C = -150, X = -50, A = 70; // linhas: consultar, exportar, apagar
+  d.node('g_inicio', 'startEvent', 'Titular pede seus dados ou a exclusão', at('L_gestor', 0))
+    .node('g_pede', 'userTask', 'Informa o contato e o pedido em Titulares', at('L_gestor', 1), io(
+      'Telefone, telegram:<chat> ou site:<código>', 'Consultar, exportar ou apagar'))
     .node('g_fim', 'endEvent', 'Pedido feito', at('L_gestor', 2))
     .node('t_inicio', 'startEvent', 'Pedido do titular registrado', at('L_painel', 1, 0, { dx: 60 }), msg('M_titular'))
-    .node('t_apaga', 'serviceTask', 'Apaga os dados e registra a eliminação', at('L_painel', 2, 0, { dx: 60 }), io(
-      'Telefone do titular', 'Contato, conversas e mensagens apagados; trilha sem dado pessoal',
-      'RF21; o livro de eliminações é reaplicado depois de restaurar um backup'))
-    .node('t_fim', 'endEvent', 'Dados apagados (D10)', at('L_painel', 3, 0, { dx: 60 }))
+    .node('t_busca', 'serviceTask', 'Busca o titular', at('L_painel', 2, 0, { dx: 40 }), io(
+      'Contato informado', 'Resumo: conversas, mensagens, primeira e última data', 'Só gestor; RLS da imobiliária'))
+    .node('t_achou', 'exclusiveGateway', 'Achou?', at('L_painel', 3))
+    .node('t_nada', 'endEvent', 'Nada consta', at('L_painel', 3, 160))
+    .node('t_pedido', 'exclusiveGateway', 'Pedido', at('L_painel', 4))
+    .node('t_resumo', 'serviceTask', 'Mostra o resumo na tela', at('L_painel', 5, C), io(
+      'Resumo do titular', 'Quantas conversas e mensagens, e desde quando'))
+    .node('t_fim_consulta', 'endEvent', 'Consulta respondida', at('L_painel', 6, C))
+    .node('t_exporta', 'serviceTask', 'Exporta os dados em JSON', at('L_painel', 5, X), io(
+      'Contato, conversas, mensagens, passagens', 'dados-do-titular.json baixado pelo gestor', 'Portabilidade (LGPD)'))
+    .node('t_fim_exporta', 'endEvent', 'Arquivo entregue', at('L_painel', 6, X))
+    .node('t_confirma', 'exclusiveGateway', 'Digitou a confirmação?', at('L_painel', 5, A))
+    .node('t_fim_recusa', 'endEvent', 'Nada apagado (pede a confirmação)', at('L_painel', 5, 175))
+    .node('t_livro', 'serviceTask', 'Grava no livro de eliminações', at('L_painel', 6, A), io(
+      'Data, imobiliária e id do contato (sem telefone)', 'Linha no livro, fora do banco', 'Antes de apagar'))
+    .node('t_apaga', 'serviceTask', 'Apaga os dados e registra na trilha', at('L_painel', 7, A), io(
+      'Contato do titular', 'Contato, conversas e mensagens apagados; telefone tirado de outros textos; subject_erased',
+      'RF21; a trilha fica, sem dado pessoal'))
+    .node('t_fim', 'endEvent', 'Dados apagados (D10)', at('L_painel', 8, A))
+    .node('livro', 'dataStore', 'Livro de eliminações (arquivo fora do banco)', at('L_ops', 6, -30))
+    .node('o_inicio', 'startEvent', 'Backup restaurado', at('L_ops', 4, 30))
+    .node('o_reaplica', 'serviceTask', 'Reaplica o livro: apaga de novo quem voltou', at('L_ops', 7, 30), io(
+      'Livro de eliminações (e a outra cópia, se houver)', 'Titulares apagados de novo; subject_erasure_replayed',
+      'replay-erasures, passo do runbook de restauração'))
+    .node('o_fim', 'endEvent', 'As exclusões valem de novo', at('L_ops', 8, 30))
     .seq('g_inicio', 'g_pede')
     .seq('g_pede', 'g_fim')
-    .seq('t_inicio', 't_apaga')
+    .seq('t_inicio', 't_busca')
+    .seq('t_busca', 't_achou')
+    .seq('t_achou', 't_nada', 'não')
+    .seq('t_achou', 't_pedido', 'sim')
+    .seq('t_pedido', 't_resumo', 'consultar', vh('t_pedido', 't_resumo'))
+    .seq('t_pedido', 't_exporta', 'exportar', vh('t_pedido', 't_exporta'))
+    .seq('t_pedido', 't_confirma', 'apagar', vh('t_pedido', 't_confirma'))
+    .seq('t_resumo', 't_fim_consulta')
+    .seq('t_exporta', 't_fim_exporta')
+    .seq('t_confirma', 't_fim_recusa', 'não')
+    .seq('t_confirma', 't_livro', 'sim')
+    .seq('t_livro', 't_apaga')
     .seq('t_apaga', 't_fim')
-    .msg('g_pede', 't_inicio', 'exclusão', (c) => {
+    .seq('o_inicio', 'o_reaplica')
+    .seq('o_reaplica', 'o_fim')
+    .data('t_livro', 'livro')
+    .data('livro', 'o_reaplica')
+    .msg('g_pede', 't_inicio', 'pedido', (c) => {
       const s = c('g_pede'), t = c('t_inicio');
       return [{ x: s.cx, y: s.b }, { x: s.cx, y: t.cy }, { x: t.l, y: t.cy }];
     });

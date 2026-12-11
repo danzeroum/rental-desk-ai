@@ -14,18 +14,21 @@
    "dificuldade": "media",
    "passos": [
      ["O WhatsApp entrega a mensagem do hóspede ao Assistente Certo.", "inicio"],
-     ["Confere a assinatura digital, a prova de que o aviso veio mesmo do WhatsApp. Sem assinatura válida, recusa e não grava nada.", "in_corpo assinatura valida fim_401"],
+     ["Aviso grande demais é recusado antes de qualquer leitura (413).", "tamanho fim_413"],
+     ["Confere a assinatura digital, a prova de que o aviso veio mesmo do WhatsApp. Sem assinatura válida, recusa e não grava nada (401). Conteúdo ilegível também é recusado (400).", "in_corpo assinatura valida fim_401 json fim_400"],
      ["Separa o tipo de aviso: confirmação de entrega, resposta que a sua equipe deu pelo app, ou mensagem de um contato.", "tipo"],
      ["Confirmação de entrega (enviada, entregue, lida ou falhou) só atualiza o registro da mensagem que o assistente mandou.", "status fim_status"],
      ["Resposta da equipe pelo app WhatsApp Business: fica gravada na conversa. Se essa opção estiver ligada na instalação, o assistente se cala nessa conversa pelo tempo que a imobiliária escolheu (de 30 minutos a 24 horas).", "eco eco_mudo silencia eco_junta fim_eco"],
+     ["Mensagem para um número que não é de nenhuma imobiliária cadastrada é ignorada.", "conhecido fim_desconhecido"],
      ["Mensagem de contato: acha o contato e a conversa aberta (ou abre uma) e grava a mensagem uma vez só. Se o WhatsApp mandar a mesma mensagem de novo, ela é ignorada.", "identifica grava banco repetida fim_repetida"],
-     ["Proteção contra abuso: mais de 15 mensagens por minuto do mesmo contato recebem um aviso educado e 10 minutos de silêncio.", "abuso limite aviso fim_silencio"],
+     ["Cota da imobiliária: numa enxurrada de mensagens para o mesmo número, a mensagem fica guardada, mas não é respondida, e ninguém recebe aviso.", "cota cota_ok fim_cota"],
+     ["Limite por contato: quem passa de 15 mensagens por minuto recebe um aviso educado, uma vez só, e 10 minutos de silêncio; o que mandar nesse tempo fica guardado, sem resposta.", "contato limite aviso fim_silencio fim_ja"],
      ["Espera curta: aguarda 6 segundos depois da última mensagem (no máximo 20 segundos desde a primeira) para responder tudo junto. Contato novo vai na frente da fila.", "agenda redis fim_fila"]
    ],
    "entradas": ["Aviso do WhatsApp com a mensagem e a assinatura digital"],
    "saidas": ["Mensagem gravada na conversa", "Lote de mensagens na fila de resposta", "Confirmação de recebimento ao WhatsApp"],
    "imobiliaria": "Quem manda três mensagens seguidas recebe uma resposta só, que leva as três em conta.",
-   "tecnico": "Assinatura X-Hub-Signature-256 (RF01); gravação idempotente pelo ID da Meta; anti-abuso e prioridade de contato novo (RF20); cota por imobiliária (D066); espera curta (debounce, RF05). Responde 200 logo depois de gravar; erro interno devolve 500 e a Meta reenvia.",
+   "tecnico": "Corpo acima do limite: 413; assinatura X-Hub-Signature-256 (RF01): 401; JSON inválido: 400; phone_number_id sem imobiliária: ignorado e registrado no log; gravação idempotente pelo ID da Meta; anti-abuso e prioridade de contato novo (RF20); cota por imobiliária (D066); espera curta (debounce, RF05). Responde 200 logo depois de gravar; erro interno devolve 500 e a Meta reenvia.",
    "frase": "A catraca confere quem entra, registra uma vez e espera o hóspede terminar de falar."},
   {"num": "02", "arquivo": "AC-02.2-portoes-de-atendimento", "titulo": "Portões de atendimento", "linha": "assistente",
    "pergunta": "Ele deve responder esta mensagem?",
@@ -51,16 +54,22 @@
    "metafora": "É a cabine do condutor: a IA lê o pedido do passageiro, mas quem conduz o trem (decide e calcula) é o código.",
    "dificuldade": "densa",
    "passos": [
+     ["Áudio que não deu para transcrever, sem texto junto: resposta fixa pedindo que escreva.", "audio_ok audio_fixo"],
      ["Atalhos sem IA: menu numérico, escolha de horário de visita, telefone de retorno e pedido de fotos são lidos direto, sem interpretação.", "atalho nota_atalho responde_atalho"],
      ["A IA lê as últimas mensagens, sem nome e sem telefone, e devolve só o pedido num formato fixo: datas, pessoas, bairro, imóvel citado.", "entrada_ia extrai"],
      ["IA fora do ar: sai uma frase fixa (\"recebemos sua mensagem; um corretor responde em breve\") e a conversa vai para a equipe.", "ia_ok contingencia"],
      ["O código junta o pedido ao que já se sabia da conversa.", "mescla estado"],
-     ["O código decide a ação: perguntar o que falta, buscar, responder uma dúvida, ou passar para a equipe.", "decide acao"],
-     ["Buscar: até 3 opções do catálogo aprovado, com o cálculo por noite, pacotes e mínimo de noites. Os cartões saem de um modelo fixo, com o aviso \"Valores estimados e disponibilidade sujeitos à confirmação do corretor.\"", "catalogo busca cards"],
+     ["Conversa que não é pedido de imóvel, ou \"achei caro\" sem pedir desconto: responde por modelo fixo ou pergunta até quanto o hóspede quer pagar, antes de qualquer decisão.", "cedo resposta_cedo"],
+     ["O código decide a ação: perguntar o que falta (ou de qual imóvel se fala), buscar, cotar o imóvel em foco, responder uma dúvida, ou passar para a equipe.", "decide acao"],
+     ["Buscar temporada: até 3 opções do catálogo aprovado, com o cálculo por noite, pacotes e mínimo de noites. Venda e locação anual têm busca própria, com o preço do cadastro.", "catalogo busca busca_anuncios junta_busca"],
+     ["Nenhuma opção: texto fixo dizendo o que mudar no pedido, sem frase da IA.", "achou sem_resultado"],
+     ["Com opções, os cartões saem de um modelo fixo, com o aviso \"Valores estimados e disponibilidade sujeitos à confirmação do corretor.\"", "achou cards"],
+     ["A IA escreve só a frase de abertura e a de fechamento desses cartões, sem números. Um verificador confere; reprovou duas vezes, entram frases fixas.", "junta_frases frases valida nota_valida passou frase_fixa junta_busca_fim"],
+     ["Imóvel em foco com datas novas (\"e de 18 a 22?\"): cota direto esse imóvel, sem nova busca e sem frase da IA.", "cota_foco"],
+     ["Perguntas, atributos do imóvel, regras e informações: texto por modelo fixo, sem IA.", "texto"],
      ["Fora do que a imobiliária atende (outro assunto, outra cidade, outra modalidade): resposta fixa dizendo o que ela atende.", "fixa"],
-     ["Passagem para a equipe: prepara o resumo e avisa o hóspede. Fora do horário, diz quando a equipe volta.", "passagem junta_fixa"],
-     ["A IA escreve só a frase de abertura e a de fechamento, sem números. Um verificador confere; reprovou duas vezes, entra uma frase fixa.", "junta_texto frases valida nota_valida passou frase_fixa"],
-     ["Na primeira resposta da conversa, o assistente se apresenta como assistente virtual e manda o link do aviso de privacidade.", "junta_fim apresenta fim"]
+     ["Passagem para a equipe: prepara o resumo e avisa o hóspede. Fora do horário, diz quando a equipe volta.", "passagem"],
+     ["Na primeira resposta da conversa, o assistente se apresenta como assistente virtual e manda o link do aviso de privacidade.", "junta_decisao apresenta junta_fim fim"]
    ],
    "entradas": ["Últimas mensagens, sem nome e telefone", "O que já se sabe da conversa", "Catálogo aprovado e datas bloqueadas", "Horário da equipe"],
    "saidas": ["Texto da resposta", "Conversa atualizada", "Passagem para a equipe, quando há motivo"],
@@ -97,7 +106,7 @@
      ["Um relógio confere as passagens a cada minuto, contando só o horário da equipe.", "ciclo mede tempo"],
      ["10 minutos sem ninguém assumir: passa ao próximo corretor do rodízio, e de novo a cada 10 minutos.", "proximo"],
      ["15 minutos: alerta o gestor pelo WhatsApp e o operador por e-mail.", "alerta"],
-     ["60 minutos: avisa o hóspede da demora, com previsão e telefone. No WhatsApp, só dentro da janela de 24 horas.", "espera nada junta_ciclo fim_ciclo"]
+     ["60 minutos: avisa o hóspede da demora, com previsão e telefone. No WhatsApp, só dentro da janela de 24 horas; fora dela o aviso fica retido, o cartão da passagem no painel avisa a equipe, e ele sai se o hóspede voltar a escrever.", "espera nada junta_ciclo fim_ciclo"]
    ],
    "entradas": ["Passagem com motivo, resumo e imóvel", "Horário e rodízio da equipe", "Consentimentos de quem recebe aviso"],
    "saidas": ["Passagem assumida (quem, quando, por onde)", "Ou: passagem ainda aberta, com alertas registrados"],
@@ -126,13 +135,14 @@
    "frase": "O assistente segura o horário; quem confirma é o corretor."},
   {"num": "07", "arquivo": "AC-02.7-atendimento-humano-e-desfecho", "titulo": "Atendimento humano e desfecho", "linha": "equipe",
    "pergunta": "O que acontece enquanto a equipe atende, e como a conversa termina?",
-   "metafora": "É a linha da equipe: o assistente desce do trem e só volta quando o gestor devolve a conversa ou o prazo acaba.",
+   "metafora": "É a linha da equipe: o assistente desce do trem e só volta quando o gestor ou o corretor que assumiu devolve a conversa, ou o prazo acaba.",
    "dificuldade": "facil",
    "passos": [
      ["Passagem assumida: o assistente se cala nessa conversa.", "inicio silencio"],
      ["O corretor atende pelo app WhatsApp Business, fora do sistema.", "c_inicio c_atende"],
      ["Se o hóspede escreve, a mensagem fica gravada, sem resposta automática.", "junta enquanto msg_hospede guarda"],
-     ["O assistente volta quando o gestor devolve a conversa pelo painel…", "g_precisa g_devolve devolvida"],
+     ["Terminou antes do prazo? O próprio corretor que assumiu devolve a conversa pelo painel…", "c_devolver c_devolve c_junta devolvida"],
+     ["…o gestor também pode devolver…", "g_precisa g_devolve devolvida"],
      ["…ou quando vence o silêncio: 24 horas depois de assumir. Isso vale mesmo se o corretor ainda estiver conversando pelo app.", "prazo nota_prazo junta_volta volta fim"],
      ["O corretor marca o desfecho no painel: fechou, perdeu ou pendente.", "c_marca desfechos c_qual c_fechou c_perdeu c_pendente"],
      ["O gestor marca o desfecho das passagens que ficaram sem.", "g_marca g_junta g_fim"]
@@ -140,7 +150,7 @@
    "entradas": ["Passagem assumida", "Conversa em silêncio"],
    "saidas": ["Desfecho: fechou, perdeu ou pendente", "Conversa de volta ao assistente"],
    "imobiliaria": "Marcar o desfecho é o que faz o relatório mostrar quantos fecharam e quantos se perderam.",
-   "tecnico": "muted_until = assumir + 24 h; no eco, o prazo da imobiliária (30 min a 24 h); devolução pelo painel (D087); desfecho won, lost ou pending marcado por quem assumiu ou pelo gestor (RF17, RF18).",
+   "tecnico": "muted_until = assumir + 24 h; no eco, o prazo da imobiliária (30 min a 24 h); devolução pelo painel por quem assumiu ou pelo gestor (D087, takeover.resume); desfecho won, lost ou pending marcado por quem assumiu ou pelo gestor (RF17, RF18).",
    "frase": "Quando a equipe assume, o assistente sai; volta pela devolução ou pelo fim do prazo."},
   {"num": "08", "arquivo": "AC-02.8-conversa-parada", "titulo": "Conversa parada", "linha": "parada",
    "pergunta": "E quando o hóspede recebe a resposta e some?",
@@ -715,8 +725,12 @@
     <div class="duas-colunas">
       <div>
         {{ passos_de(ac042, [
-          ("O hóspede pede à imobiliária para apagar os dados dele. O gestor executa a exclusão em Titulares, no painel.", "g_inicio g_pede g_fim"),
-          ("O sistema apaga contato, conversas e mensagens e registra a eliminação, sem dado pessoal na trilha.", "t_inicio t_apaga t_fim")
+          ("O hóspede pede à imobiliária para ver, levar ou apagar os dados dele. O gestor informa o contato e o pedido em Titulares, no painel.", "g_inicio g_pede g_fim"),
+          ("O sistema procura o titular; se não houver nada, diz que nada consta.", "t_inicio t_busca t_achou t_nada"),
+          ("Consultar mostra um resumo na tela; exportar entrega um arquivo com todos os dados dele.", "t_pedido t_resumo t_fim_consulta t_exporta t_fim_exporta"),
+          ("Apagar exige digitar a confirmação. Antes de apagar, a exclusão vai para o livro de eliminações, um arquivo fora do banco.", "t_confirma t_fim_recusa t_livro livro"),
+          ("Então apaga contato, conversas e mensagens, tira o telefone de outros textos e registra na trilha, sem dado pessoal.", "t_apaga t_fim"),
+          ("Se um backup antigo for restaurado, o livro é reaplicado e quem tinha sido apagado sai de novo.", "o_inicio o_reaplica o_fim")
         ]) }}
       </div>
       <div>{{ interface(ac042) }}</div>
@@ -855,9 +869,9 @@
     <ol class="cartoes-lista">
       <li><h3>Conversa esquecida não aparece no relatório</h3><p>Quem recebeu a informação e parou de responder não abriu passagem, então não tem desfecho para contar. {{ ver("AC-02.8-conversa-parada", "nota_medida") }}</p></li>
       <li><h3>A conversa não fecha no WhatsApp</h3><p>Quem volta semanas depois retoma o que já tinha dito (bairro, orçamento, imóvel). Só as datas que passaram são descartadas. {{ ver("AC-02.8-conversa-parada", "volta_tarde fim_tarde") }}</p></li>
-      <li><h3>O silêncio dura 24 horas</h3><p>Depois de assumir com "1" ou pelo painel, o assistente volta sozinho em 24 horas, mesmo que o corretor ainda esteja conversando pelo app. Para evitar, o gestor devolve a conversa quando o atendimento acabar, ou o corretor assume de novo. {{ ver("AC-02.7-atendimento-humano-e-desfecho", "prazo nota_prazo") }}</p></li>
+      <li><h3>O silêncio dura 24 horas</h3><p>Depois de assumir com "1" ou pelo painel, o assistente volta sozinho em 24 horas, mesmo que o corretor ainda esteja conversando pelo app. Para evitar, o corretor que assumiu (ou o gestor) devolve a conversa quando o atendimento acabar, ou o corretor assume de novo. {{ ver("AC-02.7-atendimento-humano-e-desfecho", "prazo nota_prazo") }}</p></li>
       <li><h3>Responder pelo app não assume a conversa</h3><p>Hoje, quem responde direto pelo app WhatsApp Business precisa assumir com "1" ou pelo painel. O assistente só se cala sozinho com essa opção ligada na instalação, depois do teste de convivência com o app. {{ ver("AC-02.1-recepcao-da-mensagem", "eco eco_mudo") }}</p></li>
-      <li><h3>Depois de 24 horas, o WhatsApp só aceita modelo aprovado</h3><p>O aviso de demora e a confirmação de visita só saem dentro da {{ termo("janela", "janela de 24 horas") }} ou por modelo aprovado pela Meta. {{ ver("AC-02.5-passagem-e-escalonamento", "espera") }}</p></li>
+      <li><h3>Depois de 24 horas, o WhatsApp só aceita modelo aprovado</h3><p>O aviso de demora e a confirmação de visita só saem dentro da {{ termo("janela", "janela de 24 horas") }} ou por modelo aprovado pela Meta. Quando o aviso de demora não pode sair, o cartão da passagem no painel avisa a equipe para falar com o hóspede. {{ ver("AC-02.5-passagem-e-escalonamento", "espera") }}</p></li>
     </ol>
     <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> o assistente não puxa conversa, não fecha conversa e volta sozinho depois de 24 horas de silêncio.</p>
   </section>
@@ -908,7 +922,7 @@
       {%- for frente, verso in [
         ("Quem decide preço, data e disponibilidade?", "O código, a partir do catálogo aprovado. Nunca a IA."),
         ("O que o assistente faz quando alguém da equipe está na conversa?", "Grava as mensagens e fica quieto."),
-        ("Quanto tempo o assistente fica calado depois que o corretor assume?", "24 horas, ou até o gestor devolver a conversa pelo painel."),
+        ("Quanto tempo o assistente fica calado depois que o corretor assume?", "24 horas, ou até o corretor que assumiu ou o gestor devolver a conversa pelo painel."),
         ("Ninguém assumiu a passagem. O que acontece aos 10, 15 e 60 minutos?", "10: próximo corretor do rodízio. 15: alerta ao gestor. 60: aviso de demora ao hóspede."),
         ("O assistente confirma visita sozinho?", "Não. Ele segura o horário; quem confirma é o corretor."),
         ("O hóspede sumiu depois da resposta. O assistente manda lembrete?", "Não. A conversa fica parada até ele voltar."),
@@ -963,7 +977,7 @@
       <details><summary>2. Qual a diferença entre a linha do assistente e a linha da equipe?</summary><p>A do assistente (1 a 4 e 8) roda sozinha; a da equipe (5 a 7) começa na passagem e depende de uma pessoa assumir.</p></details>
       <details><summary>3. Por que o hóspede recebe uma resposta só quando manda três mensagens?</summary><p>Por causa da espera curta da estação 1: 6 segundos depois da última mensagem, no máximo 20.</p></details>
       <details><summary>4. O que acontece com a conversa de quem sumiu?</summary><p>Fica parada, sem lembrete. Se ele voltar, é a mesma conversa; depois de 180 dias, perde nome e telefone.</p></details>
-      <details><summary>5. Como o assistente volta a responder depois que o corretor assume?</summary><p>Quando o gestor devolve a conversa pelo painel ou quando vencem as 24 horas de silêncio.</p></details>
+      <details><summary>5. Como o assistente volta a responder depois que o corretor assume?</summary><p>Quando o corretor que assumiu ou o gestor devolve a conversa pelo painel, ou quando vencem as 24 horas de silêncio.</p></details>
     </div>
     <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> se a dúvida é "quem decide", a resposta é o código; se é "quem fecha", é a sua equipe.</p>
   </section>

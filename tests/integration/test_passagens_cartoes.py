@@ -256,3 +256,19 @@ async def test_empty_state(panel: PanelClient, team: Team) -> None:
     page = panel.get("/painel/passagens").text
     assert 'class="vazio"' in page and "Nenhuma passagem esperando" in page
     assert '<a href="?show=abertas" aria-current="page">' in page
+
+
+async def test_card_warns_team_when_guest_notice_is_held(
+    panel: PanelClient, team: Team, app_sessions: Sessions
+) -> None:
+    """D096: aviso dos 60 min retido fora da janela de 24 h aparece no cartão da passagem aberta."""
+    handoff_id = await _handoff(app_sessions, team.tenant_id)
+    panel.login(team.gestor_email)
+    assert "ainda não foi avisado da demora" not in panel.get("/painel/passagens").text
+    async with tenant_session(app_sessions, team.tenant_id) as session:
+        await session.execute(
+            update(Handoff).where(Handoff.id == handoff_id)
+            .values(guest_notice_blocked_at=datetime.now(UTC))
+        )  # fmt: skip
+    page = panel.get("/painel/passagens").text
+    assert "ainda não foi avisado da demora" in page and "mais de 24 h" in page

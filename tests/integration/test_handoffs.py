@@ -253,6 +253,42 @@ async def test_escalation_timeline_in_business_minutes(world: World) -> None:
     async with tenant_session(world.app, world.tenant) as session:
         events = (await session.execute(select(AuditLog.event_type))).scalars().all()
     assert {"handoff_notified", "handoff_alerted", "handoff_guest_waiting"} <= set(events)
+    assert "handoff_guest_waiting_blocked" not in events  # dentro da janela de 24 h: envia
+    assert (await world.handoff()).guest_notice_blocked_at is None
+
+
+def _waiting_texts(world: World) -> list[str]:
+    return [m.body for m in world.gateway.texts if "muitos atendimentos" in m.body]
+
+
+async def test_guest_notice_held_outside_whatsapp_window_and_team_sees_it(world: World) -> None:
+    """D096: sexta 17h50 → os 60 min comerciais vencem na segunda 9h50, mais de 24 h depois da
+    última mensagem do cliente. Texto livre não sai; o hóspede não fica marcado como avisado; a
+    retenção é registrada uma vez; se o cliente escreve de novo, o aviso sai."""
+    await team(world)
+    world.clock.now = datetime(2026, 11, 27, 17, 50, tzinfo=TIMEZONE)  # sexta
+    await world.say("Quero falar com um corretor")
+    sent_before = len(world.gateway.texts)
+    world.clock.now = datetime(2026, 11, 30, 9, 50, tzinfo=TIMEZONE)  # segunda: 60 min comerciais
+    await world.service.escalate(world.tenant)
+    await world.service.escalate(world.tenant)
+    assert _waiting_texts(world) == [] and len(world.gateway.texts) == sent_before
+    held = await world.handoff()
+    assert held.guest_notified_at is None
+    assert held.guest_notice_blocked_at == world.clock.now
+    async with tenant_session(world.app, world.tenant) as session:
+        blocked = (await session.scalars(
+            select(AuditLog.payload).where(AuditLog.event_type == "handoff_guest_waiting_blocked")
+        )).all()  # fmt: skip
+    assert [dict(p) for p in blocked] == [{"handoff_id": str(held.id), "why": "janela_24h_fechada"}]
+
+    world.advance(5)
+    await world.say("Alguém aí?")  # a janela reabre
+    world.advance(1)
+    await world.service.escalate(world.tenant)
+    assert _waiting_texts(world) == [notices.guest_waiting_text("+55 13 3333-0000")]
+    sent = await world.handoff()
+    assert sent.guest_notified_at == world.clock.now and sent.guest_notice_blocked_at is None
 
 
 async def test_out_of_hours_waits_for_next_shift(world: World) -> None:

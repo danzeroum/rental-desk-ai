@@ -234,6 +234,9 @@ class Handoff(TenantScoped, Timestamped, Base):
     """RF12: alerta ao gestor e ao operador aos 15 min comerciais."""
     guest_notified_at: Mapped[datetime | None]
     """RF12: mensagem ao hóspede aos 60 min comerciais (ou fora do horário, na criação)."""
+    guest_notice_blocked_at: Mapped[datetime | None]
+    """D096: aviso dos 60 min retido porque a janela de 24 h do WhatsApp já fechou (texto livre
+    proibido pela Cloud API). O cartão no painel avisa a equipe; some quando o aviso sai."""
     assumed_via: Mapped[str | None] = mapped_column(String(20))
     """whatsapp ("responda 1") | panel | echo (só se a coexistência for comprovada)."""
     callback_phone: Mapped[str | None] = mapped_column(String(20))

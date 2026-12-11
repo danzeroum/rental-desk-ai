@@ -16,7 +16,7 @@
   <bpmn:process id="AC-02.5" name="AC-02.5 · Passagem ao corretor e escalonamento" isExecutable="false">
     <bpmn:extensionElements>
       <bpmnr:diagram originalId="AC-02.5" description="Aviso ao corretor da vez, rodízio a cada 10 min, alerta aos 15 min, aviso ao hóspede aos 60 min." />
-      <bpmnr:version versionId="4d7ce839-58b9-41d8-a4ad-4d69e93aac7e" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.090Z" />
+      <bpmnr:version versionId="49639f85-6e39-47b9-847d-e9b157bd2b98" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T04:03:24.468Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_AC-02.5">
       <bpmn:lane id="L_worker" name="Worker">
@@ -121,7 +121,7 @@
         <bpmnr:meta />
         <bpmnr:property name="entradas" value="&quot;Aos 60 min, uma vez&quot;" />
         <bpmnr:property name="saidas" value="&quot;\&quot;Nossos corretores estão com muitos atendimentos…\&quot; com previsão e telefone&quot;" />
-        <bpmnr:property name="regra" value="&quot;WhatsApp: só dentro da janela de 24 h&quot;" />
+        <bpmnr:property name="regra" value="&quot;D096: fora da janela de 24 h do WhatsApp o aviso fica retido, o cartão no painel avisa a equipe e ele sai se o hóspede voltar a escrever&quot;" />
       </bpmn:extensionElements>
     </bpmn:sendTask>
     <bpmn:endEvent id="nada" name="Nenhum prazo vencido" />

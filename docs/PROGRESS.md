@@ -27,9 +27,20 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Processos do atendimento em BPMN (D093) | ✅ concluído | PR próprio | documentação |
 | Página pública /fluxo com os processos explicados (D094) | ✅ concluído | PR próprio | site |
 | Arquitetura de processos em níveis, com DMN (D095) | ✅ concluído | PR próprio | documentação e site |
+| Avaliação cruzada desenho × motor (D096) | ✅ concluído | mesmo PR da D095 | código, documentação e site |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Avaliação cruzada desenho × motor (D096) — 11/12/2026
+
+- Aviso de demora dos 60 min só dentro da janela de 24 h do WhatsApp; fora dela fica retido
+  (`handoff.guest_notice_blocked_at`, migração 0023), a trilha registra uma vez e o cartão da
+  passagem no painel avisa a equipe. Sai se o hóspede voltar a escrever.
+- Desenhos corrigidos para o que o código faz: AC-02.1, AC-02.3, DMN-02.3, AC-02.5, AC-02.7,
+  AC-04.2; `/fluxo`, `ANALISE.md` e `CATALOGO.md` atualizados.
+- Testes: `test_handoffs.py` (dentro da janela envia; fora retém, registra uma vez e envia quando
+  a janela reabre) e `test_passagens_cartoes.py` (aviso no cartão).
 
 ## Arquitetura de processos em níveis (D095) — 11/12/2026
 

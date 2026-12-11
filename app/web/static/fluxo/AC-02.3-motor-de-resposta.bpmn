@@ -5,45 +5,64 @@
   </bpmn:collaboration>
   <bpmn:process id="AC-02.3" name="AC-02.3 · Motor de resposta" isExecutable="false">
     <bpmn:extensionElements>
-      <bpmnr:diagram originalId="AC-02.3" description="Uma volta da conversa: atalhos, extração pela IA, decisão e busca pelo código, texto por template e validador." />
-      <bpmnr:version versionId="6cc86670-d4c9-4fb5-a89f-7082bf4c3d49" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.059Z" />
+      <bpmnr:diagram originalId="AC-02.3" description="Uma volta da conversa (engine.py): áudio sem texto, atalhos, extração pela IA, resposta antes da decisão, decisão e busca pelo código, texto por template; a IA só escreve abertura e fechamento dos cards de busca." />
+      <bpmnr:version versionId="c50704d1-4f23-4c27-8869-bd22f67a4d2d" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T04:03:24.448Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_AC-02.3">
       <bpmn:lane id="L_motor" name="Motor (código)">
         <bpmn:flowNodeRef>inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>audio_ok</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>audio_fixo</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>atalho</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>responde_atalho</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>ia_ok</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>contingencia</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>mescla</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>cedo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>resposta_cedo</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>decide</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>acao</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>busca</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>cards</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>busca_anuncios</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>cota_foco</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>texto</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>fixa</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>passagem</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>junta_fixa</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>junta_texto</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>junta_busca</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>achou</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>sem_resultado</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>cards</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>valida</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>passou</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>frase_fixa</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>junta_fim</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>junta_busca_fim</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>junta_decisao</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>apresenta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>junta_fim</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>fim</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="L_ia" name="IA (extração e frases)">
         <bpmn:flowNodeRef>extrai</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>junta_frases</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>frases</bpmn:flowNodeRef>
       </bpmn:lane>
     </bpmn:laneSet>
     <bpmn:startEvent id="inicio" name="Lote em texto" />
+    <bpmn:exclusiveGateway id="audio_ok" name="Só áudio sem transcrição?" />
+    <bpmn:serviceTask id="audio_fixo" name="Pede para escrever (resposta fixa)">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Áudio que a transcrição não entendeu, sem texto junto&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Texto fixo; estado sem mudança&quot;" />
+        <bpmnr:property name="regra" value="&quot;C19, D064: sem IA&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="atalho" name="Atalho sem IA?" />
-    <bpmn:textAnnotation id="nota_atalho" name="Atalhos: menu numérico, /start, horário de visita, telefone de retorno, pedido de fotos." />
+    <bpmn:textAnnotation id="nota_atalho" name="Atalhos: /start, botão do menu, resposta de horário de visita, menu numérico, reações curtas, telefone de retorno, pedido de fotos." />
     <bpmn:serviceTask id="responde_atalho" name="Responde pelo atalho (texto fixo)">
       <bpmn:extensionElements>
         <bpmnr:meta />
-        <bpmnr:property name="entradas" value="&quot;Dígito, comando, horário ou telefone&quot;" />
+        <bpmnr:property name="entradas" value="&quot;Comando, dígito, horário ou telefone&quot;" />
         <bpmnr:property name="saidas" value="&quot;Texto fixo; estado atualizado&quot;" />
         <bpmnr:property name="regra" value="&quot;Sem IA: nunca escolhe horário nem lê telefone&quot;" />
       </bpmn:extensionElements>
@@ -60,7 +79,7 @@
         <bpmnr:property name="saidas" value="&quot;Intenção, datas, pessoas, filtros, referência&quot;" />
         <bpmnr:property name="regra" value="&quot;RF03: JSON fora do esquema nunca chega à decisão&quot;" />
       </bpmn:extensionElements>
-      <bpmn:dataInputAssociation id="AC-02.3_f30">
+      <bpmn:dataInputAssociation id="AC-02.3_f45">
         <bpmn:sourceRef>entrada_ia</bpmn:sourceRef>
       </bpmn:dataInputAssociation>
     </bpmn:serviceTask>
@@ -78,16 +97,25 @@
         <bpmnr:meta type="dataObject" />
       </bpmn:extensionElements>
     </bpmn:dataObjectReference>
-    <bpmn:serviceTask id="mescla" name="Mescla no estado da conversa">
+    <bpmn:serviceTask id="mescla" name="Junta ao que a conversa já sabe">
       <bpmn:extensionElements>
         <bpmnr:meta />
-        <bpmnr:property name="entradas" value="&quot;Extração e state_json&quot;" />
+        <bpmnr:property name="entradas" value="&quot;Extração, código citado do catálogo, state_json&quot;" />
         <bpmnr:property name="saidas" value="&quot;Estado novo (datas, pessoas, filtros, imóvel em foco)&quot;" />
         <bpmnr:property name="regra" value="&quot;Código, nunca a IA&quot;" />
       </bpmn:extensionElements>
-      <bpmn:dataOutputAssociation id="AC-02.3_f31">
+      <bpmn:dataOutputAssociation id="AC-02.3_f46">
         <bpmn:targetRef>estado</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="cedo" name="Conversa ou só reclamou do preço?" />
+    <bpmn:serviceTask id="resposta_cedo" name="Responde a conversa ou pergunta o teto">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Conversa que não é pedido de imóvel; \&quot;achei caro\&quot; sem pedir desconto&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Texto por template; pergunta o orçamento máximo&quot;" />
+        <bpmnr:property name="regra" value="&quot;D080: antes da decisão, sem passagem&quot;" />
+      </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:businessRuleTask id="decide" name="Decide a próxima ação (DMN-02.3)">
       <bpmn:extensionElements>
@@ -95,39 +123,42 @@
         <bpmnr:property name="decisionRef" value="&quot;DMN-02.3&quot;" />
         <bpmnr:property name="entradas" value="&quot;Extração, estado, data de hoje, modalidades, região atendida&quot;" />
         <bpmnr:property name="saidas" value="&quot;Ação e estado&quot;" />
-        <bpmnr:property name="regra" value="&quot;decision.py; gatilhos de passagem do SPEC seção 7, item 6&quot;" />
+        <bpmnr:property name="regra" value="&quot;decision.py; fora da região (D079) e orçamento ambíguo depois da tabela&quot;" />
       </bpmn:extensionElements>
     </bpmn:businessRuleTask>
     <bpmn:exclusiveGateway id="acao" name="Ação" />
-    <bpmn:dataStoreReference id="catalogo" name="Catálogo aprovado">
-      <bpmn:extensionElements>
-        <bpmnr:meta type="dataStore" />
-      </bpmn:extensionElements>
-    </bpmn:dataStoreReference>
-    <bpmn:callActivity id="busca" name="AC-02.3.1 · Busca e cota até 3 opções" calledElement="AC-02.3.1">
+    <bpmn:callActivity id="busca" name="AC-02.3.1 · Busca e cota casas de temporada" calledElement="AC-02.3.1">
       <bpmn:extensionElements>
         <bpmnr:meta />
-        <bpmnr:property name="entradas" value="&quot;Pedido, catálogo aprovado, tarifas, pacotes, bloqueios&quot;" />
-        <bpmnr:property name="saidas" value="&quot;Opções com estimativa e marcas&quot;" />
-        <bpmnr:property name="regra" value="&quot;RF06, RF07; venda e locação anual: preço do cadastro&quot;" />
+        <bpmnr:property name="entradas" value="&quot;Pedido de temporada, catálogo aprovado, tarifas, pacotes, bloqueios&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Até 3 opções com estimativa e marcas&quot;" />
+        <bpmnr:property name="regra" value="&quot;RF06, RF07&quot;" />
       </bpmn:extensionElements>
-      <bpmn:dataInputAssociation id="AC-02.3_f32">
+      <bpmn:dataInputAssociation id="AC-02.3_f47">
         <bpmn:sourceRef>catalogo</bpmn:sourceRef>
       </bpmn:dataInputAssociation>
     </bpmn:callActivity>
-    <bpmn:serviceTask id="cards" name="Monta os cards por template">
+    <bpmn:serviceTask id="busca_anuncios" name="Busca venda e locação anual">
       <bpmn:extensionElements>
         <bpmnr:meta />
-        <bpmnr:property name="entradas" value="&quot;Opções&quot;" />
-        <bpmnr:property name="saidas" value="&quot;Cards com valores, datas, códigos e o aviso legal&quot;" />
-        <bpmnr:property name="regra" value="&quot;RF08: só o template escreve números&quot;" />
+        <bpmnr:property name="entradas" value="&quot;Pedido de venda ou locação anual, cadastro aprovado&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Até 3 imóveis com o preço do cadastro&quot;" />
+        <bpmnr:property name="regra" value="&quot;D064: sem cálculo por noite; busca parcial (sem critério) mostra opções sem frases da IA&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="cota_foco" name="Cota o imóvel em foco, sem nova busca">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Código citado ou imóvel em foco, datas e pessoas novas&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Card do imóvel com o valor calculado&quot;" />
+        <bpmnr:property name="regra" value="&quot;D068: sem frases da IA; não cai em \&quot;confirmo com o corretor\&quot;&quot;" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="texto" name="Monta a resposta por template">
       <bpmn:extensionElements>
         <bpmnr:meta />
-        <bpmnr:property name="entradas" value="&quot;Ação (perguntar o que falta, atributo, regra, informação, referência, agradecimento)&quot;" />
-        <bpmnr:property name="saidas" value="&quot;Texto base&quot;" />
+        <bpmnr:property name="entradas" value="&quot;Ação: perguntar o que falta, qual imóvel, atributo, regra, informação, não achou&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Texto por template, sem IA&quot;" />
         <bpmnr:property name="regra" value="&quot;RF09: atributo vazio → vou confirmar com o corretor&quot;" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
@@ -147,13 +178,36 @@
         <bpmnr:property name="regra" value="&quot;RF10; telefone de retorno no Telegram e no site (D083)&quot;" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
-    <bpmn:exclusiveGateway id="junta_fixa" name="" />
-    <bpmn:exclusiveGateway id="junta_texto" name="" />
-    <bpmn:serviceTask id="frases" name="Escreve frase de abertura e de fechamento">
+    <bpmn:dataStoreReference id="catalogo" name="Catálogo aprovado">
+      <bpmn:extensionElements>
+        <bpmnr:meta type="dataStore" />
+      </bpmn:extensionElements>
+    </bpmn:dataStoreReference>
+    <bpmn:exclusiveGateway id="junta_busca" name="" />
+    <bpmn:exclusiveGateway id="achou" name="Achou opções?" />
+    <bpmn:serviceTask id="sem_resultado" name="Texto fixo de busca sem resultado">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Nenhuma opção; filtros que zeraram a busca&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Texto fixo (sem frases da IA): o que mudar no pedido&quot;" />
+        <bpmnr:property name="regra" value="&quot;NO_RESULTS, sem tarifa nas datas, nenhum anúncio&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="cards" name="Monta os cards por template">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Opções&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Cards com valores, datas, códigos e o aviso legal&quot;" />
+        <bpmnr:property name="regra" value="&quot;RF08: só o template escreve números&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="junta_frases" name="" />
+    <bpmn:serviceTask id="frases" name="Escreve a abertura e o fechamento dos cards">
       <bpmn:extensionElements>
         <bpmnr:meta />
         <bpmnr:property name="entradas" value="&quot;Intenção, quantidade de opções e marcas (sem preço, data nem código)&quot;" />
         <bpmnr:property name="saidas" value="&quot;Duas frases curtas&quot;" />
+        <bpmnr:property name="regra" value="&quot;Só aqui a IA escreve texto ao hóspede&quot;" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="valida" name="Valida as frases">
@@ -166,14 +220,15 @@
     </bpmn:serviceTask>
     <bpmn:textAnnotation id="nota_valida" name="Reprova dígitos, valores por extenso, datas, códigos e promessas (confirmado, reservado, desconto, garantido)." />
     <bpmn:exclusiveGateway id="passou" name="Passou?" />
-    <bpmn:serviceTask id="frase_fixa" name="Usa a frase fixa">
+    <bpmn:serviceTask id="frase_fixa" name="Usa as frases fixas">
       <bpmn:extensionElements>
         <bpmnr:meta />
         <bpmnr:property name="entradas" value="&quot;Segunda reprovação&quot;" />
-        <bpmnr:property name="saidas" value="&quot;Frase fixa&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Frases fixas&quot;" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
-    <bpmn:exclusiveGateway id="junta_fim" name="" />
+    <bpmn:exclusiveGateway id="junta_busca_fim" name="" />
+    <bpmn:exclusiveGateway id="junta_decisao" name="" />
     <bpmn:serviceTask id="apresenta" name="Apresentação e aviso de privacidade">
       <bpmn:extensionElements>
         <bpmnr:meta />
@@ -182,295 +237,414 @@
         <bpmnr:property name="regra" value="&quot;RF02&quot;" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="junta_fim" name="" />
     <bpmn:endEvent id="fim" name="Resultado: texto, estado e passagem (AC-02.4)" />
-    <bpmn:sequenceFlow id="AC-02.3_f1" sourceRef="inicio" targetRef="atalho" />
-    <bpmn:sequenceFlow id="AC-02.3_f2" sourceRef="atalho" targetRef="responde_atalho" name="sim" />
-    <bpmn:sequenceFlow id="AC-02.3_f3" sourceRef="atalho" targetRef="extrai" name="não" />
-    <bpmn:sequenceFlow id="AC-02.3_f4" sourceRef="responde_atalho" targetRef="junta_fim" />
-    <bpmn:sequenceFlow id="AC-02.3_f5" sourceRef="extrai" targetRef="ia_ok" />
-    <bpmn:sequenceFlow id="AC-02.3_f6" sourceRef="ia_ok" targetRef="mescla" name="sim" />
-    <bpmn:sequenceFlow id="AC-02.3_f7" sourceRef="ia_ok" targetRef="contingencia" name="fora do ar" />
-    <bpmn:sequenceFlow id="AC-02.3_f8" sourceRef="contingencia" targetRef="junta_fixa" />
-    <bpmn:sequenceFlow id="AC-02.3_f9" sourceRef="mescla" targetRef="decide" />
-    <bpmn:sequenceFlow id="AC-02.3_f10" sourceRef="decide" targetRef="acao" />
-    <bpmn:sequenceFlow id="AC-02.3_f11" sourceRef="acao" targetRef="busca" name="buscar" />
-    <bpmn:sequenceFlow id="AC-02.3_f12" sourceRef="acao" targetRef="texto" name="responder" />
-    <bpmn:sequenceFlow id="AC-02.3_f13" sourceRef="acao" targetRef="fixa" name="fora do atendimento" />
-    <bpmn:sequenceFlow id="AC-02.3_f14" sourceRef="acao" targetRef="passagem" name="passagem" />
-    <bpmn:sequenceFlow id="AC-02.3_f15" sourceRef="busca" targetRef="cards" />
-    <bpmn:sequenceFlow id="AC-02.3_f16" sourceRef="cards" targetRef="junta_texto" />
-    <bpmn:sequenceFlow id="AC-02.3_f17" sourceRef="texto" targetRef="junta_texto" />
-    <bpmn:sequenceFlow id="AC-02.3_f18" sourceRef="fixa" targetRef="junta_fixa" />
-    <bpmn:sequenceFlow id="AC-02.3_f19" sourceRef="passagem" targetRef="junta_fixa" />
-    <bpmn:sequenceFlow id="AC-02.3_f20" sourceRef="junta_fixa" targetRef="junta_fim" />
-    <bpmn:sequenceFlow id="AC-02.3_f21" sourceRef="junta_texto" targetRef="frases" />
-    <bpmn:sequenceFlow id="AC-02.3_f22" sourceRef="frases" targetRef="valida" />
-    <bpmn:sequenceFlow id="AC-02.3_f23" sourceRef="valida" targetRef="passou" />
-    <bpmn:sequenceFlow id="AC-02.3_f24" sourceRef="passou" targetRef="junta_texto" name="não (1ª vez)" />
-    <bpmn:sequenceFlow id="AC-02.3_f25" sourceRef="passou" targetRef="frase_fixa" name="não (2ª vez)" />
-    <bpmn:sequenceFlow id="AC-02.3_f26" sourceRef="passou" targetRef="junta_fim" name="sim" />
-    <bpmn:sequenceFlow id="AC-02.3_f27" sourceRef="frase_fixa" targetRef="junta_fim" />
-    <bpmn:sequenceFlow id="AC-02.3_f28" sourceRef="junta_fim" targetRef="apresenta" />
-    <bpmn:sequenceFlow id="AC-02.3_f29" sourceRef="apresenta" targetRef="fim" />
-    <bpmn:association id="AC-02.3_f33" sourceRef="atalho" targetRef="nota_atalho" />
-    <bpmn:association id="AC-02.3_f34" sourceRef="valida" targetRef="nota_valida" />
+    <bpmn:sequenceFlow id="AC-02.3_f1" sourceRef="inicio" targetRef="audio_ok" />
+    <bpmn:sequenceFlow id="AC-02.3_f2" sourceRef="audio_ok" targetRef="audio_fixo" name="sim" />
+    <bpmn:sequenceFlow id="AC-02.3_f3" sourceRef="audio_ok" targetRef="atalho" name="não" />
+    <bpmn:sequenceFlow id="AC-02.3_f4" sourceRef="audio_fixo" targetRef="junta_fim" />
+    <bpmn:sequenceFlow id="AC-02.3_f5" sourceRef="atalho" targetRef="responde_atalho" name="sim" />
+    <bpmn:sequenceFlow id="AC-02.3_f6" sourceRef="atalho" targetRef="extrai" name="não" />
+    <bpmn:sequenceFlow id="AC-02.3_f7" sourceRef="responde_atalho" targetRef="junta_fim" />
+    <bpmn:sequenceFlow id="AC-02.3_f8" sourceRef="extrai" targetRef="ia_ok" />
+    <bpmn:sequenceFlow id="AC-02.3_f9" sourceRef="ia_ok" targetRef="mescla" name="sim" />
+    <bpmn:sequenceFlow id="AC-02.3_f10" sourceRef="ia_ok" targetRef="contingencia" name="fora do ar" />
+    <bpmn:sequenceFlow id="AC-02.3_f11" sourceRef="contingencia" targetRef="junta_fim" />
+    <bpmn:sequenceFlow id="AC-02.3_f12" sourceRef="mescla" targetRef="cedo" />
+    <bpmn:sequenceFlow id="AC-02.3_f13" sourceRef="cedo" targetRef="resposta_cedo" name="sim" />
+    <bpmn:sequenceFlow id="AC-02.3_f14" sourceRef="cedo" targetRef="decide" name="não" />
+    <bpmn:sequenceFlow id="AC-02.3_f15" sourceRef="resposta_cedo" targetRef="junta_fim" />
+    <bpmn:sequenceFlow id="AC-02.3_f16" sourceRef="decide" targetRef="acao" />
+    <bpmn:sequenceFlow id="AC-02.3_f17" sourceRef="acao" targetRef="busca" name="buscar temporada" />
+    <bpmn:sequenceFlow id="AC-02.3_f18" sourceRef="acao" targetRef="busca_anuncios" name="buscar venda ou anual" />
+    <bpmn:sequenceFlow id="AC-02.3_f19" sourceRef="acao" targetRef="cota_foco" name="cotar o imóvel em foco" />
+    <bpmn:sequenceFlow id="AC-02.3_f20" sourceRef="acao" targetRef="texto" name="responder" />
+    <bpmn:sequenceFlow id="AC-02.3_f21" sourceRef="acao" targetRef="fixa" name="fora do atendimento" />
+    <bpmn:sequenceFlow id="AC-02.3_f22" sourceRef="acao" targetRef="passagem" name="passagem" />
+    <bpmn:sequenceFlow id="AC-02.3_f23" sourceRef="busca" targetRef="junta_busca" />
+    <bpmn:sequenceFlow id="AC-02.3_f24" sourceRef="busca_anuncios" targetRef="junta_busca" />
+    <bpmn:sequenceFlow id="AC-02.3_f25" sourceRef="junta_busca" targetRef="achou" />
+    <bpmn:sequenceFlow id="AC-02.3_f26" sourceRef="achou" targetRef="cards" name="sim" />
+    <bpmn:sequenceFlow id="AC-02.3_f27" sourceRef="achou" targetRef="sem_resultado" name="não" />
+    <bpmn:sequenceFlow id="AC-02.3_f28" sourceRef="cards" targetRef="junta_frases" />
+    <bpmn:sequenceFlow id="AC-02.3_f29" sourceRef="junta_frases" targetRef="frases" />
+    <bpmn:sequenceFlow id="AC-02.3_f30" sourceRef="frases" targetRef="valida" />
+    <bpmn:sequenceFlow id="AC-02.3_f31" sourceRef="valida" targetRef="passou" />
+    <bpmn:sequenceFlow id="AC-02.3_f32" sourceRef="passou" targetRef="junta_frases" name="não (1ª vez)" />
+    <bpmn:sequenceFlow id="AC-02.3_f33" sourceRef="passou" targetRef="frase_fixa" name="não (2ª vez)" />
+    <bpmn:sequenceFlow id="AC-02.3_f34" sourceRef="passou" targetRef="junta_busca_fim" name="sim" />
+    <bpmn:sequenceFlow id="AC-02.3_f35" sourceRef="frase_fixa" targetRef="junta_busca_fim" />
+    <bpmn:sequenceFlow id="AC-02.3_f36" sourceRef="sem_resultado" targetRef="junta_decisao" />
+    <bpmn:sequenceFlow id="AC-02.3_f37" sourceRef="junta_busca_fim" targetRef="junta_decisao" />
+    <bpmn:sequenceFlow id="AC-02.3_f38" sourceRef="cota_foco" targetRef="junta_decisao" />
+    <bpmn:sequenceFlow id="AC-02.3_f39" sourceRef="texto" targetRef="junta_decisao" />
+    <bpmn:sequenceFlow id="AC-02.3_f40" sourceRef="fixa" targetRef="junta_decisao" />
+    <bpmn:sequenceFlow id="AC-02.3_f41" sourceRef="passagem" targetRef="junta_decisao" />
+    <bpmn:sequenceFlow id="AC-02.3_f42" sourceRef="junta_decisao" targetRef="apresenta" />
+    <bpmn:sequenceFlow id="AC-02.3_f43" sourceRef="apresenta" targetRef="junta_fim" />
+    <bpmn:sequenceFlow id="AC-02.3_f44" sourceRef="junta_fim" targetRef="fim" />
+    <bpmn:association id="AC-02.3_f48" sourceRef="atalho" targetRef="nota_atalho" />
+    <bpmn:association id="AC-02.3_f49" sourceRef="valida" targetRef="nota_valida" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_AC-02.3">
       <bpmndi:BPMNShape id="Pool_assistente_di" bpmnElement="Pool_assistente" isHorizontal="true">
-        <dc:Bounds x="0" y="0" width="3018" height="650" />
+        <dc:Bounds x="0" y="0" width="3718" height="860" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="L_motor_di" bpmnElement="L_motor" isHorizontal="true">
-        <dc:Bounds x="30" y="0" width="2988" height="500" />
+        <dc:Bounds x="30" y="0" width="3688" height="700" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="L_ia_di" bpmnElement="L_ia" isHorizontal="true">
-        <dc:Bounds x="30" y="500" width="2988" height="150" />
+        <dc:Bounds x="30" y="700" width="3688" height="160" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="inicio_di" bpmnElement="inicio">
-        <dc:Bounds x="122" y="232" width="36" height="36" />
+        <dc:Bounds x="122" y="332" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="audio_ok_di" bpmnElement="audio_ok">
+        <dc:Bounds x="290" y="325" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="audio_fixo_di" bpmnElement="audio_fixo">
+        <dc:Bounds x="425" y="64" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="atalho_di" bpmnElement="atalho">
-        <dc:Bounds x="290" y="225" width="50" height="50" />
+        <dc:Bounds x="465" y="325" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="nota_atalho_di" bpmnElement="nota_atalho">
-        <dc:Bounds x="55" y="118" width="170" height="64" />
+        <dc:Bounds x="55" y="168" width="170" height="64" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="responde_atalho_di" bpmnElement="responde_atalho">
-        <dc:Bounds x="425" y="34" width="130" height="72" />
+        <dc:Bounds x="600" y="154" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="entrada_ia_di" bpmnElement="entrada_ia">
-        <dc:Bounds x="297" y="550" width="36" height="50" />
+        <dc:Bounds x="472" y="755" width="36" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="extrai_di" bpmnElement="extrai">
-        <dc:Bounds x="425" y="539" width="130" height="72" />
+        <dc:Bounds x="600" y="744" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="ia_ok_di" bpmnElement="ia_ok">
-        <dc:Bounds x="640" y="225" width="50" height="50" />
+        <dc:Bounds x="815" y="325" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="contingencia_di" bpmnElement="contingencia">
-        <dc:Bounds x="775" y="394" width="130" height="72" />
+        <dc:Bounds x="950" y="564" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="estado_di" bpmnElement="estado">
-        <dc:Bounds x="822" y="135" width="36" height="50" />
+        <dc:Bounds x="997" y="215" width="36" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="mescla_di" bpmnElement="mescla">
-        <dc:Bounds x="775" y="214" width="130" height="72" />
+        <dc:Bounds x="950" y="314" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="cedo_di" bpmnElement="cedo">
+        <dc:Bounds x="1165" y="325" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="resposta_cedo_di" bpmnElement="resposta_cedo">
+        <dc:Bounds x="1300" y="154" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="decide_di" bpmnElement="decide">
-        <dc:Bounds x="950" y="214" width="130" height="72" />
+        <dc:Bounds x="1300" y="314" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="acao_di" bpmnElement="acao">
-        <dc:Bounds x="1165" y="225" width="50" height="50" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="catalogo_di" bpmnElement="catalogo">
-        <dc:Bounds x="1165" y="45" width="50" height="50" />
+        <dc:Bounds x="1515" y="325" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="busca_di" bpmnElement="busca">
-        <dc:Bounds x="1290" y="118" width="150" height="84" />
+        <dc:Bounds x="1640" y="68" width="150" height="84" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="cards_di" bpmnElement="cards">
-        <dc:Bounds x="1475" y="124" width="130" height="72" />
+      <bpmndi:BPMNShape id="busca_anuncios_di" bpmnElement="busca_anuncios">
+        <dc:Bounds x="1650" y="174" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="cota_foco_di" bpmnElement="cota_foco">
+        <dc:Bounds x="1650" y="274" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="texto_di" bpmnElement="texto">
-        <dc:Bounds x="1300" y="214" width="130" height="72" />
+        <dc:Bounds x="1650" y="364" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="fixa_di" bpmnElement="fixa">
-        <dc:Bounds x="1300" y="304" width="130" height="72" />
+        <dc:Bounds x="1650" y="454" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="passagem_di" bpmnElement="passagem">
-        <dc:Bounds x="1300" y="394" width="130" height="72" />
+        <dc:Bounds x="1650" y="544" width="130" height="72" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="junta_fixa_di" bpmnElement="junta_fixa">
-        <dc:Bounds x="1690" y="405" width="50" height="50" />
+      <bpmndi:BPMNShape id="catalogo_di" bpmnElement="catalogo">
+        <dc:Bounds x="1865" y="40" width="50" height="50" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="junta_texto_di" bpmnElement="junta_texto">
-        <dc:Bounds x="1690" y="225" width="50" height="50" />
+      <bpmndi:BPMNShape id="junta_busca_di" bpmnElement="junta_busca">
+        <dc:Bounds x="1865" y="135" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="achou_di" bpmnElement="achou">
+        <dc:Bounds x="2040" y="135" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sem_resultado_di" bpmnElement="sem_resultado">
+        <dc:Bounds x="2000" y="219" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="cards_di" bpmnElement="cards">
+        <dc:Bounds x="2175" y="124" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="junta_frases_di" bpmnElement="junta_frases">
+        <dc:Bounds x="2215" y="755" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="frases_di" bpmnElement="frases">
-        <dc:Bounds x="1825" y="539" width="130" height="72" />
+        <dc:Bounds x="2350" y="744" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="valida_di" bpmnElement="valida">
-        <dc:Bounds x="2000" y="214" width="130" height="72" />
+        <dc:Bounds x="2525" y="124" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="nota_valida_di" bpmnElement="nota_valida">
-        <dc:Bounds x="1980" y="118" width="170" height="64" />
+        <dc:Bounds x="2855" y="748" width="170" height="64" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="passou_di" bpmnElement="passou">
-        <dc:Bounds x="2215" y="225" width="50" height="50" />
+        <dc:Bounds x="2740" y="135" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="frase_fixa_di" bpmnElement="frase_fixa">
-        <dc:Bounds x="2350" y="124" width="130" height="72" />
+        <dc:Bounds x="2875" y="49" width="130" height="72" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="junta_fim_di" bpmnElement="junta_fim">
-        <dc:Bounds x="2565" y="225" width="50" height="50" />
+      <bpmndi:BPMNShape id="junta_busca_fim_di" bpmnElement="junta_busca_fim">
+        <dc:Bounds x="3090" y="135" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="junta_decisao_di" bpmnElement="junta_decisao">
+        <dc:Bounds x="3090" y="325" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="apresenta_di" bpmnElement="apresenta">
-        <dc:Bounds x="2700" y="214" width="130" height="72" />
+        <dc:Bounds x="3225" y="314" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="junta_fim_di" bpmnElement="junta_fim">
+        <dc:Bounds x="3440" y="325" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="fim_di" bpmnElement="fim">
-        <dc:Bounds x="2922" y="232" width="36" height="36" />
+        <dc:Bounds x="3622" y="332" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="AC-02.3_f1_di" bpmnElement="AC-02.3_f1">
-        <di:waypoint x="158" y="250" />
-        <di:waypoint x="290" y="250" />
+        <di:waypoint x="158" y="350" />
+        <di:waypoint x="290" y="350" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f2_di" bpmnElement="AC-02.3_f2">
-        <di:waypoint x="315" y="225" />
-        <di:waypoint x="315" y="70" />
-        <di:waypoint x="425" y="70" />
+        <di:waypoint x="315" y="325" />
+        <di:waypoint x="315" y="100" />
+        <di:waypoint x="425" y="100" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f3_di" bpmnElement="AC-02.3_f3">
-        <di:waypoint x="315" y="275" />
-        <di:waypoint x="315" y="575" />
-        <di:waypoint x="425" y="575" />
+        <di:waypoint x="340" y="350" />
+        <di:waypoint x="465" y="350" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f4_di" bpmnElement="AC-02.3_f4">
-        <di:waypoint x="555" y="70" />
-        <di:waypoint x="2590" y="70" />
-        <di:waypoint x="2590" y="225" />
+        <di:waypoint x="490" y="64" />
+        <di:waypoint x="490" y="20" />
+        <di:waypoint x="3465" y="20" />
+        <di:waypoint x="3465" y="325" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f5_di" bpmnElement="AC-02.3_f5">
-        <di:waypoint x="555" y="575" />
-        <di:waypoint x="665" y="575" />
-        <di:waypoint x="665" y="275" />
+        <di:waypoint x="490" y="325" />
+        <di:waypoint x="490" y="190" />
+        <di:waypoint x="600" y="190" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f6_di" bpmnElement="AC-02.3_f6">
-        <di:waypoint x="690" y="250" />
-        <di:waypoint x="775" y="250" />
+        <di:waypoint x="490" y="375" />
+        <di:waypoint x="490" y="780" />
+        <di:waypoint x="600" y="780" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f7_di" bpmnElement="AC-02.3_f7">
-        <di:waypoint x="665" y="275" />
-        <di:waypoint x="665" y="430" />
-        <di:waypoint x="775" y="430" />
+        <di:waypoint x="665" y="154" />
+        <di:waypoint x="665" y="20" />
+        <di:waypoint x="3465" y="20" />
+        <di:waypoint x="3465" y="325" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f8_di" bpmnElement="AC-02.3_f8">
-        <di:waypoint x="840" y="466" />
-        <di:waypoint x="840" y="488" />
-        <di:waypoint x="1715" y="488" />
-        <di:waypoint x="1715" y="455" />
+        <di:waypoint x="730" y="780" />
+        <di:waypoint x="840" y="780" />
+        <di:waypoint x="840" y="375" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f9_di" bpmnElement="AC-02.3_f9">
-        <di:waypoint x="905" y="250" />
-        <di:waypoint x="950" y="250" />
+        <di:waypoint x="865" y="350" />
+        <di:waypoint x="950" y="350" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f10_di" bpmnElement="AC-02.3_f10">
-        <di:waypoint x="1080" y="250" />
-        <di:waypoint x="1165" y="250" />
+        <di:waypoint x="840" y="375" />
+        <di:waypoint x="840" y="600" />
+        <di:waypoint x="950" y="600" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f11_di" bpmnElement="AC-02.3_f11">
-        <di:waypoint x="1190" y="225" />
-        <di:waypoint x="1190" y="160" />
-        <di:waypoint x="1290" y="160" />
+        <di:waypoint x="1015" y="636" />
+        <di:waypoint x="1015" y="680" />
+        <di:waypoint x="3465" y="680" />
+        <di:waypoint x="3465" y="375" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f12_di" bpmnElement="AC-02.3_f12">
-        <di:waypoint x="1215" y="250" />
-        <di:waypoint x="1300" y="250" />
+        <di:waypoint x="1080" y="350" />
+        <di:waypoint x="1165" y="350" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f13_di" bpmnElement="AC-02.3_f13">
-        <di:waypoint x="1190" y="275" />
-        <di:waypoint x="1190" y="340" />
-        <di:waypoint x="1300" y="340" />
+        <di:waypoint x="1190" y="325" />
+        <di:waypoint x="1190" y="190" />
+        <di:waypoint x="1300" y="190" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f14_di" bpmnElement="AC-02.3_f14">
-        <di:waypoint x="1190" y="275" />
-        <di:waypoint x="1190" y="430" />
-        <di:waypoint x="1300" y="430" />
+        <di:waypoint x="1215" y="350" />
+        <di:waypoint x="1300" y="350" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f15_di" bpmnElement="AC-02.3_f15">
-        <di:waypoint x="1440" y="160" />
-        <di:waypoint x="1475" y="160" />
+        <di:waypoint x="1365" y="154" />
+        <di:waypoint x="1365" y="20" />
+        <di:waypoint x="3465" y="20" />
+        <di:waypoint x="3465" y="325" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f16_di" bpmnElement="AC-02.3_f16">
-        <di:waypoint x="1605" y="160" />
-        <di:waypoint x="1647.5" y="160" />
-        <di:waypoint x="1647.5" y="250" />
-        <di:waypoint x="1690" y="250" />
+        <di:waypoint x="1430" y="350" />
+        <di:waypoint x="1515" y="350" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f17_di" bpmnElement="AC-02.3_f17">
-        <di:waypoint x="1430" y="250" />
-        <di:waypoint x="1690" y="250" />
+        <di:waypoint x="1540" y="325" />
+        <di:waypoint x="1540" y="110" />
+        <di:waypoint x="1640" y="110" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f18_di" bpmnElement="AC-02.3_f18">
-        <di:waypoint x="1430" y="340" />
-        <di:waypoint x="1560" y="340" />
-        <di:waypoint x="1560" y="430" />
-        <di:waypoint x="1690" y="430" />
+        <di:waypoint x="1540" y="325" />
+        <di:waypoint x="1540" y="210" />
+        <di:waypoint x="1650" y="210" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f19_di" bpmnElement="AC-02.3_f19">
-        <di:waypoint x="1430" y="430" />
-        <di:waypoint x="1690" y="430" />
+        <di:waypoint x="1540" y="325" />
+        <di:waypoint x="1540" y="310" />
+        <di:waypoint x="1650" y="310" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f20_di" bpmnElement="AC-02.3_f20">
-        <di:waypoint x="1740" y="430" />
-        <di:waypoint x="2590" y="430" />
-        <di:waypoint x="2590" y="275" />
+        <di:waypoint x="1540" y="375" />
+        <di:waypoint x="1540" y="400" />
+        <di:waypoint x="1650" y="400" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f21_di" bpmnElement="AC-02.3_f21">
-        <di:waypoint x="1740" y="250" />
-        <di:waypoint x="1890" y="250" />
-        <di:waypoint x="1890" y="539" />
+        <di:waypoint x="1540" y="375" />
+        <di:waypoint x="1540" y="490" />
+        <di:waypoint x="1650" y="490" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f22_di" bpmnElement="AC-02.3_f22">
-        <di:waypoint x="1955" y="575" />
-        <di:waypoint x="2065" y="575" />
-        <di:waypoint x="2065" y="286" />
+        <di:waypoint x="1540" y="375" />
+        <di:waypoint x="1540" y="580" />
+        <di:waypoint x="1650" y="580" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f23_di" bpmnElement="AC-02.3_f23">
-        <di:waypoint x="2130" y="250" />
-        <di:waypoint x="2215" y="250" />
+        <di:waypoint x="1790" y="110" />
+        <di:waypoint x="1890" y="110" />
+        <di:waypoint x="1890" y="135" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f24_di" bpmnElement="AC-02.3_f24">
-        <di:waypoint x="2240" y="275" />
-        <di:waypoint x="2240" y="312" />
-        <di:waypoint x="1715" y="312" />
-        <di:waypoint x="1715" y="275" />
+        <di:waypoint x="1780" y="210" />
+        <di:waypoint x="1890" y="210" />
+        <di:waypoint x="1890" y="185" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f25_di" bpmnElement="AC-02.3_f25">
-        <di:waypoint x="2240" y="225" />
-        <di:waypoint x="2240" y="160" />
-        <di:waypoint x="2350" y="160" />
+        <di:waypoint x="1915" y="160" />
+        <di:waypoint x="2040" y="160" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f26_di" bpmnElement="AC-02.3_f26">
-        <di:waypoint x="2265" y="250" />
-        <di:waypoint x="2565" y="250" />
+        <di:waypoint x="2090" y="160" />
+        <di:waypoint x="2175" y="160" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f27_di" bpmnElement="AC-02.3_f27">
-        <di:waypoint x="2480" y="160" />
-        <di:waypoint x="2590" y="160" />
-        <di:waypoint x="2590" y="225" />
+        <di:waypoint x="2065" y="185" />
+        <di:waypoint x="2065" y="219" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f28_di" bpmnElement="AC-02.3_f28">
-        <di:waypoint x="2615" y="250" />
-        <di:waypoint x="2700" y="250" />
+        <di:waypoint x="2240" y="196" />
+        <di:waypoint x="2240" y="755" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f29_di" bpmnElement="AC-02.3_f29">
-        <di:waypoint x="2830" y="250" />
-        <di:waypoint x="2922" y="250" />
+        <di:waypoint x="2265" y="780" />
+        <di:waypoint x="2350" y="780" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f30_di" bpmnElement="AC-02.3_f30">
-        <di:waypoint x="333" y="575" />
-        <di:waypoint x="425" y="575" />
+        <di:waypoint x="2480" y="780" />
+        <di:waypoint x="2590" y="780" />
+        <di:waypoint x="2590" y="196" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f31_di" bpmnElement="AC-02.3_f31">
-        <di:waypoint x="840" y="214" />
-        <di:waypoint x="840" y="185" />
+        <di:waypoint x="2655" y="160" />
+        <di:waypoint x="2740" y="160" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f32_di" bpmnElement="AC-02.3_f32">
-        <di:waypoint x="1215" y="70" />
-        <di:waypoint x="1252.5" y="70" />
-        <di:waypoint x="1252.5" y="160" />
-        <di:waypoint x="1290" y="160" />
+        <di:waypoint x="2765" y="185" />
+        <di:waypoint x="2765" y="838" />
+        <di:waypoint x="2240" y="838" />
+        <di:waypoint x="2240" y="805" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f33_di" bpmnElement="AC-02.3_f33">
-        <di:waypoint x="290" y="250" />
-        <di:waypoint x="207" y="250" />
-        <di:waypoint x="207" y="198" />
-        <di:waypoint x="140" y="198" />
-        <di:waypoint x="140" y="182" />
+        <di:waypoint x="2765" y="135" />
+        <di:waypoint x="2765" y="85" />
+        <di:waypoint x="2875" y="85" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.3_f34_di" bpmnElement="AC-02.3_f34">
-        <di:waypoint x="2065" y="214" />
-        <di:waypoint x="2065" y="182" />
+        <di:waypoint x="2790" y="160" />
+        <di:waypoint x="3090" y="160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f35_di" bpmnElement="AC-02.3_f35">
+        <di:waypoint x="3005" y="85" />
+        <di:waypoint x="3115" y="85" />
+        <di:waypoint x="3115" y="135" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f36_di" bpmnElement="AC-02.3_f36">
+        <di:waypoint x="2130" y="255" />
+        <di:waypoint x="3115" y="255" />
+        <di:waypoint x="3115" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f37_di" bpmnElement="AC-02.3_f37">
+        <di:waypoint x="3115" y="185" />
+        <di:waypoint x="3115" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f38_di" bpmnElement="AC-02.3_f38">
+        <di:waypoint x="1780" y="310" />
+        <di:waypoint x="3115" y="310" />
+        <di:waypoint x="3115" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f39_di" bpmnElement="AC-02.3_f39">
+        <di:waypoint x="1780" y="400" />
+        <di:waypoint x="3115" y="400" />
+        <di:waypoint x="3115" y="375" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f40_di" bpmnElement="AC-02.3_f40">
+        <di:waypoint x="1780" y="490" />
+        <di:waypoint x="3115" y="490" />
+        <di:waypoint x="3115" y="375" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f41_di" bpmnElement="AC-02.3_f41">
+        <di:waypoint x="1780" y="580" />
+        <di:waypoint x="3115" y="580" />
+        <di:waypoint x="3115" y="375" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f42_di" bpmnElement="AC-02.3_f42">
+        <di:waypoint x="3140" y="350" />
+        <di:waypoint x="3225" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f43_di" bpmnElement="AC-02.3_f43">
+        <di:waypoint x="3355" y="350" />
+        <di:waypoint x="3440" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f44_di" bpmnElement="AC-02.3_f44">
+        <di:waypoint x="3490" y="350" />
+        <di:waypoint x="3622" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f45_di" bpmnElement="AC-02.3_f45">
+        <di:waypoint x="508" y="780" />
+        <di:waypoint x="600" y="780" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f46_di" bpmnElement="AC-02.3_f46">
+        <di:waypoint x="1015" y="314" />
+        <di:waypoint x="1015" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f47_di" bpmnElement="AC-02.3_f47">
+        <di:waypoint x="1865" y="65" />
+        <di:waypoint x="1827.5" y="65" />
+        <di:waypoint x="1827.5" y="110" />
+        <di:waypoint x="1790" y="110" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f48_di" bpmnElement="AC-02.3_f48">
+        <di:waypoint x="465" y="350" />
+        <di:waypoint x="294.5" y="350" />
+        <di:waypoint x="294.5" y="248" />
+        <di:waypoint x="140" y="248" />
+        <di:waypoint x="140" y="232" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.3_f49_di" bpmnElement="AC-02.3_f49">
+        <di:waypoint x="2590" y="196" />
+        <di:waypoint x="2590" y="472" />
+        <di:waypoint x="2940" y="472" />
+        <di:waypoint x="2940" y="748" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

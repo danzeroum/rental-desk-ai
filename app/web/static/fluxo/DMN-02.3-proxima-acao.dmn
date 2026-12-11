@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <dmn:definitions xmlns:dmn="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="DMN-02.3" name="DMN-02.3 · Próxima ação do motor" namespace="http://bpmn-react.io/dmn" exporter="bpmn-react" exporterVersion="1.0.0">
   <dmn:extensionElements>
-    <bpmnr:diagram originalId="DMN-02.3" description="A IA só entrega a extração; esta tabela, executada pelo código, escolhe a ação. Casos finos ficam no código: temporada presumida pelas datas (D080), busca parcial em venda e locação (D064), política de pet (D067) e agradecimento com o pedido completo. Depois da tabela, buscar, responder ou passagem comercial que citam cidade fora da região viram resposta fixa de fora da região (D079)." />
-    <bpmnr:version versionId="8ded8c38-6ed6-45b6-8a61-7d4f1aee24ba" semanticVersion="1.0.0" status="draft" changeSummary="Regra de AC-02.3; fonte: app/domain/decision.py (decide) e app/workers/engine.py (fora da região)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.070Z" />
+    <bpmnr:diagram originalId="DMN-02.3" description="A IA só entrega a extração; esta tabela, executada pelo código, escolhe a ação. Imóvel citado: &quot;não achado&quot; quando citou um que não está na conversa. Casos finos ficam no código: temporada presumida pelas datas (D080), busca parcial em venda e locação (D064), política de pet (D067) e agradecimento com o pedido completo. Depois da tabela, buscar, responder ou passagem comercial que citam cidade fora da região viram resposta fixa de fora da região (D079)." />
+    <bpmnr:version versionId="43e695a9-4102-4e14-9cf0-059afff80e61" semanticVersion="1.0.0" status="draft" changeSummary="Regra de AC-02.3; fonte: app/domain/decision.py (decide) e app/workers/engine.py (fora da região)" createdBy="assistente-certo" createdAt="2026-12-11T04:03:24.455Z" />
   </dmn:extensionElements>
   <dmn:decision id="D_proxima_acao" name="Próxima ação do motor">
     <dmn:extensionElements>
@@ -17,8 +17,11 @@
     <dmn:informationRequirement id="req_intencao">
       <dmn:requiredInput href="#dado_intencao" />
     </dmn:informationRequirement>
-    <dmn:informationRequirement id="req_citado">
-      <dmn:requiredInput href="#dado_citado" />
+    <dmn:informationRequirement id="req_referencia">
+      <dmn:requiredInput href="#dado_referencia" />
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="req_foco">
+      <dmn:requiredInput href="#dado_foco" />
     </dmn:informationRequirement>
     <dmn:informationRequirement id="req_modalidade">
       <dmn:requiredInput href="#dado_modalidade" />
@@ -48,9 +51,14 @@
           <dmn:text>intencao</dmn:text>
         </dmn:inputExpression>
       </dmn:input>
-      <dmn:input id="in_citado" label="Imóvel citado existe na conversa">
-        <dmn:inputExpression id="in_citado_expr" typeRef="boolean">
-          <dmn:text>citado</dmn:text>
+      <dmn:input id="in_referencia" label="Imóvel citado">
+        <dmn:inputExpression id="in_referencia_expr" typeRef="string">
+          <dmn:text>referencia</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="in_foco" label="Há imóvel em foco (citado ou o último da conversa)">
+        <dmn:inputExpression id="in_foco_expr" typeRef="boolean">
+          <dmn:text>foco</dmn:text>
         </dmn:inputExpression>
       </dmn:input>
       <dmn:input id="in_modalidade" label="Modalidade do pedido">
@@ -100,6 +108,9 @@
         <dmn:inputEntry id="r1_i7">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
+        <dmn:inputEntry id="r1_i8">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
         <dmn:outputEntry id="r1_o0">
           <dmn:text>"passagem"</dmn:text>
         </dmn:outputEntry>
@@ -130,6 +141,9 @@
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r2_i7">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r2_i8">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:outputEntry id="r2_o0">
@@ -165,6 +179,9 @@
         <dmn:inputEntry id="r3_i7">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
+        <dmn:inputEntry id="r3_i8">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
         <dmn:outputEntry id="r3_o0">
           <dmn:text>"resposta fixa: fora do escopo"</dmn:text>
         </dmn:outputEntry>
@@ -195,6 +212,9 @@
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r4_i7">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r4_i8">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:outputEntry id="r4_o0">
@@ -230,6 +250,9 @@
         <dmn:inputEntry id="r5_i7">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
+        <dmn:inputEntry id="r5_i8">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
         <dmn:outputEntry id="r5_o0">
           <dmn:text>"resposta curta: horário, endereço ou região"</dmn:text>
         </dmn:outputEntry>
@@ -249,7 +272,7 @@
           <dmn:text>"escolher", "visitar", "proposta", "garantia", "pergunta sobre imóvel"</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r6_i3">
-          <dmn:text>false</dmn:text>
+          <dmn:text>"não achado"</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r6_i4">
           <dmn:text>-</dmn:text>
@@ -261,6 +284,9 @@
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r6_i7">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r6_i8">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:outputEntry id="r6_o0">
@@ -285,15 +311,18 @@
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r7_i4">
-          <dmn:text>"locação anual"</dmn:text>
+          <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r7_i5">
-          <dmn:text>-</dmn:text>
+          <dmn:text>"locação anual"</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r7_i6">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r7_i7">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r7_i8">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:outputEntry id="r7_o0">
@@ -329,6 +358,9 @@
         <dmn:inputEntry id="r8_i7">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
+        <dmn:inputEntry id="r8_i8">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
         <dmn:outputEntry id="r8_o0">
           <dmn:text>"responder pela regra aprovada (caução)"</dmn:text>
         </dmn:outputEntry>
@@ -362,6 +394,9 @@
         <dmn:inputEntry id="r9_i7">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
+        <dmn:inputEntry id="r9_i8">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
         <dmn:outputEntry id="r9_o0">
           <dmn:text>"passagem"</dmn:text>
         </dmn:outputEntry>
@@ -386,12 +421,15 @@
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r10_i5">
-          <dmn:text>false</dmn:text>
-        </dmn:inputEntry>
-        <dmn:inputEntry id="r10_i6">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
+        <dmn:inputEntry id="r10_i6">
+          <dmn:text>false</dmn:text>
+        </dmn:inputEntry>
         <dmn:inputEntry id="r10_i7">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r10_i8">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:outputEntry id="r10_o0">
@@ -416,15 +454,18 @@
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r11_i4">
-          <dmn:text>"temporada"</dmn:text>
-        </dmn:inputEntry>
-        <dmn:inputEntry id="r11_i5">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
+        <dmn:inputEntry id="r11_i5">
+          <dmn:text>"temporada"</dmn:text>
+        </dmn:inputEntry>
         <dmn:inputEntry id="r11_i6">
-          <dmn:text>true</dmn:text>
+          <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r11_i7">
+          <dmn:text>true</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r11_i8">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:outputEntry id="r11_o0">
@@ -446,10 +487,10 @@
           <dmn:text>"pergunta sobre imóvel"</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r12_i3">
-          <dmn:text>true</dmn:text>
+          <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r12_i4">
-          <dmn:text>-</dmn:text>
+          <dmn:text>true</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r12_i5">
           <dmn:text>-</dmn:text>
@@ -460,6 +501,9 @@
         <dmn:inputEntry id="r12_i7">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
+        <dmn:inputEntry id="r12_i8">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
         <dmn:outputEntry id="r12_o0">
           <dmn:text>"responder o atributo"</dmn:text>
         </dmn:outputEntry>
@@ -468,21 +512,21 @@
         </dmn:outputEntry>
       </dmn:rule>
       <dmn:rule id="r13">
-        <dmn:description>AC-02.3.1.</dmn:description>
+        <dmn:description>Segunda vez sem saber de qual imóvel se fala.</dmn:description>
         <dmn:inputEntry id="r13_i0">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r13_i1">
-          <dmn:text>-</dmn:text>
+          <dmn:text>&gt;= 1</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r13_i2">
-          <dmn:text>-</dmn:text>
+          <dmn:text>"pergunta sobre imóvel"</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r13_i3">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r13_i4">
-          <dmn:text>-</dmn:text>
+          <dmn:text>false</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r13_i5">
           <dmn:text>-</dmn:text>
@@ -491,31 +535,34 @@
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r13_i7">
-          <dmn:text>false</dmn:text>
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r13_i8">
+          <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:outputEntry id="r13_o0">
-          <dmn:text>"buscar"</dmn:text>
+          <dmn:text>"passagem"</dmn:text>
         </dmn:outputEntry>
         <dmn:outputEntry id="r13_o1">
-          <dmn:text>""</dmn:text>
+          <dmn:text>"duas tentativas sem entender"</dmn:text>
         </dmn:outputEntry>
       </dmn:rule>
       <dmn:rule id="r14">
-        <dmn:description>Só quando a mensagem não trouxe dado novo nem foi conversa.</dmn:description>
+        <dmn:description>Nada em foco nem citado: pergunta a referência (conta uma tentativa).</dmn:description>
         <dmn:inputEntry id="r14_i0">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r14_i1">
-          <dmn:text>&gt;= 1</dmn:text>
+          <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r14_i2">
-          <dmn:text>-</dmn:text>
+          <dmn:text>"pergunta sobre imóvel"</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r14_i3">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r14_i4">
-          <dmn:text>-</dmn:text>
+          <dmn:text>false</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r14_i5">
           <dmn:text>-</dmn:text>
@@ -524,16 +571,20 @@
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r14_i7">
-          <dmn:text>true</dmn:text>
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r14_i8">
+          <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:outputEntry id="r14_o0">
-          <dmn:text>"passagem"</dmn:text>
+          <dmn:text>"perguntar qual é o imóvel"</dmn:text>
         </dmn:outputEntry>
         <dmn:outputEntry id="r14_o1">
-          <dmn:text>"duas tentativas sem entender"</dmn:text>
+          <dmn:text>""</dmn:text>
         </dmn:outputEntry>
       </dmn:rule>
       <dmn:rule id="r15">
+        <dmn:description>AC-02.3.1.</dmn:description>
         <dmn:inputEntry id="r15_i0">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
@@ -556,12 +607,86 @@
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>
         <dmn:inputEntry id="r15_i7">
-          <dmn:text>true</dmn:text>
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r15_i8">
+          <dmn:text>false</dmn:text>
         </dmn:inputEntry>
         <dmn:outputEntry id="r15_o0">
-          <dmn:text>"perguntar o que falta"</dmn:text>
+          <dmn:text>"buscar"</dmn:text>
         </dmn:outputEntry>
         <dmn:outputEntry id="r15_o1">
+          <dmn:text>""</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r16">
+        <dmn:description>Só quando a mensagem não trouxe dado novo nem foi conversa.</dmn:description>
+        <dmn:inputEntry id="r16_i0">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r16_i1">
+          <dmn:text>&gt;= 1</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r16_i2">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r16_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r16_i4">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r16_i5">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r16_i6">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r16_i7">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r16_i8">
+          <dmn:text>true</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r16_o0">
+          <dmn:text>"passagem"</dmn:text>
+        </dmn:outputEntry>
+        <dmn:outputEntry id="r16_o1">
+          <dmn:text>"duas tentativas sem entender"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r17">
+        <dmn:inputEntry id="r17_i0">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r17_i1">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r17_i2">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r17_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r17_i4">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r17_i5">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r17_i6">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r17_i7">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r17_i8">
+          <dmn:text>true</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r17_o0">
+          <dmn:text>"perguntar o que falta"</dmn:text>
+        </dmn:outputEntry>
+        <dmn:outputEntry id="r17_o1">
           <dmn:text>""</dmn:text>
         </dmn:outputEntry>
       </dmn:rule>
@@ -570,7 +695,8 @@
   <dmn:inputData id="dado_valida" name="Extração da IA válida" />
   <dmn:inputData id="dado_tentativas" name="Tentativas anteriores sem entender" />
   <dmn:inputData id="dado_intencao" name="Intenção" />
-  <dmn:inputData id="dado_citado" name="Imóvel citado existe na conversa" />
+  <dmn:inputData id="dado_referencia" name="Imóvel citado" />
+  <dmn:inputData id="dado_foco" name="Há imóvel em foco (citado ou o último da conversa)" />
   <dmn:inputData id="dado_modalidade" name="Modalidade do pedido" />
   <dmn:inputData id="dado_atendida" name="Modalidade atendida pela imobiliária" />
   <dmn:inputData id="dado_passado" name="Data de entrada já passou" />
@@ -578,7 +704,7 @@
   <dmndi:DMNDI>
     <dmndi:DMNDiagram id="DMNDiagram_1">
       <dmndi:DMNShape id="D_proxima_acao_di" dmnElementRef="D_proxima_acao">
-        <dc:Bounds x="550" y="40" width="180" height="70" />
+        <dc:Bounds x="630" y="40" width="180" height="70" />
       </dmndi:DMNShape>
       <dmndi:DMNShape id="dado_valida_di" dmnElementRef="dado_valida">
         <dc:Bounds x="10" y="220" width="140" height="56" />
@@ -589,52 +715,59 @@
       <dmndi:DMNShape id="dado_intencao_di" dmnElementRef="dado_intencao">
         <dc:Bounds x="330" y="220" width="140" height="56" />
       </dmndi:DMNShape>
-      <dmndi:DMNShape id="dado_citado_di" dmnElementRef="dado_citado">
+      <dmndi:DMNShape id="dado_referencia_di" dmnElementRef="dado_referencia">
         <dc:Bounds x="490" y="220" width="140" height="56" />
       </dmndi:DMNShape>
-      <dmndi:DMNShape id="dado_modalidade_di" dmnElementRef="dado_modalidade">
+      <dmndi:DMNShape id="dado_foco_di" dmnElementRef="dado_foco">
         <dc:Bounds x="650" y="220" width="140" height="56" />
       </dmndi:DMNShape>
-      <dmndi:DMNShape id="dado_atendida_di" dmnElementRef="dado_atendida">
+      <dmndi:DMNShape id="dado_modalidade_di" dmnElementRef="dado_modalidade">
         <dc:Bounds x="810" y="220" width="140" height="56" />
       </dmndi:DMNShape>
-      <dmndi:DMNShape id="dado_passado_di" dmnElementRef="dado_passado">
+      <dmndi:DMNShape id="dado_atendida_di" dmnElementRef="dado_atendida">
         <dc:Bounds x="970" y="220" width="140" height="56" />
       </dmndi:DMNShape>
-      <dmndi:DMNShape id="dado_falta_di" dmnElementRef="dado_falta">
+      <dmndi:DMNShape id="dado_passado_di" dmnElementRef="dado_passado">
         <dc:Bounds x="1130" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_falta_di" dmnElementRef="dado_falta">
+        <dc:Bounds x="1290" y="220" width="140" height="56" />
       </dmndi:DMNShape>
       <dmndi:DMNEdge id="req_valida_di" dmnElementRef="req_valida">
         <di:waypoint x="150" y="248" />
-        <di:waypoint x="550" y="75" />
+        <di:waypoint x="630" y="75" />
       </dmndi:DMNEdge>
       <dmndi:DMNEdge id="req_tentativas_di" dmnElementRef="req_tentativas">
-        <di:waypoint x="240" y="220" />
-        <di:waypoint x="640" y="110" />
+        <di:waypoint x="310" y="248" />
+        <di:waypoint x="630" y="75" />
       </dmndi:DMNEdge>
       <dmndi:DMNEdge id="req_intencao_di" dmnElementRef="req_intencao">
         <di:waypoint x="400" y="220" />
-        <di:waypoint x="640" y="110" />
+        <di:waypoint x="720" y="110" />
       </dmndi:DMNEdge>
-      <dmndi:DMNEdge id="req_citado_di" dmnElementRef="req_citado">
+      <dmndi:DMNEdge id="req_referencia_di" dmnElementRef="req_referencia">
         <di:waypoint x="560" y="220" />
-        <di:waypoint x="640" y="110" />
+        <di:waypoint x="720" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="req_foco_di" dmnElementRef="req_foco">
+        <di:waypoint x="720" y="220" />
+        <di:waypoint x="720" y="110" />
       </dmndi:DMNEdge>
       <dmndi:DMNEdge id="req_modalidade_di" dmnElementRef="req_modalidade">
-        <di:waypoint x="720" y="220" />
-        <di:waypoint x="640" y="110" />
+        <di:waypoint x="880" y="220" />
+        <di:waypoint x="720" y="110" />
       </dmndi:DMNEdge>
       <dmndi:DMNEdge id="req_atendida_di" dmnElementRef="req_atendida">
-        <di:waypoint x="880" y="220" />
-        <di:waypoint x="640" y="110" />
+        <di:waypoint x="1040" y="220" />
+        <di:waypoint x="720" y="110" />
       </dmndi:DMNEdge>
       <dmndi:DMNEdge id="req_passado_di" dmnElementRef="req_passado">
-        <di:waypoint x="1040" y="220" />
-        <di:waypoint x="640" y="110" />
+        <di:waypoint x="1130" y="248" />
+        <di:waypoint x="810" y="75" />
       </dmndi:DMNEdge>
       <dmndi:DMNEdge id="req_falta_di" dmnElementRef="req_falta">
-        <di:waypoint x="1130" y="248" />
-        <di:waypoint x="730" y="75" />
+        <di:waypoint x="1290" y="248" />
+        <di:waypoint x="810" y="75" />
       </dmndi:DMNEdge>
     </dmndi:DMNDiagram>
   </dmndi:DMNDI>

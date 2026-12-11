@@ -92,14 +92,20 @@ passagens e desfechos de passagem, mas não "atendidos sem passagem que pararam 
 ### SP1 · Recepção da mensagem (webhook → fila)
 
 - **Entradas:** corpo bruto do webhook; cabeçalho `X-Hub-Signature-256`; segredo do app.
-- **Passos:** valida a assinatura (inválida → 401, nada é gravado) → separa o tipo de evento:
+- **Passos:** corpo acima do limite → 413 → valida a assinatura (inválida → 401, nada é gravado)
+  → JSON inválido → 400 → separa o tipo de evento:
   - **status de entrega** → atualiza a mensagem de saída pelo `wamid` e grava na trilha (fim);
   - **eco do app WhatsApp Business** → grava; com `WHATSAPP_ECHO_MUTE=true`, silencia a conversa
     pelo tempo da imobiliária (30 min a 24 h) e marca a passagem aberta como assumida (fim);
-  - **mensagem do contato** → encontra a imobiliária pelo número, cria ou atualiza o contato,
-    reaproveita a conversa aberta (ou abre uma), grava a mensagem (repetida → ignora, RF01).
-- **Anti-abuso e cota:** mais de 15 mensagens por minuto do contato → um aviso educado e 10 min de
-  silêncio; cota por imobiliária (D066) contém excesso de um tenant.
+  - **mensagem do contato** → encontra a imobiliária pelo número (número que não é de nenhuma
+    imobiliária → ignorada, só log), cria ou atualiza o contato, reaproveita a conversa aberta
+    (ou abre uma), grava a mensagem (repetida → ignora, RF01).
+- **Cota da imobiliária (D066), primeiro:** estourou a janela de 60 s do tenant → a mensagem fica
+  guardada, **não é agendada e ninguém recebe aviso** (proteção contra enxurrada, não contra um
+  hóspede).
+- **Limite por contato (RF20), depois:** mais de 15 mensagens por minuto → **um** aviso educado
+  (na fila prioritária) e 10 min de silêncio; o que chegar nesse silêncio fica guardado, sem
+  aviso nem resposta.
 - **Debounce:** agenda o lote para 6 s depois da última mensagem (máximo 20 s desde a primeira);
   contato novo vai para a fila prioritária.
 - **Saídas:** `message` de entrada gravada; lote agendado em `jobs:priority` ou `jobs:normal`;
@@ -124,19 +130,28 @@ passagens e desfechos de passagem, mas não "atendidos sem passagem que pararam 
 
 - **Entradas:** últimas mensagens (sem nome e telefone, com máscara), `state_json`, catálogo
   aprovado e bloqueios, horário dos corretores, modalidades da imobiliária, passagem aberta.
-- **Passos:**
-  1. atalhos sem IA: menu numérico, escolha de horário de visita, comandos;
-  2. **extração** pela IA (JSON com esquema). JSON inválido → conta tentativa de esclarecimento;
+- **Passos (ordem de `engine.py`, D096):**
+  1. só áudio que a transcrição não entendeu → **resposta fixa** pedindo para escrever (sem IA);
+  2. atalhos sem IA: `/start`, botão do menu, resposta de horário de visita, menu numérico,
+     reações curtas, telefone de retorno, pedido de fotos;
+  3. **extração** pela IA (JSON com esquema). JSON inválido → conta tentativa de esclarecimento;
      IA fora do ar → frase fixa e passagem `llm_unavailable`;
-  3. **mescla** do resultado no estado (código);
-  4. **decisão** (código), uma destas ações: perguntar o que falta, buscar, responder atributo,
-     responder regra da imobiliária, responder informação institucional, pedir referência,
-     agradecer, fora de escopo, fora da região, modalidade não atendida, **passagem**;
-  5. **busca e cálculo** (temporada: tarifa por noite, pacote, mínimo de noites, limpeza; venda e
-     locação: preço do cadastro), no máximo 3 opções, dados vencidos → "disponibilidade a confirmar";
-  6. **texto**: cards por template Jinja (valores, datas, códigos, aviso legal) + frase de abertura
-     e de fechamento da IA, sem números;
-  7. **validador**: frase reprovada → reescreve uma vez → reprovada de novo → frase fixa.
+  4. **mescla** do resultado no estado (código), com o código citado lido do catálogo;
+  5. **antes da decisão** (D080): conversa que não é pedido de imóvel → resposta por template;
+     reclamação de preço sem pedir desconto ("achei caro") → pergunta o teto do orçamento;
+  6. **decisão** (código, DMN-02.3): perguntar o que falta, perguntar **qual imóvel** (pergunta
+     sobre imóvel sem nada em foco; na 2ª vez sem entender, passagem), buscar, responder atributo,
+     regra ou informação, dizer que não achou o imóvel citado, fora de escopo, fora da região,
+     modalidade não atendida, **passagem**;
+  7. imóvel em foco com datas ou pessoas novas → **cota esse imóvel** sem nova busca e sem frases
+     da IA (D068);
+  8. **busca**: temporada pelo `AC-02.3.1` (tarifa por noite, pacote, mínimo, limpeza); venda e
+     locação anual por busca própria, com o preço do cadastro. No máximo 3 opções; dados
+     vencidos → "disponibilidade a confirmar". **Sem resultado → texto fixo, sem frases da IA**;
+  9. **texto**: cards por template Jinja (valores, datas, códigos, aviso legal). **A IA só escreve
+     a abertura e o fechamento dos cards de busca**, sem números; perguntas, atributos, respostas
+     fixas e passagem saem por template;
+  10. **validador** das frases: reprovada → reescreve uma vez → reprovada de novo → frases fixas.
 - **Gatilhos de passagem:** escolheu casa, visita, proposta, garantia (locação), captação,
   negociar, reclamação, pagamento, cancelamento, pediu humano, outro idioma, duas tentativas sem
   entender, IA fora do ar.
@@ -167,7 +182,10 @@ passagens e desfechos de passagem, mas não "atendidos sem passagem que pararam 
     entra na fila e o relógio começa na abertura do plantão;
   - relógio em tempo comercial (scheduler a cada 60 s): **10 min** sem assumir → próximo
     corretor (e a cada 10 min); **15 min** → alerta ao gestor (WhatsApp) e ao operador
-    (e-mail); **60 min** → mensagem ao hóspede com previsão de retorno e telefone;
+    (e-mail); **60 min** → mensagem ao hóspede com previsão de retorno e telefone. No WhatsApp,
+    só dentro da janela de 24 h; fora dela o aviso fica **retido** (`guest_notice_blocked_at`,
+    `handoff_guest_waiting_blocked` na trilha, uma vez), o cartão da passagem no painel avisa a
+    equipe, e o aviso sai numa volta seguinte se o hóspede voltar a escrever (D096);
   - assumir: "1" no WhatsApp, botão no painel, ou eco do app (só com `WHATSAPP_ECHO_MUTE`).
     A conversa fica em silêncio por 24 h e passa a "humano".
 - **Saídas:** passagem `assumed` (quem, quando, por onde) ou ainda `open` (D6); alertas na
@@ -190,7 +208,7 @@ passagens e desfechos de passagem, mas não "atendidos sem passagem que pararam 
 - **Entradas:** passagem assumida; conversa em silêncio.
 - **Passos:** o corretor atende pelo app WhatsApp Business (fora do sistema) → mensagens do hóspede
   continuam gravadas, sem resposta automática → a conversa volta ao assistente quando o gestor
-  clica "devolver" no painel ou quando vence o silêncio (24 h ao assumir; prazo da imobiliária no
+  **ou o corretor que assumiu** clica "devolver" no painel (`takeover.resume`) ou quando vence o silêncio (24 h ao assumir; prazo da imobiliária no
   eco) → o gestor (ou quem assumiu) marca o desfecho: fechou, perdeu ou pendente.
 - **Saídas:** `handoff.outcome` e `status = closed` (fechou/perdeu); trilha `handoff_outcome`.
 - **Observação:** vencido o silêncio, o assistente volta a responder **mesmo que o corretor ainda
@@ -206,6 +224,10 @@ passagens e desfechos de passagem, mas não "atendidos sem passagem que pararam 
   passaram são descartadas pela decisão) → a retenção diária, depois de `RETENTION_DAYS` (180) sem
   atividade e sem passagem aberta, tira nome e telefone (D9; quem pediu PARAR guarda só o telefone).
 - **Saídas:** nenhuma no curto prazo; `retention_applied` e contato anonimizado no longo prazo.
+- **A pedido do titular (AC-04.2):** o gestor consulta (resumo na tela), exporta (JSON) ou apaga
+  em Titulares. Apagar exige a palavra de confirmação e grava antes no **livro de eliminações**,
+  um arquivo fora do banco; depois de restaurar um backup, `replay-erasures` reaplica o livro e
+  apaga de novo quem voltou (`subject_erasure_replayed`).
 
 ## 7. Diferenças por canal
 
@@ -227,7 +249,12 @@ passagens e desfechos de passagem, mas não "atendidos sem passagem que pararam 
 4. **Pausa pelo celular depende do teste de coexistência** (`WHATSAPP_ECHO_MUTE`, D087/D090).
    Até lá, quem responde pelo app precisa assumir por "1" ou pelo painel.
 5. **Mensagens ativas ao hóspede** (espera de 60 min, confirmação de visita) só saem dentro da
-   janela de 24 h ou por template aprovado.
+   janela de 24 h ou por template aprovado. A visita já conferia a janela; o aviso dos 60 min
+   passou a conferir na avaliação cruzada (D096): fora da janela fica retido e a equipe vê no
+   painel.
+6. **Avaliação cruzada desenho × motor (D096).** Os desenhos foram conferidos contra o código:
+   onde o desenho era melhor (janela de 24 h no aviso de 60 min), o código mudou; onde o código
+   estava certo, os desenhos mudaram (AC-02.1, AC-02.3, DMN-02.3, AC-02.7, AC-04.2).
 
 ## 9. Modelos BPMN e DMN (arquitetura em níveis, D095)
 

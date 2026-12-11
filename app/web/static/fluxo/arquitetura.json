@@ -422,13 +422,16 @@
    "arquivo": "AC-04.2-exclusao-a-pedido-do-titular",
    "nome": "Exclusão a pedido do titular",
    "pai": "AC-04",
-   "gatilho": "O hóspede pede para apagar os dados",
+   "gatilho": "O hóspede pede para ver, levar ou apagar os dados; backup restaurado",
    "entradas": [
-    "Telefone do titular"
+    "Telefone do titular (ou telegram:/site:)",
+    "Livro de eliminações"
    ],
    "saidas": [
+    "Resumo na tela",
+    "Arquivo JSON do titular",
     "Dados apagados (D10)",
-    "Registro da eliminação"
+    "Linha no livro de eliminações"
    ],
    "executor": "Gestor (painel)",
    "ext": "bpmn"
@@ -562,14 +565,15 @@
   },
   "DMN-02.3": {
    "nome": "Próxima ação do motor",
-   "descricao": "A IA só entrega a extração; esta tabela, executada pelo código, escolhe a ação. Casos finos ficam no código: temporada presumida pelas datas (D080), busca parcial em venda e locação (D064), política de pet (D067) e agradecimento com o pedido completo. Depois da tabela, buscar, responder ou passagem comercial que citam cidade fora da região viram resposta fixa de fora da região (D079).",
+   "descricao": "A IA só entrega a extração; esta tabela, executada pelo código, escolhe a ação. Imóvel citado: \"não achado\" quando citou um que não está na conversa. Casos finos ficam no código: temporada presumida pelas datas (D080), busca parcial em venda e locação (D064), política de pet (D067) e agradecimento com o pedido completo. Depois da tabela, buscar, responder ou passagem comercial que citam cidade fora da região viram resposta fixa de fora da região (D079).",
    "fonte": "app/domain/decision.py (decide) e app/workers/engine.py (fora da região)",
    "politica": "F",
    "entradas": [
     "Extração da IA válida",
     "Tentativas anteriores sem entender",
     "Intenção",
-    "Imóvel citado existe na conversa",
+    "Imóvel citado",
+    "Há imóvel em foco (citado ou o último da conversa)",
     "Modalidade do pedido",
     "Modalidade atendida pela imobiliária",
     "Data de entrada já passou",
@@ -589,6 +593,7 @@
       "-",
       "-",
       "-",
+      "-",
       "-"
      ],
      "saidas": [
@@ -600,6 +605,7 @@
     {
      "entradas": [
       "false",
+      "-",
       "-",
       "-",
       "-",
@@ -623,6 +629,7 @@
       "-",
       "-",
       "-",
+      "-",
       "-"
      ],
      "saidas": [
@@ -636,6 +643,7 @@
       "-",
       "-",
       "\"captação\"",
+      "-",
       "-",
       "-",
       "-",
@@ -657,6 +665,7 @@
       "-",
       "-",
       "-",
+      "-",
       "-"
      ],
      "saidas": [
@@ -670,7 +679,8 @@
       "-",
       "-",
       "\"escolher\", \"visitar\", \"proposta\", \"garantia\", \"pergunta sobre imóvel\"",
-      "false",
+      "\"não achado\"",
+      "-",
       "-",
       "-",
       "-",
@@ -687,6 +697,7 @@
       "-",
       "-",
       "\"garantia\"",
+      "-",
       "-",
       "\"locação anual\"",
       "-",
@@ -708,6 +719,7 @@
       "-",
       "-",
       "-",
+      "-",
       "-"
      ],
      "saidas": [
@@ -725,6 +737,7 @@
       "-",
       "-",
       "-",
+      "-",
       "-"
      ],
      "saidas": [
@@ -735,6 +748,7 @@
     },
     {
      "entradas": [
+      "-",
       "-",
       "-",
       "-",
@@ -756,6 +770,7 @@
       "-",
       "-",
       "-",
+      "-",
       "\"temporada\"",
       "-",
       "true",
@@ -772,6 +787,7 @@
       "-",
       "-",
       "\"pergunta sobre imóvel\"",
+      "-",
       "true",
       "-",
       "-",
@@ -786,6 +802,43 @@
     },
     {
      "entradas": [
+      "-",
+      ">= 1",
+      "\"pergunta sobre imóvel\"",
+      "-",
+      "false",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"passagem\"",
+      "\"duas tentativas sem entender\""
+     ],
+     "nota": "Segunda vez sem saber de qual imóvel se fala."
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "\"pergunta sobre imóvel\"",
+      "-",
+      "false",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"perguntar qual é o imóvel\"",
+      "\"\""
+     ],
+     "nota": "Nada em foco nem citado: pergunta a referência (conta uma tentativa)."
+    },
+    {
+     "entradas": [
+      "-",
       "-",
       "-",
       "-",
@@ -810,6 +863,7 @@
       "-",
       "-",
       "-",
+      "-",
       "true"
      ],
      "saidas": [
@@ -820,6 +874,7 @@
     },
     {
      "entradas": [
+      "-",
       "-",
       "-",
       "-",
@@ -903,7 +958,7 @@
      "saidas": [
       "\"avisar o hóspede da demora, com previsão e telefone\""
      ],
-     "nota": "Uma vez; no WhatsApp, só dentro da janela de 24 horas."
+     "nota": "Uma vez. No WhatsApp, só dentro da janela de 24 horas; fora dela o aviso fica retido, sem marcar o hóspede como avisado, e o cartão da passagem avisa a equipe (D096)."
     }
    ]
   },

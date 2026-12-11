@@ -185,9 +185,9 @@ export const CATALOGO = [
   {
     codigo: 'AC-04.2', nivel: 2, tipo: 'bpmn', pasta: '04', arquivo: 'AC-04.2-exclusao-a-pedido-do-titular',
     nome: 'Exclusão a pedido do titular', pai: 'AC-04',
-    gatilho: 'O hóspede pede para apagar os dados',
-    entradas: ['Telefone do titular'],
-    saidas: ['Dados apagados (D10)', 'Registro da eliminação'],
+    gatilho: 'O hóspede pede para ver, levar ou apagar os dados; backup restaurado',
+    entradas: ['Telefone do titular (ou telegram:/site:)', 'Livro de eliminações'],
+    saidas: ['Resumo na tela', 'Arquivo JSON do titular', 'Dados apagados (D10)', 'Linha no livro de eliminações'],
     executor: 'Gestor (painel)',
   },
 ];

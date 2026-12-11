@@ -21,6 +21,10 @@
       {% if r.opted_out %} · <span class="selo alerta" title="O cliente escreveu PARAR; só ele reativa, escrevendo VOLTAR.">saiu (PARAR)</span>{% endif %}</p>
   </div>
 
+  {% if r.guest_notice_blocked %}
+  <p class="aviso alerta" role="status">{{ icone_aviso("alerta") }}<span>O cliente ainda não foi avisado da demora: a última mensagem dele tem mais de 24 h e o WhatsApp não permite mensagem livre fora dessa janela. Assuma e fale com ele por ligação ou modelo aprovado.</span></p>
+  {% endif %}
+
   {% if r.option %}
   <div class="opcao">
     <strong>{{ r.option.code }}{% if r.option.title %} · {{ r.option.title }}{% endif %}</strong>

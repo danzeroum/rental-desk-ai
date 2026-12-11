@@ -5,12 +5,13 @@
   <bpmn:collaboration id="Collaboration_AC-02.7">
     <bpmn:participant id="Pool_assistente" name="Assistente Certo" processRef="AC-02.7" />
     <bpmn:participant id="Pool_imobiliaria" name="Imobiliária" processRef="AC-02.7" />
-    <bpmn:messageFlow id="AC-02.7_f27" sourceRef="g_devolve" targetRef="devolvida" name="devolve" />
+    <bpmn:messageFlow id="AC-02.7_f24" sourceRef="c_devolve" targetRef="devolvida" name="devolve" />
+    <bpmn:messageFlow id="AC-02.7_f32" sourceRef="g_devolve" targetRef="devolvida" name="devolve" />
   </bpmn:collaboration>
   <bpmn:process id="AC-02.7" name="AC-02.7 · Atendimento humano, devolução e desfecho" isExecutable="false">
     <bpmn:extensionElements>
-      <bpmnr:diagram originalId="AC-02.7" description="A equipe atende pelo app; o assistente fica em silêncio até a devolução ou o fim do prazo; o desfecho é marcado no painel." />
-      <bpmnr:version versionId="99f93af9-5386-4307-8c24-81d91d766353" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.105Z" />
+      <bpmnr:diagram originalId="AC-02.7" description="A equipe atende pelo app; o assistente fica em silêncio até a devolução (pelo gestor ou pelo corretor que assumiu) ou o fim do prazo; o desfecho é marcado no painel." />
+      <bpmnr:version versionId="e8ed3c95-6461-4e93-8ab3-8a04660c077e" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T04:03:24.477Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_AC-02.7">
       <bpmn:lane id="L_conversa" name="Conversa (worker)">
@@ -29,6 +30,9 @@
       <bpmn:lane id="L_corretor" name="Corretor que assumiu">
         <bpmn:flowNodeRef>c_inicio</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>c_atende</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_devolver</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_devolve</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_junta</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>c_marca</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>c_qual</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>c_fechou</bpmn:flowNodeRef>
@@ -65,7 +69,7 @@
         <bpmnr:property name="saidas" value="&quot;Mensagem tratada sem resposta (portão \&quot;conversa com humano\&quot;)&quot;" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
-    <bpmn:intermediateCatchEvent id="devolvida" name="Gestor devolve pelo painel">
+    <bpmn:intermediateCatchEvent id="devolvida" name="Gestor ou corretor devolve pelo painel">
       <bpmn:messageEventDefinition id="devolvida_def" messageRef="M_devolve" />
     </bpmn:intermediateCatchEvent>
     <bpmn:intermediateCatchEvent id="prazo" name="Vence o silêncio">
@@ -91,6 +95,16 @@
         <bpmnr:property name="saidas" value="&quot;Reserva, visita, proposta ou recusa (fora do sistema)&quot;" />
       </bpmn:extensionElements>
     </bpmn:manualTask>
+    <bpmn:exclusiveGateway id="c_devolver" name="Terminou antes do prazo?" />
+    <bpmn:userTask id="c_devolve" name="Devolve a conversa ao assistente">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Conversa que ele assumiu&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Silêncio encerrado antes do prazo&quot;" />
+        <bpmnr:property name="regra" value="&quot;takeover.resume: quem assumiu ou o gestor&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="c_junta" name="" />
     <bpmn:userTask id="c_marca" name="Marca o desfecho no painel">
       <bpmn:extensionElements>
         <bpmnr:meta />
@@ -98,7 +112,7 @@
         <bpmnr:property name="saidas" value="&quot;outcome: won, lost ou pending&quot;" />
         <bpmnr:property name="regra" value="&quot;RF17: quem assumiu ou o gestor&quot;" />
       </bpmn:extensionElements>
-      <bpmn:dataOutputAssociation id="AC-02.7_f20">
+      <bpmn:dataOutputAssociation id="AC-02.7_f25">
         <bpmn:targetRef>desfechos</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:userTask>
@@ -128,7 +142,7 @@
         <bpmnr:property name="saidas" value="&quot;Desfecho registrado&quot;" />
         <bpmnr:property name="regra" value="&quot;RF17, RF18&quot;" />
       </bpmn:extensionElements>
-      <bpmn:dataOutputAssociation id="AC-02.7_f28">
+      <bpmn:dataOutputAssociation id="AC-02.7_f33">
         <bpmn:targetRef>desfechos</bpmn:targetRef>
       </bpmn:dataOutputAssociation>
     </bpmn:userTask>
@@ -148,17 +162,21 @@
     <bpmn:sequenceFlow id="AC-02.7_f12" sourceRef="volta" targetRef="fim" />
     <bpmn:association id="AC-02.7_f13" sourceRef="prazo" targetRef="nota_prazo" />
     <bpmn:sequenceFlow id="AC-02.7_f14" sourceRef="c_inicio" targetRef="c_atende" />
-    <bpmn:sequenceFlow id="AC-02.7_f15" sourceRef="c_atende" targetRef="c_marca" />
-    <bpmn:sequenceFlow id="AC-02.7_f16" sourceRef="c_marca" targetRef="c_qual" />
-    <bpmn:sequenceFlow id="AC-02.7_f17" sourceRef="c_qual" targetRef="c_fechou" name="fechou" />
-    <bpmn:sequenceFlow id="AC-02.7_f18" sourceRef="c_qual" targetRef="c_perdeu" name="perdeu" />
-    <bpmn:sequenceFlow id="AC-02.7_f19" sourceRef="c_qual" targetRef="c_pendente" name="pendente" />
-    <bpmn:sequenceFlow id="AC-02.7_f21" sourceRef="g_inicio" targetRef="g_precisa" />
-    <bpmn:sequenceFlow id="AC-02.7_f22" sourceRef="g_precisa" targetRef="g_devolve" name="devolver" />
-    <bpmn:sequenceFlow id="AC-02.7_f23" sourceRef="g_precisa" targetRef="g_marca" name="desfecho" />
-    <bpmn:sequenceFlow id="AC-02.7_f24" sourceRef="g_devolve" targetRef="g_junta" />
-    <bpmn:sequenceFlow id="AC-02.7_f25" sourceRef="g_marca" targetRef="g_junta" />
-    <bpmn:sequenceFlow id="AC-02.7_f26" sourceRef="g_junta" targetRef="g_fim" />
+    <bpmn:sequenceFlow id="AC-02.7_f15" sourceRef="c_atende" targetRef="c_devolver" />
+    <bpmn:sequenceFlow id="AC-02.7_f16" sourceRef="c_devolver" targetRef="c_devolve" name="sim" />
+    <bpmn:sequenceFlow id="AC-02.7_f17" sourceRef="c_devolver" targetRef="c_junta" name="não" />
+    <bpmn:sequenceFlow id="AC-02.7_f18" sourceRef="c_devolve" targetRef="c_junta" />
+    <bpmn:sequenceFlow id="AC-02.7_f19" sourceRef="c_junta" targetRef="c_marca" />
+    <bpmn:sequenceFlow id="AC-02.7_f20" sourceRef="c_marca" targetRef="c_qual" />
+    <bpmn:sequenceFlow id="AC-02.7_f21" sourceRef="c_qual" targetRef="c_fechou" name="fechou" />
+    <bpmn:sequenceFlow id="AC-02.7_f22" sourceRef="c_qual" targetRef="c_perdeu" name="perdeu" />
+    <bpmn:sequenceFlow id="AC-02.7_f23" sourceRef="c_qual" targetRef="c_pendente" name="pendente" />
+    <bpmn:sequenceFlow id="AC-02.7_f26" sourceRef="g_inicio" targetRef="g_precisa" />
+    <bpmn:sequenceFlow id="AC-02.7_f27" sourceRef="g_precisa" targetRef="g_devolve" name="devolver" />
+    <bpmn:sequenceFlow id="AC-02.7_f28" sourceRef="g_precisa" targetRef="g_marca" name="desfecho" />
+    <bpmn:sequenceFlow id="AC-02.7_f29" sourceRef="g_devolve" targetRef="g_junta" />
+    <bpmn:sequenceFlow id="AC-02.7_f30" sourceRef="g_marca" targetRef="g_junta" />
+    <bpmn:sequenceFlow id="AC-02.7_f31" sourceRef="g_junta" targetRef="g_fim" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_AC-02.7">
@@ -196,7 +214,7 @@
         <dc:Bounds x="950" y="34" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="devolvida_di" bpmnElement="devolvida">
-        <dc:Bounds x="997" y="252" width="36" height="36" />
+        <dc:Bounds x="1087" y="252" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="prazo_di" bpmnElement="prazo">
         <dc:Bounds x="822" y="152" width="36" height="36" />
@@ -219,23 +237,32 @@
       <bpmndi:BPMNShape id="c_atende_di" bpmnElement="c_atende">
         <dc:Bounds x="250" y="464" width="130" height="72" />
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_devolver_di" bpmnElement="c_devolver">
+        <dc:Bounds x="465" y="475" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_devolve_di" bpmnElement="c_devolve">
+        <dc:Bounds x="600" y="394" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_junta_di" bpmnElement="c_junta">
+        <dc:Bounds x="815" y="475" width="50" height="50" />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="c_marca_di" bpmnElement="c_marca">
-        <dc:Bounds x="425" y="464" width="130" height="72" />
+        <dc:Bounds x="950" y="464" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="desfechos_di" bpmnElement="desfechos">
-        <dc:Bounds x="555" y="375" width="50" height="50" />
+        <dc:Bounds x="875" y="550" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="c_qual_di" bpmnElement="c_qual">
-        <dc:Bounds x="640" y="475" width="50" height="50" />
+        <dc:Bounds x="1165" y="475" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="c_fechou_di" bpmnElement="c_fechou">
-        <dc:Bounds x="822" y="402" width="36" height="36" />
+        <dc:Bounds x="1347" y="402" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="c_perdeu_di" bpmnElement="c_perdeu">
-        <dc:Bounds x="822" y="482" width="36" height="36" />
+        <dc:Bounds x="1347" y="482" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="c_pendente_di" bpmnElement="c_pendente">
-        <dc:Bounds x="822" y="562" width="36" height="36" />
+        <dc:Bounds x="1347" y="562" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="g_inicio_di" bpmnElement="g_inicio">
         <dc:Bounds x="122" y="732" width="36" height="36" />
@@ -275,7 +302,7 @@
       <bpmndi:BPMNEdge id="AC-02.7_f5_di" bpmnElement="AC-02.7_f5">
         <di:waypoint x="665" y="195" />
         <di:waypoint x="665" y="270" />
-        <di:waypoint x="997" y="270" />
+        <di:waypoint x="1087" y="270" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.7_f6_di" bpmnElement="AC-02.7_f6">
         <di:waypoint x="690" y="170" />
@@ -292,7 +319,7 @@
         <di:waypoint x="490" y="145" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.7_f9_di" bpmnElement="AC-02.7_f9">
-        <di:waypoint x="1033" y="270" />
+        <di:waypoint x="1123" y="270" />
         <di:waypoint x="1190" y="270" />
         <di:waypoint x="1190" y="195" />
       </bpmndi:BPMNEdge>
@@ -320,77 +347,103 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.7_f15_di" bpmnElement="AC-02.7_f15">
         <di:waypoint x="380" y="500" />
-        <di:waypoint x="425" y="500" />
+        <di:waypoint x="465" y="500" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.7_f16_di" bpmnElement="AC-02.7_f16">
-        <di:waypoint x="555" y="500" />
-        <di:waypoint x="640" y="500" />
+        <di:waypoint x="490" y="475" />
+        <di:waypoint x="490" y="430" />
+        <di:waypoint x="600" y="430" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.7_f17_di" bpmnElement="AC-02.7_f17">
-        <di:waypoint x="690" y="500" />
-        <di:waypoint x="756" y="500" />
-        <di:waypoint x="756" y="420" />
-        <di:waypoint x="822" y="420" />
+        <di:waypoint x="515" y="500" />
+        <di:waypoint x="815" y="500" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.7_f18_di" bpmnElement="AC-02.7_f18">
-        <di:waypoint x="690" y="500" />
-        <di:waypoint x="822" y="500" />
+        <di:waypoint x="730" y="430" />
+        <di:waypoint x="840" y="430" />
+        <di:waypoint x="840" y="475" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.7_f19_di" bpmnElement="AC-02.7_f19">
-        <di:waypoint x="690" y="500" />
-        <di:waypoint x="756" y="500" />
-        <di:waypoint x="756" y="580" />
-        <di:waypoint x="822" y="580" />
+        <di:waypoint x="865" y="500" />
+        <di:waypoint x="950" y="500" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.7_f20_di" bpmnElement="AC-02.7_f20">
-        <di:waypoint x="490" y="464" />
-        <di:waypoint x="490" y="444.5" />
-        <di:waypoint x="580" y="444.5" />
-        <di:waypoint x="580" y="425" />
+        <di:waypoint x="1080" y="500" />
+        <di:waypoint x="1165" y="500" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-02.7_f21_di" bpmnElement="AC-02.7_f21">
+        <di:waypoint x="1215" y="500" />
+        <di:waypoint x="1281" y="500" />
+        <di:waypoint x="1281" y="420" />
+        <di:waypoint x="1347" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.7_f22_di" bpmnElement="AC-02.7_f22">
+        <di:waypoint x="1215" y="500" />
+        <di:waypoint x="1347" y="500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.7_f23_di" bpmnElement="AC-02.7_f23">
+        <di:waypoint x="1215" y="500" />
+        <di:waypoint x="1281" y="500" />
+        <di:waypoint x="1281" y="580" />
+        <di:waypoint x="1347" y="580" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.7_f24_di" bpmnElement="AC-02.7_f24">
+        <di:waypoint x="665" y="394" />
+        <di:waypoint x="665" y="380" />
+        <di:waypoint x="1105" y="380" />
+        <di:waypoint x="1105" y="288" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.7_f25_di" bpmnElement="AC-02.7_f25">
+        <di:waypoint x="1015" y="536" />
+        <di:waypoint x="1015" y="563.5" />
+        <di:waypoint x="941" y="563.5" />
+        <di:waypoint x="941" y="575" />
+        <di:waypoint x="925" y="575" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.7_f26_di" bpmnElement="AC-02.7_f26">
         <di:waypoint x="158" y="750" />
         <di:waypoint x="290" y="750" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="AC-02.7_f22_di" bpmnElement="AC-02.7_f22">
+      <bpmndi:BPMNEdge id="AC-02.7_f27_di" bpmnElement="AC-02.7_f27">
         <di:waypoint x="340" y="750" />
         <di:waypoint x="382.5" y="750" />
         <di:waypoint x="382.5" y="695" />
         <di:waypoint x="425" y="695" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="AC-02.7_f23_di" bpmnElement="AC-02.7_f23">
+      <bpmndi:BPMNEdge id="AC-02.7_f28_di" bpmnElement="AC-02.7_f28">
         <di:waypoint x="340" y="750" />
         <di:waypoint x="382.5" y="750" />
         <di:waypoint x="382.5" y="805" />
         <di:waypoint x="425" y="805" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="AC-02.7_f24_di" bpmnElement="AC-02.7_f24">
+      <bpmndi:BPMNEdge id="AC-02.7_f29_di" bpmnElement="AC-02.7_f29">
         <di:waypoint x="555" y="695" />
         <di:waypoint x="597.5" y="695" />
         <di:waypoint x="597.5" y="750" />
         <di:waypoint x="640" y="750" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="AC-02.7_f25_di" bpmnElement="AC-02.7_f25">
+      <bpmndi:BPMNEdge id="AC-02.7_f30_di" bpmnElement="AC-02.7_f30">
         <di:waypoint x="555" y="805" />
         <di:waypoint x="597.5" y="805" />
         <di:waypoint x="597.5" y="750" />
         <di:waypoint x="640" y="750" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="AC-02.7_f26_di" bpmnElement="AC-02.7_f26">
+      <bpmndi:BPMNEdge id="AC-02.7_f31_di" bpmnElement="AC-02.7_f31">
         <di:waypoint x="690" y="750" />
         <di:waypoint x="822" y="750" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="AC-02.7_f27_di" bpmnElement="AC-02.7_f27">
+      <bpmndi:BPMNEdge id="AC-02.7_f32_di" bpmnElement="AC-02.7_f32">
         <di:waypoint x="520" y="659" />
         <di:waypoint x="520" y="642" />
-        <di:waypoint x="1015" y="642" />
-        <di:waypoint x="1015" y="288" />
+        <di:waypoint x="1105" y="642" />
+        <di:waypoint x="1105" y="288" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="AC-02.7_f28_di" bpmnElement="AC-02.7_f28">
+      <bpmndi:BPMNEdge id="AC-02.7_f33_di" bpmnElement="AC-02.7_f33">
         <di:waypoint x="490" y="769" />
-        <di:waypoint x="490" y="597" />
-        <di:waypoint x="580" y="597" />
-        <di:waypoint x="580" y="425" />
+        <di:waypoint x="490" y="664" />
+        <di:waypoint x="859" y="664" />
+        <di:waypoint x="859" y="575" />
+        <di:waypoint x="875" y="575" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

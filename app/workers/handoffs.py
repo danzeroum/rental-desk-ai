@@ -3,7 +3,8 @@
 Regras de tempo (RF12, esclarecimento de 21/11/2026), em tempo comercial:
 - 10 min sem assumir → próximo corretor de plantão no rodízio, e segue a cada 10 min;
 - 15 min → alerta ao gestor (WhatsApp) e ao operador (e-mail);
-- 60 min → mensagem ao hóspede com previsão de retorno e telefone de contato;
+- 60 min → mensagem ao hóspede com previsão de retorno e telefone de contato (no WhatsApp, só
+  dentro da janela de 24 h; fora dela o aviso fica retido e a equipe vê no painel, D096);
 - fora do horário nada dispara: a passagem começa a contar na abertura do plantão.
 
 Envios (WhatsApp, e-mail) acontecem fora de transação; o estado é gravado depois.
@@ -55,6 +56,7 @@ from app.workers.visits import (
     booking_of_handoff,
     owner_of_handoff_visit,
     pending_visit_for,
+    within_whatsapp_window,
 )
 
 ROTATE_AFTER: Final = timedelta(minutes=10)
@@ -324,20 +326,57 @@ class HandoffService:
         return 1
 
     async def _tell_guest_to_wait(self, tenant_id: uuid.UUID, handoff_id: uuid.UUID) -> int:
+        """Aviso de espera ao hóspede (texto livre). No WhatsApp só dentro da janela de 24 h da
+        Cloud API (D096): fora dela o aviso fica retido, a equipe vê no cartão da passagem e ele
+        sai numa volta seguinte, se o cliente escrever de novo."""
+        now = self.clock()
         async with tenant_session(self.sessions, tenant_id) as session:
             _, handoff = await self._load(session, tenant_id, handoff_id)
+            if not await self._guest_reachable(session, handoff, now):
+                return await self._hold_guest_notice(session, tenant_id, handoff, now)
             snap = await self._snapshot(session, tenant_id, handoff)
-            handoff.guest_notified_at = self.clock()  # marca antes: não repetir se o envio falhar
+            handoff.guest_notified_at = now  # marca antes: não repetir se o envio falhar
+            handoff.guest_notice_blocked_at = None
         try:
             await send_reply(
                 self.sessions, self.gateway, self.keyring,
                 tenant_id=tenant_id, conversation_id=snap.conversation_id,
                 text=notices.guest_waiting_text(snap.contact_phone),
                 event_type="handoff_guest_waiting", audit_payload={"handoff_id": str(handoff_id)},
-                snapshot_hash=None, now=self.clock(), telegram=self.telegram,
+                snapshot_hash=None, now=now, telegram=self.telegram,
             )  # fmt: skip
         except (GatewayError, ChannelMissingError, RecipientUnavailableError) as exc:
             log.warning("aviso_hospede_falhou", error_type=type(exc).__name__)  # PARAR: não envia
+        return 1
+
+    @staticmethod
+    async def _guest_reachable(session: AsyncSession, handoff: Handoff, now: datetime) -> bool:
+        """Telegram, chat do site e simulador não têm janela; WhatsApp, só até 24 h depois da
+        última mensagem do cliente."""
+        contact = await session.scalar(
+            select(Contact).join(Conversation, Conversation.contact_id == Contact.id)
+            .where(Conversation.id == handoff.conversation_id)
+        )  # fmt: skip
+        if contact is None:
+            return False
+        if contact.channel in {TELEGRAM, WEB} or is_simulated_phone(contact.phone_e164):
+            return True
+        return await within_whatsapp_window(session, handoff.conversation_id, now)
+
+    @staticmethod
+    async def _hold_guest_notice(
+        session: AsyncSession, tenant_id: uuid.UUID, handoff: Handoff, now: datetime
+    ) -> int:
+        """Retém o aviso sem marcar o hóspede como avisado; registra uma vez (painel e rastreio)."""
+        if handoff.guest_notice_blocked_at is not None:
+            return 0
+        handoff.guest_notice_blocked_at = now
+        await append_audit(
+            session, tenant_id=tenant_id, conversation_id=handoff.conversation_id,
+            event_type="handoff_guest_waiting_blocked",
+            payload={"handoff_id": str(handoff.id), "why": "janela_24h_fechada"},
+        )  # fmt: skip
+        log.info("aviso_hospede_retido_fora_da_janela", handoff_id=str(handoff.id))
         return 1
 
     # --- Assumir (RF11) ----------------------------------------------------------------

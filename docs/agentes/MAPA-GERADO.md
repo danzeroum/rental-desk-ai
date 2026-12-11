@@ -398,6 +398,7 @@
 | `migrations/versions/20261209_0020_agenda_de_visitas.py` | agenda de visitas: recurso, regras de disponibilidade e agendamentos (D085) |
 | `migrations/versions/20261209_0021_retomada_humana_configuravel.py` | retomada humana configurável: minutos de silêncio após resposta pelo app (D087) |
 | `migrations/versions/20261209_0022_agenda_externa_e_recusa.py` | agenda externa do corretor (Google Agenda) e recusa com nova oferta (D089) |
+| `migrations/versions/20261211_0023_aviso_de_espera_fora_da_janela.py` | aviso de espera ao hóspede retido fora da janela de 24 h (D096) |
 
 ## Testes
 

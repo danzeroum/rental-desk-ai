@@ -2,7 +2,7 @@
 <dmn:definitions xmlns:dmn="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="DMN-02.5" name="DMN-02.5 · Escalonamento da passagem sem resposta" namespace="http://bpmn-react.io/dmn" exporter="bpmn-react" exporterVersion="1.0.0">
   <dmn:extensionElements>
     <bpmnr:diagram originalId="DMN-02.5" description="Roda a cada minuto para cada passagem aberta. Os minutos contam só no horário da equipe (RF12). Valem todas as regras que casarem." />
-    <bpmnr:version versionId="e59f9ae5-8345-471c-9614-ec4ac94e51b8" semanticVersion="1.0.0" status="draft" changeSummary="Regra de AC-02.5; fonte: app/workers/handoffs.py (_escalate_one: ROTATE_AFTER, ALERT_AFTER, GUEST_AFTER)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.096Z" />
+    <bpmnr:version versionId="94699d24-cfcf-4af5-a659-cf33ce7e8f65" semanticVersion="1.0.0" status="draft" changeSummary="Regra de AC-02.5; fonte: app/workers/handoffs.py (_escalate_one: ROTATE_AFTER, ALERT_AFTER, GUEST_AFTER)" createdBy="assistente-certo" createdAt="2026-12-11T04:03:24.472Z" />
   </dmn:extensionElements>
   <dmn:decision id="D_escalonamento" name="Escalonamento da passagem sem resposta">
     <dmn:extensionElements>
@@ -113,7 +113,7 @@
         </dmn:outputEntry>
       </dmn:rule>
       <dmn:rule id="r4">
-        <dmn:description>Uma vez; no WhatsApp, só dentro da janela de 24 horas.</dmn:description>
+        <dmn:description>Uma vez. No WhatsApp, só dentro da janela de 24 horas; fora dela o aviso fica retido, sem marcar o hóspede como avisado, e o cartão da passagem avisa a equipe (D096).</dmn:description>
         <dmn:inputEntry id="r4_i0">
           <dmn:text>-</dmn:text>
         </dmn:inputEntry>

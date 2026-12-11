@@ -179,73 +179,93 @@ function recepcao(core) {
   const d = diagramBuilder(core, {
     id: 'AC-02.1',
     name: 'AC-02.1 · Recepção da mensagem',
-    description: 'Webhook oficial: assinatura, tipo de evento, gravação idempotente, anti-abuso e debounce.',
+    description: 'Webhook oficial: tamanho, assinatura, JSON, tipo de evento, número da imobiliária, gravação idempotente, cota da imobiliária, limite por contato e debounce.',
   });
   d.message('M_webhook', 'Evento do webhook da Meta');
   d.pool('Pool_assistente', 'Assistente Certo', [
-    { id: 'L_webhook', label: 'Webhook (app)', height: 380 },
-    { id: 'L_fila', label: 'Fila (Redis) e banco', height: 230 },
+    { id: 'L_webhook', label: 'Webhook (app)', height: 440 },
+    { id: 'L_fila', label: 'Fila (Redis) e banco', height: 300 },
   ]);
-  const S = -130, E = -30, M = 100; // linhas: status, eco, mensagem
-  d.node('in_corpo', 'dataObject', 'Corpo bruto e assinatura', at('L_webhook', 1, S))
+  const S = -150, E = -50, M = 90, F = 185; // linhas: status, eco, mensagem, finais de baixo
+  d.node('in_corpo', 'dataObject', 'Corpo bruto e assinatura', at('L_webhook', 2, S))
     .node('inicio', 'startEvent', 'Evento do webhook (POST)', at('L_webhook', 0, M), msg('M_webhook'))
-    .node('assinatura', 'serviceTask', 'Confere a assinatura', at('L_webhook', 1, M), io(
+    .node('tamanho', 'exclusiveGateway', 'Corpo dentro do limite?', at('L_webhook', 1, M))
+    .node('fim_413', 'endEvent', 'Recusado (413)', at('L_webhook', 1, F))
+    .node('assinatura', 'serviceTask', 'Confere a assinatura', at('L_webhook', 2, M), io(
       'Corpo bruto, cabeçalho X-Hub-Signature-256, segredo do app', 'Evento autenticado',
       'RF01: sem assinatura válida nada é gravado'))
-    .node('valida', 'exclusiveGateway', 'Assinatura válida?', at('L_webhook', 2, M))
-    .node('fim_401', 'endEvent', 'Recusado (401)', at('L_webhook', 2, 10))
-    .node('tipo', 'exclusiveGateway', 'Tipo de evento', at('L_webhook', 3, M))
-    .node('status', 'serviceTask', 'Atualiza o status da mensagem enviada', at('L_webhook', 4, S), io(
+    .node('valida', 'exclusiveGateway', 'Assinatura válida?', at('L_webhook', 3, M))
+    .node('fim_401', 'endEvent', 'Recusado (401)', at('L_webhook', 3, F))
+    .node('json', 'exclusiveGateway', 'JSON válido?', at('L_webhook', 4, M))
+    .node('fim_400', 'endEvent', 'Recusado (400)', at('L_webhook', 4, F))
+    .node('tipo', 'exclusiveGateway', 'Tipo de evento', at('L_webhook', 5, M))
+    .node('status', 'serviceTask', 'Atualiza o status da mensagem enviada', at('L_webhook', 6, S), io(
       'Status da Meta (enviada, entregue, lida, falhou) e wamid', 'Status na mensagem e na trilha'))
-    .node('fim_status', 'endEvent', 'Status registrado', at('L_webhook', 5, S))
-    .node('eco', 'serviceTask', 'Grava o eco do app WhatsApp Business', at('L_webhook', 4, E), io(
+    .node('fim_status', 'endEvent', 'Status registrado', at('L_webhook', 7, S))
+    .node('eco', 'serviceTask', 'Grava o eco do app WhatsApp Business', at('L_webhook', 6, E), io(
       'Mensagem enviada pela equipe pelo app (coexistência)', 'Mensagem da equipe na conversa'))
-    .node('eco_mudo', 'exclusiveGateway', 'WHATSAPP_ECHO_MUTE ligado?', at('L_webhook', 5, E))
-    .node('silencia', 'serviceTask', 'Silencia a conversa (passagem assumida)', at('L_webhook', 6, E), io(
+    .node('eco_mudo', 'exclusiveGateway', 'WHATSAPP_ECHO_MUTE ligado?', at('L_webhook', 7, E))
+    .node('silencia', 'serviceTask', 'Silencia a conversa (passagem assumida)', at('L_webhook', 8, E), io(
       'Prazo de silêncio da imobiliária (30 min a 24 h)', 'muted_until; passagem assumida por eco',
       'D087: só depois do teste de coexistência'))
-    .node('eco_junta', 'exclusiveGateway', '', at('L_webhook', 7, E))
-    .node('fim_eco', 'endEvent', 'Eco registrado', at('L_webhook', 8, E))
-    .node('identifica', 'serviceTask', 'Identifica contato e conversa aberta', at('L_webhook', 4, M), io(
+    .node('eco_junta', 'exclusiveGateway', '', at('L_webhook', 9, E))
+    .node('fim_eco', 'endEvent', 'Eco registrado', at('L_webhook', 10, E))
+    .node('conhecido', 'exclusiveGateway', 'Número de alguma imobiliária?', at('L_webhook', 6, M))
+    .node('fim_desconhecido', 'endEvent', 'Ignorada (número desconhecido)', at('L_webhook', 6, F))
+    .node('identifica', 'serviceTask', 'Identifica contato e conversa aberta', at('L_webhook', 7, M), io(
       'Número da imobiliária, telefone e nome do perfil', 'Contato e conversa (abre uma se não houver)'))
-    .node('grava', 'serviceTask', 'Grava a mensagem (idempotente)', at('L_webhook', 5, M), io(
+    .node('grava', 'serviceTask', 'Grava a mensagem (idempotente)', at('L_webhook', 8, M), io(
       'Texto ou referência do áudio, ID externo', 'Mensagem de entrada gravada'))
-    .node('repetida', 'exclusiveGateway', 'Já recebida?', at('L_webhook', 6, M))
-    .node('fim_repetida', 'endEvent', 'Ignorada (repetida)', at('L_webhook', 7, M))
-    .node('banco', 'dataStore', 'Postgres: contato, conversa, mensagem', at('L_fila', 5, 60))
-    .node('abuso', 'serviceTask', 'Confere anti-abuso e cota da imobiliária', at('L_fila', 6, -40), io(
-      'Mensagens do contato no último minuto', 'Dentro ou acima do limite',
-      'RF20: mais de 15 por minuto; D066: cota por imobiliária'))
-    .node('limite', 'exclusiveGateway', 'Acima do limite?', at('L_fila', 7, -40))
-    .node('aviso', 'sendTask', 'Avisa e silencia por 10 min', at('L_fila', 8, -40), io(
-      'Contato acima do limite', 'Aviso único; contato em silêncio'))
-    .node('fim_silencio', 'endEvent', 'Contato em silêncio', at('L_fila', 9, -40))
-    .node('agenda', 'serviceTask', 'Agenda o lote (6 s; máx. 20 s)', at('L_fila', 8, 60), io(
+    .node('repetida', 'exclusiveGateway', 'Já recebida?', at('L_webhook', 9, M))
+    .node('fim_repetida', 'endEvent', 'Ignorada (repetida)', at('L_webhook', 10, M))
+    .node('banco', 'dataStore', 'Postgres: contato, conversa, mensagem', at('L_fila', 8, 60))
+    .node('cota', 'serviceTask', 'Confere a cota da imobiliária', at('L_fila', 9, -80), io(
+      'Mensagens da imobiliária no último minuto', 'Dentro ou acima da cota', 'D066: proteção contra enxurrada'))
+    .node('cota_ok', 'exclusiveGateway', 'Cota estourada?', at('L_fila', 10, -80))
+    .node('fim_cota', 'endEvent', 'Guardada sem agendar e sem aviso', at('L_fila', 10, 60))
+    .node('contato', 'serviceTask', 'Conta as mensagens do contato', at('L_fila', 11, -80), io(
+      'Mensagens do contato no último minuto', 'Dentro, passou agora ou já em silêncio', 'RF20: mais de 15 por minuto'))
+    .node('limite', 'exclusiveGateway', 'Limite do contato', at('L_fila', 12, -80))
+    .node('fim_ja', 'endEvent', 'Guardada, sem resposta (já em silêncio)', at('L_fila', 12, 60))
+    .node('aviso', 'sendTask', 'Avisa uma vez e silencia por 10 min', at('L_fila', 13, -80), io(
+      'Contato que acabou de passar do limite', 'Aviso único na fila prioritária; contato em silêncio'))
+    .node('fim_silencio', 'endEvent', 'Contato em silêncio', at('L_fila', 14, -80))
+    .node('redis', 'dataStore', 'Redis: debounce e filas', at('L_fila', 14, 10))
+    .node('agenda', 'serviceTask', 'Agenda o lote (6 s; máx. 20 s)', at('L_fila', 13, 95), io(
       'Conversa e horário da mensagem', 'Lote agendado; contato novo vai à fila prioritária',
       'RF05 (debounce), RF20 (prioridade do contato novo)'))
-    .node('redis', 'dataStore', 'Redis: debounce e filas', at('L_fila', 9, 60, { dx: 20 }))
-    .node('fim_fila', 'endEvent', 'Lote na fila; 200 à Meta', at('L_fila', 10, 60))
-    .node('nota_200', 'textAnnotation', 'Responde 200 logo depois de gravar. Erro interno: 500, a Meta reenvia e a idempotência evita duplicar.', at('L_webhook', 0, -60))
-    .seq('inicio', 'assinatura')
+    .node('fim_fila', 'endEvent', 'Lote na fila; 200 à Meta', at('L_fila', 15, 95))
+    .node('nota_200', 'textAnnotation', 'Responde 200 logo depois de gravar. Erro interno: 500, a Meta reenvia e a idempotência evita duplicar.', at('L_webhook', 0, -100))
+    .seq('inicio', 'tamanho')
+    .seq('tamanho', 'fim_413', 'não')
+    .seq('tamanho', 'assinatura', 'sim')
     .seq('assinatura', 'valida')
     .seq('valida', 'fim_401', 'não')
-    .seq('valida', 'tipo', 'sim')
+    .seq('valida', 'json', 'sim')
+    .seq('json', 'fim_400', 'não')
+    .seq('json', 'tipo', 'sim')
     .seq('tipo', 'status', 'status de entrega', vh('tipo', 'status'))
     .seq('tipo', 'eco', 'eco do app', vh('tipo', 'eco'))
-    .seq('tipo', 'identifica', 'mensagem do contato')
+    .seq('tipo', 'conhecido', 'mensagem do contato')
     .seq('status', 'fim_status')
     .seq('eco', 'eco_mudo')
     .seq('eco_mudo', 'silencia', 'sim')
     .seq('eco_mudo', 'eco_junta', 'não', laco('eco_mudo', 'eco_junta', 55))
     .seq('silencia', 'eco_junta')
     .seq('eco_junta', 'fim_eco')
+    .seq('conhecido', 'fim_desconhecido', 'não')
+    .seq('conhecido', 'identifica', 'sim')
     .seq('identifica', 'grava')
     .seq('grava', 'repetida')
     .seq('repetida', 'fim_repetida', 'sim')
-    .seq('repetida', 'abuso', 'não')
-    .seq('abuso', 'limite')
-    .seq('limite', 'aviso', 'sim')
-    .seq('limite', 'agenda', 'não', vh('limite', 'agenda'))
+    .seq('repetida', 'cota', 'não', vh('repetida', 'cota'))
+    .seq('cota', 'cota_ok')
+    .seq('cota_ok', 'fim_cota', 'sim')
+    .seq('cota_ok', 'contato', 'não')
+    .seq('contato', 'limite')
+    .seq('limite', 'aviso', 'passou agora')
+    .seq('limite', 'fim_ja', 'já em silêncio')
+    .seq('limite', 'agenda', 'dentro', vh('limite', 'agenda'))
     .seq('aviso', 'fim_silencio')
     .seq('agenda', 'fim_fila')
     .data('in_corpo', 'assinatura')
@@ -331,93 +351,134 @@ function motor(core) {
   const d = diagramBuilder(core, {
     id: 'AC-02.3',
     name: 'AC-02.3 · Motor de resposta',
-    description: 'Uma volta da conversa: atalhos, extração pela IA, decisão e busca pelo código, texto por template e validador.',
+    description: 'Uma volta da conversa (engine.py): áudio sem texto, atalhos, extração pela IA, resposta antes da decisão, decisão e busca pelo código, texto por template; a IA só escreve abertura e fechamento dos cards de busca.',
   });
   d.pool('Pool_assistente', 'Assistente Certo', [
-    { id: 'L_motor', label: 'Motor (código)', height: 500 },
-    { id: 'L_ia', label: 'IA (extração e frases)', height: 150 },
+    { id: 'L_motor', label: 'Motor (código)', height: 700 },
+    { id: 'L_ia', label: 'IA (extração e frases)', height: 160 },
   ]);
-  const R1 = -180, R2 = -90, R3 = 0, R4 = 90, R5 = 180;
+  // Linhas da raia do motor (relativas ao centro). As respostas que voltam cedo sobem até CIMA e
+  // seguem por ali até o fim; a contingência desce até BAIXO.
+  const CIMA = -330, BAIXO = 330;
+  const porFora = (a, b, y) => (c) => {
+    const s = c(a), t = c(b), yy = t.cy + y;
+    return [{ x: s.cx, y: y < 0 ? s.t : s.b }, { x: s.cx, y: yy }, { x: t.cx, y: yy }, { x: t.cx, y: y < 0 ? t.t : t.b }];
+  };
+  const B = -190; // linha da busca
   d.node('inicio', 'startEvent', 'Lote em texto', at('L_motor', 0))
-    .node('atalho', 'exclusiveGateway', 'Atalho sem IA?', at('L_motor', 1))
-    .node('nota_atalho', 'textAnnotation', 'Atalhos: menu numérico, /start, horário de visita, telefone de retorno, pedido de fotos.', at('L_motor', 0, R2 - 10))
-    .node('responde_atalho', 'serviceTask', 'Responde pelo atalho (texto fixo)', at('L_motor', 2, R1), io(
-      'Dígito, comando, horário ou telefone', 'Texto fixo; estado atualizado', 'Sem IA: nunca escolhe horário nem lê telefone'))
-    .node('entrada_ia', 'dataObject', 'Mensagens mascaradas e estado', at('L_ia', 1))
-    .node('extrai', 'serviceTask', 'Extrai intenção e dados (JSON com esquema)', at('L_ia', 2), io(
+    .node('audio_ok', 'exclusiveGateway', 'Só áudio sem transcrição?', at('L_motor', 1))
+    .node('audio_fixo', 'serviceTask', 'Pede para escrever (resposta fixa)', at('L_motor', 2, -250), io(
+      'Áudio que a transcrição não entendeu, sem texto junto', 'Texto fixo; estado sem mudança', 'C19, D064: sem IA'))
+    .node('atalho', 'exclusiveGateway', 'Atalho sem IA?', at('L_motor', 2))
+    .node('nota_atalho', 'textAnnotation', 'Atalhos: /start, botão do menu, resposta de horário de visita, menu numérico, reações curtas, telefone de retorno, pedido de fotos.', at('L_motor', 0, -150))
+    .node('responde_atalho', 'serviceTask', 'Responde pelo atalho (texto fixo)', at('L_motor', 3, -160), io(
+      'Comando, dígito, horário ou telefone', 'Texto fixo; estado atualizado', 'Sem IA: nunca escolhe horário nem lê telefone'))
+    .node('entrada_ia', 'dataObject', 'Mensagens mascaradas e estado', at('L_ia', 2))
+    .node('extrai', 'serviceTask', 'Extrai intenção e dados (JSON com esquema)', at('L_ia', 3), io(
       'Últimas mensagens sem nome e telefone, estado atual', 'Intenção, datas, pessoas, filtros, referência',
       'RF03: JSON fora do esquema nunca chega à decisão'))
-    .node('ia_ok', 'exclusiveGateway', 'IA respondeu?', at('L_motor', 3))
-    .node('contingencia', 'serviceTask', 'Frase fixa e passagem (IA fora)', at('L_motor', 4, R5), io(
+    .node('ia_ok', 'exclusiveGateway', 'IA respondeu?', at('L_motor', 4))
+    .node('contingencia', 'serviceTask', 'Frase fixa e passagem (IA fora)', at('L_motor', 5, 250), io(
       'Falha do provedor de IA', '"Recebemos sua mensagem; um corretor responde em breve" + passagem llm_unavailable',
       'SPEC seção 7, item 10'))
-    .node('estado', 'dataObject', 'Estado da conversa', at('L_motor', 4, R2))
-    .node('mescla', 'serviceTask', 'Mescla no estado da conversa', at('L_motor', 4), io(
-      'Extração e state_json', 'Estado novo (datas, pessoas, filtros, imóvel em foco)', 'Código, nunca a IA'))
-    .node('decide', 'businessRuleTask', 'Decide a próxima ação (DMN-02.3)', at('L_motor', 5), regra('DMN-02.3',
+    .node('estado', 'dataObject', 'Estado da conversa', at('L_motor', 5, -110))
+    .node('mescla', 'serviceTask', 'Junta ao que a conversa já sabe', at('L_motor', 5), io(
+      'Extração, código citado do catálogo, state_json', 'Estado novo (datas, pessoas, filtros, imóvel em foco)', 'Código, nunca a IA'))
+    .node('cedo', 'exclusiveGateway', 'Conversa ou só reclamou do preço?', at('L_motor', 6))
+    .node('resposta_cedo', 'serviceTask', 'Responde a conversa ou pergunta o teto', at('L_motor', 7, -160), io(
+      'Conversa que não é pedido de imóvel; "achei caro" sem pedir desconto', 'Texto por template; pergunta o orçamento máximo',
+      'D080: antes da decisão, sem passagem'))
+    .node('decide', 'businessRuleTask', 'Decide a próxima ação (DMN-02.3)', at('L_motor', 7), regra('DMN-02.3',
       'Extração, estado, data de hoje, modalidades, região atendida', 'Ação e estado',
-      'decision.py; gatilhos de passagem do SPEC seção 7, item 6'))
-    .node('acao', 'exclusiveGateway', 'Ação', at('L_motor', 6))
-    .node('catalogo', 'dataStore', 'Catálogo aprovado', at('L_motor', 6, R1))
-    .node('busca', 'callActivity', 'AC-02.3.1 · Busca e cota até 3 opções', at('L_motor', 7, R2), chama('AC-02.3.1',
-      'Pedido, catálogo aprovado, tarifas, pacotes, bloqueios', 'Opções com estimativa e marcas',
-      'RF06, RF07; venda e locação anual: preço do cadastro'))
-    .node('cards', 'serviceTask', 'Monta os cards por template', at('L_motor', 8, R2), io(
-      'Opções', 'Cards com valores, datas, códigos e o aviso legal', 'RF08: só o template escreve números'))
-    .node('texto', 'serviceTask', 'Monta a resposta por template', at('L_motor', 7), io(
-      'Ação (perguntar o que falta, atributo, regra, informação, referência, agradecimento)', 'Texto base',
+      'decision.py; fora da região (D079) e orçamento ambíguo depois da tabela'))
+    .node('acao', 'exclusiveGateway', 'Ação', at('L_motor', 8))
+    .node('busca', 'callActivity', 'AC-02.3.1 · Busca e cota casas de temporada', at('L_motor', 9, -240), chama('AC-02.3.1',
+      'Pedido de temporada, catálogo aprovado, tarifas, pacotes, bloqueios', 'Até 3 opções com estimativa e marcas', 'RF06, RF07'))
+    .node('busca_anuncios', 'serviceTask', 'Busca venda e locação anual', at('L_motor', 9, -140), io(
+      'Pedido de venda ou locação anual, cadastro aprovado', 'Até 3 imóveis com o preço do cadastro',
+      'D064: sem cálculo por noite; busca parcial (sem critério) mostra opções sem frases da IA'))
+    .node('cota_foco', 'serviceTask', 'Cota o imóvel em foco, sem nova busca', at('L_motor', 9, -40), io(
+      'Código citado ou imóvel em foco, datas e pessoas novas', 'Card do imóvel com o valor calculado',
+      'D068: sem frases da IA; não cai em "confirmo com o corretor"'))
+    .node('texto', 'serviceTask', 'Monta a resposta por template', at('L_motor', 9, 50), io(
+      'Ação: perguntar o que falta, qual imóvel, atributo, regra, informação, não achou', 'Texto por template, sem IA',
       'RF09: atributo vazio → vou confirmar com o corretor'))
-    .node('fixa', 'serviceTask', 'Resposta fixa (fora do atendimento)', at('L_motor', 7, R4), io(
+    .node('fixa', 'serviceTask', 'Resposta fixa (fora do atendimento)', at('L_motor', 9, 140), io(
       'Fora de escopo, fora da região ou modalidade não atendida', 'Texto fixo, sem passagem', 'D055, D079'))
-    .node('passagem', 'serviceTask', 'Prepara a passagem e o aviso ao hóspede', at('L_motor', 7, R5), io(
+    .node('passagem', 'serviceTask', 'Prepara a passagem e o aviso ao hóspede', at('L_motor', 9, 230), io(
       'Motivo da passagem, estado, horário dos corretores', 'Plano de passagem: motivo, resumo; aviso (fora do horário: quando voltam)',
       'RF10; telefone de retorno no Telegram e no site (D083)'))
-    .node('junta_fixa', 'exclusiveGateway', '', at('L_motor', 9, R5))
-    .node('junta_texto', 'exclusiveGateway', '', at('L_motor', 9))
-    .node('frases', 'serviceTask', 'Escreve frase de abertura e de fechamento', at('L_ia', 10), io(
-      'Intenção, quantidade de opções e marcas (sem preço, data nem código)', 'Duas frases curtas'))
-    .node('valida', 'serviceTask', 'Valida as frases', at('L_motor', 11), io(
+    .node('catalogo', 'dataStore', 'Catálogo aprovado', at('L_motor', 10, -285))
+    .node('junta_busca', 'exclusiveGateway', '', at('L_motor', 10, B))
+    .node('achou', 'exclusiveGateway', 'Achou opções?', at('L_motor', 11, B))
+    .node('sem_resultado', 'serviceTask', 'Texto fixo de busca sem resultado', at('L_motor', 11, -95), io(
+      'Nenhuma opção; filtros que zeraram a busca', 'Texto fixo (sem frases da IA): o que mudar no pedido',
+      'NO_RESULTS, sem tarifa nas datas, nenhum anúncio'))
+    .node('cards', 'serviceTask', 'Monta os cards por template', at('L_motor', 12, B), io(
+      'Opções', 'Cards com valores, datas, códigos e o aviso legal', 'RF08: só o template escreve números'))
+    .node('junta_frases', 'exclusiveGateway', '', at('L_ia', 12))
+    .node('frases', 'serviceTask', 'Escreve a abertura e o fechamento dos cards', at('L_ia', 13), io(
+      'Intenção, quantidade de opções e marcas (sem preço, data nem código)', 'Duas frases curtas',
+      'Só aqui a IA escreve texto ao hóspede'))
+    .node('valida', 'serviceTask', 'Valida as frases', at('L_motor', 14, B), io(
       'Frases da IA', 'Aprovadas ou reprovadas',
       'Sem dígitos, valores por extenso, datas, códigos, confirmado, reservado, desconto, garantido, prometo'))
-    .node('nota_valida', 'textAnnotation', 'Reprova dígitos, valores por extenso, datas, códigos e promessas (confirmado, reservado, desconto, garantido).', at('L_motor', 11, R2 - 10))
-    .node('passou', 'exclusiveGateway', 'Passou?', at('L_motor', 12))
-    .node('frase_fixa', 'serviceTask', 'Usa a frase fixa', at('L_motor', 13, R2), io('Segunda reprovação', 'Frase fixa'))
-    .node('junta_fim', 'exclusiveGateway', '', at('L_motor', 14))
-    .node('apresenta', 'serviceTask', 'Apresentação e aviso de privacidade', at('L_motor', 15), io(
+    .node('nota_valida', 'textAnnotation', 'Reprova dígitos, valores por extenso, datas, códigos e promessas (confirmado, reservado, desconto, garantido).', at('L_ia', 16))
+    .node('passou', 'exclusiveGateway', 'Passou?', at('L_motor', 15, B))
+    .node('frase_fixa', 'serviceTask', 'Usa as frases fixas', at('L_motor', 16, -265), io('Segunda reprovação', 'Frases fixas'))
+    .node('junta_busca_fim', 'exclusiveGateway', '', at('L_motor', 17, B))
+    .node('junta_decisao', 'exclusiveGateway', '', at('L_motor', 17))
+    .node('apresenta', 'serviceTask', 'Apresentação e aviso de privacidade', at('L_motor', 18), io(
       'Texto final; é a primeira resposta da conversa?', 'Texto com "assistente virtual" e link do aviso', 'RF02'))
-    .node('fim', 'endEvent', 'Resultado: texto, estado e passagem (AC-02.4)', at('L_motor', 16))
-    .seq('inicio', 'atalho')
+    .node('junta_fim', 'exclusiveGateway', '', at('L_motor', 19))
+    .node('fim', 'endEvent', 'Resultado: texto, estado e passagem (AC-02.4)', at('L_motor', 20))
+    .seq('inicio', 'audio_ok')
+    .seq('audio_ok', 'audio_fixo', 'sim', vh('audio_ok', 'audio_fixo'))
+    .seq('audio_ok', 'atalho', 'não')
+    .seq('audio_fixo', 'junta_fim', '', porFora('audio_fixo', 'junta_fim', CIMA))
     .seq('atalho', 'responde_atalho', 'sim', vh('atalho', 'responde_atalho'))
     .seq('atalho', 'extrai', 'não', vh('atalho', 'extrai'))
-    .seq('responde_atalho', 'junta_fim', '', hv('responde_atalho', 'junta_fim'))
+    .seq('responde_atalho', 'junta_fim', '', porFora('responde_atalho', 'junta_fim', CIMA))
     .seq('extrai', 'ia_ok', '', hv('extrai', 'ia_ok'))
     .seq('ia_ok', 'mescla', 'sim')
     .seq('ia_ok', 'contingencia', 'fora do ar', vh('ia_ok', 'contingencia'))
-    .seq('contingencia', 'junta_fixa', '', (c) => {
-      const s = c('contingencia'), t = c('junta_fixa'), y = s.b + 22;
-      return [{ x: s.cx, y: s.b }, { x: s.cx, y }, { x: t.cx, y }, { x: t.cx, y: t.b }];
-    })
-    .seq('mescla', 'decide')
+    .seq('contingencia', 'junta_fim', '', porFora('contingencia', 'junta_fim', BAIXO))
+    .seq('mescla', 'cedo')
+    .seq('cedo', 'resposta_cedo', 'sim', vh('cedo', 'resposta_cedo'))
+    .seq('cedo', 'decide', 'não')
+    .seq('resposta_cedo', 'junta_fim', '', porFora('resposta_cedo', 'junta_fim', CIMA))
     .seq('decide', 'acao')
-    .seq('acao', 'busca', 'buscar', vh('acao', 'busca'))
-    .seq('acao', 'texto', 'responder')
+    .seq('acao', 'busca', 'buscar temporada', vh('acao', 'busca'))
+    .seq('acao', 'busca_anuncios', 'buscar venda ou anual', vh('acao', 'busca_anuncios'))
+    .seq('acao', 'cota_foco', 'cotar o imóvel em foco', vh('acao', 'cota_foco'))
+    .seq('acao', 'texto', 'responder', vh('acao', 'texto'))
     .seq('acao', 'fixa', 'fora do atendimento', vh('acao', 'fixa'))
     .seq('acao', 'passagem', 'passagem', vh('acao', 'passagem'))
-    .seq('busca', 'cards')
-    .seq('cards', 'junta_texto')
-    .seq('texto', 'junta_texto')
-    .seq('fixa', 'junta_fixa')
-    .seq('passagem', 'junta_fixa')
-    .seq('junta_fixa', 'junta_fim', '', hv('junta_fixa', 'junta_fim'))
-    .seq('junta_texto', 'frases', '', hv('junta_texto', 'frases'))
+    .seq('busca', 'junta_busca', '', hv('busca', 'junta_busca'))
+    .seq('busca_anuncios', 'junta_busca', '', hv('busca_anuncios', 'junta_busca'))
+    .seq('junta_busca', 'achou')
+    .seq('achou', 'cards', 'sim')
+    .seq('achou', 'sem_resultado', 'não')
+    .seq('cards', 'junta_frases')
+    .seq('junta_frases', 'frases')
     .seq('frases', 'valida', '', hv('frases', 'valida'))
     .seq('valida', 'passou')
-    .seq('passou', 'junta_texto', 'não (1ª vez)', laco('passou', 'junta_texto', 62))
+    .seq('passou', 'junta_frases', 'não (1ª vez)', (c) => {
+      const s = c('passou'), t = c('junta_frases'), y = c('frases').b + 22;
+      return [{ x: s.cx, y: s.b }, { x: s.cx, y }, { x: t.cx, y }, { x: t.cx, y: t.b }];
+    })
     .seq('passou', 'frase_fixa', 'não (2ª vez)', vh('passou', 'frase_fixa'))
-    .seq('passou', 'junta_fim', 'sim')
-    .seq('frase_fixa', 'junta_fim', '', hv('frase_fixa', 'junta_fim'))
-    .seq('junta_fim', 'apresenta')
-    .seq('apresenta', 'fim')
+    .seq('passou', 'junta_busca_fim', 'sim')
+    .seq('frase_fixa', 'junta_busca_fim', '', hv('frase_fixa', 'junta_busca_fim'))
+    .seq('sem_resultado', 'junta_decisao', '', hv('sem_resultado', 'junta_decisao'))
+    .seq('junta_busca_fim', 'junta_decisao')
+    .seq('cota_foco', 'junta_decisao', '', hv('cota_foco', 'junta_decisao'))
+    .seq('texto', 'junta_decisao', '', hv('texto', 'junta_decisao'))
+    .seq('fixa', 'junta_decisao', '', hv('fixa', 'junta_decisao'))
+    .seq('passagem', 'junta_decisao', '', hv('passagem', 'junta_decisao'))
+    .seq('junta_decisao', 'apresenta')
+    .seq('apresenta', 'junta_fim')
+    .seq('junta_fim', 'fim')
     .data('entrada_ia', 'extrai')
     .data('mescla', 'estado')
     .data('catalogo', 'busca')
@@ -538,7 +599,7 @@ function passagem(core) {
       'Aos 15 min, uma vez', 'Alerta com o resumo (WhatsApp ao gestor, e-mail ao operador)'))
     .node('espera', 'sendTask', 'Avisa o hóspede da demora', at('L_sched', 3, 30), io(
       'Aos 60 min, uma vez', '"Nossos corretores estão com muitos atendimentos…" com previsão e telefone',
-      'WhatsApp: só dentro da janela de 24 h'))
+      'D096: fora da janela de 24 h do WhatsApp o aviso fica retido, o cartão no painel avisa a equipe e ele sai se o hóspede voltar a escrever'))
     .node('nada', 'endEvent', 'Nenhum prazo vencido', at('L_sched', 3, 120))
     .node('junta_ciclo', 'inclusiveGateway', '', at('L_sched', 4, -60))
     .node('fim_ciclo', 'endEvent', 'Ciclo concluído', at('L_sched', 4, -60, { dx: 75 }))
@@ -696,7 +757,7 @@ function atendimentoHumano(core) {
   const d = diagramBuilder(core, {
     id: 'AC-02.7',
     name: 'AC-02.7 · Atendimento humano, devolução e desfecho',
-    description: 'A equipe atende pelo app; o assistente fica em silêncio até a devolução ou o fim do prazo; o desfecho é marcado no painel.',
+    description: 'A equipe atende pelo app; o assistente fica em silêncio até a devolução (pelo gestor ou pelo corretor que assumiu) ou o fim do prazo; o desfecho é marcado no painel.',
   });
   d.message('M_hospede', 'Mensagem do hóspede')
     .message('M_devolve', 'Conversa devolvida ao assistente');
@@ -713,7 +774,7 @@ function atendimentoHumano(core) {
     .node('msg_hospede', 'intermediateCatchEvent', 'Mensagem do hóspede', at('L_conversa', 4, -100), msg('M_hospede'))
     .node('guarda', 'serviceTask', 'Grava sem responder', at('L_conversa', 5, -100), io(
       'Mensagem do hóspede', 'Mensagem tratada sem resposta (portão "conversa com humano")'))
-    .node('devolvida', 'intermediateCatchEvent', 'Gestor devolve pelo painel', at('L_conversa', 5, 100), msg('M_devolve'))
+    .node('devolvida', 'intermediateCatchEvent', 'Gestor ou corretor devolve pelo painel', at('L_conversa', 5, 100, { dx: 90 }), msg('M_devolve'))
     .node('prazo', 'intermediateCatchEvent', 'Vence o silêncio', at('L_conversa', 4, 0), timer('duration', 'PT24H'))
     .node('nota_prazo', 'textAnnotation', '24 h ao assumir por 1 ou painel; prazo da imobiliária (30 min a 24 h) no eco. Vale mesmo com o corretor ainda conversando pelo app.', at('L_conversa', 2, 100))
     .node('junta_volta', 'exclusiveGateway', '', at('L_conversa', 6))
@@ -737,19 +798,31 @@ function atendimentoHumano(core) {
   d.node('c_inicio', 'startEvent', 'Assumiu a passagem', at('L_corretor', 0))
     .node('c_atende', 'manualTask', 'Atende pelo app WhatsApp Business', at('L_corretor', 1), io(
       'Resumo da passagem, conversa', 'Reserva, visita, proposta ou recusa (fora do sistema)'))
-    .node('c_marca', 'userTask', 'Marca o desfecho no painel', at('L_corretor', 2), io(
+    .node('c_devolver', 'exclusiveGateway', 'Terminou antes do prazo?', at('L_corretor', 2))
+    .node('c_devolve', 'userTask', 'Devolve a conversa ao assistente', at('L_corretor', 3, -70), io(
+      'Conversa que ele assumiu', 'Silêncio encerrado antes do prazo', 'takeover.resume: quem assumiu ou o gestor'))
+    .node('c_junta', 'exclusiveGateway', '', at('L_corretor', 4))
+    .node('c_marca', 'userTask', 'Marca o desfecho no painel', at('L_corretor', 5), io(
       'Resultado do atendimento', 'outcome: won, lost ou pending', 'RF17: quem assumiu ou o gestor'))
-    .node('desfechos', 'dataStore', 'Passagens: desfecho e status', at('L_corretor', 2, -100, { dx: 90 }))
-    .node('c_qual', 'exclusiveGateway', 'Desfecho', at('L_corretor', 3))
-    .node('c_fechou', 'endEvent', 'Fechou (D3)', at('L_corretor', 4, -80))
-    .node('c_perdeu', 'endEvent', 'Perdeu (D4)', at('L_corretor', 4, 0))
-    .node('c_pendente', 'endEvent', 'Pendente (D5)', at('L_corretor', 4, 80))
+    .node('desfechos', 'dataStore', 'Passagens: desfecho e status', at('L_corretor', 4, 75, { dx: 60 }))
+    .node('c_qual', 'exclusiveGateway', 'Desfecho', at('L_corretor', 6))
+    .node('c_fechou', 'endEvent', 'Fechou (D3)', at('L_corretor', 7, -80))
+    .node('c_perdeu', 'endEvent', 'Perdeu (D4)', at('L_corretor', 7, 0))
+    .node('c_pendente', 'endEvent', 'Pendente (D5)', at('L_corretor', 7, 80))
     .seq('c_inicio', 'c_atende')
-    .seq('c_atende', 'c_marca')
+    .seq('c_atende', 'c_devolver')
+    .seq('c_devolver', 'c_devolve', 'sim', vh('c_devolver', 'c_devolve'))
+    .seq('c_devolver', 'c_junta', 'não')
+    .seq('c_devolve', 'c_junta', '', hv('c_devolve', 'c_junta'))
+    .seq('c_junta', 'c_marca')
     .seq('c_marca', 'c_qual')
     .seq('c_qual', 'c_fechou', 'fechou')
     .seq('c_qual', 'c_perdeu', 'perdeu')
     .seq('c_qual', 'c_pendente', 'pendente')
+    .msg('c_devolve', 'devolvida', 'devolve', (c) => {
+      const s = c('c_devolve'), t = c('devolvida'), y = s.t - 14;
+      return [{ x: s.cx, y: s.t }, { x: s.cx, y }, { x: t.cx, y }, { x: t.cx, y: t.b }];
+    })
     .data('c_marca', 'desfechos');
 
   d.node('g_inicio', 'startEvent', 'Acompanha as passagens', at('L_gestor', 0))

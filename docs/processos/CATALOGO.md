@@ -60,7 +60,7 @@ arquivo: `AC-<bloco>[.<subprocesso>[.<instrução>]]`; tabelas: `DMN-<processo q
 | [AC-04](04-proteger-os-dados/AC-04-protecao-dos-dados.bpmn) | 1 | Proteção dos dados | Todo dia e a pedido do titular | Contatos e conversas; Pedido do titular | Contatos vencidos anonimizados; Dados apagados a pedido | Scheduler e gestor |
 | [AC-04.1](04-proteger-os-dados/AC-04.1-limpeza-de-dados.bpmn) | 2 | Limpeza de dados (retenção) | Todo dia, de madrugada | Última atividade de cada contato; Passagens abertas; Pedidos de PARAR | Contatos anonimizados (D9); Registro na trilha | Scheduler |
 | [DMN-04.1](04-proteger-os-dados/DMN-04.1-retencao-por-contato.dmn) | 3 | O que fazer com cada contato na limpeza | Tarefa de regra "Decide o que fazer com o contato" (AC-04.1) | Já anonimizado; Mais de RETENTION_DAYS sem atividade; Passagem aberta ou assumida; Pedido de PARAR | O que fazer com o contato | Scheduler (retention.py) |
-| [AC-04.2](04-proteger-os-dados/AC-04.2-exclusao-a-pedido-do-titular.bpmn) | 2 | Exclusão a pedido do titular | O hóspede pede para apagar os dados | Telefone do titular | Dados apagados (D10); Registro da eliminação | Gestor (painel) |
+| [AC-04.2](04-proteger-os-dados/AC-04.2-exclusao-a-pedido-do-titular.bpmn) | 2 | Exclusão a pedido do titular | O hóspede pede para ver, levar ou apagar os dados; backup restaurado | Telefone do titular (ou telegram:/site:); Livro de eliminações | Resumo na tela; Arquivo JSON do titular; Dados apagados (D10); Linha no livro de eliminações | Gestor (painel) |
 
 ## Tabelas de decisão (nível 3)
 
@@ -84,27 +84,29 @@ Política: **F** (vale a primeira regra que casar). Usada por AC-02.2. Fonte: `a
 
 ### DMN-02.3 · Próxima ação do motor
 
-A IA só entrega a extração; esta tabela, executada pelo código, escolhe a ação. Casos finos ficam no código: temporada presumida pelas datas (D080), busca parcial em venda e locação (D064), política de pet (D067) e agradecimento com o pedido completo. Depois da tabela, buscar, responder ou passagem comercial que citam cidade fora da região viram resposta fixa de fora da região (D079).
+A IA só entrega a extração; esta tabela, executada pelo código, escolhe a ação. Imóvel citado: "não achado" quando citou um que não está na conversa. Casos finos ficam no código: temporada presumida pelas datas (D080), busca parcial em venda e locação (D064), política de pet (D067) e agradecimento com o pedido completo. Depois da tabela, buscar, responder ou passagem comercial que citam cidade fora da região viram resposta fixa de fora da região (D079).
 
 Política: **F** (vale a primeira regra que casar). Usada por AC-02.3. Fonte: `app/domain/decision.py (decide) e app/workers/engine.py (fora da região)`.
 
-| # | Extração da IA válida | Tentativas anteriores sem entender | Intenção | Imóvel citado existe na conversa | Modalidade do pedido | Modalidade atendida pela imobiliária | Data de entrada já passou | Falta dado para buscar | **Ação** | **Motivo da passagem** | Nota |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | `false` | `>= 1` | `-` | `-` | `-` | `-` | `-` | `-` | `"passagem"` | `"duas tentativas sem entender"` |  |
-| 2 | `false` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `"perguntar o que falta"` | `""` |  |
-| 3 | `-` | `-` | `"fora do escopo"` | `-` | `-` | `-` | `-` | `-` | `"resposta fixa: fora do escopo"` | `""` | Sem corretor (D055). |
-| 4 | `-` | `-` | `"captação"` | `-` | `-` | `-` | `-` | `-` | `"passagem"` | `"anunciar, administrar ou investir"` |  |
-| 5 | `-` | `-` | `"informação"` | `-` | `-` | `-` | `-` | `-` | `"resposta curta: horário, endereço ou região"` | `""` | D056. |
-| 6 | `-` | `-` | `"escolher", "visitar", "proposta", "garantia", "pergunta sobre imóvel"` | `false` | `-` | `-` | `-` | `-` | `"dizer que não achou esse imóvel"` | `""` | Nada muda no pedido (D056). |
-| 7 | `-` | `-` | `"garantia"` | `-` | `"locação anual"` | `-` | `-` | `-` | `"passagem"` | `"garantia de locação"` | Também quando a imobiliária não atende temporada. |
-| 8 | `-` | `-` | `"garantia"` | `-` | `-` | `-` | `-` | `-` | `"responder pela regra aprovada (caução)"` | `""` | Aba Regras da planilha (D053). |
-| 9 | `-` | `-` | `"negociar", "reclamação", "pagamento", "cancelar", "falar com pessoa", "escolher", "visitar", "proposta", "outro idioma"` | `-` | `-` | `-` | `-` | `-` | `"passagem"` | `intencao` | Gatilhos do SPEC, seção 7, item 6. |
-| 10 | `-` | `-` | `-` | `-` | `-` | `false` | `-` | `-` | `"resposta fixa: modalidades atendidas"` | `""` |  |
-| 11 | `-` | `-` | `-` | `-` | `"temporada"` | `-` | `true` | `-` | `"perguntar as datas de novo"` | `""` | As datas vencidas são descartadas. |
-| 12 | `-` | `-` | `"pergunta sobre imóvel"` | `true` | `-` | `-` | `-` | `-` | `"responder o atributo"` | `""` | Atributo vazio: "vou confirmar com o corretor" (RF09). |
-| 13 | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `false` | `"buscar"` | `""` | AC-02.3.1. |
-| 14 | `-` | `>= 1` | `-` | `-` | `-` | `-` | `-` | `true` | `"passagem"` | `"duas tentativas sem entender"` | Só quando a mensagem não trouxe dado novo nem foi conversa. |
-| 15 | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `true` | `"perguntar o que falta"` | `""` |  |
+| # | Extração da IA válida | Tentativas anteriores sem entender | Intenção | Imóvel citado | Há imóvel em foco (citado ou o último da conversa) | Modalidade do pedido | Modalidade atendida pela imobiliária | Data de entrada já passou | Falta dado para buscar | **Ação** | **Motivo da passagem** | Nota |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `false` | `>= 1` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `"passagem"` | `"duas tentativas sem entender"` |  |
+| 2 | `false` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `"perguntar o que falta"` | `""` |  |
+| 3 | `-` | `-` | `"fora do escopo"` | `-` | `-` | `-` | `-` | `-` | `-` | `"resposta fixa: fora do escopo"` | `""` | Sem corretor (D055). |
+| 4 | `-` | `-` | `"captação"` | `-` | `-` | `-` | `-` | `-` | `-` | `"passagem"` | `"anunciar, administrar ou investir"` |  |
+| 5 | `-` | `-` | `"informação"` | `-` | `-` | `-` | `-` | `-` | `-` | `"resposta curta: horário, endereço ou região"` | `""` | D056. |
+| 6 | `-` | `-` | `"escolher", "visitar", "proposta", "garantia", "pergunta sobre imóvel"` | `"não achado"` | `-` | `-` | `-` | `-` | `-` | `"dizer que não achou esse imóvel"` | `""` | Nada muda no pedido (D056). |
+| 7 | `-` | `-` | `"garantia"` | `-` | `-` | `"locação anual"` | `-` | `-` | `-` | `"passagem"` | `"garantia de locação"` | Também quando a imobiliária não atende temporada. |
+| 8 | `-` | `-` | `"garantia"` | `-` | `-` | `-` | `-` | `-` | `-` | `"responder pela regra aprovada (caução)"` | `""` | Aba Regras da planilha (D053). |
+| 9 | `-` | `-` | `"negociar", "reclamação", "pagamento", "cancelar", "falar com pessoa", "escolher", "visitar", "proposta", "outro idioma"` | `-` | `-` | `-` | `-` | `-` | `-` | `"passagem"` | `intencao` | Gatilhos do SPEC, seção 7, item 6. |
+| 10 | `-` | `-` | `-` | `-` | `-` | `-` | `false` | `-` | `-` | `"resposta fixa: modalidades atendidas"` | `""` |  |
+| 11 | `-` | `-` | `-` | `-` | `-` | `"temporada"` | `-` | `true` | `-` | `"perguntar as datas de novo"` | `""` | As datas vencidas são descartadas. |
+| 12 | `-` | `-` | `"pergunta sobre imóvel"` | `-` | `true` | `-` | `-` | `-` | `-` | `"responder o atributo"` | `""` | Atributo vazio: "vou confirmar com o corretor" (RF09). |
+| 13 | `-` | `>= 1` | `"pergunta sobre imóvel"` | `-` | `false` | `-` | `-` | `-` | `-` | `"passagem"` | `"duas tentativas sem entender"` | Segunda vez sem saber de qual imóvel se fala. |
+| 14 | `-` | `-` | `"pergunta sobre imóvel"` | `-` | `false` | `-` | `-` | `-` | `-` | `"perguntar qual é o imóvel"` | `""` | Nada em foco nem citado: pergunta a referência (conta uma tentativa). |
+| 15 | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `false` | `"buscar"` | `""` | AC-02.3.1. |
+| 16 | `-` | `>= 1` | `-` | `-` | `-` | `-` | `-` | `-` | `true` | `"passagem"` | `"duas tentativas sem entender"` | Só quando a mensagem não trouxe dado novo nem foi conversa. |
+| 17 | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `true` | `"perguntar o que falta"` | `""` |  |
 
 ### DMN-02.5 · Escalonamento da passagem sem resposta
 
@@ -117,7 +119,7 @@ Política: **R** (valem todas as regras que casarem, na ordem). Usada por AC-02.
 | 1 | `false` | `-` | `-` | `-` | `-` | `"avisar o corretor da vez no rodízio"` |  |
 | 2 | `true` | `>= 10` | `-` | `-` | `-` | `"passar ao próximo corretor do rodízio"` | De novo a cada 10 minutos. |
 | 3 | `-` | `-` | `>= 15` | `false` | `-` | `"alertar o gestor (WhatsApp) e o operador (e-mail)"` | Uma vez. |
-| 4 | `-` | `-` | `>= 60` | `-` | `false` | `"avisar o hóspede da demora, com previsão e telefone"` | Uma vez; no WhatsApp, só dentro da janela de 24 horas. |
+| 4 | `-` | `-` | `>= 60` | `-` | `false` | `"avisar o hóspede da demora, com previsão e telefone"` | Uma vez. No WhatsApp, só dentro da janela de 24 horas; fora dela o aviso fica retido, sem marcar o hóspede como avisado, e o cartão da passagem avisa a equipe (D096). |
 
 ### DMN-04.1 · O que fazer com cada contato na limpeza
 

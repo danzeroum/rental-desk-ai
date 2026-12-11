@@ -4,12 +4,12 @@
   <bpmn:collaboration id="Collaboration_AC-04.2">
     <bpmn:participant id="Pool_imobiliaria" name="Imobiliária" processRef="AC-04.2" />
     <bpmn:participant id="Pool_assistente" name="Assistente Certo" processRef="AC-04.2" />
-    <bpmn:messageFlow id="AC-04.2_f5" sourceRef="g_pede" targetRef="t_inicio" name="exclusão" />
+    <bpmn:messageFlow id="AC-04.2_f20" sourceRef="g_pede" targetRef="t_inicio" name="pedido" />
   </bpmn:collaboration>
   <bpmn:process id="AC-04.2" name="AC-04.2 · Exclusão a pedido do titular" isExecutable="false">
     <bpmn:extensionElements>
-      <bpmnr:diagram originalId="AC-04.2" description="O gestor executa no painel o pedido do hóspede de apagar os dados dele." />
-      <bpmnr:version versionId="a8b2e02e-3271-49dd-9078-560b3018e674" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.123Z" />
+      <bpmnr:diagram originalId="AC-04.2" description="Direitos do titular no painel (RF21): consultar, exportar e apagar. A exclusão vai antes para o livro de eliminações, fora do banco, que é reaplicado depois de restaurar um backup." />
+      <bpmnr:version versionId="4d367546-895d-496d-8942-c7fa55f50dcf" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T04:03:24.489Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_AC-04.2">
       <bpmn:lane id="L_gestor" name="Gestor">
@@ -17,51 +17,142 @@
         <bpmn:flowNodeRef>g_pede</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>g_fim</bpmn:flowNodeRef>
       </bpmn:lane>
-      <bpmn:lane id="L_painel" name="Painel (app)">
+      <bpmn:lane id="L_painel" name="Painel (Titulares)">
         <bpmn:flowNodeRef>t_inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_busca</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_achou</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_nada</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_pedido</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_resumo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_fim_consulta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_exporta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_fim_exporta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_confirma</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_fim_recusa</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_livro</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>t_apaga</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>t_fim</bpmn:flowNodeRef>
       </bpmn:lane>
+      <bpmn:lane id="L_ops" name="Operação (restauração de backup)">
+        <bpmn:flowNodeRef>o_inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>o_reaplica</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>o_fim</bpmn:flowNodeRef>
+      </bpmn:lane>
     </bpmn:laneSet>
-    <bpmn:startEvent id="g_inicio" name="Titular pede exclusão" />
-    <bpmn:userTask id="g_pede" name="Executa a exclusão em Titulares">
+    <bpmn:startEvent id="g_inicio" name="Titular pede seus dados ou a exclusão" />
+    <bpmn:userTask id="g_pede" name="Informa o contato e o pedido em Titulares">
       <bpmn:extensionElements>
         <bpmnr:meta />
-        <bpmnr:property name="entradas" value="&quot;Telefone do titular&quot;" />
-        <bpmnr:property name="saidas" value="&quot;Pedido de exclusão&quot;" />
+        <bpmnr:property name="entradas" value="&quot;Telefone, telegram:&lt;chat&gt; ou site:&lt;código&gt;&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Consultar, exportar ou apagar&quot;" />
       </bpmn:extensionElements>
     </bpmn:userTask>
     <bpmn:endEvent id="g_fim" name="Pedido feito" />
     <bpmn:startEvent id="t_inicio" name="Pedido do titular registrado">
       <bpmn:messageEventDefinition id="t_inicio_def" messageRef="M_titular" />
     </bpmn:startEvent>
-    <bpmn:serviceTask id="t_apaga" name="Apaga os dados e registra a eliminação">
+    <bpmn:serviceTask id="t_busca" name="Busca o titular">
       <bpmn:extensionElements>
         <bpmnr:meta />
-        <bpmnr:property name="entradas" value="&quot;Telefone do titular&quot;" />
-        <bpmnr:property name="saidas" value="&quot;Contato, conversas e mensagens apagados; trilha sem dado pessoal&quot;" />
-        <bpmnr:property name="regra" value="&quot;RF21; o livro de eliminações é reaplicado depois de restaurar um backup&quot;" />
+        <bpmnr:property name="entradas" value="&quot;Contato informado&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Resumo: conversas, mensagens, primeira e última data&quot;" />
+        <bpmnr:property name="regra" value="&quot;Só gestor; RLS da imobiliária&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="t_achou" name="Achou?" />
+    <bpmn:endEvent id="t_nada" name="Nada consta" />
+    <bpmn:exclusiveGateway id="t_pedido" name="Pedido" />
+    <bpmn:serviceTask id="t_resumo" name="Mostra o resumo na tela">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Resumo do titular&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Quantas conversas e mensagens, e desde quando&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="t_fim_consulta" name="Consulta respondida" />
+    <bpmn:serviceTask id="t_exporta" name="Exporta os dados em JSON">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Contato, conversas, mensagens, passagens&quot;" />
+        <bpmnr:property name="saidas" value="&quot;dados-do-titular.json baixado pelo gestor&quot;" />
+        <bpmnr:property name="regra" value="&quot;Portabilidade (LGPD)&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="t_fim_exporta" name="Arquivo entregue" />
+    <bpmn:exclusiveGateway id="t_confirma" name="Digitou a confirmação?" />
+    <bpmn:endEvent id="t_fim_recusa" name="Nada apagado (pede a confirmação)" />
+    <bpmn:serviceTask id="t_livro" name="Grava no livro de eliminações">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Data, imobiliária e id do contato (sem telefone)&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Linha no livro, fora do banco&quot;" />
+        <bpmnr:property name="regra" value="&quot;Antes de apagar&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:dataOutputAssociation id="AC-04.2_f18">
+        <bpmn:targetRef>livro</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="t_apaga" name="Apaga os dados e registra na trilha">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Contato do titular&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Contato, conversas e mensagens apagados; telefone tirado de outros textos; subject_erased&quot;" />
+        <bpmnr:property name="regra" value="&quot;RF21; a trilha fica, sem dado pessoal&quot;" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:endEvent id="t_fim" name="Dados apagados (D10)" />
+    <bpmn:dataStoreReference id="livro" name="Livro de eliminações (arquivo fora do banco)">
+      <bpmn:extensionElements>
+        <bpmnr:meta type="dataStore" />
+      </bpmn:extensionElements>
+    </bpmn:dataStoreReference>
+    <bpmn:startEvent id="o_inicio" name="Backup restaurado" />
+    <bpmn:serviceTask id="o_reaplica" name="Reaplica o livro: apaga de novo quem voltou">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Livro de eliminações (e a outra cópia, se houver)&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Titulares apagados de novo; subject_erasure_replayed&quot;" />
+        <bpmnr:property name="regra" value="&quot;replay-erasures, passo do runbook de restauração&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:dataInputAssociation id="AC-04.2_f19">
+        <bpmn:sourceRef>livro</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="o_fim" name="As exclusões valem de novo" />
     <bpmn:sequenceFlow id="AC-04.2_f1" sourceRef="g_inicio" targetRef="g_pede" />
     <bpmn:sequenceFlow id="AC-04.2_f2" sourceRef="g_pede" targetRef="g_fim" />
-    <bpmn:sequenceFlow id="AC-04.2_f3" sourceRef="t_inicio" targetRef="t_apaga" />
-    <bpmn:sequenceFlow id="AC-04.2_f4" sourceRef="t_apaga" targetRef="t_fim" />
+    <bpmn:sequenceFlow id="AC-04.2_f3" sourceRef="t_inicio" targetRef="t_busca" />
+    <bpmn:sequenceFlow id="AC-04.2_f4" sourceRef="t_busca" targetRef="t_achou" />
+    <bpmn:sequenceFlow id="AC-04.2_f5" sourceRef="t_achou" targetRef="t_nada" name="não" />
+    <bpmn:sequenceFlow id="AC-04.2_f6" sourceRef="t_achou" targetRef="t_pedido" name="sim" />
+    <bpmn:sequenceFlow id="AC-04.2_f7" sourceRef="t_pedido" targetRef="t_resumo" name="consultar" />
+    <bpmn:sequenceFlow id="AC-04.2_f8" sourceRef="t_pedido" targetRef="t_exporta" name="exportar" />
+    <bpmn:sequenceFlow id="AC-04.2_f9" sourceRef="t_pedido" targetRef="t_confirma" name="apagar" />
+    <bpmn:sequenceFlow id="AC-04.2_f10" sourceRef="t_resumo" targetRef="t_fim_consulta" />
+    <bpmn:sequenceFlow id="AC-04.2_f11" sourceRef="t_exporta" targetRef="t_fim_exporta" />
+    <bpmn:sequenceFlow id="AC-04.2_f12" sourceRef="t_confirma" targetRef="t_fim_recusa" name="não" />
+    <bpmn:sequenceFlow id="AC-04.2_f13" sourceRef="t_confirma" targetRef="t_livro" name="sim" />
+    <bpmn:sequenceFlow id="AC-04.2_f14" sourceRef="t_livro" targetRef="t_apaga" />
+    <bpmn:sequenceFlow id="AC-04.2_f15" sourceRef="t_apaga" targetRef="t_fim" />
+    <bpmn:sequenceFlow id="AC-04.2_f16" sourceRef="o_inicio" targetRef="o_reaplica" />
+    <bpmn:sequenceFlow id="AC-04.2_f17" sourceRef="o_reaplica" targetRef="o_fim" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_AC-04.2">
       <bpmndi:BPMNShape id="Pool_imobiliaria_di" bpmnElement="Pool_imobiliaria" isHorizontal="true">
-        <dc:Bounds x="0" y="0" width="900" height="150" />
+        <dc:Bounds x="0" y="0" width="1618" height="150" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="L_gestor_di" bpmnElement="L_gestor" isHorizontal="true">
-        <dc:Bounds x="30" y="0" width="870" height="150" />
+        <dc:Bounds x="30" y="0" width="1588" height="150" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Pool_assistente_di" bpmnElement="Pool_assistente" isHorizontal="true">
-        <dc:Bounds x="0" y="180" width="900" height="170" />
+        <dc:Bounds x="0" y="180" width="1618" height="610" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="L_painel_di" bpmnElement="L_painel" isHorizontal="true">
-        <dc:Bounds x="30" y="180" width="870" height="170" />
+        <dc:Bounds x="30" y="180" width="1588" height="440" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_ops_di" bpmnElement="L_ops" isHorizontal="true">
+        <dc:Bounds x="30" y="620" width="1588" height="170" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="g_inicio_di" bpmnElement="g_inicio">
         <dc:Bounds x="122" y="57" width="36" height="36" />
@@ -73,13 +164,58 @@
         <dc:Bounds x="472" y="57" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="t_inicio_di" bpmnElement="t_inicio">
-        <dc:Bounds x="357" y="247" width="36" height="36" />
+        <dc:Bounds x="357" y="382" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_busca_di" bpmnElement="t_busca">
+        <dc:Bounds x="465" y="364" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_achou_di" bpmnElement="t_achou">
+        <dc:Bounds x="640" y="375" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_nada_di" bpmnElement="t_nada">
+        <dc:Bounds x="647" y="542" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_pedido_di" bpmnElement="t_pedido">
+        <dc:Bounds x="815" y="375" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_resumo_di" bpmnElement="t_resumo">
+        <dc:Bounds x="950" y="214" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_fim_consulta_di" bpmnElement="t_fim_consulta">
+        <dc:Bounds x="1172" y="232" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_exporta_di" bpmnElement="t_exporta">
+        <dc:Bounds x="950" y="314" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_fim_exporta_di" bpmnElement="t_fim_exporta">
+        <dc:Bounds x="1172" y="332" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_confirma_di" bpmnElement="t_confirma">
+        <dc:Bounds x="990" y="445" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_fim_recusa_di" bpmnElement="t_fim_recusa">
+        <dc:Bounds x="997" y="557" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_livro_di" bpmnElement="t_livro">
+        <dc:Bounds x="1125" y="434" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="t_apaga_di" bpmnElement="t_apaga">
-        <dc:Bounds x="485" y="229" width="130" height="72" />
+        <dc:Bounds x="1300" y="434" width="130" height="72" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="t_fim_di" bpmnElement="t_fim">
-        <dc:Bounds x="707" y="247" width="36" height="36" />
+        <dc:Bounds x="1522" y="452" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="livro_di" bpmnElement="livro">
+        <dc:Bounds x="1165" y="650" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="o_inicio_di" bpmnElement="o_inicio">
+        <dc:Bounds x="822" y="717" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="o_reaplica_di" bpmnElement="o_reaplica">
+        <dc:Bounds x="1300" y="699" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="o_fim_di" bpmnElement="o_fim">
+        <dc:Bounds x="1522" y="717" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="AC-04.2_f1_di" bpmnElement="AC-04.2_f1">
         <di:waypoint x="158" y="75" />
@@ -90,17 +226,82 @@
         <di:waypoint x="472" y="75" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-04.2_f3_di" bpmnElement="AC-04.2_f3">
-        <di:waypoint x="393" y="265" />
-        <di:waypoint x="485" y="265" />
+        <di:waypoint x="393" y="400" />
+        <di:waypoint x="465" y="400" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-04.2_f4_di" bpmnElement="AC-04.2_f4">
-        <di:waypoint x="615" y="265" />
-        <di:waypoint x="707" y="265" />
+        <di:waypoint x="595" y="400" />
+        <di:waypoint x="640" y="400" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="AC-04.2_f5_di" bpmnElement="AC-04.2_f5">
+        <di:waypoint x="665" y="425" />
+        <di:waypoint x="665" y="542" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f6_di" bpmnElement="AC-04.2_f6">
+        <di:waypoint x="690" y="400" />
+        <di:waypoint x="815" y="400" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f7_di" bpmnElement="AC-04.2_f7">
+        <di:waypoint x="840" y="375" />
+        <di:waypoint x="840" y="250" />
+        <di:waypoint x="950" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f8_di" bpmnElement="AC-04.2_f8">
+        <di:waypoint x="840" y="375" />
+        <di:waypoint x="840" y="350" />
+        <di:waypoint x="950" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f9_di" bpmnElement="AC-04.2_f9">
+        <di:waypoint x="840" y="425" />
+        <di:waypoint x="840" y="470" />
+        <di:waypoint x="990" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f10_di" bpmnElement="AC-04.2_f10">
+        <di:waypoint x="1080" y="250" />
+        <di:waypoint x="1172" y="250" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f11_di" bpmnElement="AC-04.2_f11">
+        <di:waypoint x="1080" y="350" />
+        <di:waypoint x="1172" y="350" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f12_di" bpmnElement="AC-04.2_f12">
+        <di:waypoint x="1015" y="495" />
+        <di:waypoint x="1015" y="557" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f13_di" bpmnElement="AC-04.2_f13">
+        <di:waypoint x="1040" y="470" />
+        <di:waypoint x="1125" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f14_di" bpmnElement="AC-04.2_f14">
+        <di:waypoint x="1255" y="470" />
+        <di:waypoint x="1300" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f15_di" bpmnElement="AC-04.2_f15">
+        <di:waypoint x="1430" y="470" />
+        <di:waypoint x="1522" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f16_di" bpmnElement="AC-04.2_f16">
+        <di:waypoint x="858" y="735" />
+        <di:waypoint x="1300" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f17_di" bpmnElement="AC-04.2_f17">
+        <di:waypoint x="1430" y="735" />
+        <di:waypoint x="1522" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f18_di" bpmnElement="AC-04.2_f18">
+        <di:waypoint x="1190" y="506" />
+        <di:waypoint x="1190" y="650" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f19_di" bpmnElement="AC-04.2_f19">
+        <di:waypoint x="1215" y="675" />
+        <di:waypoint x="1257.5" y="675" />
+        <di:waypoint x="1257.5" y="735" />
+        <di:waypoint x="1300" y="735" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f20_di" bpmnElement="AC-04.2_f20">
         <di:waypoint x="315" y="111" />
-        <di:waypoint x="315" y="265" />
-        <di:waypoint x="357" y="265" />
+        <di:waypoint x="315" y="400" />
+        <di:waypoint x="357" y="400" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
