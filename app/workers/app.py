@@ -15,12 +15,14 @@ from app.adapters.factory import (
     build_telegram,
     build_transcriber,
 )
+from app.core import app_events
 from app.core.config import Settings, get_settings
 from app.core.db import create_engine
 from app.core.redis import create_redis
 from app.core.rls import scoped_session_factory
 from app.domain.messages import rate_limit_notice
 from app.main import build_queue
+from app.workers.app_push import configure_app_events
 from app.workers.calendar_sync import CalendarSync
 from app.workers.engine import ConversationEngine
 from app.workers.handoffs import HandoffService
@@ -100,6 +102,7 @@ async def run_worker(
             telegram=telegram,
         )  # fmt: skip
 
+    configure_app_events(redis, sessions, keyring, settings)
     try:
         host = socket.gethostname()
         loops = [
@@ -108,5 +111,6 @@ async def run_worker(
         ]
         await asyncio.gather(*loops)
     finally:
+        await app_events.drain()
         await redis.aclose()
         await engine.dispose()

@@ -17,6 +17,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   modelos (nível 0 e subprocessos com entradas e saídas) e as imagens.
 
 ### Alterado
+- D098: Caddy entrega `/api/v1/app/stream` sem buffer (`flush_interval -1`) e sem compressão;
+  o resto do site segue igual. Serviços do painel extraídos para serem chamados também pelo app
+  (equipe, opções da passagem, envio de resposta, verificação de senha e TOTP), sem mudança de
+  comportamento no painel.
 - D096: paleta Farol no painel, nas páginas públicas, no `/fluxo` e no kit de demonstração (base
   neutra, navy de estrutura, terracota só de marca, erro em carmim); barra lateral navy; símbolo,
   logos, favicons, ícones de app e `og-image.png` recoloridos com o mesmo desenho; mock da página
@@ -43,6 +47,20 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   política de privacidade e emissor do TOTP; rodapé com `assistentecerto.com`.
 
 ### Adicionado
+- D098: API do app móvel da equipe em `/api/v1/app/*` (Fase 0): login em 3 etapas (senha,
+  autenticador, imobiliária) com JWT de 15 min e refresh rotativo de 30 dias (reuso revoga a
+  família), revogação imediata pelo gestor, passagens (assumir atômico com 409 nomeando quem
+  assumiu, reatribuir, desfecho), conversa (envio idempotente por `client_id`, janela de 24 h,
+  modelos `retomada_atendimento`/`retomada_visita`, ficha por template Jinja, devolver à IA),
+  agenda, catálogo com disponibilidade e bloqueios com observação, resultados, equipe, plantão
+  (`pausa` sai dos avisos de passagem nova), pausa do assistente e horário. Tempo real por SSE
+  (`/api/v1/app/stream`, Redis pub/sub, filtro por papel) e push FCM só para quem está online,
+  sem dado pessoal. Migração 0024 (`app_session`, `app_device`, `tenant_member.duty_status`,
+  `message.client_id`, `block.note`), RLS com FORCE.
+- `make app-smoke` / `scripts/app-smoke.sh`: o app Flutter ponta a ponta contra a API local
+  (também no CI do app); `--servir` deixa a API em `localhost:8000` para `flutter run`.
+- Variáveis novas: `APP_JWT_SECRET` (obrigatória em produção; `deploy/gen-env.sh` acrescenta),
+  `APP_JWT_ISSUER`, `PUSH_PROVIDER`, `FCM_PROJECT_ID`, `FCM_CREDENTIALS_FILE`.
 - D097: operador arquiva e desarquiva imobiliária suspensa (migração 0023: status `archived`,
   `archived_at`, trava no banco); arquivada não atende, não envia nem entra no scheduler, e a
   trilha fica intacta. Saúde das imobiliárias abre em "Ativas" com abas "Suspensas e arquivadas"

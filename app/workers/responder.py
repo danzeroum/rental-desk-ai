@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.telegram import TelegramGateway, outbound_id
 from app.adapters.whatsapp import GatewayError, WhatsAppGateway
+from app.core import app_events
 from app.core.audit import append_audit
 from app.core.crypto import Keyring
 from app.core.logging import get_logger
@@ -38,7 +39,16 @@ class RecipientUnavailableError(Exception):
 
 
 @dataclass(frozen=True)
-class _Delivery:
+class Author:
+    """Quem da equipe escreveu (app móvel, D098). Sem autor, a mensagem é do assistente."""
+
+    user_id: uuid.UUID
+    client_id: uuid.UUID | None = None
+    origin: str = MessageOrigin.PANEL.value
+
+
+@dataclass(frozen=True)
+class Delivery:
     external_id: str
     status: str | None = None
     error: str | None = None
@@ -63,6 +73,30 @@ async def send_reply(
     audit_text: str | None = None,
     telegram: TelegramGateway | None = None,
 ) -> str:
+    external_id, _ = await deliver_reply(
+        sessions, gateway, keyring, tenant_id=tenant_id, conversation_id=conversation_id,
+        text=text, event_type=event_type, audit_payload=audit_payload,
+        snapshot_hash=snapshot_hash, now=now, audit_text=audit_text, telegram=telegram,
+    )  # fmt: skip
+    return external_id
+
+
+async def deliver_reply(
+    sessions: async_sessionmaker[AsyncSession],
+    gateway: WhatsAppGateway,
+    keyring: Keyring,
+    *,
+    tenant_id: uuid.UUID,
+    conversation_id: uuid.UUID,
+    text: str,
+    event_type: str,
+    audit_payload: dict[str, Any],
+    snapshot_hash: str | None,
+    now: datetime,
+    audit_text: str | None = None,
+    telegram: TelegramGateway | None = None,
+    author: Author | None = None,
+) -> tuple[str, uuid.UUID]:
     """Envia `text` pelo canal do hóspede, grava a mensagem de saída e o evento de auditoria.
     Devolve o id externo.
 
@@ -75,6 +109,9 @@ async def send_reply(
     bloqueou o bot) fica gravado como `failed`, erro passageiro sobe para a fila repetir.
     Chat do site (D082): não há gateway; a mensagem gravada aqui é o que o navegador do
     visitante busca (`GET /api/webchat/.../mensagens`).
+
+    Devolve o id externo e o id da mensagem gravada. Com `author` (app móvel, D098), a
+    mensagem fica com a origem, a pessoa e o `client_id` do envio.
     """
     async with tenant_session(sessions, tenant_id) as session:
         contact = await session.scalar(
@@ -103,18 +140,17 @@ async def send_reply(
         skip_whatsapp = simulated or target is not None or web_channel is not None
         channel = None if skip_whatsapp else await channel_for(session, tenant_id, keyring)
     if web_channel is not None:
-        delivery = _Delivery(f"web-out:{uuid.uuid4()}", "sent", channel_id=web_channel, channel=WEB)
+        delivery = Delivery(f"web-out:{uuid.uuid4()}", "sent", channel_id=web_channel, channel=WEB)
     elif target is not None:
         delivery = await _send_telegram(telegram, target, text)
     elif channel is None:
-        delivery = _Delivery(simulated_external_id(), SIMULATED_STATUS, simulated=True)
+        delivery = Delivery(simulated_external_id(), SIMULATED_STATUS, simulated=True)
     else:
-        delivery = _Delivery(
-            await gateway.send_text(channel, (phone or "").removeprefix("+"), text)
-        )
-    await _record(
+        delivery = Delivery(await gateway.send_text(channel, (phone or "").removeprefix("+"), text))
+    message_id = await record_outbound(
         sessions, tenant_id, conversation_id, text, delivery, now=now, event_type=event_type,
         audit_payload=audit_payload, snapshot_hash=snapshot_hash, audit_text=audit_text,
+        author=author,
     )  # fmt: skip
     if delivery.status == "failed":
         log.warning("entrega_falhou", channel=delivery.channel, motivo=delivery.error)
@@ -122,12 +158,12 @@ async def send_reply(
         "resposta_simulada" if delivery.simulated else "resposta_enviada",
         event_type=event_type, conversation_id=str(conversation_id),
     )  # fmt: skip
-    return delivery.external_id
+    return delivery.external_id, message_id
 
 
 async def _send_telegram(
     telegram: TelegramGateway | None, target: TelegramTarget, text: str
-) -> _Delivery:
+) -> Delivery:
     if telegram is None:
         raise ChannelMissingError("gateway do Telegram não configurado neste processo")
     try:
@@ -136,41 +172,46 @@ async def _send_telegram(
         if exc.retryable:
             raise
         failed_id = f"telegram-failed:{uuid.uuid4()}"
-        return _Delivery(
+        return Delivery(
             failed_id, "failed", mask_pii(str(exc))[:200], False, target.channel_id, TELEGRAM
         )
     external = outbound_id(target.channel_id, target.chat_id, message_id)
-    return _Delivery(external, "sent", channel_id=target.channel_id, channel=TELEGRAM)
+    return Delivery(external, "sent", channel_id=target.channel_id, channel=TELEGRAM)
 
 
-async def _record(
+async def record_outbound(
     sessions: async_sessionmaker[AsyncSession],
     tenant_id: uuid.UUID,
     conversation_id: uuid.UUID,
     text: str,
-    delivery: _Delivery,
+    delivery: Delivery,
     *,
     now: datetime,
     event_type: str,
     audit_payload: dict[str, Any],
     snapshot_hash: str | None,
     audit_text: str | None,
-) -> None:
+    author: Author | None = None,
+    kind: str = MessageKind.TEXT.value,
+) -> uuid.UUID:
+    """Grava a mensagem de saída, avança a conversa, audita e avisa o app (D098)."""
     async with tenant_session(sessions, tenant_id) as session:
-        session.add(
-            Message(
-                tenant_id=tenant_id,
-                conversation_id=conversation_id,
-                direction=Direction.OUTBOUND,
-                kind=MessageKind.TEXT,
-                external_id=delivery.external_id,
-                body=text,
-                origin=MessageOrigin.ASSISTANT,
-                delivery_status=delivery.status,
-                delivery_status_at=now if delivery.status else None,
-                delivery_error=delivery.error,
-            )
+        message = Message(
+            tenant_id=tenant_id,
+            conversation_id=conversation_id,
+            direction=Direction.OUTBOUND,
+            kind=kind,
+            external_id=delivery.external_id,
+            body=text,
+            origin=author.origin if author else MessageOrigin.ASSISTANT,
+            sent_by_user_id=author.user_id if author else None,
+            client_id=author.client_id if author else None,
+            delivery_status=delivery.status,
+            delivery_status_at=now if delivery.status else None,
+            delivery_error=delivery.error,
         )
+        session.add(message)
+        await session.flush()
         await session.execute(
             update(Conversation)
             .where(Conversation.id == conversation_id)
@@ -201,3 +242,10 @@ async def _record(
                 **extra,
             },
         )
+        app_events.emit(session, app_events.AppEvent(
+            tenant_id, app_events.MESSAGE_NEW,
+            {"conversation_id": str(conversation_id), "message_id": str(message.id),
+             "from": "agent" if author else "assistant"},
+            audience=app_events.CONVERSATION, ref=str(conversation_id),
+        ))  # fmt: skip
+        return message.id

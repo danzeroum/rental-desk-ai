@@ -17,6 +17,7 @@ from app.adapters.factory import (
     build_mailer,
     build_sheet_source,
 )
+from app.core import app_events
 from app.core.config import TIMEZONE, Settings, get_settings
 from app.core.db import async_url, create_engine
 from app.core.redis import create_redis
@@ -35,6 +36,7 @@ from app.scheduler.runner import (
     tenants_with_open_handoffs,
 )
 from app.workers import agenda
+from app.workers.app_push import configure_app_events
 from app.workers.calendars import SYNC_EVERY_SECONDS, CalendarService
 from app.workers.handoffs import HandoffService
 from app.workers.reminders import ReminderService, reminder_due
@@ -88,6 +90,7 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
     )
     mailer = build_mailer(settings)
     service = HandoffService(sessions=sessions, gateway=gateway, keyring=keyring, mailer=mailer)
+    configure_app_events(redis, sessions, keyring, settings)
 
     async def escalate_all() -> int:
         actions = 0
@@ -192,6 +195,7 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
     try:
         await scheduler.run(stop)
     finally:
+        await app_events.drain()
         await redis.aclose()
         await engine.dispose()
         await ops_engine.dispose()

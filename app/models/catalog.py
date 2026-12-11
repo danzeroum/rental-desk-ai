@@ -222,6 +222,8 @@ class Block(TenantScoped, Base):
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="SET NULL")
     )
+    note: Mapped[str | None] = mapped_column(String(200))
+    """Observação do bloqueio manual feito no app (D098)."""
     created_at: Mapped[CreatedAt]
 
 

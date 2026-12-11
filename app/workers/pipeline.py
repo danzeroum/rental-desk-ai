@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.telegram import TelegramGateway
 from app.adapters.whatsapp import WhatsAppGateway
+from app.core import app_events
 from app.core.audit import append_audit
 from app.core.config import TIMEZONE
 from app.core.crypto import Keyring
@@ -507,4 +508,8 @@ class ResponsePipeline:
             )
             session.add(handoff)
             await session.flush()
+            app_events.emit(session, app_events.AppEvent(
+                batch.tenant_id, app_events.HANDOFF_CREATED,
+                {"handoff_id": str(handoff.id), "conversation_id": str(batch.conversation_id)},
+            ))  # fmt: skip
             return handoff.id

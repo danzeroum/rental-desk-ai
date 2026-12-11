@@ -27,6 +27,19 @@ class MemberRole(StrEnum):
     CORRETOR = "corretor"
 
 
+class DutyStatus(StrEnum):
+    """Plantão no app (D098): `pausa` só tira a pessoa dos avisos de passagem nova."""
+
+    ONLINE = "online"
+    PAUSA = "pausa"
+
+
+class DevicePlatform(StrEnum):
+    ANDROID = "android"
+    IOS = "ios"
+    MACOS = "macos"
+
+
 class SnapshotSource(StrEnum):
     UPLOAD = "upload"
     GOOGLE_SHEET = "google_sheet"

@@ -7,7 +7,7 @@ nada que já existe no repositório, com testes de todas as funções da equipe 
 
 | Item do plano | Situação | Onde |
 |---|---|---|
-| Fase 0 — API `/api/v1/app/*` no backend (FastAPI) | **Não implementada** (mudaria código existente). Contrato, ADR e prompt prontos. | `docs/contrato-api.md`, `docs/D098-proposta.md`, `docs/fase0-backend-prompt.md` |
+| Fase 0 — API `/api/v1/app/*` no backend (FastAPI) | **Implementada depois** (D098, `app/api/app/`), com contrato testado e smoke ponta a ponta. | `docs/contrato-api.md`, `docs/D098-proposta.md`, `docs/fase0-backend-prompt.md` |
 | Fase 1 — base Flutter, tema Farol, navegação adaptativa, login | Feito | `lib/core`, `lib/app`, `lib/features/auth` |
 | Fase 2 — Passagens, conversa, tempo real, push com deep link | Feito (push com interface + falso; FCM depende de contas) | `lib/features/inbox`, `lib/core/push.dart`, `docs/push-notificacoes.md` |
 | Fase 3 — Agenda, catálogo rápido, enviar ficha, calendário e bloqueios | Feito | `lib/features/agenda`, `lib/features/catalogo` |
@@ -84,7 +84,7 @@ ficou a opção mais conservadora, fácil de trocar:
 - Cadastro e aprovação dos templates de WhatsApp voltados ao hóspede.
 - Política de privacidade publicada (link usado no app: `https://buildtovalue.com.br/privacidade`)
   e texto das lojas (dados coletados: e-mail da conta e token de push).
-- Implementar a Fase 0 no backend (prompt pronto) e rodar o piloto com uma imobiliária.
+- ~~Implementar a Fase 0 no backend~~ (feito, D098). Rodar o piloto com uma imobiliária.
 
 ## 5. Como o app protege dados (resumo)
 

@@ -79,3 +79,19 @@ def test_every_setting_reaches_the_container_and_is_documented() -> None:
     assert not undocumented, f"faltam no .env.example: {undocumented}"
     scheduler = compose["services"]["scheduler"]["environment"]
     assert "DATABASE_OPS_URL" in scheduler
+
+
+def test_app_env_carries_mobile_app_settings() -> None:
+    """D098: chave dos tokens do app e push chegam ao contêiner e estão no .env.example."""
+    compose = yaml.safe_load((ROOT / "deploy" / "docker-compose.yml").read_text())
+    env = compose["x-app-env"]
+    prefixes = ("app_jwt_", "push_", "fcm_")
+    fields = {name.upper() for name in Settings.model_fields if name.startswith(prefixes)}
+    assert fields == {
+        "APP_JWT_SECRET", "APP_JWT_ISSUER", "PUSH_PROVIDER", "FCM_PROJECT_ID",
+        "FCM_CREDENTIALS_FILE",
+    }  # fmt: skip
+    assert fields <= env.keys()
+    assert env["PUSH_PROVIDER"] == "${PUSH_PROVIDER:-fake}"
+    example = (ROOT / ".env.example").read_text()
+    assert all(f"\n{name}=" in example for name in fields)

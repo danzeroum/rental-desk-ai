@@ -28,10 +28,27 @@
 | `app/adapters/mailer.py` | E-mail (SPEC, seção 3): convite de usuário, recuperação de senha, relatório e alertas. |
 | `app/adapters/ollama_llm.py` | Cliente de LLM para Ollama local (endpoint nativo /api/chat). |
 | `app/adapters/openai_compatible_llm.py` | Cliente de LLM para provedores com API compatível com a da OpenAI (D077). |
+| `app/adapters/push.py` | Push do app móvel (D098): Firebase Cloud Messaging HTTP v1, ou o fake que só registra. |
 | `app/adapters/telegram.py` | Canal Telegram (Bot API oficial) — entrada pelo webhook, saída por `sendMessage` (D061). |
 | `app/adapters/transcriber.py` | Transcrição de áudio por API (SPEC, seção 0b). O áudio só existe em memória. |
 | `app/adapters/whatsapp.py` | Gateway do WhatsApp no formato da Cloud API (SPEC, seção 3). |
 | `app/adapters/whatsapp_webhook.py` | Webhook da Cloud API: assinatura (RF01) e leitura do payload. |
+
+### `app/api/app/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/api/app/__init__.py` | API do app móvel da equipe: `/api/v1/app/*` (D098, contrato em `mobile/docs/contrato-api.md`). |
+| `app/api/app/agenda.py` | Agenda de visitas no app móvel (D098): lista do dia/semana, confirmar e recusar. |
+| `app/api/app/auth.py` | Login do app móvel em três etapas (D098), sessões e aparelhos de push. |
+| `app/api/app/catalogo.py` | Catálogo, disponibilidade e bloqueios no app móvel (D098). |
+| `app/api/app/context.py` | Dependência das rotas autenticadas do app móvel (D098). |
+| `app/api/app/errors.py` | Envelope de erro do app móvel (D098): `{"error": {"code", "message"}}`. |
+| `app/api/app/gestao.py` | Resultados, equipe, plantão e configurações no app móvel (D098). |
+| `app/api/app/passagens.py` | Passagens e conversa no app móvel (D098), com os serviços do painel. |
+| `app/api/app/sessions.py` | Sessões do app móvel (D098): abrir, renovar com rotação, conferir e revogar. |
+| `app/api/app/stream.py` | Tempo real do app móvel (D098): `GET /stream` (Server-Sent Events). |
+| `app/api/app/views.py` | Formatos JSON do app móvel (D098), iguais a `mobile/lib/data/models.dart`. |
 
 ### `app/api/`
 
@@ -53,6 +70,8 @@
 
 | Arquivo | O que é (docstring) |
 |---|---|
+| `app/core/app_events.py` | Eventos de tempo real do app móvel (D098): Redis pub/sub em `app:events:<tenant_id>`. |
+| `app/core/app_tokens.py` | Tokens do app móvel da equipe (D098). |
 | `app/core/audit.py` | Trilha de auditoria (SPEC, seção 7, item 9). |
 | `app/core/config.py` | Configuração da aplicação, lida só do ambiente (12-Factor). |
 | `app/core/crypto.py` | Cifra de segredos guardados no banco (tokens de terceiros, segredo TOTP). |
@@ -78,6 +97,8 @@
 |---|---|
 | `app/domain/access.py` | Motivo do acesso do suporte a dados de uma imobiliária (revisão LGPD, Risco-004). Puro. |
 | `app/domain/agenda.py` | Agenda de visitas (D085): cálculo de horários livres. Puro, sem I/O. |
+| `app/domain/app_catalog.py` | Catálogo no app móvel (D098), sem I/O: rótulo de preço, destaques e filtro da busca. |
+| `app/domain/app_rules.py` | Regras do app móvel da equipe (D098), sem I/O: quem vê, quem responde, janela de 24 h. |
 | `app/domain/budget.py` | Escala do valor dito pelo cliente (D080). Puro, sem I/O. |
 | `app/domain/calendar_sync.py` | Agenda externa do corretor (D089): porta do motor de agendamento. Puro, sem I/O. |
 | `app/domain/callback.py` | Contato de retorno na passagem ao corretor (D083). Puro, sem I/O. |
@@ -86,6 +107,7 @@
 | `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
 | `app/domain/filters.py` | Edição dos filtros dita pelo cliente (D080). Puro, sem I/O. |
+| `app/domain/guest_templates.py` | Modelos de mensagem ao cliente que a equipe envia pelo app (D098). |
 | `app/domain/handoff_card.py` | Cartão de passagem no painel (D071): tempo de espera, canal, link do WhatsApp, estimativa da |
 | `app/domain/health.py` | Saúde de uma imobiliária para o painel do operador (RF23). Puro, sem I/O. |
 | `app/domain/holidays.py` | Calendário determinístico: feriados BR/SP e resolução de datas relativas. |
@@ -151,6 +173,7 @@
 |---|---|
 | `app/models/__init__.py` | Modelos do banco. Importar este pacote registra todas as tabelas em `Base.metadata`. |
 | `app/models/agenda.py` | Agenda de visitas (D085): recurso com agenda, regras de disponibilidade e agendamentos. |
+| `app/models/app_session.py` | Sessões e aparelhos do app móvel da equipe (D098). |
 | `app/models/base.py` | Base declarativa, convenções de nomes e tipos comuns dos modelos. |
 | `app/models/catalog.py` | Dados aprovados pela imobiliária: snapshots, imóveis, tarifas e bloqueios. |
 | `app/models/compliance.py` | Auditoria, aviso de privacidade, consentimentos e relatórios semanais. |
@@ -214,12 +237,14 @@
 | `app/workers/__main__.py` | Processo `worker`: consome a fila de conversas (debounce, transcrição, resposta). |
 | `app/workers/agenda.py` | Agenda de visitas, serviço (D085, etapa 2): oferecer, segurar, confirmar, recusar, desmarcar |
 | `app/workers/app.py` | Montagem do processo `worker` a partir da configuração. |
+| `app/workers/app_push.py` | Push do app móvel (D098): quem recebe e o que vai. |
 | `app/workers/brokers.py` | Quem pode receber avisos ativos: corretores e gestores com WhatsApp e consentimento. |
 | `app/workers/calendar_sync.py` | Agenda externa dos corretores (D089): provedores, OAuth do Google e sincronização. |
 | `app/workers/calendars.py` | Sincronização de calendários iCal (RF26). |
 | `app/workers/channel.py` | Credencial do número de WhatsApp de uma imobiliária (token cifrado no banco). |
 | `app/workers/channels.py` | Canais de atendimento por imobiliária (D061): WhatsApp, Telegram e chat do site (D082). |
 | `app/workers/engine.py` | Motor de uma volta da conversa (SPEC, seção 3, passos 5 a 10), sem banco. |
+| `app/workers/handoff_views.py` | Leituras de passagem usadas pelo painel e pelo app móvel (D098), na mesma conta. |
 | `app/workers/handoffs.py` | Passagem ao corretor: aviso, assumir, escalonamento, pausa e desfecho (RF10-RF12, RF17, RF19). |
 | `app/workers/health.py` | Coleta da saúde de cada imobiliária (RF23), usada pelo painel do operador e pelos alertas. |
 | `app/workers/ingest.py` | Ingestão do webhook: grava as mensagens e agenda o processamento (SPEC, seção 3, passos 1-2). |
@@ -237,6 +262,7 @@
 | `app/workers/simulator.py` | Simulador do painel (RF28, passo 4): o gestor conversa com o assistente como se fosse um |
 | `app/workers/subject_rights.py` | Direitos do titular por telefone (RF21): consultar, exportar e apagar. |
 | `app/workers/takeover.py` | Conversas em atendimento humano (D087): quem está com o assistente em silêncio e devolver ao |
+| `app/workers/team.py` | Equipe da imobiliária: convidar e remover pessoas (painel e app móvel, D098). |
 | `app/workers/tenant_admin.py` | Gestão de imobiliárias pelo operador no painel (D084). |
 | `app/workers/visits.py` | Visita: confirmação e recusa pelo corretor, nova oferta ao cliente (D085 etapa 4, D089). |
 
@@ -401,6 +427,7 @@
 | `migrations/versions/20261209_0021_retomada_humana_configuravel.py` | retomada humana configurável: minutos de silêncio após resposta pelo app (D087) |
 | `migrations/versions/20261209_0022_agenda_externa_e_recusa.py` | agenda externa do corretor (Google Agenda) e recusa com nova oferta (D089) |
 | `migrations/versions/20261211_0023_arquivar_imobiliaria.py` | arquivar imobiliária (D097) |
+| `migrations/versions/20261212_0024_app_sessions.py` | sessões e aparelhos do app móvel (D098) |
 
 ## Testes
 
@@ -447,6 +474,10 @@
 | `tests/unit/importer/test_workbook.py` | — |
 | `tests/unit/test_access.py` | — |
 | `tests/unit/test_agent_docs.py` | O guia dos agentes (`AGENTS.md`, `docs/agentes/`) não pode mentir: todo caminho, função e alvo |
+| `tests/unit/test_app_catalog.py` | Catálogo do app (D098): preço do cadastro, destaques e busca sem acento. |
+| `tests/unit/test_app_events.py` | Eventos do app móvel (D098): formato, só depois do commit e o laço dono do Redis. |
+| `tests/unit/test_app_rules.py` | Regras do app móvel (D098): janela de 24 h, quem responde, quem vê. |
+| `tests/unit/test_app_tokens.py` | Tokens do app móvel (D098): JWT HS256 de 15 min, etapas de 5 min e refresh com prefixo. |
 | `tests/unit/test_canais_selo.py` | D074: selo do cartão do Telegram em Canais (mesmo critério de "parado" do menu e do Início). |
 | `tests/unit/test_capture_webhook.py` | — |
 | `tests/unit/test_charts.py` | — |
@@ -490,11 +521,17 @@
 
 | Arquivo | Cobre |
 |---|---|
+| `tests/integration/app_client.py` | Cliente de teste da API do app móvel (D098): login em 3 etapas, Bearer e relógio controlado. |
 | `tests/integration/conftest.py` | Banco real migrado; engines por papel (app sem BYPASSRLS, ops, dono). |
 | `tests/integration/panel_client.py` | Cliente do painel para testes: CSRF, login com senha + TOTP e relógio controlado. |
 | `tests/integration/test_agenda_etapa4.py` | Agenda, etapa 4 (D085) e agenda externa (D089), de ponta a ponta com banco real: |
 | `tests/integration/test_agenda_service.py` | Agenda de visitas, serviço (D085, etapa 2): oferta com rodízio, pré-agendamento com travas, |
 | `tests/integration/test_alerts.py` | Alertas ao operador: plataforma (fila, disco, backup) e imobiliárias, sem repetir. |
+| `tests/integration/test_app_auth.py` | Login do app móvel (D098): 3 etapas, operador barrado, rotação do refresh e revogação. |
+| `tests/integration/test_app_contrato.py` | Contrato do app móvel: `mobile/docs/contrato-api.md` conferido contra a API real (D098). |
+| `tests/integration/test_app_gestao.py` | Catálogo, agenda, equipe, plantão, push e configurações no app móvel (D098). |
+| `tests/integration/test_app_isolamento.py` | Isolamento entre imobiliárias em todas as rotas do app (RLS com FORCE) e tempo real (SSE). |
+| `tests/integration/test_app_passagens.py` | Passagens e conversa no app móvel (D098): papéis, assumir concorrente, envio idempotente por |
 | `tests/integration/test_audit_log.py` | Trilha de auditoria: só inclusão, encadeada por hash, detecta adulteração. |
 | `tests/integration/test_calendar_sync.py` | Calendários iCal (RF26): bloqueios do Airbnb em até 15 min, falhas e validade das datas. |
 | `tests/integration/test_catalogo_telas.py` | Fase 6 do redesenho (D075): Datas e calendários com abas e Planilha com resumo no topo e barra |
@@ -614,6 +651,7 @@
 | `make mapa` | Regenera docs/agentes/MAPA-GERADO.md a partir do código |
 | `make test-deps-down` | — |
 | `make golden` | Conjunto de ouro com o FakeLLM determinístico |
+| `make app-smoke` | App móvel (Flutter) ponta a ponta contra a API local (precisa de make test-deps-up e flutter) |
 | `make golden-live` | Compara modelos no conjunto de ouro (LLM_API_KEY; Maritaca: LLM_PROVIDER=openai_compatible MODELS=S5,sabiazinho-4) |
 | `make e2e` | Suíte de validação (D078) na trilha FakeLLM, com banco e fila reais (make test-deps-up) |
 | `make e2e-live` | Suíte com IA real: MODELO=S5 [CENARIOS="S05 B06"] [RUNS=3] [GATE=1] [PLANILHA=arquivo.xlsx] |

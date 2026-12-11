@@ -478,13 +478,29 @@ void main() {
     test('ficha do imóvel sai pelo template, com o aviso de confirmação', () {
       final g = signIn(gestor).accessToken;
       final m = s.sendPropertyCard(g, 'conv_rafael', 'RIVI1087');
-      expect(m.kind, 'property_card');
+      expect(m.kind, 'text'); // como no servidor: a ficha vai ao cliente como texto
       expect(m.text, contains(r'R$ 1.800,00'));
       expect(m.text, contains('sujeitos à confirmação do corretor'));
       expect(
         () => s.sendPropertyCard(g, 'conv_rafael', 'NAOEXISTE'),
         throwsA(apiError(ErrorCodes.notFound)),
       );
+    });
+
+    test('PARAR: nada sai para o cliente, nem texto nem ficha (regra do painel)', () {
+      final g = signIn(gestor).accessToken;
+      s.conversations['conv_rafael']!.optedOut = true;
+      expect(
+        () => s.sendText(g, 'conv_rafael', 'Oi', 'parar-1'),
+        throwsA(apiError(ErrorCodes.conflict, 409)),
+      );
+      expect(
+        () => s.sendPropertyCard(g, 'conv_rafael', 'RIVI1087'),
+        throwsA(apiError(ErrorCodes.conflict, 409)),
+      );
+      final detail = s.conversation(g, 'conv_rafael');
+      expect(detail.canReply, isFalse);
+      expect(detail.replyBlockReason, contains('PARAR'));
     });
 
     test('devolver à IA: quem assumiu ou gestor; o assistente volta a atender', () {

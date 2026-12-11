@@ -83,7 +83,7 @@ void main() {
     expect(find.text('Template enviado.'), findsOneWidget);
     expect(
       env.server.conversations['conv_paula']!.messages.last.text,
-      startsWith('Olá! Aqui é a equipe da Imobiliária Demo Riviera.'),
+      startsWith('Olá! Aqui é da Imobiliária Demo Riviera.'), // mesmo texto do servidor
     );
   });
 

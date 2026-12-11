@@ -26,17 +26,19 @@ de contas.
 3. iOS/macOS: capacidade "Push Notifications" e "Background Modes → Remote notifications" no
    Xcode.
 
-## 3. Servidor (Fase 0)
+## 3. Servidor (Fase 0, feito)
 
-- `PushSender` com `FakePushSender` e `FcmPushSender` (HTTP v1).
-- Enviar só para membros `online` com aparelho registrado; tirar o token quando o FCM
-  responder `UNREGISTERED`.
+- `app/adapters/push.py`: `PushSender`, `FakePushSender` (padrão) e `FcmPushSender` (HTTP v1
+  com conta de serviço). Env: `PUSH_PROVIDER=fcm`, `FCM_PROJECT_ID`, `FCM_CREDENTIALS_FILE`.
+- `app/workers/app_push.py`: só membros `online` com aparelho registrado; `passagem.criada`
+  para a equipe, `mensagem.nova` do cliente para gestores e quem assumiu. Token recusado pelo
+  FCM (`UNREGISTERED`) apaga o aparelho. O token fica cifrado no banco (`app_device`).
 
 ## 4. Conteúdo (LGPD)
 
 ```json
 {
-  "notification": {"title": "Assistente Certo", "body": "Nova passagem para a equipe."},
+  "notification": {"title": "Nova passagem", "body": "Um cliente quer falar com a equipe. Abra o app."},
   "data": {"type": "passagem.criada", "conversation_id": "…"}
 }
 ```

@@ -55,6 +55,7 @@ def production_settings(**overrides: object) -> Settings:
         "llm_api_key": "chave-de-teste",
         "erasure_ledger_path": "/var/lib/rentaldesk/erasures/erasures.jsonl",
         "public_base_url": "https://app.exemplo.com.br",
+        "app_jwt_secret": "j" * 48,
     }
     values.update(overrides)
     return make_settings(**values)

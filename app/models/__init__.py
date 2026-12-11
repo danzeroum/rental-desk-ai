@@ -1,6 +1,7 @@
 """Modelos do banco. Importar este pacote registra todas as tabelas em `Base.metadata`."""
 
 from app.models.agenda import AvailabilityRule, Booking, CalendarConnection, Resource
+from app.models.app_session import AppDevice, AppSession
 from app.models.base import Base
 from app.models.catalog import Block, CalendarFeed, DataSnapshot, Property, Rate, SheetLink
 from app.models.compliance import AuditLog, Consent, PrivacyNotice, WeeklyReport
@@ -20,6 +21,8 @@ GLOBAL_TABLES = frozenset({"app_user", "tenant_route", "demo_link", "alembic_ver
 
 __all__ = [
     "GLOBAL_TABLES",
+    "AppDevice",
+    "AppSession",
     "AppUser",
     "AuditLog",
     "AvailabilityRule",

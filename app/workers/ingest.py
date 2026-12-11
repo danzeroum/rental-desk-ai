@@ -17,6 +17,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.whatsapp_webhook import EchoMessage, InboundMessage, StatusUpdate, WebhookBatch
+from app.core import app_events
 from app.core.audit import append_audit
 from app.core.logging import bind_context, get_logger
 from app.core.masking import mask_pii
@@ -155,6 +156,18 @@ async def _insert_message(session: AsyncSession, values: dict[str, object]) -> u
     return message_id
 
 
+def _notify_app(
+    session: AsyncSession, tenant_id: uuid.UUID, conversation_id: uuid.UUID,
+    message_id: uuid.UUID, sender: str,
+) -> None:  # fmt: skip
+    """Tempo real do app (D098): só ids, depois do commit."""
+    app_events.emit(session, app_events.AppEvent(
+        tenant_id, app_events.MESSAGE_NEW,
+        {"conversation_id": str(conversation_id), "message_id": str(message_id), "from": sender},
+        audience=app_events.CONVERSATION, ref=str(conversation_id),
+    ))  # fmt: skip
+
+
 async def _store_inbound(
     sessions: async_sessionmaker[AsyncSession],
     tenant_id: uuid.UUID,
@@ -194,6 +207,7 @@ async def _store_inbound(
             payload={"message_id": str(inserted), "kind": msg.kind,
                      "at": msg.timestamp.isoformat()},
         )  # fmt: skip
+        _notify_app(session, tenant_id, conversation_id, inserted, "lead")
         await session.execute(
             update(Conversation)
             .where(Conversation.id == conversation_id)
@@ -235,6 +249,7 @@ async def _store_echo(
                 event_type="business_app_message",
                 payload={"message_id": str(inserted), "kind": echo.kind, "muted": mute},
             )  # fmt: skip
+            _notify_app(session, tenant_id, conversation_id, inserted, "agent")
             values: dict[str, object] = {"last_message_at": now}
             if mute:
                 # RF11 por eco: só com WHATSAPP_ECHO_MUTE=true (coexistência comprovada). Só esta

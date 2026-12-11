@@ -126,6 +126,13 @@ class Message(TenantScoped, Base):
             postgresql_where=text("external_id IS NOT NULL"),
         ),
         Index("ix_message_conversation", "conversation_id", "created_at"),
+        Index(
+            "uq_message_client_id",
+            "tenant_id",
+            "client_id",
+            unique=True,
+            postgresql_where=text("client_id IS NOT NULL"),
+        ),
     )
 
     id: Mapped[UuidPk]
@@ -155,6 +162,8 @@ class Message(TenantScoped, Base):
     delivery_status_at: Mapped[datetime | None]
     delivery_error_code: Mapped[int | None]
     delivery_error: Mapped[str | None] = mapped_column(String(200))
+    client_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    """D098: UUID gerado pelo app no envio; repetir o mesmo devolve a mesma mensagem."""
     created_at: Mapped[CreatedAt]
 
 

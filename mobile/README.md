@@ -4,10 +4,9 @@ App para **Android, iPhone/iPad e Mac** usado pela equipe da imobiliária: **ges
 **corretor**. O hóspede continua no WhatsApp/Telegram/chat do site; o suporte (operador)
 continua no painel web.
 
-> Esta pasta é nova e independente: nada fora de `mobile/` foi alterado. O backend ainda não
-> tem a API do app (`/api/v1/app/*`, Fase 0). Por isso o app traz um **modo demonstração**
-> com um servidor em memória que segue as mesmas regras do contrato. Com a Fase 0 pronta,
-> basta apontar `API_BASE_URL` para o servidor real. Veja `docs/ANALISE-DO-PROMPT.md`.
+> O backend já tem a API do app (`/api/v1/app/*`, Fase 0, D098 em `docs/DECISIONS.md`). Sem
+> `API_BASE_URL`, o app roda em **modo demonstração**, com um servidor em memória que segue as
+> mesmas regras do contrato (`docs/contrato-api.md`, testado contra a API real).
 
 ## O que o app faz
 
@@ -56,6 +55,29 @@ flutter pub get
 flutter run                      # modo demonstração (padrão)
 flutter run -d macos             # no Mac
 flutter run --dart-define=API_BASE_URL=https://app.suaimobiliaria.com.br   # servidor real
+```
+
+### Contra o backend local
+
+`http` só é aceito em **debug** e só para `localhost`, `127.0.0.1` ou `10.0.2.2` (emulador
+Android); build de release só sobe com `https` (o CI também recusa). Na raiz do repositório,
+com o Postgres e o Redis de teste no ar (`make test-deps-up`):
+
+```bash
+bash scripts/app-smoke.sh --servir
+```
+
+Isso sobe a API em `http://localhost:8000`, cria uma imobiliária com gestor, corretor e uma
+passagem, e mostra e-mail, senha e o segredo do autenticador de cada um. Depois, em `mobile/`:
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://localhost:8000
+```
+
+Smoke automático (login → passagens → assumir → enviar → SSE → encerrar sessão), também no CI:
+
+```bash
+make app-smoke
 ```
 
 ### Contas da demonstração
