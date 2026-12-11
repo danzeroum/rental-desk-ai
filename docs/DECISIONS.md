@@ -2497,3 +2497,24 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Fica de fora:** tema dos desenhos BPMN gerados (`static/fluxo/*.svg` e `docs/processos/*.png`
   vêm da biblioteca `danzeroum/bpmn`); ordenar a lista de passagens pela espera; as peças de
   LinkedIn e proposta comercial.
+
+## D097 · Arquivar imobiliária e filtro "Ativas" na tela Saúde
+
+- **Contexto:** a tela Saúde e a gestão do operador misturavam imobiliárias atendendo com as que
+  estão suspensas e as de contrato encerrado, o que atrapalha o dia a dia.
+- **Escolha:** novo valor `archived` em `tenant.status` (CHECK atualizado) e coluna
+  `tenant.archived_at` (migração 0023, reversível: no downgrade as arquivadas voltam a
+  `suspended`). Só se arquiva uma imobiliária **já suspensa**; desarquivar a devolve à suspensão
+  e reativar segue a regra de sempre (D084), com `status_before_suspension` preservado. Arquivada
+  tem o mesmo isolamento da suspensa, centralizado em `lifecycle.OUT_OF_SERVICE`: o processador
+  não atende (webhooks continuam gravando a mensagem, como na suspensa), webchat devolve 503, o
+  scheduler não visita (iCal, planilha), avisos de escalonamento e lembretes de visita não saem e
+  o painel dela fica só para consulta. A trava `tenant_suspension_guard` do banco passa a exigir
+  operador também para entrar e sair de `archived`. Mensagens, trilha e dados ficam intactos;
+  cada ato grava `tenant_archived` / `tenant_unarchived` com motivo mascarado.
+- **Tela Saúde:** abas `?filtro=ativas` (padrão; inclui implantação e sombra), `suspensas`
+  (suspensas e arquivadas, com selos âmbar e azul) e `todas`, cada uma com sua contagem; valor
+  desconhecido cai em `ativas`. Estado vazio explica e aponta a outra aba.
+- **Alternativas:** arquivar direto de qualquer situação (esconde sem passo de suspensão e perde
+  o `status_before_suspension`); coluna booleana `archived` separada do status (cada consulta
+  teria de checar dois campos); excluir a imobiliária (proibido: guarda legal da trilha).

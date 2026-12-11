@@ -68,7 +68,7 @@
   </nav>
 
   <main id="conteudo" tabindex="-1" class="conteudo">
-    {% if suspended %}<p class="aviso alerta" role="status">{{ icone_aviso("alerta") }}<span>Imobiliária suspensa pelo operador: o assistente não responde ao público e o painel está só para consulta. Fale com o suporte.</span></p>{% endif %}
+    {% if suspended %}<p class="aviso alerta" role="status">{{ icone_aviso("alerta") }}<span>Imobiliária {{ "arquivada" if archived else "suspensa" }} pelo operador: o assistente não responde ao público e o painel está só para consulta. Fale com o suporte.</span></p>{% endif %}
     {% include "_avisos.html" %}
     {% block content %}{% endblock %}
   </main>

@@ -54,7 +54,7 @@ def utcnow() -> datetime:
 class SkipReason(StrEnum):
     NOTHING_PENDING = "nothing_pending"
     TENANT_PAUSED = "tenant_paused"
-    TENANT_INACTIVE = "tenant_inactive"  # em implantação ou suspensa: não atende
+    TENANT_INACTIVE = "tenant_inactive"  # em implantação, suspensa ou arquivada: não atende
     MEMBER_COMMAND = "member_command"  # mensagem de corretor/gestor, não de hóspede
     OPTED_OUT = "opted_out"
     OPT_OUT_NOW = "opt_out_now"  # "PARAR": confirma uma vez e passa a não responder

@@ -12,6 +12,9 @@ from typing import Final
 
 SHADOW_RECOMMENDED: Final = timedelta(days=2)
 ONBOARDING, SHADOW, ACTIVE, SUSPENDED = "onboarding", "shadow", "active", "suspended"
+ARCHIVED: Final = "archived"
+OUT_OF_SERVICE: Final = frozenset({SUSPENDED, ARCHIVED})
+"""Suspensa e arquivada têm o mesmo isolamento: não atendem, não enviam e o painel é só leitura."""
 TRANSITIONS: Final = {
     (ONBOARDING, SHADOW): "iniciar o modo sombra",
     (SHADOW, ACTIVE): "ativar o atendimento",

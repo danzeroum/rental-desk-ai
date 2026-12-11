@@ -18,6 +18,7 @@ from sqlalchemy import select
 from app.core.rls import global_session, tenant_session
 from app.domain.access import REASONS
 from app.domain.health import Health, Level, assess
+from app.domain.lifecycle import OUT_OF_SERVICE
 from app.domain.onboarding import current, steps
 from app.models import Tenant
 from app.web.auth import PanelSession
@@ -40,6 +41,18 @@ STATUS_NAMES: Final = {
     "shadow": "modo sombra",
     "active": "atendendo",
     "suspended": "suspensa",
+    "archived": "arquivada",
+}
+FILTERS: Final = {
+    "ativas": "Ativas",
+    "suspensas": "Suspensas e arquivadas",
+    "todas": "Todas",
+}
+DEFAULT_FILTER: Final = "ativas"
+EMPTY_FILTER: Final = {
+    "ativas": "Nenhuma imobiliária ativa agora",
+    "suspensas": "Nenhuma imobiliária suspensa ou arquivada",
+    "todas": "Nenhuma imobiliária cadastrada",
 }
 
 
@@ -98,15 +111,37 @@ async def tenant_rows(request: Request, operator: PanelSession, now: datetime) -
     return sorted(rows, key=lambda r: (LEVEL_ORDER[r.health.level], r.tenant.name))
 
 
+def normalize_filter(raw: str) -> str:
+    """Valor desconhecido cai no padrão (só as ativas), sem erro para o operador."""
+    return raw if raw in FILTERS else DEFAULT_FILTER
+
+
+def filter_counts(rows: list[TenantRow]) -> dict[str, int]:
+    """Quantas imobiliárias cada filtro mostra, para o operador ver o que o padrão esconde."""
+    out_of_service = sum(r.tenant.status in OUT_OF_SERVICE for r in rows)
+    return {"ativas": len(rows) - out_of_service, "suspensas": out_of_service, "todas": len(rows)}
+
+
+def apply_filter(rows: list[TenantRow], chosen: str) -> list[TenantRow]:
+    """Ativas = tudo o que não está suspenso nem arquivado (implantação e sombra incluídas)."""
+    if chosen == "todas":
+        return rows
+    wanted_out = chosen == "suspensas"
+    return [r for r in rows if (r.tenant.status in OUT_OF_SERVICE) is wanted_out]
+
+
 @router.get("", response_class=HTMLResponse)
-async def overview(request: Request, operator: Operator) -> Response:
+async def overview(request: Request, operator: Operator, filtro: str = "") -> Response:
     now = request.app.state.auth.clock()
-    rows = await tenant_rows(request, operator, now)
+    all_rows = await tenant_rows(request, operator, now)
+    chosen = normalize_filter(filtro)
+    rows = apply_filter(all_rows, chosen)
     summary = {level: sum(r.health.level is level for r in rows) for level in Level}
     return render(
         request, "operator/overview.html",
         {"rows": rows, "summary": summary, "checked": _fmt(now), "status_names": STATUS_NAMES,
-         "reasons": REASONS},
+         "reasons": REASONS, "filters": FILTERS, "chosen": chosen,
+         "counts": filter_counts(all_rows), "empty_text": EMPTY_FILTER[chosen]},
     )  # fmt: skip
 
 

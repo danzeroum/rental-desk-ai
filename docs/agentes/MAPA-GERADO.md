@@ -274,7 +274,9 @@
 | POST | `/operador/imobiliarias` | `app/web/routes_tenant_admin.py:create` |
 | GET | `/operador/imobiliarias/nova` | `app/web/routes_tenant_admin.py:new_form` |
 | GET | `/operador/imobiliarias/{tenant_id}` | `app/web/routes_tenant_admin.py:detail` |
+| POST | `/operador/imobiliarias/{tenant_id}/arquivar` | `app/web/routes_tenant_admin.py:archive` |
 | POST | `/operador/imobiliarias/{tenant_id}/dados` | `app/web/routes_tenant_admin.py:save_basic` |
+| POST | `/operador/imobiliarias/{tenant_id}/desarquivar` | `app/web/routes_tenant_admin.py:unarchive` |
 | POST | `/operador/imobiliarias/{tenant_id}/gestor` | `app/web/routes_tenant_admin.py:invite` |
 | POST | `/operador/imobiliarias/{tenant_id}/numero/desconectar` | `app/web/routes_tenant_admin.py:disconnect_number` |
 | POST | `/operador/imobiliarias/{tenant_id}/numero/teste` | `app/web/routes_tenant_admin.py:flag_test_number` |
@@ -398,6 +400,7 @@
 | `migrations/versions/20261209_0020_agenda_de_visitas.py` | agenda de visitas: recurso, regras de disponibilidade e agendamentos (D085) |
 | `migrations/versions/20261209_0021_retomada_humana_configuravel.py` | retomada humana configurável: minutos de silêncio após resposta pelo app (D087) |
 | `migrations/versions/20261209_0022_agenda_externa_e_recusa.py` | agenda externa do corretor (Google Agenda) e recusa com nova oferta (D089) |
+| `migrations/versions/20261211_0023_arquivar_imobiliaria.py` | arquivar imobiliária (D097) |
 
 ## Testes
 
@@ -516,6 +519,7 @@
 | `tests/integration/test_migrations.py` | Migrações: modelos e banco sem divergência; ida e volta limpas. |
 | `tests/integration/test_modalities.py` | Modalidades (D052) ponta a ponta: demo de venda e locação anual, simulador do operador, |
 | `tests/integration/test_navegacao_areas.py` | Fase 3 do redesenho (D072): barra lateral por áreas com contagens, barra inferior no celular, |
+| `tests/integration/test_operador_arquivar.py` | Arquivar e desarquivar imobiliária e o filtro da tela Saúde (D097): o padrão mostra só as |
 | `tests/integration/test_operador_fase7.py` | Fase 7 do redesenho (D076): casca do operador, Saúde com "Entrar…", Rastreio com o motivo da |
 | `tests/integration/test_operador_imobiliarias.py` | Gestão de imobiliárias pelo operador (D084): criar com convite, convite do gestor, editar, |
 | `tests/integration/test_painel_agenda.py` | Painel da agenda de visitas (D085 etapa 4, D089): configurações do gestor, conexão do Google |

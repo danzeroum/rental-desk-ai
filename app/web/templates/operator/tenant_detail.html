@@ -18,7 +18,7 @@
 {% block title %}{{ t.name }} · gestão{% endblock %}
 {% block content %}
 <header class="cabecalho"><div><p class="acima"><a href="/operador">Saúde</a></p><h1>{{ t.name }}</h1>
-  <p class="dica">{{ (status_name or t.status) | capitalize }}{% if suspended_at %} desde {{ suspended_at }} · antes: {{ before or "—" }}{% endif %} · endereço do aviso de privacidade: /privacidade/{{ t.slug }}</p></div>
+  <p class="dica">{{ (status_name or t.status) | capitalize }}{% if suspended_at %} desde {{ suspended_at }} · antes: {{ before or "—" }}{% endif %}{% if archived_at %} · arquivada em {{ archived_at }}{% endif %} · endereço do aviso de privacidade: /privacidade/{{ t.slug }}</p></div>
   <div class="acoes"><a class="botao secundario" href="/operador/rastreio?imobiliaria={{ t.id }}">Rastrear</a></div></header>
 
 {% if invite_link %}
@@ -81,8 +81,11 @@
   <p class="dica">ID do número, WABA e token vêm do cadastro no parceiro oficial (Embedded Signup) ou, no chip de teste, do app da Meta. O token é testado na Meta antes de gravar e fica cifrado; nunca aparece de novo.</p>
 </section>
 
-<section class="cartao" aria-labelledby="h-situacao"><h2 id="h-situacao">{% if t.status == "suspended" %}Reativar{% else %}Suspender{% endif %}</h2>
-  {% if t.status == "suspended" %}
+<section class="cartao" aria-labelledby="h-situacao"><h2 id="h-situacao">{% if t.status == "archived" %}Desarquivar{% elif t.status == "suspended" %}Reativar{% else %}Suspender{% endif %}</h2>
+  {% if t.status == "archived" %}
+  <p class="dica">Arquivada{% if archived_at %} desde {{ archived_at }}{% endif %}: fora da lista de ativas, sem atender, sem avisos e com o painel só para consulta. Todo o histórico segue guardado. Desarquivar devolve a imobiliária como suspensa; depois é só reativar.</p>
+  <form method="post" action="/operador/imobiliarias/{{ t.id }}/desarquivar">
+  {% elif t.status == "suspended" %}
   <p class="dica">Volta a atender se estava atendendo; se ainda estava na implantação, volta em modo sombra (ou à implantação, se ainda faltar planilha aprovada ou número).</p>
   <form method="post" action="/operador/imobiliarias/{{ t.id }}/reativar">
   {% else %}
@@ -92,6 +95,16 @@
   {% endif %}
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label>Motivo (fica na trilha da imobiliária, sem dados pessoais) <input name="motivo" required minlength="5" maxlength="300"></label>
-    <div class="acoes"><button class="{{ '' if t.status == 'suspended' else 'perigo' }}">{% if t.status == "suspended" %}Reativar{% else %}Suspender{% endif %}</button></div>
+    <div class="acoes"><button class="{{ '' if t.status in ('suspended', 'archived') else 'perigo' }}">{% if t.status == "archived" %}Desarquivar{% elif t.status == "suspended" %}Reativar{% else %}Suspender{% endif %}</button></div>
   </form></section>
+{% if t.status == "suspended" %}
+<section class="cartao" aria-labelledby="h-arquivar"><h2 id="h-arquivar">Arquivar</h2>
+  <p class="dica">Para contrato encerrado: a imobiliária sai da lista de ativas da Saúde (continua em “Suspensas e arquivadas”). Nada é apagado; mensagens, trilha e dados seguem guardados e o assistente continua parado.</p>
+  <form method="post" action="/operador/imobiliarias/{{ t.id }}/arquivar"
+        data-confirmar="Arquivar {{ t.name }}?" data-confirmar-detalhe="Ela sai da lista de ativas. Dá para desarquivar depois." data-confirmar-botao="Arquivar">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Motivo (fica na trilha da imobiliária, sem dados pessoais) <input name="motivo" required minlength="5" maxlength="300"></label>
+    <div class="acoes"><button class="secundario">Arquivar</button></div>
+  </form></section>
+{% endif %}
 {% endblock %}
