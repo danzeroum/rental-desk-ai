@@ -93,6 +93,29 @@ Resumo de 5 linhas toda segunda (RF32), só para o gestor com consentimento `wee
 | {{6}} | soma dos valores estimados | R$ 186.400,00 |
 | {{7}} | link do painel | https://painel.exemplo.com.br/painel/resultados |
 
+## Modelos ao cliente enviados pela equipe no app (D098)
+
+Quando passam 24 h da última mensagem do cliente, a equipe só retoma a conversa pelo app com um
+destes modelos (o texto livre é recusado com `WHATSAPP_WINDOW_EXPIRED`). Fonte:
+`app/domain/guest_templates.py`. Categoria **Utilidade** (continuação de um pedido do próprio
+cliente; se a Meta reclassificar como Marketing, o envio continua, com outra tarifa). Nada sai
+para quem pediu PARAR.
+
+### `retomada_atendimento`
+
+> Olá! Aqui é da {{1}}. Vimos sua mensagem e queremos continuar seu atendimento. Podemos falar por aqui?
+
+### `retomada_visita`
+
+> Olá! Aqui é da {{1}}. Queremos combinar a sua visita. Responda esta mensagem para escolhermos o melhor horário.
+
+| Parâmetro | Conteúdo | Exemplo |
+|---|---|---|
+| {{1}} | nome da imobiliária | Imobiliária Demo Riviera |
+
+Enquanto não forem aprovados, o envio pelo app falha na Meta e a mensagem fica gravada como
+`failed` com o motivo (a equipe vê na bolha e liga para o cliente).
+
 ## Respostas dentro da janela (sem template)
 
 A confirmação ao corretor depois do "1" e as mensagens ao hóspede são respostas dentro

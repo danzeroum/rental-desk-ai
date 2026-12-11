@@ -157,6 +157,41 @@ como indisponível e vale só a agenda interna (nada quebra).
 - O evento leva só imóvel, horário e o link da passagem; nenhum dado do cliente vai ao Google
   (a política de privacidade não muda).
 
+## App móvel da equipe (D098)
+
+API do app em `/api/v1/app/*` (contrato: `mobile/docs/contrato-api.md`). Só gestor e corretor
+entram; operador usa o painel. Cada pessoa precisa ter o autenticador (TOTP) cadastrado no painel.
+
+**Instalar ou atualizar no servidor:**
+
+1. `deploy/gen-env.sh .env` acrescenta ao `.env` existente só o que falta: `APP_JWT_SECRET`
+   (aleatório, obrigatório em produção: sem ele o app não sobe), `APP_JWT_ISSUER` e
+   `PUSH_PROVIDER=fake`. Nada do que já está lá muda. Trocar o segredo derruba todos os access
+   tokens (o app renova pelo refresh na hora).
+2. Push: deixe `PUSH_PROVIDER=fake` até existir o projeto Firebase. Com ele, salve a chave JSON
+   da conta de serviço (papel "Firebase Cloud Messaging API Admin") fora do repositório, monte no
+   contêiner e defina `PUSH_PROVIDER=fcm`, `FCM_PROJECT_ID` e `FCM_CREDENTIALS_FILE` (caminho
+   dentro do contêiner).
+3. `make migrate` aplica a 0024 (`app_session`, `app_device`, plantão, `client_id`, observação do
+   bloqueio). Volta: `alembic downgrade 0023`.
+4. Recarregue o Caddy para o SSE sair sem buffer (`flush_interval -1` em `/api/v1/app/stream`):
+   `docker compose -f deploy/docker-compose.yml exec caddy caddy reload --config /etc/caddy/Caddyfile`.
+
+**Pendências humanas:** contas Apple Developer e Google Play (publicar o app), projeto Firebase
+(push) e aprovação na Meta dos modelos `retomada_atendimento` e `retomada_visita`
+(`docs/whatsapp-templates.md`).
+
+**No dia a dia:**
+- Celular perdido ou pessoa saindo: o gestor encerra as sessões no app (Equipe → Encerrar
+  sessões) ou remove a pessoa. Vale na hora, inclusive no tempo real. Trilha
+  `app_sessions_revoked`.
+- "Sessão encerrada por segurança" sem ninguém ter pedido: um refresh antigo foi reapresentado
+  (`REFRESH_REUSED`) e a família foi revogada. A pessoa entra de novo; se repetir, troque a senha.
+- Push não chega: confira o plantão da pessoa (`pausa` não recebe), se o aparelho está
+  registrado (`app_device`) e o log `push_nao_entregue` / `aparelhos_descartados`.
+- Logs: `app_login`, `app_stream_aberto`, `evento_app_nao_publicado`, `push_falhou`. Nenhum leva
+  nome, telefone ou texto de mensagem.
+
 ## Lembrete das 9h e relatório semanal
 
 - O scheduler manda o template `lembrete_datas` uma vez por dia (9h-18h) ao gestor que aceitou em "Meus

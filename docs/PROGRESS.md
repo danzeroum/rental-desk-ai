@@ -27,7 +27,44 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Processos do atendimento em BPMN (D093) | ✅ concluído | PR próprio | documentação |
 | Página pública /fluxo com os processos explicados (D094) | ✅ concluído | PR próprio | site |
 | Arquitetura de processos em níveis, com DMN (D095) | ✅ concluído | PR próprio | documentação e site |
+| Fase 0 do app móvel · API `/api/v1/app/*` (D098) | ✅ concluído | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
+
+---
+
+## Fase 0 do app móvel · API `/api/v1/app/*` (D098) — 11/12/2026
+
+### Entregue
+- Migração 0024 (reversível, FORCE RLS): `app_session`, `app_device`, `tenant_member.duty_status`,
+  `message.client_id` (único por tenant) e `block.note`.
+- `app/api/app/`: autenticação em 3 etapas (JWT HS256 de 15 min com a biblioteca padrão, refresh
+  rotativo de 30 dias com revogação da família), passagens, conversa, agenda, catálogo e bloqueios,
+  gestão, SSE (`/stream`) e envelope de erro com os códigos do contrato. Tudo pelos serviços do
+  painel (extraídos sem mudar o comportamento: `workers/team.py`, `workers/handoff_views.py`,
+  `responder.deliver_reply`, `AuthService.verify_password_login`/`verify_user_totp`).
+- Eventos depois do commit por Redis pub/sub (`app:events:<tenant>`), publicados pelo web, worker
+  e scheduler; push FCM (`app/adapters/push.py`) só para quem está online, sem PII.
+- Caddy: SSE sem buffer e sem compressão. `deploy/gen-env.sh` acrescenta `APP_JWT_SECRET`.
+- App Flutter alinhado à API real; `HttpAppApi` validado ponta a ponta (`make app-smoke`, também
+  no CI do app); `http` só em debug para `localhost`/`10.0.2.2`.
+- Docs: D098, runbook (seção do app), modelos `retomada_*` em `whatsapp-templates.md`,
+  contrato atualizado e testado (`tests/integration/test_app_contrato.py`).
+
+### Verificado
+- Testes novos: unidade (tokens, regras, catálogo: 35), integração da API do app (50: login,
+  rotação e reuso do refresh, revogação imediata em REST e SSE, isolamento entre duas
+  imobiliárias em todas as rotas, operador 403, suspensa/arquivada 403 nas escritas,
+  implantação/sombra 409, assumir concorrente 409, `client_id`, janela de 24 h, PARAR, papéis,
+  push, plantão), contrato (6) e ciclo de migração 0024 → 0023 → 0024 com dados.
+- Suíte completa (`pytest tests/unit tests/integration tests/system`): 2404 passaram, 2 ignorados de propósito, 2 erros pré-existentes em `tests/system/test_backup_restore.py` (senha do usuário administrativo `postgres` do ambiente local de teste; sem relação com o app). `flutter analyze` limpo, `flutter test` 209 passaram, E2E `make app-smoke` verde.
+- `ruff`, `ruff format --check`, `mypy` (368 arquivos), `shellcheck`, `bandit`, `semgrep` (0 achados),
+  `make mapa`, `caddy validate` (2.10) sem erros.
+- Flutter: `flutter analyze` sem avisos; `flutter test` 209 passando; smoke ponta a ponta contra
+  a API local passando.
+
+### Depende de humano
+- [ ] Contas Apple Developer e Google Play; projeto Firebase e conta de serviço do FCM.
+- [ ] Aprovação na Meta dos modelos `retomada_atendimento` e `retomada_visita`.
 
 ---
 

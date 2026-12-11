@@ -16,7 +16,6 @@ from pydantic import ValidationError
 from sqlalchemy import select, update
 
 from app.core.audit import append_audit
-from app.core.rls import global_session
 from app.domain.hours import WEEKDAYS, BusinessHours, InvalidHoursError
 from app.domain.institutional import (
     FIELDS,
@@ -32,6 +31,7 @@ from app.models import AppUser, Consent, Contact, Tenant, TenantMember
 from app.models.enums import ConsentPurpose, MemberRole, Tone
 from app.web.common import auth, redirect, render, verify_csrf
 from app.web.context import ManagerCtx, TenantContext, TenantCtx
+from app.workers import team
 from app.workers.handoffs import hours_of
 from app.workers.ingest import TAKEOVER_CHOICES
 
@@ -381,56 +381,29 @@ async def save_menu(request: Request, ctx: ManagerCtx) -> Response:
 @router.post("/membros")
 async def invite_member(request: Request, ctx: ManagerCtx) -> Response:
     form = await verify_csrf(request)
-    email = str(form.get("email", "")).strip().lower()
-    name = str(form.get("name", "")).strip()[:120]
     try:
-        role = MemberRole(str(form.get("role", "")))
-    except ValueError:
-        return await _team(request, ctx, error="Escolha gestor ou corretor.")
-    if "@" not in email or not name:
-        return await _team(request, ctx, error="Informe nome e e-mail.")
-    service = auth(request)
-    async with global_session(request.app.state.sessions) as session:
-        user = await session.scalar(select(AppUser).where(AppUser.email == email))
-        if user is None:
-            user = AppUser(email=email, display_name=name)
-            session.add(user)
-            await session.flush()
-    async with ctx.db() as session:
-        exists = await session.scalar(select(TenantMember).where(TenantMember.user_id == user.id))
-        if exists is not None:
-            return await _team(request, ctx, error=f"{email} já faz parte da equipe.")
-        session.add(TenantMember(tenant_id=ctx.tenant_id, user_id=user.id, role=role))
-        await append_audit(
-            session, tenant_id=ctx.tenant_id, event_type="member_added",
-            payload={"user_id": str(user.id), "role": str(role), "by": str(ctx.user_id)},
+        await team.invite(
+            request.app.state.sessions, auth(request), tenant_id=ctx.tenant_id,
+            tenant_name=ctx.panel.tenant_name, by=ctx.user_id, name=str(form.get("name", "")),
+            email=str(form.get("email", "")), role=str(form.get("role", "")),
         )  # fmt: skip
-    if user.password_hash:
-        await service.notify_added(user, ctx.panel.tenant_name or "")
-    else:
-        await service.send_invite(user, ctx.panel.tenant_name)
+    except team.TeamError as exc:
+        return await _team(request, ctx, error=str(exc))
     return redirect("/painel/equipe")
 
 
 @router.post("/membros/{user_id}/remover")
 async def remove_member(request: Request, user_id: uuid.UUID, ctx: ManagerCtx) -> Response:
     await verify_csrf(request)
-    if user_id == ctx.user_id:
-        return await _team(request, ctx, error="Você não pode remover a si mesmo.")
-    async with ctx.db() as session:
-        member = await session.scalar(select(TenantMember).where(TenantMember.user_id == user_id))
-        if member is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND)
-        await session.delete(member)
-        await session.execute(
-            update(Consent)
-            .where(Consent.user_id == user_id, Consent.revoked_at.is_(None))
-            .values(revoked_at=ctx.now())
-        )
-        await append_audit(
-            session, tenant_id=ctx.tenant_id, event_type="member_removed",
-            payload={"user_id": str(user_id), "by": str(ctx.user_id)},
-        )  # fmt: skip
+    try:
+        async with ctx.db() as session:
+            await team.remove(
+                session, tenant_id=ctx.tenant_id, user_id=user_id, by=ctx.user_id, now=ctx.now()
+            )
+    except team.TeamError as exc:
+        if exc.code == "NOT_FOUND":
+            raise HTTPException(status.HTTP_404_NOT_FOUND) from exc
+        return await _team(request, ctx, error=str(exc))
     await auth(request).end_all_sessions(user_id)
     return redirect("/painel/equipe")
 

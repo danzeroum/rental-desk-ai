@@ -55,3 +55,58 @@ def test_channels_migration_goes_down_and_up_with_telegram_data(alembic_config: 
             (tenant_id,),
         ).fetchone()
     assert left == (0,)
+
+
+def test_app_sessions_migration_goes_down_and_up_with_data(alembic_config: Config) -> None:
+    """D098: a 0024 desce para a 0023 com sessões, aparelhos, plantão e `client_id` gravados
+    (FORCE RLS nas tabelas novas) e sobe de novo; as tabelas voltam com RLS forçado."""
+    tenant_id, user_id = uuid.uuid4(), uuid.uuid4()
+    with psycopg.connect(TEST_DATABASE_OPS_URL, autocommit=True) as ops:
+        ops.execute(
+            "INSERT INTO tenant (id, name, slug) VALUES (%s, 'Migração App', %s)",
+            (tenant_id, f"t-{tenant_id.hex[:12]}"),
+        )
+        ops.execute(
+            "INSERT INTO app_user (id, email, display_name) VALUES (%s, %s, 'Pessoa')",
+            (user_id, f"{user_id.hex[:10]}@exemplo.com.br"),
+        )
+    with psycopg.connect(TEST_DATABASE_URL) as app, app.transaction():
+        app.execute("SELECT set_config('app.current_tenant_id', %s, true)", (str(tenant_id),))
+        app.execute(
+            "INSERT INTO tenant_member (tenant_id, user_id, role, duty_status) "
+            "VALUES (%s, %s, 'corretor', 'pausa')",
+            (tenant_id, user_id),
+        )
+        app.execute(
+            "INSERT INTO app_session (tenant_id, user_id, family_id, secret_hash, expires_at) "
+            "VALUES (%s, %s, gen_random_uuid(), %s, now() + interval '30 days')",
+            (tenant_id, user_id, uuid.uuid4().hex * 2),
+        )
+        app.execute(
+            "INSERT INTO app_device (tenant_id, user_id, platform, token_hash, token_cipher) "
+            "VALUES (%s, %s, 'android', %s, '\\x00')",
+            (tenant_id, user_id, uuid.uuid4().hex * 2),
+        )
+    command.downgrade(alembic_config, "0023")
+    with psycopg.connect(TEST_DATABASE_OPS_URL) as ops:
+        tables = ops.execute(
+            "SELECT count(*) FROM pg_class WHERE relname IN ('app_session', 'app_device')"
+        ).fetchone()
+        columns = ops.execute(
+            "SELECT count(*) FROM information_schema.columns WHERE "
+            "(table_name, column_name) IN (('tenant_member', 'duty_status'), "
+            "('message', 'client_id'), ('block', 'note'))"
+        ).fetchone()
+    assert tables == (0,)
+    assert columns == (0,)
+    command.upgrade(alembic_config, "head")
+    with psycopg.connect(TEST_DATABASE_OPS_URL) as ops:
+        forced = ops.execute(
+            "SELECT relname, relrowsecurity, relforcerowsecurity FROM pg_class "
+            "WHERE relname IN ('app_session', 'app_device') ORDER BY relname"
+        ).fetchall()
+        duty = ops.execute(
+            "SELECT duty_status FROM tenant_member WHERE user_id = %s", (user_id,)
+        ).fetchone()
+    assert forced == [("app_device", True, True), ("app_session", True, True)]
+    assert duty == ("online",)

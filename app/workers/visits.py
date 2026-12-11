@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.telegram import TelegramGateway
 from app.adapters.whatsapp import GatewayError, WhatsAppGateway
+from app.core import app_events
 from app.core.audit import append_audit
 from app.core.crypto import Keyring
 from app.core.logging import get_logger
@@ -70,6 +71,17 @@ Clock = Callable[[], datetime]
 
 def _utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+def visit_updated(tenant_id: uuid.UUID, booking_id: uuid.UUID) -> app_events.AppEvent:
+    """`visita.atualizada` para o app (D098): dono da visita e gestores."""
+    return app_events.AppEvent(
+        tenant_id,
+        app_events.VISIT_UPDATED,
+        {"visit_id": str(booking_id)},
+        audience=app_events.VISIT,
+        ref=str(booking_id),
+    )
 
 
 @dataclass(frozen=True)
@@ -145,6 +157,7 @@ class VisitService:
             event_type="visit_confirmed_sent", via=via,
         )  # fmt: skip
         log.info("visita_confirmada_pelo_corretor", via=via, cliente_avisado=notified)
+        await app_events.publish_now(visit_updated(tenant_id, booking_id))
         return VisitOutcome(booking_id, visit.start, client_notified=notified, google=google)
 
     # --- Recusar ---------------------------------------------------------------------------
@@ -158,6 +171,7 @@ class VisitService:
         )
         if self.calendars is not None:
             await self.calendars.withdraw(tenant_id, booking_id)
+        await app_events.publish_now(visit_updated(tenant_id, booking_id))
         visit = await self._load(tenant_id, booking_id, now)
         slots: list[agenda_rules.Slot] = []
         within_limit = declines <= visit.settings.max_reoffers

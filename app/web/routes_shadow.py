@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core import app_events
 from app.core.audit import append_audit
 from app.domain.lifecycle import TRANSITIONS, Readiness, TransitionError, check_transition
 from app.domain.notices import reason_label
@@ -138,6 +139,7 @@ async def change_status(request: Request, ctx: ManagerCtx) -> Response:
                 payload={"from": previous, "to": target, "user_id": str(ctx.user_id),
                          "early": form.get("early") == "sim", "at": now.isoformat()},
             )  # fmt: skip
+            app_events.emit(session, app_events.tenant_status(ctx.tenant_id, str(target)))
     if error:
         return await shadow_page(request, ctx, error=error)
     return redirect("/painel/sombra")

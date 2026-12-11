@@ -2,10 +2,22 @@ name: App móvel (Flutter)
 
 on:
   pull_request:
-    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+    paths:
+      - "mobile/**"
+      - "mobile/docs/contrato-api.md" # contrato da API: muda aqui, o app e o E2E rodam
+      - "app/api/app/**"
+      - "scripts/app-smoke.sh"
+      - "scripts/app_smoke.py"
+      - ".github/workflows/mobile.yml"
   push:
     branches: [main]
-    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+    paths:
+      - "mobile/**"
+      - "mobile/docs/contrato-api.md" # contrato da API: muda aqui, o app e o E2E rodam
+      - "app/api/app/**"
+      - "scripts/app-smoke.sh"
+      - "scripts/app_smoke.py"
+      - ".github/workflows/mobile.yml"
     tags: ["mobile-v*"]
   workflow_dispatch:
 
@@ -34,10 +46,78 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - run: flutter pub get
+      - name: Versão do Flutter confere com o pubspec e o material_ui
+        run: |
+          actual="$(flutter --version --machine | jq -r .frameworkVersion)"
+          if [ "$actual" != "$FLUTTER_VERSION" ]; then
+            echo "::error::Flutter $actual instalado, esperado $FLUTTER_VERSION"; exit 1
+          fi
+          # Falha se o lockfile (material_ui incluso) não fecha com este SDK.
+          flutter pub get --enforce-lockfile
+          need="$(sed -n '/^sdks:/,$p' pubspec.lock | sed -n 's/^  flutter: ">=\([0-9.]*\)".*/\1/p')"
+          lowest="$(printf '%s\n%s\n' "$need" "$FLUTTER_VERSION" | sort -V | head -1)"
+          if [ "$lowest" != "$need" ]; then
+            echo "::error::pubspec.lock pede Flutter >= $need; o CI usa $FLUTTER_VERSION"; exit 1
+          fi
+          echo "Flutter $FLUTTER_VERSION ok (lockfile pede >= $need)"
+          flutter pub deps --style=compact | grep -E '^- material_ui ' || {
+            echo "::error::material_ui não resolvido"; exit 1; }
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
+
+  e2e:
+    name: Ponta a ponta contra o backend real
+    needs: test
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: .
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rentaldesk_test
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s
+          --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports: ["56379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 2s
+          --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+          python-version: "3.12"
+          enable-cache: true
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: uv sync --frozen
+      - run: flutter pub get
+        working-directory: mobile
+      - name: Cria os papéis do banco
+        env:
+          PGHOST: localhost
+          PGPORT: "55432"
+          PGPASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: rentaldesk_test
+          DB_OWNER_PASSWORD: owner_pw
+          DB_APP_PASSWORD: app_pw
+          DB_OPS_PASSWORD: ops_pw
+        run: ./deploy/postgres/init-roles.sh
+      - name: login → passagens → assumir → enviar → SSE → encerrar sessão
+        run: bash scripts/app-smoke.sh
 
   android:
     name: Android (APK/AAB)
@@ -77,6 +157,7 @@ jobs:
         env:
           API_BASE_URL: ${{ secrets.APP_API_BASE_URL }}
         run: |
+          case "$API_BASE_URL" in ""|https://*) ;; *) echo "::error::release só com https"; exit 1;; esac
           flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
           flutter build appbundle --release --dart-define=API_BASE_URL="$API_BASE_URL"
       - uses: actions/upload-artifact@v4
@@ -104,6 +185,7 @@ jobs:
         env:
           API_BASE_URL: ${{ secrets.APP_API_BASE_URL }}
         run: |
+          case "$API_BASE_URL" in ""|https://*) ;; *) echo "::error::release só com https"; exit 1;; esac
           flutter build ios --release --no-codesign --dart-define=API_BASE_URL="$API_BASE_URL"
           flutter build macos --release --dart-define=API_BASE_URL="$API_BASE_URL"
       - uses: actions/upload-artifact@v4

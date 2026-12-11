@@ -113,3 +113,30 @@ def test_google_oauth_both_or_neither_is_accepted() -> None:
     assert make_settings().google_oauth_client_id == ""
     both = make_settings(google_oauth_client_id="id", google_oauth_client_secret="segredo")
     assert both.google_oauth_client_id == "id"
+
+
+def test_production_requires_the_app_jwt_secret() -> None:
+    """D098: em produção a chave dos tokens do app é própria, não derivada do SECRET_KEY."""
+    with pytest.raises(ValidationError, match="APP_JWT_SECRET"):
+        production_settings(app_jwt_secret=None)
+
+
+def test_short_app_jwt_secret_is_rejected() -> None:
+    with pytest.raises(ValidationError, match="APP_JWT_SECRET precisa ter"):
+        make_settings(app_jwt_secret="curta")
+
+
+def test_fcm_push_needs_project_and_credentials() -> None:
+    with pytest.raises(ValidationError, match="FCM_PROJECT_ID e FCM_CREDENTIALS_FILE"):
+        make_settings(push_provider="fcm", fcm_project_id="projeto")
+    configured = make_settings(
+        push_provider="fcm", fcm_project_id="projeto", fcm_credentials_file="/run/fcm.json"
+    )
+    assert configured.push_provider == "fcm"
+
+
+def test_app_defaults_are_safe() -> None:
+    settings = make_settings()
+    assert settings.push_provider == "fake"
+    assert settings.app_jwt_issuer == "rental-desk-ai"
+    assert settings.app_jwt_secret is None

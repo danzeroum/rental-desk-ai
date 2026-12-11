@@ -1,7 +1,7 @@
 # D098 (proposta) · App da imobiliária (Flutter) e API `/api/v1/app/*`
 
-> Proposta para registrar em `docs/DECISIONS.md` quando a Fase 0 for implementada. Não foi
-> adicionada lá agora porque o pedido foi não mexer em arquivos existentes.
+> **Registrada:** a decisão final está em `docs/DECISIONS.md` (D098), com as cinco decisões
+> fechadas na implementação da Fase 0. Este arquivo fica como a proposta original.
 
 - **Contexto:** gestores e corretores precisam atender passagens, agenda e datas fora do
   computador. O painel web (Jinja + HTMX) funciona no celular, mas não tem push, não mantém

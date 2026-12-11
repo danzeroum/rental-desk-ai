@@ -77,7 +77,7 @@ restore-drill: ## Exercício de restauração (RTO): restaura o último backup n
 	$(COMPOSE) exec -T backup restore-backup "$(or $(FILE),latest)"
 
 # --- Desenvolvimento ----------------------------------------------------------
-.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa golden golden-live shellcheck security load
+.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa golden golden-live shellcheck security load app-smoke
 dev: ## Instala as dependências locais (uv)
 	uv sync --frozen
 
@@ -126,6 +126,9 @@ test-deps-down:
 
 golden: ## Conjunto de ouro com o FakeLLM determinístico
 	$(UV) pytest tests/golden -q -s
+
+app-smoke: ## App móvel (Flutter) ponta a ponta contra a API local (precisa de make test-deps-up e flutter)
+	bash scripts/app-smoke.sh
 
 golden-live: ## Compara modelos no conjunto de ouro (LLM_API_KEY; Maritaca: LLM_PROVIDER=openai_compatible MODELS=S5,sabiazinho-4)
 	$(UV) python -m tests.golden.compare $(if $(MODELS),--models $(MODELS)) --out docs/golden/comparacao-$$(date +%F).md

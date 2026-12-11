@@ -11,6 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.rls import global_session, tenant_session
 from app.models import (
+    AppDevice,
+    AppSession,
     AppUser,
     AuditLog,
     AvailabilityRule,
@@ -211,6 +213,11 @@ async def seed_tenant_data(
                     conversation_id=conversation.id, starts_at=now + timedelta(days=1),
                     ends_at=now + timedelta(days=1, hours=1), status="hold",
                     hold_expires_at=now + timedelta(hours=2)),
+            # App móvel (D098): sessão e aparelho.
+            AppSession(tenant_id=tenant_id, user_id=user_id, family_id=uuid.uuid4(),
+                       secret_hash=uuid.uuid4().hex * 2, expires_at=now + timedelta(days=30)),
+            AppDevice(tenant_id=tenant_id, user_id=user_id, platform="android",
+                      token_hash=uuid.uuid4().hex * 2, token_cipher=b"cifrado"),
             # Google Agenda do corretor (D089): tokens cifrados de mentira.
             CalendarConnection(tenant_id=tenant_id, resource_id=resource.id,
                                access_token_enc=b"x", token_expires_at=now, scopes="s"),

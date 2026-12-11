@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.adapters.mailer import Mailer, MailError
 from app.adapters.telegram import TelegramGateway
 from app.adapters.whatsapp import Channel, GatewayError, WhatsAppGateway
+from app.core import app_events
 from app.core.audit import append_audit
 from app.core.crypto import Keyring
 from app.core.logging import get_logger
@@ -45,6 +46,7 @@ from app.workers.brokers import (
     last_assignments,
     managers_to_copy,
     member_by_phone,
+    member_exists,
     operator_emails,
 )
 from app.workers.channel import ChannelMissingError, channel_for
@@ -114,6 +116,16 @@ def _broker_guest(contact: Contact | None, callback_phone: str | None = None) ->
     if contact is not None and contact.channel == WEB and contact.external_user_id:
         return BROKER_WEB_LABEL
     return contact.phone_e164 if contact and contact.phone_e164 else "(anonimizado)"
+
+
+def handoff_updated(tenant_id: uuid.UUID, handoff: Handoff) -> app_events.AppEvent:
+    """`passagem.atualizada` para o app (D098): só ids e a situação."""
+    return app_events.AppEvent(
+        tenant_id, app_events.HANDOFF_UPDATED,
+        {"handoff_id": str(handoff.id), "conversation_id": str(handoff.conversation_id),
+         "status": str(handoff.status)},
+        audience=app_events.HANDOFF, ref=str(handoff.id),
+    )  # fmt: skip
 
 
 class HandoffService:
@@ -343,9 +355,16 @@ class HandoffService:
     # --- Assumir (RF11) ----------------------------------------------------------------
 
     async def assume(
-        self, tenant_id: uuid.UUID, handoff_id: uuid.UUID, user_id: uuid.UUID, *, via: str
+        self,
+        tenant_id: uuid.UUID,
+        handoff_id: uuid.UUID,
+        user_id: uuid.UUID,
+        *,
+        via: str,
+        mute_for: timedelta = MUTE_FOR,
     ) -> Handoff:
-        """Painel ou "responda 1": conversa muda por 24 h e passa a humano."""
+        """Painel ou "responda 1": conversa muda por 24 h e passa a humano. O app móvel (D098)
+        passa `mute_for` com o tempo escolhido pela imobiliária (`human_takeover_minutes`)."""
         now = self.clock()
         async with tenant_session(self.sessions, tenant_id, user_id=user_id) as session:
             handoff = await session.get(Handoff, handoff_id, with_for_update=True)
@@ -358,13 +377,14 @@ class HandoffService:
             await session.execute(
                 update(Conversation)
                 .where(Conversation.id == handoff.conversation_id)
-                .values(muted_until=now + MUTE_FOR, status=ConversationStatus.HUMAN)
+                .values(muted_until=now + mute_for, status=ConversationStatus.HUMAN)
             )
             await append_audit(
                 session, tenant_id=tenant_id, conversation_id=handoff.conversation_id,
                 event_type="handoff_assumed",
                 payload={"handoff_id": str(handoff_id), "user_id": str(user_id), "via": via},
             )  # fmt: skip
+            app_events.emit(session, handoff_updated(tenant_id, handoff))
         log.info("passagem_assumida", via=via)
         return handoff
 
@@ -459,6 +479,7 @@ class HandoffService:
         user_id: uuid.UUID,
         *,
         as_manager: bool = True,
+        notes: str | None = None,
     ) -> Handoff:
         """Desfecho (RF17). Gestor: qualquer passagem. Corretor (`as_manager=False`): só a que ele
         mesmo assumiu (decisão 2 do redesenho, D071); a conferência é feita com a linha travada,
@@ -473,6 +494,8 @@ class HandoffService:
                     "só quem assumiu a passagem (ou o gestor) marca o desfecho"
                 )
             handoff.outcome, handoff.outcome_at, handoff.outcome_by = outcome, now, user_id
+            if notes is not None:  # app móvel (D098); o painel não manda observação
+                handoff.notes = notes
             if outcome in {HandoffOutcome.WON, HandoffOutcome.LOST}:
                 handoff.status = HandoffStatus.CLOSED
             await append_audit(
@@ -485,6 +508,46 @@ class HandoffService:
                     "as": "gestor" if as_manager else "responsavel",
                 },
             )  # fmt: skip
+            app_events.emit(session, handoff_updated(tenant_id, handoff))
+        return handoff
+
+    async def reassign(
+        self,
+        tenant_id: uuid.UUID,
+        handoff_id: uuid.UUID,
+        to_user: uuid.UUID,
+        *,
+        by: uuid.UUID,
+        mute_for: timedelta = MUTE_FOR,
+    ) -> Handoff:
+        """Gestor passa a passagem para outra pessoa da equipe (app móvel, D098). Aberta: fica
+        assumida por ela (e o assistente silencia, como no assumir); já assumida: troca o dono.
+        Encerrada não muda."""
+        now = self.clock()
+        async with tenant_session(self.sessions, tenant_id, user_id=by) as session:
+            handoff = await session.get(Handoff, handoff_id, with_for_update=True)
+            if handoff is None:
+                raise HandoffStateError("passagem não encontrada")
+            if handoff.status == HandoffStatus.CLOSED:
+                raise HandoffStateError("passagem encerrada")
+            if not await member_exists(session, to_user):
+                raise HandoffPermissionError("a pessoa escolhida não faz parte da equipe")
+            if handoff.status == HandoffStatus.OPEN:
+                handoff.status, handoff.assumed_at = HandoffStatus.ASSUMED, now
+                handoff.assumed_via = "panel"
+                await session.execute(
+                    update(Conversation)
+                    .where(Conversation.id == handoff.conversation_id)
+                    .values(muted_until=now + mute_for, status=ConversationStatus.HUMAN)
+                )
+            previous, handoff.assumed_by = handoff.assumed_by, to_user
+            await append_audit(
+                session, tenant_id=tenant_id, conversation_id=handoff.conversation_id,
+                event_type="handoff_reassigned",
+                payload={"handoff_id": str(handoff_id), "from": str(previous or ""),
+                         "to": str(to_user), "by": str(by), "via": "app"},
+            )  # fmt: skip
+            app_events.emit(session, handoff_updated(tenant_id, handoff))
         return handoff
 
     async def set_paused(self, tenant_id: uuid.UUID, *, paused: bool, user_id: uuid.UUID) -> None:

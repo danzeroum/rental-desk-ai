@@ -21,7 +21,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAt, TenantScoped, Timestamped, UuidPk, check_in
-from app.models.enums import MemberRole, TenantStatus, Tone, values
+from app.models.enums import DutyStatus, MemberRole, TenantStatus, Tone, values
 
 MODALITIES_CHECK = (
     "cardinality(modalities) >= 1 AND "
@@ -201,6 +201,7 @@ class TenantMember(TenantScoped, Timestamped, Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "user_id"),
         CheckConstraint(check_in("role", values(MemberRole)), name="role"),
+        CheckConstraint(check_in("duty_status", values(DutyStatus)), name="duty_status"),
     )
 
     id: Mapped[UuidPk]
@@ -213,5 +214,9 @@ class TenantMember(TenantScoped, Timestamped, Base):
     duty_hours: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     """RF29: escala de plantão do corretor (formato do horário da imobiliária); vazio = segue
     o horário da imobiliária."""
+    duty_status: Mapped[str] = mapped_column(
+        String(10), server_default=DutyStatus.ONLINE.value, nullable=False
+    )
+    """D098: plantão no app. `pausa` tira a pessoa só dos avisos de passagem nova."""
     weekly_email_off_at: Mapped[datetime | None]
     """Gestor desligou o relatório semanal por e-mail em "Meus avisos" (sai sem pedir aceite)."""

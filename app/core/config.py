@@ -40,6 +40,11 @@ class TranscriberProvider(StrEnum):
     FAKE = "fake"
 
 
+class PushProvider(StrEnum):
+    FCM = "fcm"  # Firebase Cloud Messaging HTTP v1 (Android e iOS via APNs no Firebase)
+    FAKE = "fake"
+
+
 class LLMProvider(StrEnum):
     ANTHROPIC = "anthropic"
     OLLAMA = "ollama"
@@ -129,6 +134,15 @@ class Settings(BaseSettings):
     llm_ollama_base_url: str = "http://ollama:11434"
     llm_ollama_timeout_seconds: float = 120.0
 
+    # App móvel da equipe (D098): JWT de 15 min e refresh rotativo de 30 dias.
+    app_jwt_secret: SecretStr | None = None
+    """Chave HS256 dos tokens do app. Vazio: derivada do SECRET_KEY (obrigatória em produção)."""
+    app_jwt_issuer: str = Field(default="rental-desk-ai", min_length=1, max_length=80)
+    push_provider: PushProvider = PushProvider.FAKE
+    fcm_project_id: str = Field(default="", max_length=80)
+    fcm_credentials_file: str = ""
+    """Caminho do JSON da conta de serviço do Firebase (montado no contêiner, fora do Git)."""
+
     # E-mail (convites, recuperação de senha, relatório, alertas ao operador)
     smtp_host: str = ""
     smtp_port: int = Field(default=587, ge=1, le=65535)
@@ -168,6 +182,17 @@ class Settings(BaseSettings):
         if len(self.secret_key.get_secret_value()) < MIN_SECRET_KEY_LENGTH:
             msg = f"SECRET_KEY precisa ter pelo menos {MIN_SECRET_KEY_LENGTH} caracteres"
             raise ValueError(msg)
+        jwt_secret = self.app_jwt_secret
+        if (
+            jwt_secret is not None
+            and 0 < len(jwt_secret.get_secret_value()) < MIN_SECRET_KEY_LENGTH
+        ):
+            msg = f"APP_JWT_SECRET precisa ter pelo menos {MIN_SECRET_KEY_LENGTH} caracteres"
+            raise ValueError(msg)
+        if self.push_provider is PushProvider.FCM and not (
+            self.fcm_project_id.strip() and self.fcm_credentials_file.strip()
+        ):
+            raise ValueError("PUSH_PROVIDER=fcm precisa de FCM_PROJECT_ID e FCM_CREDENTIALS_FILE")
         if self.debounce_max_seconds < self.debounce_quiet_seconds:
             raise ValueError("DEBOUNCE_MAX_SECONDS não pode ser menor que DEBOUNCE_QUIET_SECONDS")
         self._check_google_oauth()
@@ -221,6 +246,8 @@ class Settings(BaseSettings):
             )
             if value is None or not value.get_secret_value()
         ]
+        if self.app_jwt_secret is None or not self.app_jwt_secret.get_secret_value():
+            missing.append("APP_JWT_SECRET")
         if missing:
             raise ValueError(f"obrigatório em produção: {', '.join(missing)}")
         if not self.erasure_ledger_path:

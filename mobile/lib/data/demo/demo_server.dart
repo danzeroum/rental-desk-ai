@@ -476,7 +476,12 @@ class DemoServer {
       option: h.option,
       visitId: h.visitId,
       canSetOutcome: !readOnly && h.status != HandoffStatus.open && (c.isGestor || mine),
-      canReply: !readOnly && h.status == HandoffStatus.assumed && (c.isGestor || mine),
+      canReply:
+          !readOnly &&
+          c.tenant.status == TenantStatus.active &&
+          h.status == HandoffStatus.assumed &&
+          (c.isGestor || mine) &&
+          !conv.optedOut,
     );
   }
 
@@ -627,6 +632,7 @@ class DemoServer {
     if (h == null || h.status == HandoffStatus.open) return 'Assuma a passagem para responder.';
     if (h.status == HandoffStatus.closed) return 'Passagem encerrada.';
     if (!c.isGestor && h.assumedBy != c.user.id) return 'Conversa assumida por outra pessoa.';
+    if (conv.optedOut) return optedOutMessage;
     return null;
   }
 
@@ -695,8 +701,13 @@ class DemoServer {
     if (!c.isGestor && h.assumedBy != c.user.id) {
       throw _err(403, ErrorCodes.forbidden, 'Esta conversa está com outra pessoa da equipe.');
     }
+    if (conv.optedOut) throw _err(409, ErrorCodes.conflict, optedOutMessage);
     return (c, conv);
   }
+
+  /// Regra do painel (a mais restritiva, D098): nada sai para quem pediu PARAR.
+  static const optedOutMessage =
+      'O cliente pediu para não receber mensagens (PARAR). Não é possível enviar por aqui.';
 
   void _requireWindow(DemoConversation conv) {
     if (!_window(conv).canSendFreeform) {
@@ -760,19 +771,20 @@ class DemoServer {
     final conv = _conversation(c, conversationId);
     if (conv.channel != Channel.whatsapp) return const [];
     return [
+      // Mesmos modelos do servidor (`app/domain/guest_templates.py`).
       MessageTemplate(
         name: 'retomada_atendimento',
         label: 'Retomar o atendimento',
         preview:
-            'Olá! Aqui é a equipe da ${c.tenant.name}. Podemos continuar seu atendimento '
-            'por aqui? Responda esta mensagem para seguirmos.',
+            'Olá! Aqui é da ${c.tenant.name}. Vimos sua mensagem e queremos continuar seu '
+            'atendimento. Podemos falar por aqui?',
       ),
       MessageTemplate(
-        name: 'visita_lembrete',
-        label: 'Lembrar da visita',
+        name: 'retomada_visita',
+        label: 'Combinar a visita',
         preview:
-            'Olá! A equipe da ${c.tenant.name} quer confirmar sua visita. Responda esta '
-            'mensagem para combinarmos.',
+            'Olá! Aqui é da ${c.tenant.name}. Queremos combinar a sua visita. Responda esta '
+            'mensagem para escolhermos o melhor horário.',
       ),
     ];
   }
@@ -784,13 +796,14 @@ class DemoServer {
     return _deliver(c, conv, tpl.preview, kind: 'template');
   }
 
-  /// Ficha do imóvel: texto montado por template (nunca pelo LLM nem pelo app).
+  /// Ficha do imóvel: texto montado por template (nunca pelo LLM nem pelo app). Vai ao cliente
+  /// como texto comum (`kind: text`), igual ao servidor.
   ChatMessage sendPropertyCard(String? access, String conversationId, String code) {
     final (c, conv) = _replyGuard(access, conversationId);
     final p = _property(c, code);
     _requireWindow(conv);
     final text = [...fichaLines(p), 'Valores sujeitos à confirmação do corretor.'].join('\n');
-    return _deliver(c, conv, text, kind: 'property_card');
+    return _deliver(c, conv, text);
   }
 
   ConversationDetail returnToAssistant(String? access, String conversationId) {

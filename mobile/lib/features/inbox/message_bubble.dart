@@ -104,11 +104,11 @@ class MessageBubble extends StatelessWidget {
                   ],
                 ),
               ),
-            if (m.kind == 'property_card' || m.kind == 'template')
+            if (m.kind == 'template')
               Padding(
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Text(
-                  m.kind == 'template' ? 'Template aprovado' : 'Ficha do imóvel',
+                  'Template aprovado',
                   style: TextStyle(fontSize: 11, color: fg.withValues(alpha: .75)),
                 ),
               ),

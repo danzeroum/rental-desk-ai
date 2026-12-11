@@ -2518,3 +2518,77 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Alternativas:** arquivar direto de qualquer situação (esconde sem passo de suspensão e perde
   o `status_before_suspension`); coluna booleana `archived` separada do status (cada consulta
   teria de checar dois campos); excluir a imobiliária (proibido: guarda legal da trilha).
+
+## D098 · API do app móvel da equipe (`/api/v1/app/*`) — Fase 0 do backend
+
+- **Contexto:** o app Flutter da equipe (`mobile/`, gestor e corretor) precisa de uma API própria:
+  o painel é HTML com sessão por cookie e CSRF, o app precisa de JSON, Bearer e tempo real. O
+  contrato está em `mobile/docs/contrato-api.md`. Regra de ouro: **nenhuma regra de negócio
+  nova** e o painel sem mudança de comportamento; as rotas chamam os mesmos serviços de domínio
+  (passagens, visitas, bloqueios, equipe, respostas), só extraídos para serem chamados de dois
+  lugares (`workers/team.py`, `workers/handoff_views.py`, `responder.deliver_reply`,
+  `AuthService.verify_password_login` / `verify_user_totp`).
+- **Decisões fechadas com o dono do produto:**
+  1. Imobiliária em `onboarding` ou `shadow` **não envia** pelo app: `409 TENANT_NOT_ACTIVE`
+     (ler, assumir e marcar desfecho seguem possíveis). `suspended`/`archived` (D097): toda
+     escrita dá `403 TENANT_OUT_OF_SERVICE`, exceto sair (`/auth/logout`).
+  2. PARAR (opt-out): vale a regra do painel, que é a mais restritiva: nada sai para quem pediu
+     PARAR, nem texto nem modelo aprovado (`409 CONFLICT` com a explicação). O `demo_server.dart`
+     do app foi alinhado a isso.
+  3. `duty_status = pausa` (coluna nova em `tenant_member`, padrão `online`) só tira a pessoa dos
+     avisos de passagem nova (`brokers_on_duty`) e do push; visitas e passagens já dela seguem.
+  4. Access token JWT de **15 min**; refresh **rotativo de 30 dias** no formato
+     `<tenant_id>.<segredo>`, com só o hash no banco (`app_session`, família por `family_id`).
+     Refresh antigo reapresentado = roubo provável: a família inteira é revogada
+     (`REFRESH_REUSED`).
+  5. Revogação **imediata**: toda requisição confere `app_session.revoked_at` da família (não só
+     a assinatura do JWT); o SSE reconfere a cada ping e fecha ao receber `sessao.revogada`.
+     Gestor revoga pelo app (`POST /equipe/{id}/sessoes/revogar`); remover da equipe revoga
+     sessões e apaga os aparelhos.
+- **Login em 3 etapas:** senha (mesma verificação e mesmo bloqueio por IP/conta do painel) →
+  `mfa_token` (5 min) → código TOTP (mesmo verificador e limite do painel) → par de tokens, ou
+  `choice_token` (5 min) quando a pessoa está em mais de uma imobiliária. Operador recebe
+  `403 OPERATOR_NOT_ALLOWED`; quem ainda não cadastrou o autenticador é mandado ao painel. Claims
+  `sub`, `tid`, `role`, `sid` (família), `aud`, `iss`, `exp`.
+- **JWT sem dependência nova:** HS256 com `hmac`/`hashlib` da biblioteca padrão
+  (`app/core/app_tokens.py`), audiences separadas para access, MFA e escolha. Segredo em
+  `APP_JWT_SECRET` (obrigatório em produção, ≥ 32 caracteres); fora de produção, derivado do
+  `SECRET_KEY` por HMAC com rótulo próprio. Emissor em `APP_JWT_ISSUER`. Alternativa recusada:
+  PyJWT/python-jose (mais uma dependência para um único algoritmo que controlamos).
+- **Banco (migração 0024, reversível, FORCE RLS):** `app_session` e `app_device` (token do push
+  cifrado com o keyring, contexto `app_device:<tenant>`, mais hash para busca),
+  `tenant_member.duty_status`, `message.client_id` com índice único parcial por tenant
+  (idempotência do envio) e `block.note` (observação do bloqueio feito no app; fica no bloqueio,
+  não na trilha imutável). Tudo pelo papel `rentaldesk_app`, sem BYPASSRLS.
+- **Envio pelo app:** mesmo caminho do painel (`deliver_reply`), com `origin = panel` e
+  `via = app` na trilha; `client_id` garante que repetir o envio devolve a mesma mensagem, com
+  trava curta no Redis contra duplo toque. Janela de 24 h do WhatsApp conferida no servidor
+  (fecha em 24 h exatas). Fora da janela, só modelo aprovado (`retomada_atendimento`,
+  `retomada_visita`, parâmetro = nome da imobiliária). Falha do canal grava a mensagem como
+  `failed` com motivo mascarado. Ficha do imóvel só por `render_brief` (Jinja) no servidor, enviada
+  como texto. Número do simulador nunca sai para a Meta (status `simulated`), inclusive modelo.
+- **Assumir:** mesmo `HandoffService.assume`, atômico; silencia o assistente por
+  `human_takeover_minutes` (D087). Quem perde a corrida recebe `409 HANDOFF_ALREADY_ASSUMED` com o
+  nome de quem assumiu, inclusive o corretor (que não veria mais a passagem). Não cria mensagem de
+  sistema na conversa (o painel também não cria); fica a trilha `handoff_assumed`.
+- **Visibilidade:** corretor vê passagens abertas e as dele; conversa só se assumiu; visitas só
+  as dele. Gestor vê tudo. Mesma regra no REST e no SSE (`app/domain/app_rules.py`).
+- **Tempo real:** eventos publicados **depois do commit** (`after_commit` da sessão) no canal
+  Redis `app:events:<tenant_id>`, de qualquer processo (web, worker, scheduler). `GET /stream`
+  (SSE) com `: ping` a cada 20 s, filtro por papel e duração máxima de 15 min (o app reconecta com
+  o token renovado). Eventos levam só ids, nunca nome, telefone ou texto. No Caddy, a rota tem
+  `flush_interval -1` e fica fora da compressão.
+- **Push:** `PushSender` (`FcmPushSender` pela API HTTP v1 com conta de serviço,
+  `FakePushSender` nos testes e enquanto não há conta). Vai só para quem está `online`:
+  `passagem.criada` para a equipe; `mensagem.nova` do cliente para gestores e quem assumiu.
+  Título e corpo fixos, dados `{type, conversation_id}`. Token recusado pelo FCM apaga o
+  aparelho. Env: `PUSH_PROVIDER` (`fake`|`fcm`), `FCM_PROJECT_ID`, `FCM_CREDENTIALS_FILE`.
+- **Erros:** envelope `{"error": {"code", "message"}}` só nas rotas `/api/v1/app/*`, com os
+  códigos do contrato; o painel mantém suas páginas de erro. `tests/integration/test_app_contrato.py`
+  confere rotas, códigos e formatos do documento contra a API real.
+- **Pendências humanas:** contas Apple Developer, Google Play e projeto Firebase (para o FCM);
+  aprovação na Meta dos modelos `retomada_atendimento` e `retomada_visita` (ver
+  `docs/runbook.md`, seção do app móvel).
+- **Alternativas:** reaproveitar a sessão por cookie do painel no app (sem refresh rotativo, CSRF
+  em app nativo, revogação por aparelho ruim); WebSocket em vez de SSE (bidirecional sem
+  necessidade, mais difícil atrás do Caddy e no mobile); polling (atraso e bateria).

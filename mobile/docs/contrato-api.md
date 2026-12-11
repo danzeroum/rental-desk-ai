@@ -3,8 +3,10 @@
 Fonte da verdade do lado do app: `lib/data/app_api.dart` (interface), `lib/data/http_app_api.dart`
 (cliente HTTP) e `lib/data/models.dart` (formatos). O servidor em memória
 `lib/data/demo/demo_server.dart` implementa as mesmas regras e é a referência executável.
-Quando a Fase 0 existir, o FastAPI publica o OpenAPI em `/api/v1/app/openapi.json`; até lá,
-este documento é o contrato.
+Do lado do servidor (Fase 0, D098), as rotas ficam em `app/api/app/`. Este documento é o contrato
+e é **testado**: `tests/integration/test_app_contrato.py` lê as tabelas de rotas, a tabela de
+códigos de erro e os formatos abaixo e confere tudo contra a API real (rotas a mais ou a menos,
+código com outro HTTP, campo faltando ou sobrando quebram o teste). Mudou aqui, mude lá.
 
 ## Convenções
 
@@ -45,7 +47,7 @@ este documento é o contrato.
 | 422 | `WHATSAPP_WINDOW_EXPIRED` | texto livre no WhatsApp após 24 h da última mensagem do cliente |
 | — | (`delivery_status: failed`) | o canal recusou a entrega: a mensagem fica gravada com `delivery_error` e o app mostra na bolha |
 | 422 | `VALIDATION_ERROR` | entrada inválida |
-| 409 | `CONFLICT` | estado não permite (passagem encerrada, datas já ocupadas) |
+| 409 | `CONFLICT` | estado não permite (passagem encerrada, datas já ocupadas, cliente pediu PARAR) |
 
 ## Autenticação
 
@@ -55,7 +57,7 @@ este documento é o contrato.
 | `POST /auth/totp` (pública) | `{mfa_token, code}` | `TokenPair` **ou** `{tenant_choice_required: true, choice_token, tenants: [{id, name, role}]}` |
 | `POST /auth/escolher` (pública) | `{choice_token, tenant_id}` | `TokenPair` |
 | `POST /auth/refresh` (pública) | `{refresh_token}` | `TokenPair` (refresh **rotaciona**; o antigo deixa de valer) |
-| `POST /auth/logout` | `{refresh_token}` | `204` (revoga a família) |
+| `POST /auth/logout` | `{refresh_token}` (opcional; vale quando o access já venceu) | `204` (revoga a família) |
 | `GET /auth/me` | — | `Me` |
 | `POST /devices` | `{platform: android\|ios\|macos, token}` | `204` |
 | `DELETE /devices/{token}` | — | `204` |
@@ -72,15 +74,15 @@ channel_alert}, role: gestor|corretor, duty_status: online|pausa}`.
 | Método e rota | Quem | Notas |
 |---|---|---|
 | `GET /passagens?filtro=abertas\|sem_desfecho\|todas&cursor=` | todos | corretor vê abertas + as dele. Resposta `{items: [Handoff], counts: {abertas, sem_desfecho, todas}, next_cursor}` |
-| `POST /passagens/{id}/assumir` | todos | atômico (`UPDATE … WHERE status='open'`); silencia o assistente por `human_takeover_minutes`; mensagem de sistema; `audit_log`; evento |
+| `POST /passagens/{id}/assumir` | todos | atômico (`UPDATE … WHERE status='open'`); silencia o assistente por `human_takeover_minutes`; `audit_log` (`via=app`); evento. Quem perde a corrida recebe `409 HANDOFF_ALREADY_ASSUMED` com o nome |
 | `POST /passagens/{id}/reatribuir` `{user_id}` | gestor | |
 | `POST /passagens/{id}/desfecho` `{outcome: won\|lost\|pending, notes}` | quem assumiu ou gestor | won/lost encerram |
 | `GET /conversas/{id}` | gestor ou quem pode ver | `ConversationDetail` com `whatsapp_window`, `can_reply`, `reply_block_reason`, `guest_contact` só se `can_contact` |
 | `GET /conversas/{id}/mensagens?before_id=` | idem | `{items: [ChatMessage], has_more}` (50 por página, ordem cronológica) |
-| `POST /conversas/{id}/mensagens` `{text, client_id}` | quem assumiu ou gestor | idempotente por `client_id` (UUID do app); máx. 4096 caracteres; `audit_log` |
+| `POST /conversas/{id}/mensagens` `{text, client_id}` | quem assumiu ou gestor | idempotente por `client_id` (UUID do app: repetir devolve a mesma mensagem, sem reenviar); máx. 4096 caracteres; `audit_log`; cliente que pediu PARAR → `409 CONFLICT` |
 | `POST /conversas/{id}/mensagens` `{template}` | idem | template aprovado; funciona com a janela fechada |
 | `GET /conversas/{id}/templates` | idem | `[{name, label, preview}]` só os aprovados para o canal |
-| `POST /conversas/{id}/fichas` `{property_code}` | idem | ficha montada por **template Jinja no servidor**, com o aviso de confirmação |
+| `POST /conversas/{id}/fichas` `{property_code}` | idem | ficha montada por **template Jinja no servidor**, com o aviso de confirmação; vai ao cliente como texto (`kind: text`) e segue a janela de 24 h |
 | `POST /conversas/{id}/devolver-ia` | quem assumiu ou gestor | zera `muted_until` |
 
 `Handoff`: `id, conversation_id, status (open|assumed|closed), reason_label, summary, channel,
@@ -89,8 +91,11 @@ outcome?, notes?, opted_out, unread_count, option? {code, title, estimate_label}
 can_set_outcome, can_reply, simulated`.
 
 `ChatMessage`: `id, sender_type (lead|assistant|agent|system), text, created_at, kind
-(text|template|card), sender_name?, delivery_status? (pending|sent|delivered|read|failed|simulated),
+(text|template), sender_name?, delivery_status? (pending|sent|delivered|read|failed|simulated),
 delivery_error?, via_business_app`.
+
+`ConversationDetail`: `id, channel, status, guest_name, whatsapp_window, handoff?, muted_until?,
+guest_contact?, opted_out, can_reply, reply_block_reason?`.
 
 `whatsapp_window`: `{applies, can_send_freeform, expires_at?}` — só se aplica ao WhatsApp;
 `expires_at` = última mensagem do cliente + 24 h.
@@ -113,7 +118,7 @@ handoff_id?, guest_name?, can_act`.
 |---|---|---|
 | `GET /imoveis?q=&bairro=&quartos_min=&valor_max_centavos=` | todos | busca sem acento; `{items, neighborhoods}` |
 | `GET /imoveis/{code}` | todos | `PropertyDetail` com `ficha_lines` (texto da ficha já renderizado) |
-| `GET /imoveis/{code}/disponibilidade?mes=AAAA-MM` | todos | `{code, month, days: {"AAAA-MM-DD": "free"\|"blocked"}, blocks, stale, updated_at, can_block}`; `stale` = datas não conferidas há mais de 24 h |
+| `GET /imoveis/{code}/disponibilidade?mes=AAAA-MM` | todos | `{code, month, days: [{date: "AAAA-MM-DD", status: "free"\|"blocked"}], blocks, stale, updated_at, can_block}` (um item por dia do mês, em ordem); `stale` = datas não conferidas há mais de 24 h |
 | `POST /imoveis/{code}/bloqueios` `{start_date, end_date, note}` | gestor | fim exclusivo; `409` se sobrepõe; `422` se fim ≤ início |
 | `DELETE /bloqueios/{id}` | gestor | só bloqueios feitos no painel/app (`can_remove`); planilha e iCal não |
 | `POST /datas/confirmar` | gestor | marca as datas como conferidas agora |

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import datetime
 
 from fastapi import FastAPI
 from redis.asyncio import Redis
@@ -17,11 +18,17 @@ from app.adapters.factory import (
     build_link_checker,
     build_llm,
     build_mailer,
+    build_push,
     build_sheet_source,
     build_telegram,
 )
 from app.api import health, telegram_webhook, webchat, webhook
+from app.api.app import install_app_api
+from app.api.app.context import AppState
+from app.api.app.sessions import AppSessionService
 from app.api.middleware import TraceMiddleware
+from app.core import app_events
+from app.core.app_tokens import AppTokens, jwt_key
 from app.core.config import Settings, get_settings
 from app.core.db import create_engine
 from app.core.erasure_ledger import ErasureLedger
@@ -30,6 +37,7 @@ from app.core.redis import create_redis
 from app.core.rls import scoped_session_factory
 from app.web.auth import AuthService
 from app.web.panel import install_panel
+from app.workers.app_push import PushDispatcher
 from app.workers.calendar_sync import CalendarSync
 from app.workers.calendars import CalendarService
 from app.workers.engine import ConversationEngine
@@ -102,10 +110,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             link_checker=app.state.link_checker, mailer=app.state.mailer,
             public_base_url=settings.public_base_url,
         )  # fmt: skip
+        app.state.push = build_push(settings)
+        app_events.configure(app_events.RedisEventSink(app.state.redis, PushDispatcher(
+            sessions=app.state.sessions, keyring=app.state.keyring, sender=app.state.push,
+        )))  # fmt: skip
+
+        def clock() -> datetime:  # relógio do login (testes controlam) vale para o app móvel
+            now: datetime = app.state.auth.clock()
+            return now
+
+        app.state.app_api = AppState(
+            tokens=AppTokens(jwt_key(settings), issuer=settings.app_jwt_issuer, clock=clock),
+            sessions=AppSessionService(app.state.sessions, clock), clock=clock,
+        )  # fmt: skip
         log.info("app_iniciado", version=__version__, env=settings.env.value)
         try:
             yield
         finally:
+            await app_events.drain()
+            app_events.configure(None)
             await app.state.redis.aclose()
             await app.state.db_engine.dispose()
             log.info("app_encerrado")
@@ -124,6 +147,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(telegram_webhook.router)
     app.include_router(webchat.router)
     install_panel(app)
+    install_app_api(app)
     return app
 
 

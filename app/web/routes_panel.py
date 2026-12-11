@@ -20,7 +20,6 @@ from app.domain.handoff_card import (
     can_contact,
     can_set_outcome,
     channel_label,
-    option_estimate,
     wa_link,
     waiting_label,
     waiting_long,
@@ -38,7 +37,6 @@ from app.models import (
     Handoff,
     Property,
     Resource,
-    SearchResult,
     Tenant,
     TenantMember,
 )
@@ -68,6 +66,7 @@ from app.workers.channels import (
     web_status,
     whatsapp_status,
 )
+from app.workers.handoff_views import handoff_options
 from app.workers.handoffs import HandoffPermissionError, HandoffService, HandoffStateError
 from app.workers.reports import collect_period
 
@@ -242,47 +241,9 @@ async def _filter_counts(ctx: TenantContext) -> dict[str, int]:
 async def _options(
     ctx: TenantContext, handoffs_: list[Handoff]
 ) -> dict[uuid.UUID, dict[str, str | None]]:
-    """Opção escolhida de cada passagem: título do catálogo aprovado e o valor que a busca
-    mostrou ao cliente (`search_result`). Sem busca com o imóvel, só código e título."""
-    chosen = {
-        h.id: h.summary.get("casa_escolhida") for h in handoffs_ if h.summary.get("casa_escolhida")
-    }
-    if not chosen:
-        return {}
-    conversations = {h.conversation_id for h in handoffs_ if h.id in chosen}
+    """Opção escolhida de cada passagem (ver `handoff_options`)."""
     async with ctx.db() as session:
-        tenant = await session.get(Tenant, ctx.tenant_id)
-        titles: dict[str, str] = {}
-        if tenant is not None and tenant.active_snapshot_id is not None:
-            result = await session.execute(
-                select(Property.code, Property.title).where(
-                    Property.snapshot_id == tenant.active_snapshot_id,
-                    Property.code.in_(set(chosen.values())),
-                )
-            )
-            titles = dict(result.all())
-        searches = list(
-            await session.scalars(
-                select(SearchResult)
-                .where(SearchResult.conversation_id.in_(conversations))
-                .order_by(SearchResult.created_at.desc())
-            )
-        )
-    found = {}
-    for h in handoffs_:
-        code = chosen.get(h.id)
-        if not code:
-            continue
-        row = next(
-            (r for s in searches if s.conversation_id == h.conversation_id
-             for r in s.results if isinstance(r, dict) and r.get("code") == code),
-            None,
-        )  # fmt: skip
-        found[h.id] = {
-            "code": code, "title": titles.get(code),
-            "estimate_label": option_estimate(h.summary.get("pedido") or {}, row),
-        }  # fmt: skip
-    return found
+        return await handoff_options(session, ctx.tenant_id, handoffs_)
 
 
 async def _handoff_rows(

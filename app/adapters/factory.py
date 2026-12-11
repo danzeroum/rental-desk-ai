@@ -19,12 +19,14 @@ from app.adapters.llm import AnthropicLLMClient, LLMClient
 from app.adapters.mailer import FakeMailer, Mailer, SmtpMailer
 from app.adapters.ollama_llm import OllamaLLMClient
 from app.adapters.openai_compatible_llm import OpenAICompatibleLLMClient
+from app.adapters.push import FakePushSender, FcmPushSender, PushError, PushSender
 from app.adapters.telegram import BotApiGateway, FakeTelegramGateway, TelegramGateway
 from app.adapters.transcriber import FakeTranscriber, OpenAICompatibleTranscriber, Transcriber
 from app.adapters.whatsapp import CloudApiGateway, FakeWhatsAppGateway, WhatsAppGateway
 from app.core.config import (
     Environment,
     LLMProvider,
+    PushProvider,
     Settings,
     TelegramProvider,
     TranscriberProvider,
@@ -119,6 +121,20 @@ def build_google_calendar(settings: Settings) -> GoogleCalendarApi | None:
         client_id=settings.google_oauth_client_id,
         client_secret=settings.google_oauth_client_secret.get_secret_value(),
     )
+
+
+def build_push(settings: Settings) -> PushSender:
+    """D098: FCM com a conta de serviço montada no contêiner; sem ela (ou ilegível), o fake —
+    o resto do sistema sobe e o erro aparece no log (push é pendência humana)."""
+    if settings.push_provider is not PushProvider.FCM:
+        return FakePushSender()
+    try:
+        return FcmPushSender.from_file(
+            project_id=settings.fcm_project_id, path=settings.fcm_credentials_file
+        )
+    except PushError:
+        log.error("credencial_fcm_invalida")
+        return FakePushSender()
 
 
 def build_keyring(settings: Settings) -> Keyring:

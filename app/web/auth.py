@@ -109,6 +109,10 @@ class MissingReasonError(AuthError):
     """Operador tentou entrar como suporte sem dizer o motivo."""
 
 
+class LockedError(AuthError):
+    """Conta ou endereço travados por excesso de tentativas (senha ou código)."""
+
+
 def totp_context(user_id: uuid.UUID) -> str:
     return f"totp:{user_id}"
 
@@ -190,12 +194,20 @@ class AuthService:
 
     async def login(self, email: str, password: str, ip: str) -> tuple[str, PanelSession]:
         """Confere a senha; devolve (token, sessão) no estágio de TOTP ou de cadastro de TOTP."""
+        user = await self.verify_password_login(email, password, ip)
+        stage = Stage.AWAITING_TOTP if user.totp_secret_enc else Stage.TOTP_SETUP
+        token = await self.create_session(user, stage)
+        return token, await self._require_session(token)
+
+    async def verify_password_login(self, email: str, password: str, ip: str) -> AppUser:
+        """Senha com as travas de sempre (IP, 5 erros → 15 min). Painel e app (D098) usam a
+        mesma conferência; quem chama decide o próximo passo."""
         ip_key = f"rd:login-ip:{ip}"
         attempts = await self.redis.incr(ip_key)
         if attempts == 1:
             await self.redis.expire(ip_key, IP_WINDOW_SECONDS)
         if attempts > IP_ATTEMPTS:
-            raise AuthError("Muitas tentativas deste endereço. Tente de novo em alguns minutos.")
+            raise LockedError("Muitas tentativas deste endereço. Tente de novo em alguns minutos.")
         now = self.clock()
         error: str | None = None
         async with global_session(self.db) as session:
@@ -206,11 +218,9 @@ class AuthService:
                 verify_password(_DUMMY_HASH, password)  # tempo parecido exista ou não a conta
                 raise AuthError(GENERIC_LOGIN_ERROR)
             if user.locked_until and user.locked_until > now:
-                raise AuthError("Conta bloqueada por excesso de tentativas. Tente em 15 minutos.")
+                raise LockedError("Conta bloqueada por excesso de tentativas. Tente em 15 minutos.")
             if verify_password(user.password_hash, password):
                 user.failed_logins, user.locked_until = 0, None
-                stage = Stage.AWAITING_TOTP if user.totp_secret_enc else Stage.TOTP_SETUP
-                token = await self.create_session(user, stage)
             else:
                 error = GENERIC_LOGIN_ERROR
                 user.failed_logins += 1
@@ -219,16 +229,26 @@ class AuthService:
                     log.warning("conta_bloqueada_por_tentativas", user_id=str(user.id))
         if error:  # levantado fora da transação para gravar a contagem de falhas
             raise AuthError(error)
-        return token, await self._require_session(token)
+        return user
 
     # --- TOTP -----------------------------------------------------------------------
 
     async def check_totp(self, token: str, data: PanelSession, code: str) -> PanelSession:
+        await self.verify_user_totp(data.user_uuid, code, panel_token=token)
+        data.stage = Stage.ACTIVE
+        await self.update_session(token, data)
+        return data
+
+    async def verify_user_totp(
+        self, user_id: uuid.UUID, code: str, *, panel_token: str | None = None
+    ) -> None:
+        """Código do autenticador, com a mesma trava de tentativas e de reuso do passo (D098:
+        o app usa esta conferência; sem sessão do painel, `panel_token` fica vazio)."""
         async with global_session(self.db) as session:
-            user = await session.get(AppUser, data.user_uuid)
+            user = await session.get(AppUser, user_id)
             if user is None or user.totp_secret_enc is None:
                 raise AuthError("Cadastre o autenticador primeiro.")
-            await self._limit_totp_attempts(user.id, token)
+            await self._limit_totp_attempts(user.id, panel_token)
             secret = self.keyring.decrypt(user.totp_secret_enc, context=totp_context(user.id))
             step = verify_totp(secret, code, self.clock())
             if step is None or not await self.redis.set(
@@ -237,19 +257,17 @@ class AuthService:
                 raise AuthError("Código inválido ou já usado. Confira o horário do celular.")
             await self.redis.delete(f"rd:totp-fail:{user.id}")
             user.last_login_at = self.clock()
-        data.stage = Stage.ACTIVE
-        await self.update_session(token, data)
-        return data
 
-    async def _limit_totp_attempts(self, user_id: uuid.UUID, token: str) -> None:
+    async def _limit_totp_attempts(self, user_id: uuid.UUID, token: str | None) -> None:
         key = f"rd:totp-fail:{user_id}"
         failures = await self.redis.incr(key)
         if failures == 1:
             await self.redis.expire(key, int(LOCK_FOR.total_seconds()))
         if failures > MAX_TOTP_ATTEMPTS:
-            await self.end_session(token)
+            if token is not None:
+                await self.end_session(token)
             log.warning("totp_tentativas_excedidas", user_id=str(user_id))
-            raise AuthError("Muitos códigos errados. Aguarde 15 minutos e entre de novo.")
+            raise LockedError("Muitos códigos errados. Aguarde 15 minutos e entre de novo.")
 
     async def start_totp_setup(self, token: str, data: PanelSession) -> str:
         if data.pending_totp_secret is None:

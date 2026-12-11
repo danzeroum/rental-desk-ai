@@ -22,6 +22,11 @@ PUBLIC_PREFIXES = ("/convite/", "/senha/nova/", "/privacidade/", "/ajuda/", "/we
 WEBCHAT_API = "/api/webchat/"
 """API pública do chat do site (D082): sem login nem CSRF de painel por desenho; protegida por
 origem autorizada por canal, sessão no cabeçalho e limites por IP (conferido abaixo)."""
+APP_API = "/api/v1/app/"
+"""API do app móvel (D098): Bearer (JWT), sem cookie, logo sem CSRF; conferida abaixo."""
+APP_PUBLIC = {
+    f"{APP_API}auth/{step}" for step in ("login", "totp", "escolher", "refresh", "logout")
+}
 
 
 @pytest.fixture
@@ -30,19 +35,24 @@ def panel(settings: Settings) -> Iterator[PanelClient]:
         yield client
 
 
-def _walk(routes: list[Any]) -> Iterator[APIRoute]:
+def _walk(routes: list[Any], prefix: str = "", owner: str = "") -> Iterator[tuple[str, APIRoute]]:
+    """Rotas com o caminho completo. FastAPI recente guarda o roteador incluído aninhado: a
+    rota direta de um roteador já traz o prefixo dele (`owner`); as incluídas nele, não."""
     for route in routes:
         if isinstance(route, APIRoute):
-            yield route
+            yield prefix + route.path, route
         elif (inner := getattr(route, "original_router", None)) is not None:
-            yield from _walk(inner.routes)  # roteador incluído (FastAPI recente guarda aninhado)
+            outer = getattr(route, "prefix", "") or ""
+            yield from _walk(inner.routes, prefix + owner + outer, getattr(inner, "prefix", ""))
 
 
-def _routes(panel: PanelClient) -> list[tuple[str, str]]:
+def _routes(
+    panel: PanelClient, methods: frozenset[str] = frozenset({"GET", "POST"})
+) -> list[tuple[str, str]]:
     found = []
-    for route in _walk(panel.app.routes):
-        path = re.sub(r"\{[^}]+\}", "00000000-0000-0000-0000-000000000000", route.path)
-        found += [(method, path) for method in route.methods or () if method in {"GET", "POST"}]
+    for full, route in _walk(panel.app.routes):
+        path = re.sub(r"\{[^}]+\}", "00000000-0000-0000-0000-000000000000", full)
+        found += [(method, path) for method in route.methods or () if method in methods]
     return found
 
 
@@ -70,7 +80,7 @@ def test_status_page_without_internal_details(panel: PanelClient) -> None:
 def test_every_private_route_requires_login(panel: PanelClient) -> None:
     checked = 0
     for method, path in _routes(panel):
-        if path in PUBLIC or path.startswith((*PUBLIC_PREFIXES, WEBCHAT_API)):
+        if path in PUBLIC or path.startswith((*PUBLIC_PREFIXES, WEBCHAT_API, APP_API)):
             continue
         response = panel.http.request(
             method, path, follow_redirects=False, data={"csrf": panel.csrf()}
@@ -85,12 +95,26 @@ def test_every_private_route_requires_login(panel: PanelClient) -> None:
 
 def test_every_post_requires_csrf(panel: PanelClient) -> None:
     for method, path in _routes(panel):
-        if method != "POST" or path.startswith(("/webhooks/", WEBCHAT_API)):
+        if method != "POST" or path.startswith(("/webhooks/", WEBCHAT_API, APP_API)):
             continue
         response = panel.http.post(path, data={"x": "1"}, follow_redirects=False)
         assert response.status_code in {303, 403}, (path, response.status_code)
         if response.status_code == 303:
             assert response.headers["location"] == "/login", path  # sem sessão, nem chega ao CSRF
+
+
+def test_every_app_api_route_requires_bearer(panel: PanelClient) -> None:
+    """API do app (D098): sem token, toda rota que não é das etapas do login responde 401 no
+    envelope, e cookie de sessão do painel não serve de credencial."""
+    every = frozenset({"GET", "POST", "PUT", "DELETE"})
+    routes = [(m, p) for m, p in _routes(panel, every) if p.startswith(APP_API)]
+    private = [(m, p) for m, p in routes if p not in APP_PUBLIC]
+    assert len(private) >= 30  # garante que a lista não ficou vazia por engano
+    assert {p for _, p in routes} >= APP_PUBLIC
+    for method, path in private:
+        response = panel.http.request(method, path, follow_redirects=False)
+        assert response.status_code == 401, (method, path, response.status_code)
+        assert response.json()["error"]["code"] == "UNAUTHENTICATED", (method, path)
 
 
 def test_webchat_api_refuses_requests_without_an_authorized_origin(panel: PanelClient) -> None:
