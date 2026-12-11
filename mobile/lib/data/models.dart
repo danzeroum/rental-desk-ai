@@ -40,12 +40,12 @@ enum TenantStatus {
   static TenantStatus parse(String v) => TenantStatus.values.firstWhere((s) => s.name == v);
   bool get outOfService => this == suspended || this == archived;
   String get label => switch (this) {
-        onboarding => 'Em implantação',
-        shadow => 'Modo sombra',
-        active => 'Atendendo',
-        suspended => 'Suspensa',
-        archived => 'Arquivada',
-      };
+    onboarding => 'Em implantação',
+    shadow => 'Modo sombra',
+    active => 'Atendendo',
+    suspended => 'Suspensa',
+    archived => 'Arquivada',
+  };
 }
 
 class UserInfo {
@@ -66,13 +66,13 @@ class TenantInfo {
     this.channelAlert,
   });
   factory TenantInfo.fromJson(Map<String, dynamic> j) => TenantInfo(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        status: TenantStatus.parse(j['status'] as String),
-        readOnly: j['read_only'] as bool? ?? false,
-        assistantPaused: j['assistant_paused'] as bool? ?? false,
-        channelAlert: j['channel_alert'] as String?,
-      );
+    id: j['id'] as String,
+    name: j['name'] as String,
+    status: TenantStatus.parse(j['status'] as String),
+    readOnly: j['read_only'] as bool? ?? false,
+    assistantPaused: j['assistant_paused'] as bool? ?? false,
+    channelAlert: j['channel_alert'] as String?,
+  );
   final String id, name;
   final TenantStatus status;
 
@@ -84,29 +84,24 @@ class TenantInfo {
   final String? channelAlert;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'status': status.name,
-        'read_only': readOnly,
-        'assistant_paused': assistantPaused,
-        'channel_alert': channelAlert,
-      };
+    'id': id,
+    'name': name,
+    'status': status.name,
+    'read_only': readOnly,
+    'assistant_paused': assistantPaused,
+    'channel_alert': channelAlert,
+  };
 }
 
 /// `GET /auth/me`: quem sou, em qual imobiliária e com qual papel.
 class Me {
-  const Me({
-    required this.user,
-    required this.tenant,
-    required this.role,
-    required this.duty,
-  });
+  const Me({required this.user, required this.tenant, required this.role, required this.duty});
   factory Me.fromJson(Map<String, dynamic> j) => Me(
-        user: UserInfo.fromJson(j['user'] as Map<String, dynamic>),
-        tenant: TenantInfo.fromJson(j['tenant'] as Map<String, dynamic>),
-        role: Role.parse(j['role'] as String),
-        duty: DutyStatus.parse(j['duty_status'] as String?),
-      );
+    user: UserInfo.fromJson(j['user'] as Map<String, dynamic>),
+    tenant: TenantInfo.fromJson(j['tenant'] as Map<String, dynamic>),
+    role: Role.parse(j['role'] as String),
+    duty: DutyStatus.parse(j['duty_status'] as String?),
+  );
   final UserInfo user;
   final TenantInfo tenant;
   final Role role;
@@ -119,20 +114,20 @@ class Me {
       Me(user: user, tenant: tenant ?? this.tenant, role: role, duty: duty ?? this.duty);
 
   Map<String, dynamic> toJson() => {
-        'user': user.toJson(),
-        'tenant': tenant.toJson(),
-        'role': role.name,
-        'duty_status': duty.name,
-      };
+    'user': user.toJson(),
+    'tenant': tenant.toJson(),
+    'role': role.name,
+    'duty_status': duty.name,
+  };
 }
 
 class TenantChoice {
   const TenantChoice({required this.id, required this.name, required this.role});
   factory TenantChoice.fromJson(Map<String, dynamic> j) => TenantChoice(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        role: Role.parse(j['role'] as String),
-      );
+    id: j['id'] as String,
+    name: j['name'] as String,
+    role: Role.parse(j['role'] as String),
+  );
   final String id, name;
   final Role role;
 }
@@ -171,11 +166,11 @@ class TokenPair extends LoginStep {
     required this.me,
   });
   factory TokenPair.fromJson(Map<String, dynamic> j) => TokenPair(
-        accessToken: j['access_token'] as String,
-        refreshToken: j['refresh_token'] as String,
-        expiresIn: j['expires_in'] as int? ?? 900,
-        me: Me.fromJson(j['session'] as Map<String, dynamic>),
-      );
+    accessToken: j['access_token'] as String,
+    refreshToken: j['refresh_token'] as String,
+    expiresIn: j['expires_in'] as int? ?? 900,
+    me: Me.fromJson(j['session'] as Map<String, dynamic>),
+  );
   final String accessToken, refreshToken;
   final int expiresIn;
   final Me me;
@@ -190,10 +185,10 @@ enum Channel {
 
   static Channel parse(String v) => Channel.values.firstWhere((c) => c.name == v);
   String get label => switch (this) {
-        whatsapp => 'WhatsApp',
-        telegram => 'Telegram',
-        web => 'Chat do site',
-      };
+    whatsapp => 'WhatsApp',
+    telegram => 'Telegram',
+    web => 'Chat do site',
+  };
 }
 
 enum HandoffStatus {
@@ -211,7 +206,11 @@ enum Outcome {
 
   static Outcome? tryParse(String? v) =>
       v == null ? null : Outcome.values.firstWhere((o) => o.name == v);
-  String get label => switch (this) { won => 'Fechou', lost => 'Perdeu', pending => 'Pendente' };
+  String get label => switch (this) {
+    won => 'Fechou',
+    lost => 'Perdeu',
+    pending => 'Pendente',
+  };
 }
 
 enum HandoffFilter {
@@ -236,14 +235,13 @@ class PersonRef {
 class HandoffOption {
   const HandoffOption({required this.code, this.title, this.estimateLabel});
   factory HandoffOption.fromJson(Map<String, dynamic> j) => HandoffOption(
-        code: j['code'] as String,
-        title: j['title'] as String?,
-        estimateLabel: j['estimate_label'] as String?,
-      );
+    code: j['code'] as String,
+    title: j['title'] as String?,
+    estimateLabel: j['estimate_label'] as String?,
+  );
   final String code;
   final String? title, estimateLabel;
-  Map<String, dynamic> toJson() =>
-      {'code': code, 'title': title, 'estimate_label': estimateLabel};
+  Map<String, dynamic> toJson() => {'code': code, 'title': title, 'estimate_label': estimateLabel};
 }
 
 class Handoff {
@@ -272,32 +270,32 @@ class Handoff {
   });
 
   factory Handoff.fromJson(Map<String, dynamic> j) => Handoff(
-        id: j['id'] as String,
-        conversationId: j['conversation_id'] as String,
-        status: HandoffStatus.parse(j['status'] as String),
-        reasonLabel: j['reason_label'] as String,
-        summary: j['summary'] as String,
-        channel: Channel.parse(j['channel'] as String),
-        createdAt: _dtReq(j['created_at']),
-        guestName: j['guest_name'] as String? ?? 'Cliente',
-        guestContact: j['guest_contact'] as String?,
-        assumedBy: j['assumed_by'] == null
-            ? null
-            : PersonRef.fromJson(j['assumed_by'] as Map<String, dynamic>),
-        assumedByMe: j['assumed_by_me'] as bool? ?? false,
-        assumedAt: _dt(j['assumed_at']),
-        outcome: Outcome.tryParse(j['outcome'] as String?),
-        notes: j['notes'] as String?,
-        optedOut: j['opted_out'] as bool? ?? false,
-        unreadCount: j['unread_count'] as int? ?? 0,
-        option: j['option'] == null
-            ? null
-            : HandoffOption.fromJson(j['option'] as Map<String, dynamic>),
-        visitId: j['visit_id'] as String?,
-        canSetOutcome: j['can_set_outcome'] as bool? ?? false,
-        canReply: j['can_reply'] as bool? ?? false,
-        simulated: j['simulated'] as bool? ?? false,
-      );
+    id: j['id'] as String,
+    conversationId: j['conversation_id'] as String,
+    status: HandoffStatus.parse(j['status'] as String),
+    reasonLabel: j['reason_label'] as String,
+    summary: j['summary'] as String,
+    channel: Channel.parse(j['channel'] as String),
+    createdAt: _dtReq(j['created_at']),
+    guestName: j['guest_name'] as String? ?? 'Cliente',
+    guestContact: j['guest_contact'] as String?,
+    assumedBy: j['assumed_by'] == null
+        ? null
+        : PersonRef.fromJson(j['assumed_by'] as Map<String, dynamic>),
+    assumedByMe: j['assumed_by_me'] as bool? ?? false,
+    assumedAt: _dt(j['assumed_at']),
+    outcome: Outcome.tryParse(j['outcome'] as String?),
+    notes: j['notes'] as String?,
+    optedOut: j['opted_out'] as bool? ?? false,
+    unreadCount: j['unread_count'] as int? ?? 0,
+    option: j['option'] == null
+        ? null
+        : HandoffOption.fromJson(j['option'] as Map<String, dynamic>),
+    visitId: j['visit_id'] as String?,
+    canSetOutcome: j['can_set_outcome'] as bool? ?? false,
+    canReply: j['can_reply'] as bool? ?? false,
+    simulated: j['simulated'] as bool? ?? false,
+  );
 
   final String id, conversationId, reasonLabel, summary, guestName;
   final HandoffStatus status;
@@ -318,52 +316,52 @@ class Handoff {
   final bool canSetOutcome, canReply, simulated;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'conversation_id': conversationId,
-        'status': status.name,
-        'reason_label': reasonLabel,
-        'summary': summary,
-        'channel': channel.name,
-        'created_at': _iso(createdAt),
-        'guest_name': guestName,
-        'guest_contact': guestContact,
-        'assumed_by': assumedBy?.toJson(),
-        'assumed_by_me': assumedByMe,
-        'assumed_at': _iso(assumedAt),
-        'outcome': outcome?.name,
-        'notes': notes,
-        'opted_out': optedOut,
-        'unread_count': unreadCount,
-        'option': option?.toJson(),
-        'visit_id': visitId,
-        'can_set_outcome': canSetOutcome,
-        'can_reply': canReply,
-        'simulated': simulated,
-      };
+    'id': id,
+    'conversation_id': conversationId,
+    'status': status.name,
+    'reason_label': reasonLabel,
+    'summary': summary,
+    'channel': channel.name,
+    'created_at': _iso(createdAt),
+    'guest_name': guestName,
+    'guest_contact': guestContact,
+    'assumed_by': assumedBy?.toJson(),
+    'assumed_by_me': assumedByMe,
+    'assumed_at': _iso(assumedAt),
+    'outcome': outcome?.name,
+    'notes': notes,
+    'opted_out': optedOut,
+    'unread_count': unreadCount,
+    'option': option?.toJson(),
+    'visit_id': visitId,
+    'can_set_outcome': canSetOutcome,
+    'can_reply': canReply,
+    'simulated': simulated,
+  };
 }
 
 class HandoffCounts {
   const HandoffCounts({required this.abertas, required this.semDesfecho, required this.todas});
   factory HandoffCounts.fromJson(Map<String, dynamic> j) => HandoffCounts(
-        abertas: j['abertas'] as int,
-        semDesfecho: j['sem_desfecho'] as int,
-        todas: j['todas'] as int,
-      );
+    abertas: j['abertas'] as int,
+    semDesfecho: j['sem_desfecho'] as int,
+    todas: j['todas'] as int,
+  );
   final int abertas, semDesfecho, todas;
   int of(HandoffFilter f) => switch (f) {
-        HandoffFilter.abertas => abertas,
-        HandoffFilter.semDesfecho => semDesfecho,
-        HandoffFilter.todas => todas,
-      };
+    HandoffFilter.abertas => abertas,
+    HandoffFilter.semDesfecho => semDesfecho,
+    HandoffFilter.todas => todas,
+  };
 }
 
 class HandoffPage {
   const HandoffPage({required this.items, required this.counts, this.nextCursor});
   factory HandoffPage.fromJson(Map<String, dynamic> j) => HandoffPage(
-        items: _list(j['items'], Handoff.fromJson),
-        counts: HandoffCounts.fromJson(j['counts'] as Map<String, dynamic>),
-        nextCursor: j['next_cursor'] as String?,
-      );
+    items: _list(j['items'], Handoff.fromJson),
+    counts: HandoffCounts.fromJson(j['counts'] as Map<String, dynamic>),
+    nextCursor: j['next_cursor'] as String?,
+  );
   final List<Handoff> items;
   final HandoffCounts counts;
   final String? nextCursor;
@@ -388,8 +386,9 @@ enum DeliveryStatus {
   failed,
   simulated;
 
+  /// Valor desconhecido (servidor mais novo que o app) vira `null` em vez de quebrar a tela.
   static DeliveryStatus? tryParse(String? v) =>
-      v == null ? null : DeliveryStatus.values.firstWhere((s) => s.name == v);
+      DeliveryStatus.values.where((s) => s.name == v).firstOrNull;
 }
 
 class ChatMessage {
@@ -406,16 +405,16 @@ class ChatMessage {
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
-        id: j['id'] as String,
-        sender: SenderType.parse(j['sender_type'] as String),
-        text: j['text'] as String? ?? '',
-        createdAt: _dtReq(j['created_at']),
-        kind: j['kind'] as String? ?? 'text',
-        senderName: j['sender_name'] as String?,
-        delivery: DeliveryStatus.tryParse(j['delivery_status'] as String?),
-        deliveryError: j['delivery_error'] as String?,
-        viaBusinessApp: j['via_business_app'] as bool? ?? false,
-      );
+    id: j['id'] as String,
+    sender: SenderType.parse(j['sender_type'] as String),
+    text: j['text'] as String? ?? '',
+    createdAt: _dtReq(j['created_at']),
+    kind: j['kind'] as String? ?? 'text',
+    senderName: j['sender_name'] as String?,
+    delivery: DeliveryStatus.tryParse(j['delivery_status'] as String?),
+    deliveryError: j['delivery_error'] as String?,
+    viaBusinessApp: j['via_business_app'] as bool? ?? false,
+  );
 
   final String id, text, kind;
   final SenderType sender;
@@ -427,24 +426,24 @@ class ChatMessage {
   final bool viaBusinessApp;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'sender_type': sender.name,
-        'text': text,
-        'created_at': _iso(createdAt),
-        'kind': kind,
-        'sender_name': senderName,
-        'delivery_status': delivery?.name,
-        'delivery_error': deliveryError,
-        'via_business_app': viaBusinessApp,
-      };
+    'id': id,
+    'sender_type': sender.name,
+    'text': text,
+    'created_at': _iso(createdAt),
+    'kind': kind,
+    'sender_name': senderName,
+    'delivery_status': delivery?.name,
+    'delivery_error': deliveryError,
+    'via_business_app': viaBusinessApp,
+  };
 }
 
 class MessagePage {
   const MessagePage({required this.items, required this.hasMore});
   factory MessagePage.fromJson(Map<String, dynamic> j) => MessagePage(
-        items: _list(j['items'], ChatMessage.fromJson),
-        hasMore: j['has_more'] as bool? ?? false,
-      );
+    items: _list(j['items'], ChatMessage.fromJson),
+    hasMore: j['has_more'] as bool? ?? false,
+  );
 
   /// Ordem cronológica (mais antiga primeiro).
   final List<ChatMessage> items;
@@ -463,8 +462,11 @@ class WhatsAppWindow {
         );
   final bool applies, canSendFreeform;
   final DateTime? expiresAt;
-  Map<String, dynamic> toJson() =>
-      {'applies': applies, 'can_send_freeform': canSendFreeform, 'expires_at': _iso(expiresAt)};
+  Map<String, dynamic> toJson() => {
+    'applies': applies,
+    'can_send_freeform': canSendFreeform,
+    'expires_at': _iso(expiresAt),
+  };
 }
 
 enum ConversationStatus {
@@ -492,20 +494,18 @@ class ConversationDetail {
   });
 
   factory ConversationDetail.fromJson(Map<String, dynamic> j) => ConversationDetail(
-        id: j['id'] as String,
-        channel: Channel.parse(j['channel'] as String),
-        status: ConversationStatus.parse(j['status'] as String),
-        guestName: j['guest_name'] as String? ?? 'Cliente',
-        window: WhatsAppWindow.fromJson(j['whatsapp_window'] as Map<String, dynamic>?),
-        handoff: j['handoff'] == null
-            ? null
-            : Handoff.fromJson(j['handoff'] as Map<String, dynamic>),
-        mutedUntil: _dt(j['muted_until']),
-        guestContact: j['guest_contact'] as String?,
-        optedOut: j['opted_out'] as bool? ?? false,
-        canReply: j['can_reply'] as bool? ?? false,
-        replyBlockReason: j['reply_block_reason'] as String?,
-      );
+    id: j['id'] as String,
+    channel: Channel.parse(j['channel'] as String),
+    status: ConversationStatus.parse(j['status'] as String),
+    guestName: j['guest_name'] as String? ?? 'Cliente',
+    window: WhatsAppWindow.fromJson(j['whatsapp_window'] as Map<String, dynamic>?),
+    handoff: j['handoff'] == null ? null : Handoff.fromJson(j['handoff'] as Map<String, dynamic>),
+    mutedUntil: _dt(j['muted_until']),
+    guestContact: j['guest_contact'] as String?,
+    optedOut: j['opted_out'] as bool? ?? false,
+    canReply: j['can_reply'] as bool? ?? false,
+    replyBlockReason: j['reply_block_reason'] as String?,
+  );
 
   final String id, guestName;
   final Channel channel;
@@ -524,28 +524,28 @@ class ConversationDetail {
   bool get assistantMuted => status == ConversationStatus.human;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'channel': channel.name,
-        'status': status.name,
-        'guest_name': guestName,
-        'whatsapp_window': window.toJson(),
-        'handoff': handoff?.toJson(),
-        'muted_until': _iso(mutedUntil),
-        'guest_contact': guestContact,
-        'opted_out': optedOut,
-        'can_reply': canReply,
-        'reply_block_reason': replyBlockReason,
-      };
+    'id': id,
+    'channel': channel.name,
+    'status': status.name,
+    'guest_name': guestName,
+    'whatsapp_window': window.toJson(),
+    'handoff': handoff?.toJson(),
+    'muted_until': _iso(mutedUntil),
+    'guest_contact': guestContact,
+    'opted_out': optedOut,
+    'can_reply': canReply,
+    'reply_block_reason': replyBlockReason,
+  };
 }
 
 /// Template aprovado pela Meta (texto final montado pelo servidor; o app só escolhe).
 class MessageTemplate {
   const MessageTemplate({required this.name, required this.label, required this.preview});
   factory MessageTemplate.fromJson(Map<String, dynamic> j) => MessageTemplate(
-        name: j['name'] as String,
-        label: j['label'] as String,
-        preview: j['preview'] as String,
-      );
+    name: j['name'] as String,
+    label: j['label'] as String,
+    preview: j['preview'] as String,
+  );
   final String name, label, preview;
 }
 
@@ -559,11 +559,11 @@ enum VisitStatus {
 
   static VisitStatus parse(String v) => VisitStatus.values.firstWhere((s) => s.name == v);
   String get label => switch (this) {
-        hold => 'Pré-agendada',
-        confirmed => 'Confirmada',
-        cancelled => 'Cancelada',
-        expired => 'Expirada',
-      };
+    hold => 'Pré-agendada',
+    confirmed => 'Confirmada',
+    cancelled => 'Cancelada',
+    expired => 'Expirada',
+  };
 }
 
 enum VisitPeriod { hoje, semana }
@@ -587,21 +587,21 @@ class Visit {
   });
 
   factory Visit.fromJson(Map<String, dynamic> j) => Visit(
-        id: j['id'] as String,
-        startsAt: _dtReq(j['starts_at']),
-        endsAt: _dtReq(j['ends_at']),
-        status: VisitStatus.parse(j['status'] as String),
-        broker: PersonRef.fromJson(j['broker'] as Map<String, dynamic>),
-        propertyCode: j['property_code'] as String?,
-        propertyTitle: j['property_title'] as String?,
-        neighborhood: j['neighborhood'] as String?,
-        mapsQuery: j['maps_query'] as String?,
-        holdExpiresAt: _dt(j['hold_expires_at']),
-        conversationId: j['conversation_id'] as String?,
-        handoffId: j['handoff_id'] as String?,
-        guestName: j['guest_name'] as String?,
-        canAct: j['can_act'] as bool? ?? false,
-      );
+    id: j['id'] as String,
+    startsAt: _dtReq(j['starts_at']),
+    endsAt: _dtReq(j['ends_at']),
+    status: VisitStatus.parse(j['status'] as String),
+    broker: PersonRef.fromJson(j['broker'] as Map<String, dynamic>),
+    propertyCode: j['property_code'] as String?,
+    propertyTitle: j['property_title'] as String?,
+    neighborhood: j['neighborhood'] as String?,
+    mapsQuery: j['maps_query'] as String?,
+    holdExpiresAt: _dt(j['hold_expires_at']),
+    conversationId: j['conversation_id'] as String?,
+    handoffId: j['handoff_id'] as String?,
+    guestName: j['guest_name'] as String?,
+    canAct: j['can_act'] as bool? ?? false,
+  );
 
   final String id;
   final DateTime startsAt, endsAt;
@@ -616,21 +616,21 @@ class Visit {
   final bool canAct;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'starts_at': _iso(startsAt),
-        'ends_at': _iso(endsAt),
-        'status': status.name,
-        'broker': broker.toJson(),
-        'property_code': propertyCode,
-        'property_title': propertyTitle,
-        'neighborhood': neighborhood,
-        'maps_query': mapsQuery,
-        'hold_expires_at': _iso(holdExpiresAt),
-        'conversation_id': conversationId,
-        'handoff_id': handoffId,
-        'guest_name': guestName,
-        'can_act': canAct,
-      };
+    'id': id,
+    'starts_at': _iso(startsAt),
+    'ends_at': _iso(endsAt),
+    'status': status.name,
+    'broker': broker.toJson(),
+    'property_code': propertyCode,
+    'property_title': propertyTitle,
+    'neighborhood': neighborhood,
+    'maps_query': mapsQuery,
+    'hold_expires_at': _iso(holdExpiresAt),
+    'conversation_id': conversationId,
+    'handoff_id': handoffId,
+    'guest_name': guestName,
+    'can_act': canAct,
+  };
 }
 
 // ------------------------------------------------------------------ catálogo e datas
@@ -648,16 +648,16 @@ class PropertySummary {
     this.highlights = const [],
   });
   factory PropertySummary.fromJson(Map<String, dynamic> j) => PropertySummary(
-        code: j['code'] as String,
-        title: j['title'] as String,
-        neighborhood: j['neighborhood'] as String?,
-        typeLabel: j['type_label'] as String?,
-        bedrooms: j['bedrooms'] as int?,
-        maxGuests: j['max_guests'] as int?,
-        priceLabel: j['price_label'] as String?,
-        modalities: ((j['modalities'] as List?) ?? const []).cast<String>(),
-        highlights: ((j['highlights'] as List?) ?? const []).cast<String>(),
-      );
+    code: j['code'] as String,
+    title: j['title'] as String,
+    neighborhood: j['neighborhood'] as String?,
+    typeLabel: j['type_label'] as String?,
+    bedrooms: j['bedrooms'] as int?,
+    maxGuests: j['max_guests'] as int?,
+    priceLabel: j['price_label'] as String?,
+    modalities: ((j['modalities'] as List?) ?? const []).cast<String>(),
+    highlights: ((j['highlights'] as List?) ?? const []).cast<String>(),
+  );
   final String code, title;
   final String? neighborhood, typeLabel;
   final int? bedrooms, maxGuests;
@@ -667,16 +667,16 @@ class PropertySummary {
   final List<String> modalities, highlights;
 
   Map<String, dynamic> toJson() => {
-        'code': code,
-        'title': title,
-        'neighborhood': neighborhood,
-        'type_label': typeLabel,
-        'bedrooms': bedrooms,
-        'max_guests': maxGuests,
-        'price_label': priceLabel,
-        'modalities': modalities,
-        'highlights': highlights,
-      };
+    'code': code,
+    'title': title,
+    'neighborhood': neighborhood,
+    'type_label': typeLabel,
+    'bedrooms': bedrooms,
+    'max_guests': maxGuests,
+    'price_label': priceLabel,
+    'modalities': modalities,
+    'highlights': highlights,
+  };
 }
 
 class PropertyDetail {
@@ -687,11 +687,11 @@ class PropertyDetail {
     this.notes,
   });
   factory PropertyDetail.fromJson(Map<String, dynamic> j) => PropertyDetail(
-        summary: PropertySummary.fromJson(j),
-        fichaLines: ((j['ficha_lines'] as List?) ?? const []).cast<String>(),
-        photosUrl: j['photos_url'] as String?,
-        notes: j['public_notes'] as String?,
-      );
+    summary: PropertySummary.fromJson(j),
+    fichaLines: ((j['ficha_lines'] as List?) ?? const []).cast<String>(),
+    photosUrl: j['photos_url'] as String?,
+    notes: j['public_notes'] as String?,
+  );
   final PropertySummary summary;
 
   /// Linhas da ficha, montadas pelo template do servidor (mesma fonte do cartão do WhatsApp).
@@ -710,11 +710,11 @@ class CatalogQuery {
       text.trim().isEmpty && neighborhood == null && minBedrooms == null && maxPriceCents == null;
 
   Map<String, dynamic> toQuery() => {
-        if (text.trim().isNotEmpty) 'q': text.trim(),
-        'bairro': ?neighborhood,
-        'quartos_min': ?minBedrooms,
-        'valor_max_centavos': ?maxPriceCents,
-      };
+    if (text.trim().isNotEmpty) 'q': text.trim(),
+    'bairro': ?neighborhood,
+    'quartos_min': ?minBedrooms,
+    'valor_max_centavos': ?maxPriceCents,
+  };
 
   @override
   bool operator ==(Object other) =>
@@ -731,9 +731,9 @@ class CatalogQuery {
 class CatalogPage {
   const CatalogPage({required this.items, required this.neighborhoods});
   factory CatalogPage.fromJson(Map<String, dynamic> j) => CatalogPage(
-        items: _list(j['items'], PropertySummary.fromJson),
-        neighborhoods: ((j['neighborhoods'] as List?) ?? const []).cast<String>(),
-      );
+    items: _list(j['items'], PropertySummary.fromJson),
+    neighborhoods: ((j['neighborhoods'] as List?) ?? const []).cast<String>(),
+  );
   final List<PropertySummary> items;
   final List<String> neighborhoods;
 }
@@ -755,13 +755,13 @@ class DateBlock {
     this.canRemove = false,
   });
   factory DateBlock.fromJson(Map<String, dynamic> j) => DateBlock(
-        id: j['id'] as String,
-        startDate: j['start_date'] as String,
-        endDate: j['end_date'] as String,
-        sourceLabel: j['source_label'] as String,
-        note: j['note'] as String?,
-        canRemove: j['can_remove'] as bool? ?? false,
-      );
+    id: j['id'] as String,
+    startDate: j['start_date'] as String,
+    endDate: j['end_date'] as String,
+    sourceLabel: j['source_label'] as String,
+    note: j['note'] as String?,
+    canRemove: j['can_remove'] as bool? ?? false,
+  );
 
   /// Check-in inclusivo / check-out exclusivo (CLAUDE.md, regra 4). ISO "AAAA-MM-DD".
   final String id, startDate, endDate, sourceLabel;
@@ -769,13 +769,13 @@ class DateBlock {
   final bool canRemove;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'start_date': startDate,
-        'end_date': endDate,
-        'source_label': sourceLabel,
-        'note': note,
-        'can_remove': canRemove,
-      };
+    'id': id,
+    'start_date': startDate,
+    'end_date': endDate,
+    'source_label': sourceLabel,
+    'note': note,
+    'can_remove': canRemove,
+  };
 }
 
 class Availability {
@@ -789,17 +789,17 @@ class Availability {
     this.canBlock = false,
   });
   factory Availability.fromJson(Map<String, dynamic> j) => Availability(
-        code: j['code'] as String,
-        month: j['month'] as String,
-        days: {
-          for (final d in (j['days'] as List).cast<Map<String, dynamic>>())
-            d['date'] as String: DayStatus.parse(d['status'] as String),
-        },
-        blocks: _list(j['blocks'], DateBlock.fromJson),
-        stale: j['stale'] as bool? ?? false,
-        updatedAt: _dt(j['updated_at']),
-        canBlock: j['can_block'] as bool? ?? false,
-      );
+    code: j['code'] as String,
+    month: j['month'] as String,
+    days: {
+      for (final d in (j['days'] as List).cast<Map<String, dynamic>>())
+        d['date'] as String: DayStatus.parse(d['status'] as String),
+    },
+    blocks: _list(j['blocks'], DateBlock.fromJson),
+    stale: j['stale'] as bool? ?? false,
+    updatedAt: _dt(j['updated_at']),
+    canBlock: j['can_block'] as bool? ?? false,
+  );
   final String code;
 
   /// "2026-12".
@@ -822,7 +822,11 @@ enum ResultsPeriod {
 
   const ResultsPeriod(this.label);
   final String label;
-  String get wire => switch (this) { hoje => 'hoje', d7 => '7d', d30 => '30d' };
+  String get wire => switch (this) {
+    hoje => 'hoje',
+    d7 => '7d',
+    d30 => '30d',
+  };
 }
 
 class TeamMetric {
@@ -834,12 +838,12 @@ class TeamMetric {
     this.avgResponseMinutes,
   });
   factory TeamMetric.fromJson(Map<String, dynamic> j) => TeamMetric(
-        user: PersonRef.fromJson(j['user'] as Map<String, dynamic>),
-        handoffs: j['handoffs'] as int,
-        won: j['won'] as int,
-        lost: j['lost'] as int,
-        avgResponseMinutes: j['avg_response_minutes'] as int?,
-      );
+    user: PersonRef.fromJson(j['user'] as Map<String, dynamic>),
+    handoffs: j['handoffs'] as int,
+    won: j['won'] as int,
+    lost: j['lost'] as int,
+    avgResponseMinutes: j['avg_response_minutes'] as int?,
+  );
   final PersonRef user;
   final int handoffs, won, lost;
   final int? avgResponseMinutes;
@@ -860,18 +864,18 @@ class Results {
     this.team = const [],
   });
   factory Results.fromJson(Map<String, dynamic> j) => Results(
-        scope: j['scope'] as String,
-        rangeLabel: j['range_label'] as String,
-        contacts: j['contacts'] as int? ?? 0,
-        handoffs: j['handoffs'] as int,
-        openHandoffs: j['open_handoffs'] as int,
-        won: j['won'] as int,
-        lost: j['lost'] as int,
-        pending: j['pending'] as int,
-        avgWaitMinutes: j['avg_wait_minutes'] as int?,
-        offeredValueCents: j['offered_value_cents'] as int?,
-        team: _list(j['team'], TeamMetric.fromJson),
-      );
+    scope: j['scope'] as String,
+    rangeLabel: j['range_label'] as String,
+    contacts: j['contacts'] as int? ?? 0,
+    handoffs: j['handoffs'] as int,
+    openHandoffs: j['open_handoffs'] as int,
+    won: j['won'] as int,
+    lost: j['lost'] as int,
+    pending: j['pending'] as int,
+    avgWaitMinutes: j['avg_wait_minutes'] as int?,
+    offeredValueCents: j['offered_value_cents'] as int?,
+    team: _list(j['team'], TeamMetric.fromJson),
+  );
 
   /// `tenant` (gestor: a imobiliária toda) ou `me` (corretor: só as próprias passagens).
   final String scope;
@@ -898,30 +902,30 @@ class TeamMember {
     this.isMe = false,
   });
   factory TeamMember.fromJson(Map<String, dynamic> j) => TeamMember(
-        id: j['id'] as String,
-        name: j['name'] as String,
-        email: j['email'] as String,
-        role: Role.parse(j['role'] as String),
-        duty: DutyStatus.parse(j['duty_status'] as String?),
-        active: j['active'] as bool? ?? true,
-        pendingInvite: j['pending_invite'] as bool? ?? false,
-        isMe: j['is_me'] as bool? ?? false,
-      );
+    id: j['id'] as String,
+    name: j['name'] as String,
+    email: j['email'] as String,
+    role: Role.parse(j['role'] as String),
+    duty: DutyStatus.parse(j['duty_status'] as String?),
+    active: j['active'] as bool? ?? true,
+    pendingInvite: j['pending_invite'] as bool? ?? false,
+    isMe: j['is_me'] as bool? ?? false,
+  );
   final String id, name, email;
   final Role role;
   final DutyStatus duty;
   final bool active, pendingInvite, isMe;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'email': email,
-        'role': role.name,
-        'duty_status': duty.name,
-        'active': active,
-        'pending_invite': pendingInvite,
-        'is_me': isMe,
-      };
+    'id': id,
+    'name': name,
+    'email': email,
+    'role': role.name,
+    'duty_status': duty.name,
+    'active': active,
+    'pending_invite': pendingInvite,
+    'is_me': isMe,
+  };
 }
 
 enum ChannelHealthLevel {
@@ -944,13 +948,13 @@ class ChannelHealth {
     this.lastOutboundAt,
   });
   factory ChannelHealth.fromJson(Map<String, dynamic> j) => ChannelHealth(
-        channel: Channel.parse(j['channel'] as String),
-        enabled: j['enabled'] as bool,
-        level: ChannelHealthLevel.parse(j['health'] as String),
-        detail: j['detail'] as String,
-        lastInboundAt: _dt(j['last_inbound_at']),
-        lastOutboundAt: _dt(j['last_outbound_at']),
-      );
+    channel: Channel.parse(j['channel'] as String),
+    enabled: j['enabled'] as bool,
+    level: ChannelHealthLevel.parse(j['health'] as String),
+    detail: j['detail'] as String,
+    lastInboundAt: _dt(j['last_inbound_at']),
+    lastOutboundAt: _dt(j['last_outbound_at']),
+  );
   final Channel channel;
   final bool enabled;
   final ChannelHealthLevel level;
@@ -963,15 +967,18 @@ class ChannelHealth {
 typedef BrokerHours = Map<int, List<(String, String)>>;
 
 BrokerHours brokerHoursFromJson(Map<String, dynamic> j) => {
-      for (var d = 0; d < 7; d++)
-        d: ((j['$d'] as List?) ?? const [])
-            .map((s) => ((s as List)[0] as String, s[1] as String))
-            .toList(),
-    };
+  for (var d = 0; d < 7; d++)
+    d: ((j['$d'] as List?) ?? const [])
+        .map((s) => ((s as List)[0] as String, s[1] as String))
+        .toList(),
+};
 
 Map<String, dynamic> brokerHoursToJson(BrokerHours h) => {
-      for (final e in h.entries) '${e.key}': [for (final s in e.value) [s.$1, s.$2]],
-    };
+  for (final e in h.entries)
+    '${e.key}': [
+      for (final s in e.value) [s.$1, s.$2],
+    ],
+};
 
 class TenantSettings {
   const TenantSettings({
@@ -982,12 +989,12 @@ class TenantSettings {
     required this.channels,
   });
   factory TenantSettings.fromJson(Map<String, dynamic> j) => TenantSettings(
-        assistantPaused: j['assistant_paused'] as bool,
-        assistantName: j['assistant_name'] as String,
-        hours: brokerHoursFromJson(j['broker_hours'] as Map<String, dynamic>),
-        humanTakeoverMinutes: j['human_takeover_minutes'] as int,
-        channels: _list(j['channels'], ChannelHealth.fromJson),
-      );
+    assistantPaused: j['assistant_paused'] as bool,
+    assistantName: j['assistant_name'] as String,
+    hours: brokerHoursFromJson(j['broker_hours'] as Map<String, dynamic>),
+    humanTakeoverMinutes: j['human_takeover_minutes'] as int,
+    channels: _list(j['channels'], ChannelHealth.fromJson),
+  );
   final bool assistantPaused;
   final String assistantName;
   final BrokerHours hours;

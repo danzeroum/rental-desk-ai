@@ -34,9 +34,9 @@ const desktop = Size(1366, 900);
 
 class TestEnv {
   TestEnv({TestClock? clock})
-      : clock = clock ?? TestClock(),
-        store = MemorySecureStore(),
-        push = FakePushService() {
+    : clock = clock ?? TestClock(),
+      store = MemorySecureStore(),
+      push = FakePushService() {
     server = DemoServer(clock: this.clock.call);
   }
 
@@ -46,23 +46,22 @@ class TestEnv {
   late final DemoServer server;
 
   List<Override> get overrides => [
-        configProvider.overrideWithValue(const AppConfig(apiBaseUrl: '', demoMode: true)),
-        secureStoreProvider.overrideWithValue(store),
-        clockProvider.overrideWithValue(clock.call),
-        demoServerProvider.overrideWithValue(server),
-        demoLatencyProvider.overrideWithValue(Duration.zero),
-        pushServiceProvider.overrideWithValue(push),
-      ];
+    configProvider.overrideWithValue(const AppConfig(apiBaseUrl: '', demoMode: true)),
+    secureStoreProvider.overrideWithValue(store),
+    clockProvider.overrideWithValue(clock.call),
+    demoServerProvider.overrideWithValue(server),
+    demoLatencyProvider.overrideWithValue(Duration.zero),
+    pushServiceProvider.overrideWithValue(push),
+  ];
 
-  ProviderContainer container() =>
-      ProviderContainer(overrides: overrides, retry: (_, _) => null);
+  ProviderContainer container() => ProviderContainer(overrides: overrides, retry: (_, _) => null);
 
   /// Cliente "de outro aparelho" no mesmo servidor (ex.: corretor sendo revogado).
   DemoAppApi client({void Function()? onSessionEnded}) => DemoAppApi(
-        server: server,
-        tokens: TokenStore(MemorySecureStore()),
-        onSessionEnded: onSessionEnded,
-      );
+    server: server,
+    tokens: TokenStore(MemorySecureStore()),
+    onSessionEnded: onSessionEnded,
+  );
 }
 
 Future<void> setSize(WidgetTester tester, Size size) async {
@@ -74,12 +73,14 @@ Future<void> setSize(WidgetTester tester, Size size) async {
 Future<TestEnv> pumpApp(WidgetTester tester, {TestEnv? env, Size size = phone}) async {
   final e = env ?? TestEnv();
   await setSize(tester, size);
-  await tester.pumpWidget(ProviderScope(
-    key: UniqueKey(), // cada chamada é uma abertura nova do app
-    overrides: e.overrides,
-    retry: (_, _) => null,
-    child: const AssistenteCertoApp(),
-  ));
+  await tester.pumpWidget(
+    ProviderScope(
+      key: UniqueKey(), // cada chamada é uma abertura nova do app
+      overrides: e.overrides,
+      retry: (_, _) => null,
+      child: const AssistenteCertoApp(),
+    ),
+  );
   await tester.pumpAndSettle();
   return e;
 }
@@ -99,8 +100,13 @@ Future<void> loginAs(WidgetTester tester, String email, {String? tenantName}) as
   }
 }
 
-Future<TestEnv> pumpLoggedIn(WidgetTester tester, String email,
-    {TestEnv? env, Size size = phone, String? tenantName}) async {
+Future<TestEnv> pumpLoggedIn(
+  WidgetTester tester,
+  String email, {
+  TestEnv? env,
+  Size size = phone,
+  String? tenantName,
+}) async {
   final e = await pumpApp(tester, env: env, size: size);
   await loginAs(tester, email, tenantName: tenantName);
   return e;

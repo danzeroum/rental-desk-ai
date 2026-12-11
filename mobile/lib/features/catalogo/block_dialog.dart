@@ -83,19 +83,19 @@ class _BlockDialogState extends State<_BlockDialog> {
   }
 
   Widget _field(String label, TextEditingController c, Key key) => TextField(
-        key: key,
-        controller: c,
-        keyboardType: TextInputType.datetime,
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: 'DD/MM/AAAA',
-          suffixIcon: IconButton(
-            tooltip: 'Escolher no calendário',
-            icon: const Icon(Icons.calendar_month),
-            onPressed: () => _pick(c),
-          ),
-        ),
-      );
+    key: key,
+    controller: c,
+    keyboardType: TextInputType.datetime,
+    decoration: InputDecoration(
+      labelText: label,
+      hintText: 'DD/MM/AAAA',
+      suffixIcon: IconButton(
+        tooltip: 'Escolher no calendário',
+        icon: const Icon(Icons.calendar_month),
+        onPressed: () => _pick(c),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -103,28 +103,39 @@ class _BlockDialogState extends State<_BlockDialog> {
       title: const Text('Bloquear datas'),
       content: SizedBox(
         width: 360,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          _field('Entrada', _start, const Key('bloqueio-entrada')),
-          const SizedBox(height: Esp.e3),
-          _field('Saída', _end, const Key('bloqueio-saida')),
-          const SizedBox(height: Esp.e1),
-          Text('A noite da saída fica livre (como na planilha).',
-              style: TextStyle(color: context.farol.suave, fontSize: 12)),
-          const SizedBox(height: Esp.e3),
-          TextField(
-            controller: _note,
-            maxLength: 120,
-            decoration: const InputDecoration(labelText: 'Motivo (opcional)'),
-          ),
-          if (_error != null)
-            Text(_error!, key: const Key('erro-bloqueio'),
-                style: TextStyle(color: context.farol.erro)),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _field('Entrada', _start, const Key('bloqueio-entrada')),
+            const SizedBox(height: Esp.e3),
+            _field('Saída', _end, const Key('bloqueio-saida')),
+            const SizedBox(height: Esp.e1),
+            Text(
+              'A noite da saída fica livre (como na planilha).',
+              style: TextStyle(color: context.farol.suave, fontSize: 12),
+            ),
+            const SizedBox(height: Esp.e3),
+            TextField(
+              controller: _note,
+              maxLength: 120,
+              decoration: const InputDecoration(labelText: 'Motivo (opcional)'),
+            ),
+            if (_error != null)
+              Text(
+                _error!,
+                key: const Key('erro-bloqueio'),
+                style: TextStyle(color: context.farol.erro),
+              ),
+          ],
+        ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
         FilledButton(
-            key: const Key('confirmar-bloqueio'), onPressed: _submit, child: const Text('Bloquear')),
+          key: const Key('confirmar-bloqueio'),
+          onPressed: _submit,
+          child: const Text('Bloquear'),
+        ),
       ],
     );
   }

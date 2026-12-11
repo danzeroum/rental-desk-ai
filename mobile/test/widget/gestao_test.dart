@@ -67,8 +67,9 @@ void main() {
       await goTo(tester, Paths.equipe);
       await tester.tap(find.byKey(const ValueKey('plantao-usr_juliana')));
       await tester.pumpAndSettle();
-      final m = env.server.members
-          .firstWhere((m) => m.userId == 'usr_juliana' && m.tenantId == 'ten_riviera');
+      final m = env.server.members.firstWhere(
+        (m) => m.userId == 'usr_juliana' && m.tenantId == 'ten_riviera',
+      );
       expect(m.duty, DutyStatus.online);
     });
 
@@ -101,8 +102,9 @@ void main() {
   });
 
   group('assistente e horário', () {
-    testWidgets('pausar o assistente mostra a faixa em todas as telas e religar tira',
-        (tester) async {
+    testWidgets('pausar o assistente mostra a faixa em todas as telas e religar tira', (
+      tester,
+    ) async {
       await pumpLoggedIn(tester, gestor);
       await goTo(tester, Paths.assistente);
       expect(find.text('Clara está atendendo'), findsOneWidget);
@@ -123,21 +125,33 @@ void main() {
     testWidgets('horário dos corretores: valida e salva', (tester) async {
       final env = await pumpLoggedIn(tester, gestor);
       await goTo(tester, Paths.assistente);
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('inicio-1')), 200,
-          scrollable: find.byType(Scrollable).last);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('inicio-1')),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.enterText(find.byKey(const ValueKey('inicio-1')), '25:00');
-      await tester.scrollUntilVisible(find.byKey(const Key('salvar-horario')), 300,
-          scrollable: find.byType(Scrollable).last);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('salvar-horario')),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.tap(find.byKey(const Key('salvar-horario')));
       await tester.pumpAndSettle();
       expect(find.text('Horário salvo.'), findsNothing);
       expect(find.text('Horário inválido: use HH:MM e o fim depois do início.'), findsOneWidget);
       await clearSnack(tester);
-      await tester.scrollUntilVisible(find.byKey(const ValueKey('inicio-1')), -200,
-          scrollable: find.byType(Scrollable).last);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('inicio-1')),
+        -200,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.enterText(find.byKey(const ValueKey('inicio-1')), '08:30');
-      await tester.scrollUntilVisible(find.byKey(const Key('salvar-horario')), 300,
-          scrollable: find.byType(Scrollable).last);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('salvar-horario')),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.tap(find.byKey(const Key('salvar-horario')));
       await tester.pumpAndSettle();
       expect(find.text('Horário salvo.'), findsOneWidget);

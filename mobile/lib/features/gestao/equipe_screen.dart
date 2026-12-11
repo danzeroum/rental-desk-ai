@@ -20,8 +20,12 @@ enum _MemberAction { revoke, remove }
 class EquipeScreen extends ConsumerWidget {
   const EquipeScreen({super.key});
 
-  Future<void> _run(BuildContext context, WidgetRef ref, Future<void> Function() action,
-      String ok) async {
+  Future<void> _run(
+    BuildContext context,
+    WidgetRef ref,
+    Future<void> Function() action,
+    String ok,
+  ) async {
     try {
       await action();
       ref.invalidate(teamProvider);
@@ -41,10 +45,16 @@ class EquipeScreen extends ConsumerWidget {
         key: const Key('convidar'),
         onPressed: () async {
           final r = await showDialog<(String, String, Role)>(
-              context: context, builder: (_) => const _InviteDialog());
+            context: context,
+            builder: (_) => const _InviteDialog(),
+          );
           if (r != null && context.mounted) {
-            await _run(context, ref, () => api.invite(name: r.$1, email: r.$2, role: r.$3),
-                'Convite enviado para ${r.$2}.');
+            await _run(
+              context,
+              ref,
+              () => api.invite(name: r.$1, email: r.$2, role: r.$3),
+              'Convite enviado para ${r.$2}.',
+            );
           }
         },
         icon: const Icon(Icons.person_add_alt),
@@ -52,7 +62,9 @@ class EquipeScreen extends ConsumerWidget {
       ),
       body: switch (async) {
         AsyncValue(value: final team?) => Readable(
-            child: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 96),
+            children: [
               Padding(
                 padding: const EdgeInsets.all(Esp.e4),
                 child: Text(
@@ -66,62 +78,88 @@ class EquipeScreen extends ConsumerWidget {
                   key: ValueKey('membro-${m.id}'),
                   leading: CircleAvatar(child: Text(m.name.characters.first)),
                   title: Text(m.isMe ? '${m.name} (você)' : m.name),
-                  subtitle: Text(m.pendingInvite
-                      ? '${m.role.label} · convite pendente'
-                      : '${m.role.label} · ${m.duty.label}'),
-                  trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (!m.pendingInvite)
-                      Switch(
-                        key: ValueKey('plantao-${m.id}'),
-                        value: m.duty == DutyStatus.online,
-                        onChanged: (on) => _run(
-                          context,
-                          ref,
-                          () => api.setMemberDuty(
-                              m.id, on ? DutyStatus.online : DutyStatus.pausa),
-                          on ? '${m.name} está disponível.' : '${m.name} está em pausa.',
+                  subtitle: Text(
+                    m.pendingInvite
+                        ? '${m.role.label} · convite pendente'
+                        : '${m.role.label} · ${m.duty.label}',
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!m.pendingInvite)
+                        Switch(
+                          key: ValueKey('plantao-${m.id}'),
+                          value: m.duty == DutyStatus.online,
+                          onChanged: (on) => _run(
+                            context,
+                            ref,
+                            () =>
+                                api.setMemberDuty(m.id, on ? DutyStatus.online : DutyStatus.pausa),
+                            on ? '${m.name} está disponível.' : '${m.name} está em pausa.',
+                          ),
                         ),
-                      ),
-                    if (!m.isMe)
-                      PopupMenuButton<_MemberAction>(
-                        key: ValueKey('acoes-${m.id}'),
-                        onSelected: (a) async {
-                          if (a == _MemberAction.revoke) {
-                            final ok = await confirm(context,
+                      if (!m.isMe)
+                        PopupMenuButton<_MemberAction>(
+                          key: ValueKey('acoes-${m.id}'),
+                          onSelected: (a) async {
+                            if (a == _MemberAction.revoke) {
+                              final ok = await confirm(
+                                context,
                                 title: 'Encerrar sessões de ${m.name}?',
-                                message: 'O app e o painel dessa pessoa saem na hora. Ela pode '
+                                message:
+                                    'O app e o painel dessa pessoa saem na hora. Ela pode '
                                     'entrar de novo com senha e autenticador.',
-                                confirmLabel: 'Encerrar sessões');
-                            if (ok && context.mounted) {
-                              await _run(context, ref, () => api.revokeSessions(m.id),
-                                  'Sessões de ${m.name} encerradas.');
-                            }
-                          } else {
-                            final ok = await confirm(context,
+                                confirmLabel: 'Encerrar sessões',
+                              );
+                              if (ok && context.mounted) {
+                                await _run(
+                                  context,
+                                  ref,
+                                  () => api.revokeSessions(m.id),
+                                  'Sessões de ${m.name} encerradas.',
+                                );
+                              }
+                            } else {
+                              final ok = await confirm(
+                                context,
                                 title: 'Remover ${m.name} da equipe?',
-                                message: 'O acesso termina na hora em todos os aparelhos e os '
+                                message:
+                                    'O acesso termina na hora em todos os aparelhos e os '
                                     'avisos de passagem param.',
                                 confirmLabel: 'Remover',
-                                danger: true);
-                            if (ok && context.mounted) {
-                              await _run(context, ref, () => api.removeMember(m.id),
-                                  '${m.name} saiu da equipe.');
+                                danger: true,
+                              );
+                              if (ok && context.mounted) {
+                                await _run(
+                                  context,
+                                  ref,
+                                  () => api.removeMember(m.id),
+                                  '${m.name} saiu da equipe.',
+                                );
+                              }
                             }
-                          }
-                        },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(
-                              value: _MemberAction.revoke, child: Text('Encerrar sessões')),
-                          PopupMenuItem(
-                              value: _MemberAction.remove, child: Text('Remover da equipe')),
-                        ],
-                      ),
-                  ]),
+                          },
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: _MemberAction.revoke,
+                              child: Text('Encerrar sessões'),
+                            ),
+                            PopupMenuItem(
+                              value: _MemberAction.remove,
+                              child: Text('Remover da equipe'),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
-            ]),
+            ],
           ),
-        AsyncValue(:final error?) =>
-          ErrorView(error: error, onRetry: () => ref.invalidate(teamProvider)),
+        ),
+        AsyncValue(:final error?) => ErrorView(
+          error: error,
+          onRetry: () => ref.invalidate(teamProvider),
+        ),
         _ => const Center(child: CircularProgressIndicator()),
       },
     );
@@ -162,37 +200,45 @@ class _InviteDialogState extends State<_InviteDialog> {
       title: const Text('Convidar para a equipe'),
       content: SizedBox(
         width: 380,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-            key: const Key('convite-nome'),
-            controller: _name,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Nome'),
-          ),
-          const SizedBox(height: Esp.e3),
-          TextField(
-            key: const Key('convite-email'),
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'E-mail'),
-          ),
-          const SizedBox(height: Esp.e3),
-          SegmentedButton<Role>(
-            showSelectedIcon: false,
-            segments: [for (final r in Role.values) ButtonSegment(value: r, label: Text(r.label))],
-            selected: {_role},
-            onSelectionChanged: (s) => setState(() => _role = s.first),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: Esp.e2),
-            Text(_error!, style: TextStyle(color: context.farol.erro)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const Key('convite-nome'),
+              controller: _name,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Nome'),
+            ),
+            const SizedBox(height: Esp.e3),
+            TextField(
+              key: const Key('convite-email'),
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'E-mail'),
+            ),
+            const SizedBox(height: Esp.e3),
+            SegmentedButton<Role>(
+              showSelectedIcon: false,
+              segments: [
+                for (final r in Role.values) ButtonSegment(value: r, label: Text(r.label)),
+              ],
+              selected: {_role},
+              onSelectionChanged: (s) => setState(() => _role = s.first),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: Esp.e2),
+              Text(_error!, style: TextStyle(color: context.farol.erro)),
+            ],
           ],
-        ]),
+        ),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
         FilledButton(
-            key: const Key('enviar-convite'), onPressed: _submit, child: const Text('Convidar')),
+          key: const Key('enviar-convite'),
+          onPressed: _submit,
+          child: const Text('Convidar'),
+        ),
       ],
     );
   }

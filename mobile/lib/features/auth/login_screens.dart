@@ -32,38 +32,53 @@ class _AuthFrame extends StatelessWidget {
             padding: const EdgeInsets.all(Esp.e6),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  Container(
-                    width: 12,
-                    height: 32,
-                    decoration: BoxDecoration(
-                        color: t.marca, borderRadius: BorderRadius.circular(Esp.rSm)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 12,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: t.marca,
+                          borderRadius: BorderRadius.circular(Esp.rSm),
+                        ),
+                      ),
+                      const SizedBox(width: Esp.e3),
+                      Flexible(
+                        child: Text(
+                          AppConfig.appName,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: t.lateralTexto,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: Esp.e3),
-                  Flexible(
-                    child: Text(AppConfig.appName,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            color: t.lateralTexto, fontSize: 22, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: Esp.e6),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(Esp.e6),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(title, style: Theme.of(context).textTheme.headlineSmall),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: Esp.e2),
+                            Text(subtitle!, style: TextStyle(color: t.suave)),
+                          ],
+                          const SizedBox(height: Esp.e4),
+                          ...children,
+                        ],
+                      ),
+                    ),
                   ),
-                ]),
-                const SizedBox(height: Esp.e6),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(Esp.e6),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      Text(title, style: Theme.of(context).textTheme.headlineSmall),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: Esp.e2),
-                        Text(subtitle!, style: TextStyle(color: t.suave)),
-                      ],
-                      const SizedBox(height: Esp.e4),
-                      ...children,
-                    ]),
-                  ),
-                ),
-              ]),
+                ],
+              ),
             ),
           ),
         ),
@@ -148,7 +163,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
         if (_error != null) ...[
           const SizedBox(height: Esp.e3),
-          Text(_error!, key: const Key('erro-login'), style: TextStyle(color: context.farol.erro)),
+          Text(
+            _error!,
+            key: const Key('erro-login'),
+            style: TextStyle(color: context.farol.erro),
+          ),
         ],
         const SizedBox(height: Esp.e4),
         FilledButton(
@@ -156,33 +175,49 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           onPressed: _busy ? null : _submit,
           child: _busy
               ? const SizedBox(
-                  width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
               : const Text('Continuar'),
         ),
         const SizedBox(height: Esp.e3),
-        Text('Esqueceu a senha? Recupere pelo painel web.',
-            textAlign: TextAlign.center, style: TextStyle(color: context.farol.suave)),
+        Text(
+          'Esqueceu a senha? Recupere pelo painel web.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: context.farol.suave),
+        ),
         if (demo) ...[
           const Divider(height: Esp.e8),
-          Text('Demonstração (dados fictícios) · senha $demoPassword · código $demoTotpCode',
-              style: TextStyle(color: context.farol.suave, fontSize: 12)),
+          Text(
+            'Demonstração (dados fictícios) · senha $demoPassword · código $demoTotpCode',
+            style: TextStyle(color: context.farol.suave, fontSize: 12),
+          ),
           const SizedBox(height: Esp.e2),
-          Wrap(spacing: Esp.e2, runSpacing: Esp.e2, children: [
-            ActionChip(
+          Wrap(
+            spacing: Esp.e2,
+            runSpacing: Esp.e2,
+            children: [
+              ActionChip(
                 key: const Key('demo-gestor'),
                 label: const Text('Rita (gestora)'),
-                onPressed: () => _fill(DemoAccounts.gestor)),
-            ActionChip(
+                onPressed: () => _fill(DemoAccounts.gestor),
+              ),
+              ActionChip(
                 key: const Key('demo-corretor'),
                 label: const Text('Carlos (corretor)'),
-                onPressed: () => _fill(DemoAccounts.corretor)),
-            ActionChip(
+                onPressed: () => _fill(DemoAccounts.corretor),
+              ),
+              ActionChip(
                 label: const Text('Ana (2 imobiliárias)'),
-                onPressed: () => _fill(DemoAccounts.duasImobiliarias)),
-            ActionChip(
+                onPressed: () => _fill(DemoAccounts.duasImobiliarias),
+              ),
+              ActionChip(
                 label: const Text('Bruno (suspensa)'),
-                onPressed: () => _fill(DemoAccounts.suspensa)),
-          ]),
+                onPressed: () => _fill(DemoAccounts.suspensa),
+              ),
+            ],
+          ),
         ],
       ],
     );
@@ -244,7 +279,11 @@ class _TotpScreenState extends ConsumerState<TotpScreen> {
           onSubmitted: (_) => _submit(),
         ),
         if (_error != null)
-          Text(_error!, key: const Key('erro-codigo'), style: TextStyle(color: context.farol.erro)),
+          Text(
+            _error!,
+            key: const Key('erro-codigo'),
+            style: TextStyle(color: context.farol.erro),
+          ),
         const SizedBox(height: Esp.e4),
         FilledButton(
           key: const Key('confirmar-codigo'),
@@ -342,9 +381,17 @@ class _LockScreenState extends ConsumerState<LockScreen> {
           onSubmitted: (_) => _submit(),
         ),
         if (_error != null)
-          Text(_error!, key: const Key('erro-pin'), style: TextStyle(color: context.farol.erro)),
+          Text(
+            _error!,
+            key: const Key('erro-pin'),
+            style: TextStyle(color: context.farol.erro),
+          ),
         const SizedBox(height: Esp.e4),
-        FilledButton(key: const Key('desbloquear'), onPressed: _submit, child: const Text('Desbloquear')),
+        FilledButton(
+          key: const Key('desbloquear'),
+          onPressed: _submit,
+          child: const Text('Desbloquear'),
+        ),
         TextButton(
           onPressed: () => ref.read(authControllerProvider.notifier).logout(),
           child: const Text('Sair e entrar com senha'),
@@ -358,7 +405,7 @@ class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: context.farol.lateralFundo,
-        body: const Center(child: CircularProgressIndicator()),
-      );
+    backgroundColor: context.farol.lateralFundo,
+    body: const Center(child: CircularProgressIndicator()),
+  );
 }

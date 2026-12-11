@@ -20,8 +20,9 @@ class HandoffFilterController extends Notifier<HandoffFilter> {
   void select(HandoffFilter f) => state = f;
 }
 
-final handoffFilterProvider =
-    NotifierProvider<HandoffFilterController, HandoffFilter>(HandoffFilterController.new);
+final handoffFilterProvider = NotifierProvider<HandoffFilterController, HandoffFilter>(
+  HandoffFilterController.new,
+);
 
 const _listEvents = {
   AppEvent.handoffCreated,
@@ -83,13 +84,12 @@ class ConversationView {
     List<ChatMessage>? messages,
     bool? hasMore,
     List<OutgoingMessage>? outbox,
-  }) =>
-      ConversationView(
-        detail: detail ?? this.detail,
-        messages: messages ?? this.messages,
-        hasMore: hasMore ?? this.hasMore,
-        outbox: outbox ?? this.outbox,
-      );
+  }) => ConversationView(
+    detail: detail ?? this.detail,
+    messages: messages ?? this.messages,
+    hasMore: hasMore ?? this.hasMore,
+    outbox: outbox ?? this.outbox,
+  );
 }
 
 String newClientId() {
@@ -103,10 +103,14 @@ class ConversationController extends AsyncNotifier<ConversationView> {
 
   @override
   Future<ConversationView> build() async {
-    final sub = ref.watch(realtimeProvider).stream.where((e) {
-      return e.conversationId == conversationId &&
-          (e.type == AppEvent.messageNew || e.type == AppEvent.handoffUpdated);
-    }).listen((_) => unawaited(refresh()));
+    final sub = ref
+        .watch(realtimeProvider)
+        .stream
+        .where((e) {
+          return e.conversationId == conversationId &&
+              (e.type == AppEvent.messageNew || e.type == AppEvent.handoffUpdated);
+        })
+        .listen((_) => unawaited(refresh()));
     ref.onDispose(sub.cancel);
     return _load(const []);
   }
@@ -143,10 +147,9 @@ class ConversationController extends AsyncNotifier<ConversationView> {
         .read(apiProvider)
         .messages(conversationId, beforeId: view.messages.first.id);
     if (!ref.mounted) return;
-    state = AsyncData(view.copyWith(
-      messages: [...page.items, ...view.messages],
-      hasMore: page.hasMore,
-    ));
+    state = AsyncData(
+      view.copyWith(messages: [...page.items, ...view.messages], hasMore: page.hasMore),
+    );
   }
 
   void _setOutbox(List<OutgoingMessage> outbox) {
@@ -229,7 +232,9 @@ class ConversationController extends AsyncNotifier<ConversationView> {
 final conversationProvider = AsyncNotifierProvider.autoDispose
     .family<ConversationController, ConversationView, String>(ConversationController.new);
 
-final templatesProvider =
-    FutureProvider.autoDispose.family<List<MessageTemplate>, String>((ref, conversationId) {
+final templatesProvider = FutureProvider.autoDispose.family<List<MessageTemplate>, String>((
+  ref,
+  conversationId,
+) {
   return ref.watch(apiProvider).templates(conversationId);
 });

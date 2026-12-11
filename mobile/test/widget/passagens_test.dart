@@ -38,22 +38,25 @@ void main() {
   testWidgets('assumir abre a conversa e libera a resposta', (tester) async {
     final env = await pumpLoggedIn(tester, corretor);
     final id = handoffIdOf(env.server, 'conv_marina');
-    await tester.tap(find.descendant(
-        of: find.byKey(Key('passagem-$id')), matching: find.text('Assumir')));
+    await tester.tap(
+      find.descendant(of: find.byKey(Key('passagem-$id')), matching: find.text('Assumir')),
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('campo-mensagem')), findsOneWidget);
     expect(find.textContaining('Carlos Souza assumiu a conversa'), findsOneWidget);
     expect(env.server.handoffs[id]!.status, HandoffStatus.assumed);
   });
 
-  testWidgets('conflito: alguém assumiu antes → aviso com o nome e lista atualizada',
-      (tester) async {
+  testWidgets('conflito: alguém assumiu antes → aviso com o nome e lista atualizada', (
+    tester,
+  ) async {
     final env = await pumpLoggedIn(tester, corretor);
     final id = handoffIdOf(env.server, 'conv_marina');
     // Juliana assume pelo celular dela um instante antes.
     env.server.assume(tokenFor(env.server, corretora2), id);
-    await tester.tap(find.descendant(
-        of: find.byKey(Key('passagem-$id')), matching: find.text('Assumir')));
+    await tester.tap(
+      find.descendant(of: find.byKey(Key('passagem-$id')), matching: find.text('Assumir')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Juliana Lima assumiu esta passagem antes.'), findsOneWidget);
     expect(find.text('Abertas 1'), findsOneWidget);
@@ -63,8 +66,12 @@ void main() {
     final env = await pumpLoggedIn(tester, gestor, size: desktop);
     expect(find.text('Escolha uma passagem'), findsOneWidget);
     final id = handoffIdOf(env.server, 'conv_joao');
-    await tester.tap(find.descendant(
-        of: find.byKey(Key('passagem-$id')), matching: find.textContaining('6 pessoas')));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(Key('passagem-$id')),
+        matching: find.textContaining('6 pessoas'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Escolha uma passagem'), findsNothing);
     expect(find.text('Consegue um desconto? Pago à vista.'), findsOneWidget);

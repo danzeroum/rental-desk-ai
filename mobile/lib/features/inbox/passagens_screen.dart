@@ -70,19 +70,21 @@ class _PassagensScreenState extends ConsumerState<PassagensScreen> {
       onAssume: _assume,
     );
     if (!_split) return list;
-    return Row(children: [
-      SizedBox(width: 400, child: list),
-      const VerticalDivider(width: 1),
-      Expanded(
-        child: selected == null
-            ? const EmptyState(
-                icon: Icons.forum_outlined,
-                title: 'Escolha uma passagem',
-                hint: 'A conversa com o cliente aparece aqui.',
-              )
-            : ConversationPane(key: ValueKey(selected), conversationId: selected, embedded: true),
-      ),
-    ]);
+    return Row(
+      children: [
+        SizedBox(width: 400, child: list),
+        const VerticalDivider(width: 1),
+        Expanded(
+          child: selected == null
+              ? const EmptyState(
+                  icon: Icons.forum_outlined,
+                  title: 'Escolha uma passagem',
+                  hint: 'A conversa com o cliente aparece aqui.',
+                )
+              : ConversationPane(key: ValueKey(selected), conversationId: selected, embedded: true),
+        ),
+      ],
+    );
   }
 }
 
@@ -105,42 +107,48 @@ class _HandoffList extends ConsumerWidget {
     final counts = page.value?.counts;
     return Scaffold(
       appBar: AppBar(title: const Text('Passagens')),
-      body: Column(children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(Esp.e4, Esp.e2, Esp.e4, Esp.e2),
-          child: SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<HandoffFilter>(
-              showSelectedIcon: false,
-              segments: [
-                for (final f in HandoffFilter.values)
-                  ButtonSegment(
-                    value: f,
-                    label: Text(counts == null ? f.label : '${f.label} ${counts.of(f)}',
-                        maxLines: 1, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              selected: {filter},
-              onSelectionChanged: (s) =>
-                  ref.read(handoffFilterProvider.notifier).select(s.first),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(Esp.e4, Esp.e2, Esp.e4, Esp.e2),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<HandoffFilter>(
+                showSelectedIcon: false,
+                segments: [
+                  for (final f in HandoffFilter.values)
+                    ButtonSegment(
+                      value: f,
+                      label: Text(
+                        counts == null ? f.label : '${f.label} ${counts.of(f)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                selected: {filter},
+                onSelectionChanged: (s) => ref.read(handoffFilterProvider.notifier).select(s.first),
+              ),
             ),
           ),
-        ),
-        if (page.isLoading && page.hasValue) const LinearProgressIndicator(minHeight: 2),
-        Expanded(
-          child: switch (page) {
-            AsyncValue(:final value?) => RefreshIndicator(
+          if (page.isLoading && page.hasValue) const LinearProgressIndicator(minHeight: 2),
+          Expanded(
+            child: switch (page) {
+              AsyncValue(:final value?) => RefreshIndicator(
                 onRefresh: () => ref.refresh(handoffPageProvider.future),
                 child: value.items.isEmpty
-                    ? ListView(children: [
-                        EmptyState(
-                          title: filter == HandoffFilter.abertas
-                              ? 'Nenhuma passagem esperando'
-                              : 'Nenhuma passagem aqui',
-                          hint: 'Quando o assistente chamar alguém da equipe, ela aparece aqui '
-                              'na hora.',
-                        ),
-                      ])
+                    ? ListView(
+                        children: [
+                          EmptyState(
+                            title: filter == HandoffFilter.abertas
+                                ? 'Nenhuma passagem esperando'
+                                : 'Nenhuma passagem aqui',
+                            hint:
+                                'Quando o assistente chamar alguém da equipe, ela aparece aqui '
+                                'na hora.',
+                          ),
+                        ],
+                      )
                     : ListView.separated(
                         padding: const EdgeInsets.all(Esp.e4),
                         itemCount: value.items.length,
@@ -156,14 +164,15 @@ class _HandoffList extends ConsumerWidget {
                         },
                       ),
               ),
-            AsyncValue(:final error?) => ErrorView(
+              AsyncValue(:final error?) => ErrorView(
                 error: error,
                 onRetry: () => ref.invalidate(handoffPageProvider),
               ),
-            _ => const Center(child: CircularProgressIndicator()),
-          },
-        ),
-      ]),
+              _ => const Center(child: CircularProgressIndicator()),
+            },
+          ),
+        ],
+      ),
     );
   }
 }

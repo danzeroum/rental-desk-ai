@@ -124,8 +124,11 @@ class DemoAppApi implements AppApi {
       _auth((a) => server.messages(a, conversationId, beforeId: beforeId));
 
   @override
-  Future<ChatMessage> sendText(String conversationId, String text,
-      {required String clientId}) async {
+  Future<ChatMessage> sendText(
+    String conversationId,
+    String text, {
+    required String clientId,
+  }) async {
     final m = await _auth((a) => server.sendText(a, conversationId, text, clientId));
     if (autoGuestReplies) {
       Timer(const Duration(seconds: 4), () {
@@ -162,8 +165,7 @@ class DemoAppApi implements AppApi {
   Future<Visit> declineVisit(String visitId) => _auth((a) => server.declineVisit(a, visitId));
 
   @override
-  Future<CatalogPage> searchProperties(CatalogQuery query) =>
-      _auth((a) => server.search(a, query));
+  Future<CatalogPage> searchProperties(CatalogQuery query) => _auth((a) => server.search(a, query));
 
   @override
   Future<PropertyDetail> property(String code) => _auth((a) => server.property(a, code));
@@ -213,8 +215,7 @@ class DemoAppApi implements AppApi {
       _auth((a) => server.setPaused(a, paused));
 
   @override
-  Future<TenantSettings> saveHours(BrokerHours hours) =>
-      _auth((a) => server.saveHours(a, hours));
+  Future<TenantSettings> saveHours(BrokerHours hours) => _auth((a) => server.saveHours(a, hours));
 
   @override
   Stream<AppEvent> events() {

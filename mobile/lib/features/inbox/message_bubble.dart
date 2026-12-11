@@ -15,13 +15,14 @@ class DayDivider extends StatelessWidget {
   final String label;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: Esp.e3),
-        child: Center(
-          child: Text(label,
-              style: TextStyle(
-                  fontSize: 12, color: context.farol.suave, fontWeight: FontWeight.w600)),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(vertical: Esp.e3),
+    child: Center(
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 12, color: context.farol.suave, fontWeight: FontWeight.w600),
+      ),
+    ),
+  );
 }
 
 class MessageBubble extends StatelessWidget {
@@ -42,8 +43,11 @@ class MessageBubble extends StatelessWidget {
               color: t.superficie2,
               borderRadius: BorderRadius.circular(999),
             ),
-            child: Text(m.text,
-                textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: t.suave)),
+            child: Text(
+              m.text,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: t.suave),
+            ),
           ),
         ),
       );
@@ -53,13 +57,13 @@ class MessageBubble extends StatelessWidget {
       SenderType.lead => (t.superficie, t.texto, null, null),
       SenderType.assistant => (t.superficie2, t.texto, 'Assistente IA', Icons.smart_toy_outlined),
       _ => (
-          t.acento,
-          t.acentoContraste,
-          m.viaBusinessApp
-              ? '${m.senderName ?? 'Equipe'} · pelo app do WhatsApp'
-              : (m.senderName ?? 'Equipe'),
-          Icons.person_outline
-        ),
+        t.acento,
+        t.acentoContraste,
+        m.viaBusinessApp
+            ? '${m.senderName ?? 'Equipe'} · pelo app do WhatsApp'
+            : (m.senderName ?? 'Equipe'),
+        Icons.person_outline,
+      ),
     };
     return _Frame(
       incoming: incoming,
@@ -76,42 +80,63 @@ class MessageBubble extends StatelessWidget {
             bottomRight: Radius.circular(incoming ? Esp.rLg : 2),
           ),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (label != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 14, color: fg.withValues(alpha: .8)),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(label,
-                      style: TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700, color: fg.withValues(alpha: .85))),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (label != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 14, color: fg.withValues(alpha: .8)),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: fg.withValues(alpha: .85),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ]),
+              ),
+            if (m.kind == 'property_card' || m.kind == 'template')
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  m.kind == 'template' ? 'Template aprovado' : 'Ficha do imóvel',
+                  style: TextStyle(fontSize: 11, color: fg.withValues(alpha: .75)),
+                ),
+              ),
+            Text(m.text, style: TextStyle(color: fg)),
+            const SizedBox(height: 2),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  timeSp(m.createdAt),
+                  style: TextStyle(fontSize: 11, color: fg.withValues(alpha: .7)),
+                ),
+                if (!incoming && m.delivery != null) ...[
+                  const SizedBox(width: 4),
+                  _DeliveryIcon(m.delivery!, fg),
+                ],
+              ],
             ),
-          if (m.kind == 'property_card' || m.kind == 'template')
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: Text(m.kind == 'template' ? 'Template aprovado' : 'Ficha do imóvel',
-                  style: TextStyle(fontSize: 11, color: fg.withValues(alpha: .75))),
-            ),
-          Text(m.text, style: TextStyle(color: fg)),
-          const SizedBox(height: 2),
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            Text(timeSp(m.createdAt), style: TextStyle(fontSize: 11, color: fg.withValues(alpha: .7))),
-            if (!incoming && m.delivery != null) ...[
-              const SizedBox(width: 4),
-              _DeliveryIcon(m.delivery!, fg),
-            ],
-          ]),
-          if (m.delivery == DeliveryStatus.failed)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text('Não entregue: ${m.deliveryError ?? 'erro no canal'}',
-                  style: TextStyle(fontSize: 12, color: t.erroSuave, fontWeight: FontWeight.w600)),
-            ),
-        ]),
+            if (m.delivery == DeliveryStatus.failed)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Não entregue: ${m.deliveryError ?? 'erro no canal'}',
+                  style: TextStyle(fontSize: 12, color: t.erroSuave, fontWeight: FontWeight.w600),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -131,7 +156,10 @@ class _DeliveryIcon extends StatelessWidget {
       DeliveryStatus.failed => (Icons.error_outline, 'Falhou'),
       DeliveryStatus.simulated => (Icons.science_outlined, 'Simulada'),
     };
-    return Tooltip(message: tip, child: Icon(icon, size: 14, color: fg.withValues(alpha: .8)));
+    return Tooltip(
+      message: tip,
+      child: Icon(icon, size: 14, color: fg.withValues(alpha: .8)),
+    );
   }
 }
 
@@ -149,7 +177,10 @@ class _Frame extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Align(
           alignment: incoming ? Alignment.centerLeft : Alignment.centerRight,
-          child: ConstrainedBox(constraints: BoxConstraints(maxWidth: max.clamp(240, 560)), child: child),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: max.clamp(240, 560)),
+            child: child,
+          ),
         ),
       ),
     );
@@ -180,24 +211,36 @@ class OutgoingBubble extends StatelessWidget {
           borderRadius: BorderRadius.circular(Esp.rLg),
           border: Border.all(color: message.failed ? t.erro : t.borda),
         ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(message.text, style: TextStyle(color: t.texto)),
-          const SizedBox(height: 4),
-          if (!message.failed)
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.schedule, size: 14, color: t.suave),
-              const SizedBox(width: 4),
-              Text('Enviando…', style: TextStyle(fontSize: 11, color: t.suave)),
-            ])
-          else ...[
-            Text(message.error!, key: const Key('erro-envio'),
-                style: TextStyle(fontSize: 12, color: t.erro)),
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              TextButton(onPressed: onDiscard, child: const Text('Descartar')),
-              TextButton(onPressed: onRetry, child: const Text('Tentar de novo')),
-            ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(message.text, style: TextStyle(color: t.texto)),
+            const SizedBox(height: 4),
+            if (!message.failed)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.schedule, size: 14, color: t.suave),
+                  const SizedBox(width: 4),
+                  Text('Enviando…', style: TextStyle(fontSize: 11, color: t.suave)),
+                ],
+              )
+            else ...[
+              Text(
+                message.error!,
+                key: const Key('erro-envio'),
+                style: TextStyle(fontSize: 12, color: t.erro),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(onPressed: onDiscard, child: const Text('Descartar')),
+                  TextButton(onPressed: onRetry, child: const Text('Tentar de novo')),
+                ],
+              ),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }

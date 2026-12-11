@@ -11,12 +11,17 @@ import 'package:assistente_certo/features/catalogo/block_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Me _me(Role role) => Me(
-      user: const UserInfo(id: 'u', name: 'Rita', email: 'r@x.com'),
-      tenant: const TenantInfo(
-          id: 't', name: 'T', status: TenantStatus.active, readOnly: false, assistantPaused: false),
-      role: role,
-      duty: DutyStatus.online,
-    );
+  user: const UserInfo(id: 'u', name: 'Rita', email: 'r@x.com'),
+  tenant: const TenantInfo(
+    id: 't',
+    name: 'T',
+    status: TenantStatus.active,
+    readOnly: false,
+    assistantPaused: false,
+  ),
+  role: role,
+  duty: DutyStatus.online,
+);
 
 void main() {
   group('formatação', () {
@@ -40,8 +45,10 @@ void main() {
       expect(waitingLabel(c, c.add(const Duration(minutes: 59))), 'Esperando há 59 min');
       expect(waitingLabel(c, c.add(const Duration(minutes: 60))), 'Esperando há 1 h');
       expect(waitingLabel(c, c.add(const Duration(minutes: 125))), 'Esperando há 2 h 5 min');
-      expect(waitingLabel(c, c.add(const Duration(hours: 23, minutes: 59))),
-          'Esperando há 23 h 59 min');
+      expect(
+        waitingLabel(c, c.add(const Duration(hours: 23, minutes: 59))),
+        'Esperando há 23 h 59 min',
+      );
       expect(waitingLabel(c, c.add(const Duration(hours: 24))), 'Esperando há 1 dia');
       expect(waitingLabel(c, c.add(const Duration(days: 2))), 'Esperando há 2 dias');
       expect(waitingLabel(c, c.subtract(const Duration(minutes: 5))), 'Esperando há 0 min');
@@ -76,12 +83,19 @@ void main() {
 
   group('LGPD: mascaramento', () {
     test('mascara CPF, cartão, e-mail, telefone, chave Pix e token', () {
-      const raw = 'CPF 123.456.789-00, cartão 4111 1111 1111 1111, e-mail ana@x.com.br, '
+      const raw =
+          'CPF 123.456.789-00, cartão 4111 1111 1111 1111, e-mail ana@x.com.br, '
           'tel +55 11 98888-7777, pix 123e4567-e89b-12d3-a456-426614174000, '
           'Authorization: Bearer abc.def.ghi';
       final out = scrubPii(raw);
-      for (final leak in ['123.456.789-00', '4111', 'ana@x.com.br', '98888', '426614174000',
-          'abc.def.ghi']) {
+      for (final leak in [
+        '123.456.789-00',
+        '4111',
+        'ana@x.com.br',
+        '98888',
+        '426614174000',
+        'abc.def.ghi',
+      ]) {
         expect(out, isNot(contains(leak)));
       }
       expect(out, contains('[cpf]'));
@@ -169,29 +183,39 @@ void main() {
         status: ConversationStatus.human,
         guestName: 'Ana',
         window: WhatsAppWindow(
-            applies: true, canSendFreeform: false, expiresAt: DateTime.utc(2026, 12, 10)),
+          applies: true,
+          canSendFreeform: false,
+          expiresAt: DateTime.utc(2026, 12, 10),
+        ),
         mutedUntil: DateTime.utc(2026, 12, 12),
         replyBlockReason: 'x',
       );
       expect(ConversationDetail.fromJson(d.toJson()).toJson(), d.toJson());
       final m = ChatMessage(
-          id: 'm',
-          sender: SenderType.agent,
-          text: 'oi',
-          createdAt: DateTime.utc(2026),
-          delivery: DeliveryStatus.failed,
-          deliveryError: 'x',
-          viaBusinessApp: true);
+        id: 'm',
+        sender: SenderType.agent,
+        text: 'oi',
+        createdAt: DateTime.utc(2026),
+        delivery: DeliveryStatus.failed,
+        deliveryError: 'x',
+        viaBusinessApp: true,
+      );
       expect(ChatMessage.fromJson(m.toJson()).toJson(), m.toJson());
       final v = Visit(
-          id: 'v',
-          startsAt: DateTime.utc(2026),
-          endsAt: DateTime.utc(2026, 1, 1, 1),
-          status: VisitStatus.hold,
-          broker: const PersonRef(id: 'b', name: 'B'),
-          canAct: true);
+        id: 'v',
+        startsAt: DateTime.utc(2026),
+        endsAt: DateTime.utc(2026, 1, 1, 1),
+        status: VisitStatus.hold,
+        broker: const PersonRef(id: 'b', name: 'B'),
+        canAct: true,
+      );
       expect(Visit.fromJson(v.toJson()).toJson(), v.toJson());
-      const b = DateBlock(id: 'b', startDate: '2027-01-01', endDate: '2027-01-03', sourceLabel: 'x');
+      const b = DateBlock(
+        id: 'b',
+        startDate: '2027-01-01',
+        endDate: '2027-01-03',
+        sourceLabel: 'x',
+      );
       expect(DateBlock.fromJson(b.toJson()).toJson(), b.toJson());
     });
 
@@ -206,8 +230,12 @@ void main() {
       });
       expect((choice as TenantChoiceRequired).tenants.single.role, Role.gestor);
       final me = _me(Role.corretor).toJson();
-      final pair = LoginStep.fromJson(
-          {'access_token': 'a', 'refresh_token': 'r', 'expires_in': 900, 'session': me});
+      final pair = LoginStep.fromJson({
+        'access_token': 'a',
+        'refresh_token': 'r',
+        'expires_in': 900,
+        'session': me,
+      });
       expect((pair as TokenPair).me.role, Role.corretor);
     });
 
@@ -222,21 +250,24 @@ void main() {
       expect(brokerHoursToJson(h)['0'], [
         ['09:00', '18:00'],
       ]);
-      expect(const CatalogQuery(text: ' casa ', minBedrooms: 2).toQuery(),
-          {'q': 'casa', 'quartos_min': 2});
+      expect(const CatalogQuery(text: ' casa ', minBedrooms: 2).toQuery(), {
+        'q': 'casa',
+        'quartos_min': 2,
+      });
       expect(const CatalogQuery().isEmpty, isTrue);
     });
 
     test('conversão = fechou ÷ (fechou + perdeu)', () {
       Results r(int won, int lost) => Results(
-          scope: 'tenant',
-          rangeLabel: '',
-          contacts: 0,
-          handoffs: 0,
-          openHandoffs: 0,
-          won: won,
-          lost: lost,
-          pending: 0);
+        scope: 'tenant',
+        rangeLabel: '',
+        contacts: 0,
+        handoffs: 0,
+        openHandoffs: 0,
+        won: won,
+        lost: lost,
+        pending: 0,
+      );
       expect(r(0, 0).conversion, isNull);
       expect(r(3, 1).conversion, .75);
     });
@@ -254,8 +285,10 @@ void main() {
       expect(resolveRedirect('/passagens', const SignedOut(), unlocked), Paths.login);
       expect(resolveRedirect('/entrar', const SignedOut(), unlocked), isNull);
       expect(resolveRedirect('/entrar', const NeedsTotp('m'), unlocked), Paths.totp);
-      expect(resolveRedirect('/passagens', const ChoosingTenant('c', []), unlocked),
-          Paths.chooseTenant);
+      expect(
+        resolveRedirect('/passagens', const ChoosingTenant('c', []), unlocked),
+        Paths.chooseTenant,
+      );
       expect(resolveRedirect('/passagens', const AuthLoading(), unlocked), Paths.loading);
     });
 
@@ -272,10 +305,14 @@ void main() {
     test('depois do PIN volta para onde estava, só para caminhos internos', () {
       final s = SignedIn(_me(Role.gestor));
       const unlocked = LockState(enabled: true);
-      expect(resolveRedirect('/bloqueado?de=%2Fpassagens%3Fc%3Dconv_1', s, unlocked),
-          '/passagens?c=conv_1');
-      expect(resolveRedirect('/bloqueado?de=https%3A%2F%2Fmal.example', s, unlocked),
-          Paths.passagens);
+      expect(
+        resolveRedirect('/bloqueado?de=%2Fpassagens%3Fc%3Dconv_1', s, unlocked),
+        '/passagens?c=conv_1',
+      );
+      expect(
+        resolveRedirect('/bloqueado?de=https%3A%2F%2Fmal.example', s, unlocked),
+        Paths.passagens,
+      );
       expect(resolveRedirect('/bloqueado?de=%2F%2Fmal.example', s, unlocked), Paths.passagens);
       expect(resolveRedirect('/bloqueado?de=%2Fentrar', s, unlocked), Paths.passagens);
     });
@@ -302,10 +339,14 @@ void main() {
 
     test('entrada antes da saída; não pode ser no passado', () {
       expect(validateBlock(null, today, today), isNotNull);
-      expect(validateBlock(DateTime.utc(2026, 12, 20), DateTime.utc(2026, 12, 20), today),
-          contains('depois'));
-      expect(validateBlock(DateTime.utc(2026, 12, 1), DateTime.utc(2026, 12, 11), today),
-          contains('passaram'));
+      expect(
+        validateBlock(DateTime.utc(2026, 12, 20), DateTime.utc(2026, 12, 20), today),
+        contains('depois'),
+      );
+      expect(
+        validateBlock(DateTime.utc(2026, 12, 1), DateTime.utc(2026, 12, 11), today),
+        contains('passaram'),
+      );
       expect(validateBlock(DateTime.utc(2026, 12, 10), DateTime.utc(2026, 12, 12), today), isNull);
     });
   });

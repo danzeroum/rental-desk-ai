@@ -45,8 +45,9 @@ void main() {
       expect(find.byKey(const Key('email')), findsOneWidget);
     });
 
-    testWidgets('duas imobiliárias: escolhe a suspensa e cai no modo somente leitura',
-        (tester) async {
+    testWidgets('duas imobiliárias: escolhe a suspensa e cai no modo somente leitura', (
+      tester,
+    ) async {
       await pumpLoggedIn(tester, duasImobiliarias, tenantName: 'Imobiliária Maré Alta');
       expect(find.byKey(const Key('faixa-fora-de-servico')), findsOneWidget);
       expect(find.text('Assumir'), findsNothing);
@@ -91,7 +92,10 @@ void main() {
       ]) {
         await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
         await tester.pumpAndSettle();
-        expect(find.descendant(of: find.byType(AppBar), matching: find.text(title)), findsOneWidget);
+        expect(
+          find.descendant(of: find.byType(AppBar), matching: find.text(title)),
+          findsOneWidget,
+        );
       }
     });
 

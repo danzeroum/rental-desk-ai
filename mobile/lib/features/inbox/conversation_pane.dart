@@ -58,8 +58,11 @@ class ConversationPane extends ConsumerWidget {
         case _MenuAction.outcome:
           final r = await showOutcomeSheet(context, current: h?.outcome);
           if (r != null && context.mounted) {
-            await _run(context, () => ctrl.setOutcome(r.$1, notes: r.$2),
-                ok: 'Desfecho registrado: ${r.$1.label}.');
+            await _run(
+              context,
+              () => ctrl.setOutcome(r.$1, notes: r.$2),
+              ok: 'Desfecho registrado: ${r.$1.label}.',
+            );
           }
         case _MenuAction.card:
           final code = await showPropertyPicker(context);
@@ -67,11 +70,14 @@ class ConversationPane extends ConsumerWidget {
             await _run(context, () => ctrl.sendPropertyCard(code), ok: 'Ficha $code enviada.');
           }
         case _MenuAction.giveBack:
-          final ok = await confirm(context,
-              title: 'Devolver para a IA?',
-              message: 'O assistente volta a responder este cliente a partir da próxima '
-                  'mensagem.',
-              confirmLabel: 'Devolver');
+          final ok = await confirm(
+            context,
+            title: 'Devolver para a IA?',
+            message:
+                'O assistente volta a responder este cliente a partir da próxima '
+                'mensagem.',
+            confirmLabel: 'Devolver',
+          );
           if (ok && context.mounted) {
             await _run(context, ctrl.returnToAssistant, ok: 'Conversa devolvida ao assistente.');
           }
@@ -85,10 +91,13 @@ class ConversationPane extends ConsumerWidget {
 
     final readOnly = me?.readOnly ?? true;
     final canOutcome = h?.canSetOutcome ?? false;
-    final canGiveBack = !readOnly && detail != null && detail.assistantMuted &&
+    final canGiveBack =
+        !readOnly &&
+        detail != null &&
+        detail.assistantMuted &&
         (me!.isGestor || (h?.assumedByMe ?? false));
-    final canReassign = !readOnly && (me?.isGestor ?? false) && h != null &&
-        h.status != HandoffStatus.closed;
+    final canReassign =
+        !readOnly && (me?.isGestor ?? false) && h != null && h.status != HandoffStatus.closed;
     final canCard = detail?.canReply ?? false;
 
     return Scaffold(
@@ -97,20 +106,25 @@ class ConversationPane extends ConsumerWidget {
         titleSpacing: embedded ? Esp.e4 : 0,
         title: detail == null
             ? const Text('Conversa')
-            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Flexible(child: Text(detail.guestName, overflow: TextOverflow.ellipsis)),
-                  const SizedBox(width: Esp.e2),
-                  ChannelSelo(detail.channel),
-                ]),
-                Text(
-                  detail.assistantMuted
-                      ? 'Atendimento humano${detail.mutedUntil != null ? ' · assistente em '
-                          'silêncio até ${dateTimeSp(detail.mutedUntil!)}' : ''}'
-                      : 'Assistente atendendo',
-                  style: TextStyle(fontSize: 12, color: context.farol.suave),
-                ),
-              ]),
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(child: Text(detail.guestName, overflow: TextOverflow.ellipsis)),
+                      const SizedBox(width: Esp.e2),
+                      ChannelSelo(detail.channel),
+                    ],
+                  ),
+                  Text(
+                    detail.assistantMuted
+                        ? 'Atendimento humano${detail.mutedUntil != null ? ' · assistente em '
+                                    'silêncio até ${dateTimeSp(detail.mutedUntil!)}' : ''}'
+                        : 'Assistente atendendo',
+                    style: TextStyle(fontSize: 12, color: context.farol.suave),
+                  ),
+                ],
+              ),
         actions: [
           if (canCard)
             IconButton(
@@ -125,10 +139,15 @@ class ConversationPane extends ConsumerWidget {
               onSelected: onMenu,
               itemBuilder: (_) => [
                 if (canOutcome)
-                  const PopupMenuItem(value: _MenuAction.outcome, child: Text('Registrar desfecho')),
+                  const PopupMenuItem(
+                    value: _MenuAction.outcome,
+                    child: Text('Registrar desfecho'),
+                  ),
                 if (canGiveBack)
                   const PopupMenuItem(
-                      value: _MenuAction.giveBack, child: Text('Devolver para a IA')),
+                    value: _MenuAction.giveBack,
+                    child: Text('Devolver para a IA'),
+                  ),
                 if (canReassign)
                   const PopupMenuItem(value: _MenuAction.reassign, child: Text('Reatribuir')),
               ],
@@ -137,8 +156,10 @@ class ConversationPane extends ConsumerWidget {
       ),
       body: switch (async) {
         AsyncValue(value: final v?) => _Body(view: v, conversationId: conversationId, run: _run),
-        AsyncValue(:final error?) =>
-          ErrorView(error: error, onRetry: () => ref.invalidate(provider)),
+        AsyncValue(:final error?) => ErrorView(
+          error: error,
+          onRetry: () => ref.invalidate(provider),
+        ),
         _ => const Center(child: CircularProgressIndicator()),
       },
     );
@@ -160,42 +181,45 @@ class _Body extends ConsumerWidget {
     final ctrl = ref.read(conversationProvider(conversationId).notifier);
     final items = _timeline(view, now, ctrl);
 
-    return Column(children: [
-      if (me?.readOnly ?? false)
-        const Aviso(
-          tone: Tone.erro,
-          icon: Icons.lock_outline,
-          text: 'Imobiliária fora de serviço: conversa somente para leitura.',
-          dense: true,
+    return Column(
+      children: [
+        if (me?.readOnly ?? false)
+          const Aviso(
+            tone: Tone.erro,
+            icon: Icons.lock_outline,
+            text: 'Imobiliária fora de serviço: conversa somente para leitura.',
+            dense: true,
+          ),
+        if (d.optedOut)
+          const Aviso(
+            dense: true,
+            text:
+                'O cliente escreveu PARAR: o assistente não responde mais. Só fale com ele se '
+                'for continuação do atendimento que ele pediu.',
+          ),
+        if (d.window.applies && h?.status == HandoffStatus.assumed) _WindowBanner(d.window, now),
+        if (h != null) _SummaryHeader(handoff: h, contact: d.guestContact),
+        Expanded(
+          child: ListView.builder(
+            reverse: true,
+            padding: const EdgeInsets.symmetric(horizontal: Esp.e3, vertical: Esp.e3),
+            itemCount: items.length + (view.hasMore ? 1 : 0),
+            itemBuilder: (_, i) {
+              if (i == items.length) {
+                return Center(
+                  child: TextButton(
+                    onPressed: () => run(context, ctrl.loadOlder),
+                    child: const Text('Ver mensagens anteriores'),
+                  ),
+                );
+              }
+              return items[items.length - 1 - i];
+            },
+          ),
         ),
-      if (d.optedOut)
-        const Aviso(
-          dense: true,
-          text: 'O cliente escreveu PARAR: o assistente não responde mais. Só fale com ele se '
-              'for continuação do atendimento que ele pediu.',
-        ),
-      if (d.window.applies && h?.status == HandoffStatus.assumed) _WindowBanner(d.window, now),
-      if (h != null) _SummaryHeader(handoff: h, contact: d.guestContact),
-      Expanded(
-        child: ListView.builder(
-          reverse: true,
-          padding: const EdgeInsets.symmetric(horizontal: Esp.e3, vertical: Esp.e3),
-          itemCount: items.length + (view.hasMore ? 1 : 0),
-          itemBuilder: (_, i) {
-            if (i == items.length) {
-              return Center(
-                child: TextButton(
-                  onPressed: () => run(context, ctrl.loadOlder),
-                  child: const Text('Ver mensagens anteriores'),
-                ),
-              );
-            }
-            return items[items.length - 1 - i];
-          },
-        ),
-      ),
-      _BottomBar(view: view, conversationId: conversationId, run: run),
-    ]);
+        _BottomBar(view: view, conversationId: conversationId, run: run),
+      ],
+    );
   }
 
   List<Widget> _timeline(ConversationView v, DateTime now, ConversationController ctrl) {
@@ -210,12 +234,14 @@ class _Body extends ConsumerWidget {
       out.add(MessageBubble(key: ValueKey(m.id), message: m));
     }
     for (final o in v.outbox) {
-      out.add(OutgoingBubble(
-        key: ValueKey('out-${o.clientId}'),
-        message: o,
-        onRetry: () => ctrl.retry(o.clientId),
-        onDiscard: () => ctrl.discard(o.clientId),
-      ));
+      out.add(
+        OutgoingBubble(
+          key: ValueKey('out-${o.clientId}'),
+          message: o,
+          onRetry: () => ctrl.retry(o.clientId),
+          onDiscard: () => ctrl.discard(o.clientId),
+        ),
+      );
     }
     return out;
   }
@@ -232,7 +258,8 @@ class _WindowBanner extends StatelessWidget {
       return const Aviso(
         dense: true,
         icon: Icons.schedule,
-        text: 'Janela de 24 h do WhatsApp fechada: agora só sai mensagem aprovada (template). '
+        text:
+            'Janela de 24 h do WhatsApp fechada: agora só sai mensagem aprovada (template). '
             'Quando o cliente responder, a conversa livre volta.',
       );
     }
@@ -241,7 +268,8 @@ class _WindowBanner extends StatelessWidget {
       dense: true,
       tone: left < const Duration(hours: 2) ? Tone.alerta : Tone.info,
       icon: Icons.schedule,
-      text: 'Janela do WhatsApp aberta: fecha em ${remainingLabel(left)} '
+      text:
+          'Janela do WhatsApp aberta: fecha em ${remainingLabel(left)} '
           '(${dateTimeSp(window.expiresAt!)}).',
     );
   }
@@ -263,17 +291,29 @@ class _SummaryHeader extends StatelessWidget {
         border: Border(bottom: BorderSide(color: t.borda)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: Esp.e4, vertical: Esp.e3),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(h.summary, style: const TextStyle(fontWeight: FontWeight.w600)),
-        Text([h.reasonLabel, ?contact].join(' · '), style: TextStyle(color: t.suave, fontSize: 13)),
-        if (h.option?.estimateLabel != null)
-          Text('${h.option!.code}: ${h.option!.estimateLabel} (estimado, sujeito à confirmação '
-              'do corretor)', style: TextStyle(color: t.suave, fontSize: 13)),
-        if (h.outcome != null) ...[
-          const SizedBox(height: Esp.e1),
-          Selo('Desfecho: ${h.outcome!.label}', tone: h.outcome == Outcome.won ? Tone.ok : Tone.neutro),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(h.summary, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(
+            [h.reasonLabel, ?contact].join(' · '),
+            style: TextStyle(color: t.suave, fontSize: 13),
+          ),
+          if (h.option?.estimateLabel != null)
+            Text(
+              '${h.option!.code}: ${h.option!.estimateLabel} (estimado, sujeito à confirmação '
+              'do corretor)',
+              style: TextStyle(color: t.suave, fontSize: 13),
+            ),
+          if (h.outcome != null) ...[
+            const SizedBox(height: Esp.e1),
+            Selo(
+              'Desfecho: ${h.outcome!.label}',
+              tone: h.outcome == Outcome.won ? Tone.ok : Tone.neutro,
+            ),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }
@@ -339,14 +379,19 @@ class _BottomBarState extends ConsumerState<_BottomBar> {
         ),
       );
     } else if (!d.canReply) {
-      child = Row(children: [
-        Icon(Icons.lock_outline, size: 18, color: t.suave),
-        const SizedBox(width: Esp.e2),
-        Expanded(
-          child: Text(d.replyBlockReason ?? 'Você não pode responder esta conversa.',
-              key: const Key('motivo-bloqueio'), style: TextStyle(color: t.suave)),
-        ),
-      ]);
+      child = Row(
+        children: [
+          Icon(Icons.lock_outline, size: 18, color: t.suave),
+          const SizedBox(width: Esp.e2),
+          Expanded(
+            child: Text(
+              d.replyBlockReason ?? 'Você não pode responder esta conversa.',
+              key: const Key('motivo-bloqueio'),
+              style: TextStyle(color: t.suave),
+            ),
+          ),
+        ],
+      );
     } else if (d.window.applies && !d.window.canSendFreeform) {
       child = SizedBox(
         width: double.infinity,
@@ -358,30 +403,33 @@ class _BottomBarState extends ConsumerState<_BottomBar> {
         ),
       );
     } else {
-      child = Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Expanded(
-          child: TextField(
-            key: const Key('campo-mensagem'),
-            controller: _text,
-            minLines: 1,
-            maxLines: 5,
-            maxLength: 4096,
-            textInputAction: TextInputAction.newline,
-            decoration: const InputDecoration(
-              hintText: 'Escreva para o cliente',
-              counterText: '',
-              isDense: true,
+      child = Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: TextField(
+              key: const Key('campo-mensagem'),
+              controller: _text,
+              minLines: 1,
+              maxLines: 5,
+              maxLength: 4096,
+              textInputAction: TextInputAction.newline,
+              decoration: const InputDecoration(
+                hintText: 'Escreva para o cliente',
+                counterText: '',
+                isDense: true,
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: Esp.e2),
-        IconButton.filled(
-          key: const Key('enviar'),
-          tooltip: 'Enviar',
-          onPressed: _send,
-          icon: const Icon(Icons.send),
-        ),
-      ]);
+          const SizedBox(width: Esp.e2),
+          IconButton.filled(
+            key: const Key('enviar'),
+            tooltip: 'Enviar',
+            onPressed: _send,
+            icon: const Icon(Icons.send),
+          ),
+        ],
+      );
     }
     return SafeArea(
       top: false,

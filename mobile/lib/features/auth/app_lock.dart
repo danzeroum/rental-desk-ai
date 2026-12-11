@@ -25,10 +25,10 @@ class LockState {
   final int attemptsLeft;
 
   LockState copyWith({bool? enabled, bool? locked, int? attemptsLeft}) => LockState(
-        enabled: enabled ?? this.enabled,
-        locked: locked ?? this.locked,
-        attemptsLeft: attemptsLeft ?? this.attemptsLeft,
-      );
+    enabled: enabled ?? this.enabled,
+    locked: locked ?? this.locked,
+    attemptsLeft: attemptsLeft ?? this.attemptsLeft,
+  );
 }
 
 String hashPin(String salt, String pin) => sha256.convert(utf8.encode('$salt:$pin')).toString();

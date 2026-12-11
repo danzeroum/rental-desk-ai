@@ -5,9 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
 
-String visitOf(TestEnv env, String broker, String code) => env.server.visits.values
-    .firstWhere((v) => v.brokerId == broker && v.propertyCode == code)
-    .id;
+String visitOf(TestEnv env, String broker, String code) =>
+    env.server.visits.values.firstWhere((v) => v.brokerId == broker && v.propertyCode == code).id;
 
 void main() {
   testWidgets('corretor: hoje mostra só a visita dele', (tester) async {

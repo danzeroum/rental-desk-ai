@@ -52,12 +52,11 @@ class ApiException implements Exception {
 
 /// Mensagens padrão quando o servidor não manda uma (ou o erro é do aparelho).
 String defaultMessageFor(String code) => switch (code) {
-      ErrorCodes.network =>
-        'Sem conexão com o servidor. Confira a internet e tente de novo.',
-      ErrorCodes.forbidden => 'Seu perfil não tem acesso a esta ação.',
-      ErrorCodes.notFound => 'Não encontramos este item. Ele pode ter sido removido.',
-      ErrorCodes.tenantOutOfService =>
-        'A imobiliária está fora de serviço. O app está em modo somente leitura.',
-      ErrorCodes.sessionRevoked => 'Sua sessão foi encerrada. Entre de novo.',
-      _ => 'Algo deu errado. Tente de novo em instantes.',
-    };
+  ErrorCodes.network => 'Sem conexão com o servidor. Confira a internet e tente de novo.',
+  ErrorCodes.forbidden => 'Seu perfil não tem acesso a esta ação.',
+  ErrorCodes.notFound => 'Não encontramos este item. Ele pode ter sido removido.',
+  ErrorCodes.tenantOutOfService =>
+    'A imobiliária está fora de serviço. O app está em modo somente leitura.',
+  ErrorCodes.sessionRevoked => 'Sua sessão foi encerrada. Entre de novo.',
+  _ => 'Algo deu errado. Tente de novo em instantes.',
+};

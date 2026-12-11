@@ -52,8 +52,7 @@ ApiException toApiException(Object error) {
     if (body is Map && body['error'] is Map) {
       final e = body['error'] as Map;
       final code = e['code'] as String? ?? ErrorCodes.server;
-      return ApiException(code, e['message'] as String? ?? defaultMessageFor(code),
-          status: status);
+      return ApiException(code, e['message'] as String? ?? defaultMessageFor(code), status: status);
     }
     final code = switch (status) {
       401 => ErrorCodes.unauthenticated,
@@ -69,12 +68,8 @@ ApiException toApiException(Object error) {
 }
 
 class HttpAppApi implements AppApi {
-  HttpAppApi({
-    required AppConfig config,
-    required this.tokens,
-    Dio? dio,
-    this.onSessionEnded,
-  }) : _dio = dio ?? Dio() {
+  HttpAppApi({required AppConfig config, required this.tokens, Dio? dio, this.onSessionEnded})
+    : _dio = dio ?? Dio() {
     _dio.options
       ..baseUrl = '${config.apiBaseUrl}${AppConfig.apiPrefix}'
       ..connectTimeout = const Duration(seconds: 10)
@@ -91,7 +86,8 @@ class HttpAppApi implements AppApi {
         },
         onError: (error, handler) async {
           final request = error.requestOptions;
-          final retriable = error.response?.statusCode == 401 &&
+          final retriable =
+              error.response?.statusCode == 401 &&
               request.extra['public'] != true &&
               request.extra['retried'] != true;
           if (!retriable) return handler.next(error);
@@ -120,8 +116,8 @@ class HttpAppApi implements AppApi {
   static Options get _public => Options(extra: {'public': true});
 
   Future<void> _refreshOnce() => _refreshing ??= _doRefresh().whenComplete(() {
-        _refreshing = null;
-      });
+    _refreshing = null;
+  });
 
   Future<void> _doRefresh() async {
     final refresh = await tokens.refresh();
@@ -161,23 +157,32 @@ class HttpAppApi implements AppApi {
 
   @override
   Future<LoginStep> login({required String email, required String password}) => _call(
-        () => _dio.post<dynamic>('/auth/login',
-            data: {'email': email, 'password': password}, options: _public),
-        (d) => LoginStep.fromJson(_map(d)),
-      ).then(_keep);
+    () => _dio.post<dynamic>(
+      '/auth/login',
+      data: {'email': email, 'password': password},
+      options: _public,
+    ),
+    (d) => LoginStep.fromJson(_map(d)),
+  ).then(_keep);
 
   @override
   Future<LoginStep> verifyTotp({required String mfaToken, required String code}) => _call(
-        () => _dio.post<dynamic>('/auth/totp',
-            data: {'mfa_token': mfaToken, 'code': code}, options: _public),
-        (d) => LoginStep.fromJson(_map(d)),
-      ).then(_keep);
+    () => _dio.post<dynamic>(
+      '/auth/totp',
+      data: {'mfa_token': mfaToken, 'code': code},
+      options: _public,
+    ),
+    (d) => LoginStep.fromJson(_map(d)),
+  ).then(_keep);
 
   @override
   Future<TokenPair> chooseTenant({required String choiceToken, required String tenantId}) =>
       _call(
-        () => _dio.post<dynamic>('/auth/escolher',
-            data: {'choice_token': choiceToken, 'tenant_id': tenantId}, options: _public),
+        () => _dio.post<dynamic>(
+          '/auth/escolher',
+          data: {'choice_token': choiceToken, 'tenant_id': tenantId},
+          options: _public,
+        ),
         (d) => TokenPair.fromJson(_map(d)),
       ).then((p) async {
         await tokens.save(p);
@@ -214,24 +219,24 @@ class HttpAppApi implements AppApi {
 
   @override
   Future<void> registerDevice({required String platform, required String token}) => _call(
-        () => _dio.post<dynamic>('/devices', data: {'platform': platform, 'token': token}),
-        (_) {},
-      );
+    () => _dio.post<dynamic>('/devices', data: {'platform': platform, 'token': token}),
+    (_) {},
+  );
 
   @override
-  Future<void> unregisterDevice(String token) => _call(
-        () => _dio.delete<dynamic>('/devices/${Uri.encodeComponent(token)}'),
-        (_) {},
-      );
+  Future<void> unregisterDevice(String token) =>
+      _call(() => _dio.delete<dynamic>('/devices/${Uri.encodeComponent(token)}'), (_) {});
 
   // --- passagens e conversa
 
   @override
   Future<HandoffPage> handoffs(HandoffFilter filter, {String? cursor}) => _call(
-        () => _dio.get<dynamic>('/passagens',
-            queryParameters: {'filtro': filter.wire, 'cursor': ?cursor}),
-        (d) => HandoffPage.fromJson(_map(d)),
-      );
+    () => _dio.get<dynamic>(
+      '/passagens',
+      queryParameters: {'filtro': filter.wire, 'cursor': ?cursor},
+    ),
+    (d) => HandoffPage.fromJson(_map(d)),
+  );
 
   Future<Handoff> _handoffPost(String path, [Object? data]) =>
       _call(() => _dio.post<dynamic>(path, data: data), (d) => Handoff.fromJson(_map(d)));
@@ -249,21 +254,23 @@ class HttpAppApi implements AppApi {
 
   @override
   Future<ConversationDetail> conversation(String conversationId) => _call(
-        () => _dio.get<dynamic>('/conversas/$conversationId'),
-        (d) => ConversationDetail.fromJson(_map(d)),
-      );
+    () => _dio.get<dynamic>('/conversas/$conversationId'),
+    (d) => ConversationDetail.fromJson(_map(d)),
+  );
 
   @override
   Future<MessagePage> messages(String conversationId, {String? beforeId}) => _call(
-        () => _dio.get<dynamic>('/conversas/$conversationId/mensagens',
-            queryParameters: {'before_id': ?beforeId}),
-        (d) => MessagePage.fromJson(_map(d)),
-      );
+    () => _dio.get<dynamic>(
+      '/conversas/$conversationId/mensagens',
+      queryParameters: {'before_id': ?beforeId},
+    ),
+    (d) => MessagePage.fromJson(_map(d)),
+  );
 
   Future<ChatMessage> _send(String conversationId, Map<String, dynamic> body) => _call(
-        () => _dio.post<dynamic>('/conversas/$conversationId/mensagens', data: body),
-        (d) => ChatMessage.fromJson(_map(d)),
-      );
+    () => _dio.post<dynamic>('/conversas/$conversationId/mensagens', data: body),
+    (d) => ChatMessage.fromJson(_map(d)),
+  );
 
   @override
   Future<ChatMessage> sendText(String conversationId, String text, {required String clientId}) =>
@@ -275,72 +282,76 @@ class HttpAppApi implements AppApi {
 
   @override
   Future<ChatMessage> sendPropertyCard(String conversationId, String propertyCode) => _call(
-        () => _dio.post<dynamic>('/conversas/$conversationId/fichas',
-            data: {'property_code': propertyCode}),
-        (d) => ChatMessage.fromJson(_map(d)),
-      );
+    () => _dio.post<dynamic>(
+      '/conversas/$conversationId/fichas',
+      data: {'property_code': propertyCode},
+    ),
+    (d) => ChatMessage.fromJson(_map(d)),
+  );
 
   @override
   Future<List<MessageTemplate>> templates(String conversationId) => _call(
-        () => _dio.get<dynamic>('/conversas/$conversationId/templates'),
-        (d) => (d as List).map((e) => MessageTemplate.fromJson(_map(e))).toList(),
-      );
+    () => _dio.get<dynamic>('/conversas/$conversationId/templates'),
+    (d) => (d as List).map((e) => MessageTemplate.fromJson(_map(e))).toList(),
+  );
 
   @override
   Future<ConversationDetail> returnToAssistant(String conversationId) => _call(
-        () => _dio.post<dynamic>('/conversas/$conversationId/devolver-ia'),
-        (d) => ConversationDetail.fromJson(_map(d)),
-      );
+    () => _dio.post<dynamic>('/conversas/$conversationId/devolver-ia'),
+    (d) => ConversationDetail.fromJson(_map(d)),
+  );
 
   // --- agenda
 
   @override
   Future<List<Visit>> visits(VisitPeriod period, {required bool mineOnly}) => _call(
-        () => _dio.get<dynamic>('/visitas', queryParameters: {
-          'periodo': period.name,
-          'escopo': mineOnly ? 'minhas' : 'todas',
-        }),
-        (d) => (d as List).map((e) => Visit.fromJson(_map(e))).toList(),
-      );
+    () => _dio.get<dynamic>(
+      '/visitas',
+      queryParameters: {'periodo': period.name, 'escopo': mineOnly ? 'minhas' : 'todas'},
+    ),
+    (d) => (d as List).map((e) => Visit.fromJson(_map(e))).toList(),
+  );
 
   @override
   Future<Visit> confirmVisit(String visitId) => _call(
-        () => _dio.post<dynamic>('/visitas/$visitId/confirmar'),
-        (d) => Visit.fromJson(_map(d)),
-      );
+    () => _dio.post<dynamic>('/visitas/$visitId/confirmar'),
+    (d) => Visit.fromJson(_map(d)),
+  );
 
   @override
-  Future<Visit> declineVisit(String visitId) => _call(
-        () => _dio.post<dynamic>('/visitas/$visitId/recusar'),
-        (d) => Visit.fromJson(_map(d)),
-      );
+  Future<Visit> declineVisit(String visitId) =>
+      _call(() => _dio.post<dynamic>('/visitas/$visitId/recusar'), (d) => Visit.fromJson(_map(d)));
 
   // --- catálogo e datas
 
   @override
   Future<CatalogPage> searchProperties(CatalogQuery query) => _call(
-        () => _dio.get<dynamic>('/imoveis', queryParameters: query.toQuery()),
-        (d) => CatalogPage.fromJson(_map(d)),
-      );
+    () => _dio.get<dynamic>('/imoveis', queryParameters: query.toQuery()),
+    (d) => CatalogPage.fromJson(_map(d)),
+  );
 
   @override
   Future<PropertyDetail> property(String code) => _call(
-        () => _dio.get<dynamic>('/imoveis/${Uri.encodeComponent(code)}'),
-        (d) => PropertyDetail.fromJson(_map(d)),
-      );
+    () => _dio.get<dynamic>('/imoveis/${Uri.encodeComponent(code)}'),
+    (d) => PropertyDetail.fromJson(_map(d)),
+  );
 
   @override
   Future<Availability> availability(String code, String month) => _call(
-        () => _dio.get<dynamic>('/imoveis/${Uri.encodeComponent(code)}/disponibilidade',
-            queryParameters: {'mes': month}),
-        (d) => Availability.fromJson(_map(d)),
-      );
+    () => _dio.get<dynamic>(
+      '/imoveis/${Uri.encodeComponent(code)}/disponibilidade',
+      queryParameters: {'mes': month},
+    ),
+    (d) => Availability.fromJson(_map(d)),
+  );
 
   @override
   Future<DateBlock> createBlock(String code, String startDate, String endDate, {String? note}) =>
       _call(
-        () => _dio.post<dynamic>('/imoveis/${Uri.encodeComponent(code)}/bloqueios',
-            data: {'start_date': startDate, 'end_date': endDate, 'note': note}),
+        () => _dio.post<dynamic>(
+          '/imoveis/${Uri.encodeComponent(code)}/bloqueios',
+          data: {'start_date': startDate, 'end_date': endDate, 'note': note},
+        ),
         (d) => DateBlock.fromJson(_map(d)),
       );
 
@@ -355,21 +366,21 @@ class HttpAppApi implements AppApi {
 
   @override
   Future<Results> results(ResultsPeriod period) => _call(
-        () => _dio.get<dynamic>('/resultados', queryParameters: {'periodo': period.wire}),
-        (d) => Results.fromJson(_map(d)),
-      );
+    () => _dio.get<dynamic>('/resultados', queryParameters: {'periodo': period.wire}),
+    (d) => Results.fromJson(_map(d)),
+  );
 
   @override
   Future<List<TeamMember>> team() => _call(
-        () => _dio.get<dynamic>('/equipe'),
-        (d) => (d as List).map((e) => TeamMember.fromJson(_map(e))).toList(),
-      );
+    () => _dio.get<dynamic>('/equipe'),
+    (d) => (d as List).map((e) => TeamMember.fromJson(_map(e))).toList(),
+  );
 
   @override
   Future<TeamMember> invite({required String name, required String email, required Role role}) =>
       _call(
-        () => _dio.post<dynamic>('/equipe',
-            data: {'name': name, 'email': email, 'role': role.name}),
+        () =>
+            _dio.post<dynamic>('/equipe', data: {'name': name, 'email': email, 'role': role.name}),
         (d) => TeamMember.fromJson(_map(d)),
       );
 
@@ -383,15 +394,15 @@ class HttpAppApi implements AppApi {
 
   @override
   Future<TeamMember> setMemberDuty(String userId, DutyStatus status) => _call(
-        () => _dio.put<dynamic>('/equipe/$userId/plantao', data: {'status': status.name}),
-        (d) => TeamMember.fromJson(_map(d)),
-      );
+    () => _dio.put<dynamic>('/equipe/$userId/plantao', data: {'status': status.name}),
+    (d) => TeamMember.fromJson(_map(d)),
+  );
 
   @override
   Future<Me> setMyDuty(DutyStatus status) => _call(
-        () => _dio.put<dynamic>('/me/plantao', data: {'status': status.name}),
-        (d) => Me.fromJson(_map(d)),
-      );
+    () => _dio.put<dynamic>('/me/plantao', data: {'status': status.name}),
+    (d) => Me.fromJson(_map(d)),
+  );
 
   @override
   Future<TenantSettings> settings() =>
@@ -399,16 +410,18 @@ class HttpAppApi implements AppApi {
 
   @override
   Future<TenantSettings> setAssistantPaused(bool paused) => _call(
-        () => _dio.post<dynamic>('/assistente/pausa', data: {'paused': paused}),
-        (d) => TenantSettings.fromJson(_map(d)),
-      );
+    () => _dio.post<dynamic>('/assistente/pausa', data: {'paused': paused}),
+    (d) => TenantSettings.fromJson(_map(d)),
+  );
 
   @override
   Future<TenantSettings> saveHours(BrokerHours hours) => _call(
-        () => _dio.put<dynamic>('/configuracoes/horario',
-            data: {'broker_hours': brokerHoursToJson(hours)}),
-        (d) => TenantSettings.fromJson(_map(d)),
-      );
+    () => _dio.put<dynamic>(
+      '/configuracoes/horario',
+      data: {'broker_hours': brokerHoursToJson(hours)},
+    ),
+    (d) => TenantSettings.fromJson(_map(d)),
+  );
 
   // --- tempo real
 
@@ -433,10 +446,11 @@ class HttpAppApi implements AppApi {
             cancelToken: cancel,
           );
           attempt = 0;
-          await for (final ev in res.data!.stream
-              .cast<List<int>>()
-              .transform(utf8.decoder)
-              .transform(const SseParser())) {
+          await for (final ev
+              in res.data!.stream
+                  .cast<List<int>>()
+                  .transform(utf8.decoder)
+                  .transform(const SseParser())) {
             if (!active) break;
             final data = ev.data.isEmpty ? <String, dynamic>{} : jsonDecode(ev.data);
             controller.add(AppEvent(ev.event, data as Map<String, dynamic>));

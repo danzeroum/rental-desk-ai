@@ -20,10 +20,7 @@ class SseParser extends StreamTransformerBase<String, SseEvent> {
 
   @override
   Stream<SseEvent> bind(Stream<String> stream) {
-    return Stream<SseEvent>.eventTransformed(
-      stream.transform(const LineSplitter()),
-      _SseSink.new,
-    );
+    return Stream<SseEvent>.eventTransformed(stream.transform(const LineSplitter()), _SseSink.new);
   }
 }
 

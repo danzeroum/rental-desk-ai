@@ -11,12 +11,12 @@ enum Tone { neutro, info, ok, alerta, erro }
 
 extension ToneColors on Tone {
   (Color bg, Color fg) colors(FarolTokens t) => switch (this) {
-        Tone.neutro => (t.superficie2, t.texto),
-        Tone.info => (t.acentoSuave, t.acento),
-        Tone.ok => (t.okSuave, t.ok),
-        Tone.alerta => (t.alertaSuave, t.alerta),
-        Tone.erro => (t.erroSuave, t.erro),
-      };
+    Tone.neutro => (t.superficie2, t.texto),
+    Tone.info => (t.acentoSuave, t.acento),
+    Tone.ok => (t.okSuave, t.ok),
+    Tone.alerta => (t.alertaSuave, t.alerta),
+    Tone.erro => (t.erroSuave, t.erro),
+  };
 }
 
 /// Selo em pílula (status, contagem, canal).
@@ -32,23 +32,28 @@ class Selo extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Esp.e2, vertical: 2),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 4)],
-        Flexible(
-          child: Text(text,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 14, color: fg), const SizedBox(width: 4)],
+          Flexible(
+            child: Text(
+              text,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w600)),
-        ),
-      ]),
+              style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 IconData channelIcon(Channel c) => switch (c) {
-      Channel.whatsapp => Icons.chat,
-      Channel.telegram => Icons.send,
-      Channel.web => Icons.language,
-    };
+  Channel.whatsapp => Icons.chat,
+  Channel.telegram => Icons.send,
+  Channel.web => Icons.language,
+};
 
 class ChannelSelo extends StatelessWidget {
   const ChannelSelo(this.channel, {super.key});
@@ -91,17 +96,21 @@ class Aviso extends StatelessWidget {
         width: double.infinity,
         color: bg,
         padding: EdgeInsets.symmetric(horizontal: Esp.e4, vertical: dense ? Esp.e2 : Esp.e3),
-        child: Row(children: [
-          Icon(icon ?? defaultIcon, color: fg, size: 20),
-          const SizedBox(width: Esp.e2),
-          Expanded(child: Text(text, style: TextStyle(color: fg))),
-          if (action != null)
-            TextButton(
-              onPressed: onAction,
-              style: TextButton.styleFrom(foregroundColor: fg),
-              child: Text(action!),
+        child: Row(
+          children: [
+            Icon(icon ?? defaultIcon, color: fg, size: 20),
+            const SizedBox(width: Esp.e2),
+            Expanded(
+              child: Text(text, style: TextStyle(color: fg)),
             ),
-        ]),
+            if (action != null)
+              TextButton(
+                onPressed: onAction,
+                style: TextButton.styleFrom(foregroundColor: fg),
+                child: Text(action!),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -119,17 +128,26 @@ class EmptyState extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(Esp.e8),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 48, color: t.suave),
-          const SizedBox(height: Esp.e3),
-          Text(title,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 48, color: t.suave),
+            const SizedBox(height: Esp.e3),
+            Text(
+              title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-          if (hint != null) ...[
-            const SizedBox(height: Esp.e2),
-            Text(hint!, textAlign: TextAlign.center, style: TextStyle(color: t.suave)),
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+            ),
+            if (hint != null) ...[
+              const SizedBox(height: Esp.e2),
+              Text(
+                hint!,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: t.suave),
+              ),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }
@@ -150,17 +168,24 @@ class ErrorView extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(Esp.e6),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(offline ? Icons.wifi_off : Icons.error_outline, size: 40, color: context.farol.erro),
-          const SizedBox(height: Esp.e3),
-          Text(message, textAlign: TextAlign.center),
-          const SizedBox(height: Esp.e4),
-          OutlinedButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh),
-            label: const Text('Tentar de novo'),
-          ),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              offline ? Icons.wifi_off : Icons.error_outline,
+              size: 40,
+              color: context.farol.erro,
+            ),
+            const SizedBox(height: Esp.e3),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: Esp.e4),
+            OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Tentar de novo'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -171,24 +196,23 @@ void showApiError(BuildContext context, Object error) {
   final message = error is ApiException
       ? error.message
       : error is ArgumentError
-          ? '${error.message}'
-          : defaultMessageFor(ErrorCodes.server);
+      ? '${error.message}'
+      : defaultMessageFor(ErrorCodes.server);
   ScaffoldMessenger.maybeOf(context)
     ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(message),
-      backgroundColor: context.farol.erro,
-    ));
+    ..showSnackBar(SnackBar(content: Text(message), backgroundColor: context.farol.erro));
 }
 
 void showOk(BuildContext context, String message) {
   ScaffoldMessenger.maybeOf(context)
     ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text(message),
-      // Curta: confirmações não podem cobrir o campo de mensagem por muito tempo.
-      duration: const Duration(seconds: 2),
-    ));
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message),
+        // Curta: confirmações não podem cobrir o campo de mensagem por muito tempo.
+        duration: const Duration(seconds: 2),
+      ),
+    );
 }
 
 /// Confirmação simples ("Pausar o assistente?").
@@ -224,16 +248,20 @@ class SectionTitle extends StatelessWidget {
   final Widget? trailing;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(Esp.e4, Esp.e6, Esp.e4, Esp.e2),
-        child: Row(children: [
-          Expanded(
-            child: Text(text,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700, color: context.farol.texto)),
+    padding: const EdgeInsets.fromLTRB(Esp.e4, Esp.e6, Esp.e4, Esp.e2),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700, color: context.farol.texto),
           ),
-          ?trailing,
-        ]),
-      );
+        ),
+        ?trailing,
+      ],
+    ),
+  );
 }
 
 /// Largura máxima de leitura em telas largas.
@@ -243,7 +271,10 @@ class Readable extends StatelessWidget {
   final double maxWidth;
   @override
   Widget build(BuildContext context) => Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(constraints: BoxConstraints(maxWidth: maxWidth), child: child),
-      );
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: child,
+    ),
+  );
 }

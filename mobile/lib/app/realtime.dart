@@ -22,13 +22,10 @@ class RealtimeHub {
 
   void _attach(Stream<AppEvent> source, void Function(AppEvent) onSystem) {
     _detach();
-    _sub = source.listen(
-      (e) {
-        onSystem(e);
-        _out.add(e);
-      },
-      onError: (Object e, StackTrace st) => AppLog.error('stream', e, st),
-    );
+    _sub = source.listen((e) {
+      onSystem(e);
+      _out.add(e);
+    }, onError: (Object e, StackTrace st) => AppLog.error('stream', e, st));
   }
 
   void _detach() {

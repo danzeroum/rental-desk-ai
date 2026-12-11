@@ -22,7 +22,11 @@ class FakeAdapter implements HttpClientAdapter {
   final requests = <RequestOptions>[];
 
   @override
-  Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancel) async {
+  Future<ResponseBody> fetch(
+    RequestOptions o,
+    Stream<Uint8List>? body,
+    Future<void>? cancel,
+  ) async {
     requests.add(o);
     return handler(o);
   }
@@ -32,40 +36,38 @@ class FakeAdapter implements HttpClientAdapter {
 }
 
 ResponseBody json(int status, Object? body) => ResponseBody.fromString(
-      jsonEncode(body),
-      status,
-      headers: {
-        Headers.contentTypeHeader: ['application/json'],
-      },
-    );
+  jsonEncode(body),
+  status,
+  headers: {
+    Headers.contentTypeHeader: ['application/json'],
+  },
+);
 
-ResponseBody error(int status, String code, String message) =>
-    json(status, {
-      'error': {'code': code, 'message': message},
-    });
+ResponseBody error(int status, String code, String message) => json(status, {
+  'error': {'code': code, 'message': message},
+});
 
 Map<String, dynamic> meJson({String role = 'gestor'}) => {
-      'user': {'id': 'u1', 'name': 'Rita', 'email': 'rita@x.com'},
-      'tenant': {
-        'id': 't1',
-        'name': 'Riviera',
-        'status': 'active',
-        'read_only': false,
-        'assistant_paused': false,
-      },
-      'role': role,
-      'duty_status': 'online',
-    };
+  'user': {'id': 'u1', 'name': 'Rita', 'email': 'rita@x.com'},
+  'tenant': {
+    'id': 't1',
+    'name': 'Riviera',
+    'status': 'active',
+    'read_only': false,
+    'assistant_paused': false,
+  },
+  'role': role,
+  'duty_status': 'online',
+};
 
 Map<String, dynamic> tokens(String access, String refresh) => {
-      'access_token': access,
-      'refresh_token': refresh,
-      'expires_in': 900,
-      'session': meJson(),
-    };
+  'access_token': access,
+  'refresh_token': refresh,
+  'expires_in': 900,
+  'session': meJson(),
+};
 
-({HttpAppApi api, FakeAdapter adapter, MemorySecureStore store, List<int> ended}) build(
-    Handler h) {
+({HttpAppApi api, FakeAdapter adapter, MemorySecureStore store, List<int> ended}) build(Handler h) {
   final store = MemorySecureStore();
   final dio = Dio();
   final adapter = FakeAdapter(h);
@@ -82,19 +84,23 @@ Map<String, dynamic> tokens(String access, String refresh) => {
 
 void main() {
   test('login em passos guarda o refresh só no armazenamento seguro', () async {
-    final t = build((o) => switch (o.path) {
-          '/auth/login' => json(200, {'mfa_token': 'm1'}),
-          '/auth/totp' => json(200, tokens('a1', 'r1')),
-          _ => json(404, null),
-        });
+    final t = build(
+      (o) => switch (o.path) {
+        '/auth/login' => json(200, {'mfa_token': 'm1'}),
+        '/auth/totp' => json(200, tokens('a1', 'r1')),
+        _ => json(404, null),
+      },
+    );
     final step = await t.api.login(email: 'rita@x.com', password: 'x');
     expect(step, isA<MfaRequired>());
     final pair = await t.api.verifyTotp(mfaToken: 'm1', code: '123456');
     expect(pair, isA<TokenPair>());
     expect(await t.store.read(StoreKeys.refreshToken), 'r1');
     expect(t.api.tokens.access, 'a1');
-    expect(t.adapter.requests.first.uri.toString(),
-        'https://api.exemplo.test/api/v1/app/auth/login');
+    expect(
+      t.adapter.requests.first.uri.toString(),
+      'https://api.exemplo.test/api/v1/app/auth/login',
+    );
     expect(t.adapter.requests.first.headers['Authorization'], isNull);
   });
 
@@ -102,19 +108,27 @@ void main() {
     final t = build((o) => error(401, 'INVALID_CREDENTIALS', 'E-mail ou senha incorretos.'));
     expect(
       () => t.api.login(email: 'a', password: 'b'),
-      throwsA(isA<ApiException>()
-          .having((e) => e.code, 'code', 'INVALID_CREDENTIALS')
-          .having((e) => e.message, 'message', 'E-mail ou senha incorretos.')),
+      throwsA(
+        isA<ApiException>()
+            .having((e) => e.code, 'code', 'INVALID_CREDENTIALS')
+            .having((e) => e.message, 'message', 'E-mail ou senha incorretos.'),
+      ),
     );
   });
 
   test('sem envelope: código pelo status; sem resposta: erro de rede', () async {
     final t = build((o) => json(403, null));
     t.api.tokens.access = 'a';
-    await expectLater(t.api.team(), throwsA(isA<ApiException>().having((e) => e.code, 'c', ErrorCodes.forbidden)));
+    await expectLater(
+      t.api.team(),
+      throwsA(isA<ApiException>().having((e) => e.code, 'c', ErrorCodes.forbidden)),
+    );
     final n = build((o) => throw DioException.connectionError(requestOptions: o, reason: 'x'));
     n.api.tokens.access = 'a';
-    await expectLater(n.api.me(), throwsA(isA<ApiException>().having((e) => e.isNetwork, 'rede', isTrue)));
+    await expectLater(
+      n.api.me(),
+      throwsA(isA<ApiException>().having((e) => e.isNetwork, 'rede', isTrue)),
+    );
   });
 
   test('401 → um refresh e repete a chamada com o novo token', () async {
@@ -153,9 +167,11 @@ void main() {
   });
 
   test('refresh recusado (reuso/revogação) apaga os tokens e encerra a sessão', () async {
-    final t = build((o) => o.path == '/auth/refresh'
-        ? error(401, 'REFRESH_REUSED', 'Por segurança, encerramos sua sessão.')
-        : error(401, 'UNAUTHENTICATED', 'expirou'));
+    final t = build(
+      (o) => o.path == '/auth/refresh'
+          ? error(401, 'REFRESH_REUSED', 'Por segurança, encerramos sua sessão.')
+          : error(401, 'UNAUTHENTICATED', 'expirou'),
+    );
     await t.store.write(StoreKeys.refreshToken, 'r1');
     t.api.tokens.access = 'a1';
     await expectLater(t.api.me(), throwsA(isA<ApiException>()));
@@ -173,15 +189,17 @@ void main() {
   });
 
   test('rotas e parâmetros do contrato', () async {
-    final t = build((o) => switch (o.path) {
-          '/passagens' => json(200, {
-              'items': [],
-              'counts': {'abertas': 1, 'sem_desfecho': 2, 'todas': 3},
-            }),
-          '/visitas' => json(200, []),
-          '/imoveis' => json(200, {'items': [], 'neighborhoods': []}),
-          _ => json(200, {}),
-        });
+    final t = build(
+      (o) => switch (o.path) {
+        '/passagens' => json(200, {
+          'items': [],
+          'counts': {'abertas': 1, 'sem_desfecho': 2, 'todas': 3},
+        }),
+        '/visitas' => json(200, []),
+        '/imoveis' => json(200, {'items': [], 'neighborhoods': []}),
+        _ => json(200, {}),
+      },
+    );
     t.api.tokens.access = 'a';
     final page = await t.api.handoffs(HandoffFilter.semDesfecho);
     expect(page.counts.todas, 3);
@@ -195,13 +213,15 @@ void main() {
   });
 
   test('envio de mensagem manda client_id (idempotência)', () async {
-    final t = build((o) => json(201, {
-          'id': 'm1',
-          'sender_type': 'agent',
-          'text': (o.data as Map)['text'],
-          'created_at': '2026-12-11T15:00:00Z',
-          'delivery_status': 'sent',
-        }));
+    final t = build(
+      (o) => json(201, {
+        'id': 'm1',
+        'sender_type': 'agent',
+        'text': (o.data as Map)['text'],
+        'created_at': '2026-12-11T15:00:00Z',
+        'delivery_status': 'sent',
+      }),
+    );
     t.api.tokens.access = 'a';
     final m = await t.api.sendText('c1', 'Olá', clientId: 'abc');
     expect(m.delivery, DeliveryStatus.sent);
@@ -215,9 +235,13 @@ void main() {
         utf8.encode(': ping\n\n'),
         utf8.encode('event: passagem.criada\ndata: {"handoff_id":"h1","conversation_id":"c1"}\n\n'),
       ]);
-      return ResponseBody(body, 200, headers: {
-        Headers.contentTypeHeader: ['text/event-stream'],
-      });
+      return ResponseBody(
+        body,
+        200,
+        headers: {
+          Headers.contentTypeHeader: ['text/event-stream'],
+        },
+      );
     });
     t.api.tokens.access = 'a';
     final first = await t.api.events().first;

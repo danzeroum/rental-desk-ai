@@ -40,8 +40,7 @@ void main() {
     expect(env.server.members.firstWhere((m) => m.userId == 'usr_carlos').duty, DutyStatus.pausa);
   });
 
-  testWidgets('corretor não vê atalhos de gestão nem ferramentas de demonstração',
-      (tester) async {
+  testWidgets('corretor não vê atalhos de gestão nem ferramentas de demonstração', (tester) async {
     await pumpLoggedIn(tester, corretor);
     await tapText(tester, 'Mais');
     expect(find.byKey(const Key('ir-equipe')), findsNothing);

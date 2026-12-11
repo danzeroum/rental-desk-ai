@@ -4,8 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
 
-Future<TestEnv> openConversation(WidgetTester tester, String email, String conversationId,
-    {Size size = phone}) async {
+Future<TestEnv> openConversation(
+  WidgetTester tester,
+  String email,
+  String conversationId, {
+  Size size = phone,
+}) async {
   final env = await pumpLoggedIn(tester, email, size: size);
   env.push.tap(conversationId);
   await tester.pumpAndSettle();
@@ -65,8 +69,10 @@ void main() {
     await tester.tap(find.byKey(const Key('tpl-retomada_atendimento')));
     await tester.pumpAndSettle();
     expect(find.text('Template enviado.'), findsOneWidget);
-    expect(env.server.conversations['conv_paula']!.messages.last.text,
-        startsWith('Olá! Aqui é a equipe da Imobiliária Demo Riviera.'));
+    expect(
+      env.server.conversations['conv_paula']!.messages.last.text,
+      startsWith('Olá! Aqui é a equipe da Imobiliária Demo Riviera.'),
+    );
   });
 
   testWidgets('falha de entrega do canal aparece na bolha', (tester) async {
@@ -77,8 +83,9 @@ void main() {
     expect(find.textContaining('O cliente bloqueou o bot do Telegram.'), findsOneWidget);
   });
 
-  testWidgets('erro ao enviar: mensagem fica na caixa de saída com tentar de novo e descartar',
-      (tester) async {
+  testWidgets('erro ao enviar: mensagem fica na caixa de saída com tentar de novo e descartar', (
+    tester,
+  ) async {
     final env = await openConversation(tester, corretor, 'conv_pedro');
     env.server.conversations['conv_pedro']!.failSends = false;
     env.server.setTenantStatus('ten_riviera', TenantStatus.shadow);
@@ -181,7 +188,10 @@ void main() {
     final env = await pumpLoggedIn(tester, duasImobiliarias, tenantName: 'Imobiliária Maré Alta');
     env.push.tap('conv_mare');
     await tester.pumpAndSettle();
-    expect(find.text('Imobiliária fora de serviço: conversa somente para leitura.'), findsOneWidget);
+    expect(
+      find.text('Imobiliária fora de serviço: conversa somente para leitura.'),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('assumir')), findsNothing);
     expect(find.byKey(const Key('campo-mensagem')), findsNothing);
   });

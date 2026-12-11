@@ -36,12 +36,17 @@ void main() {
 
   group('login (senha + TOTP obrigatório)', () {
     test('senha errada → 401 INVALID_CREDENTIALS', () {
-      expect(() => s.login(gestor, 'errada'), throwsA(apiError(ErrorCodes.invalidCredentials, 401)));
+      expect(
+        () => s.login(gestor, 'errada'),
+        throwsA(apiError(ErrorCodes.invalidCredentials, 401)),
+      );
     });
 
     test('e-mail desconhecido tem a mesma resposta (não revela contas)', () {
-      expect(() => s.login('ninguem@x.com', demoPassword),
-          throwsA(apiError(ErrorCodes.invalidCredentials, 401)));
+      expect(
+        () => s.login('ninguem@x.com', demoPassword),
+        throwsA(apiError(ErrorCodes.invalidCredentials, 401)),
+      );
     });
 
     test('5 erros seguidos bloqueiam a conta (423), mesmo com a senha certa depois', () {
@@ -56,8 +61,10 @@ void main() {
     });
 
     test('operador global não entra no app (403)', () {
-      expect(() => s.login(operador, demoPassword),
-          throwsA(apiError(ErrorCodes.operatorNotAllowed, 403)));
+      expect(
+        () => s.login(operador, demoPassword),
+        throwsA(apiError(ErrorCodes.operatorNotAllowed, 403)),
+      );
     });
 
     test('senha certa ainda não dá token: exige o código', () {
@@ -76,20 +83,28 @@ void main() {
       expect(s.verifyTotp(a.mfaToken, demoTotpCode), isA<TokenPair>());
       final b = s.login(gestor, demoPassword) as MfaRequired;
       clock.advance(mfaTtl + const Duration(seconds: 1));
-      expect(() => s.verifyTotp(b.mfaToken, demoTotpCode), throwsA(apiError(ErrorCodes.mfaExpired)));
+      expect(
+        () => s.verifyTotp(b.mfaToken, demoTotpCode),
+        throwsA(apiError(ErrorCodes.mfaExpired)),
+      );
     });
 
     test('desafio só vale uma vez', () {
       final mfa = s.login(gestor, demoPassword) as MfaRequired;
       s.verifyTotp(mfa.mfaToken, demoTotpCode);
-      expect(() => s.verifyTotp(mfa.mfaToken, demoTotpCode), throwsA(apiError(ErrorCodes.mfaExpired)));
+      expect(
+        () => s.verifyTotp(mfa.mfaToken, demoTotpCode),
+        throwsA(apiError(ErrorCodes.mfaExpired)),
+      );
     });
 
     test('conta em duas imobiliárias escolhe uma; papel vem do vínculo', () {
       final mfa = s.login(duasImobiliarias, demoPassword) as MfaRequired;
       final step = s.verifyTotp(mfa.mfaToken, demoTotpCode) as TenantChoiceRequired;
-      expect(step.tenants.map((t) => t.name),
-          containsAll(['Imobiliária Demo Riviera', 'Imobiliária Maré Alta']));
+      expect(
+        step.tenants.map((t) => t.name),
+        containsAll(['Imobiliária Demo Riviera', 'Imobiliária Maré Alta']),
+      );
       final pair = s.chooseTenant(step.choiceToken, tenantMare);
       expect(pair.me.tenant.id, tenantMare);
       expect(pair.me.role, Role.gestor);
@@ -98,8 +113,10 @@ void main() {
     test('não escolhe imobiliária da qual não faz parte', () {
       final mfa = s.login(duasImobiliarias, demoPassword) as MfaRequired;
       final step = s.verifyTotp(mfa.mfaToken, demoTotpCode) as TenantChoiceRequired;
-      expect(() => s.chooseTenant(step.choiceToken, 'ten_outra'),
-          throwsA(apiError(ErrorCodes.forbidden, 403)));
+      expect(
+        () => s.chooseTenant(step.choiceToken, 'ten_outra'),
+        throwsA(apiError(ErrorCodes.forbidden, 403)),
+      );
     });
   });
 
@@ -155,10 +172,14 @@ void main() {
   group('isolamento entre imobiliárias (como o RLS)', () {
     test('gestor da Maré Alta não lê conversa da Riviera (404, sem vazar existência)', () {
       final mare = signIn(suspensa);
-      expect(() => s.conversation(mare.accessToken, 'conv_marina'),
-          throwsA(apiError(ErrorCodes.notFound, 404)));
-      expect(() => s.messages(mare.accessToken, 'conv_marina'),
-          throwsA(apiError(ErrorCodes.notFound, 404)));
+      expect(
+        () => s.conversation(mare.accessToken, 'conv_marina'),
+        throwsA(apiError(ErrorCodes.notFound, 404)),
+      );
+      expect(
+        () => s.messages(mare.accessToken, 'conv_marina'),
+        throwsA(apiError(ErrorCodes.notFound, 404)),
+      );
     });
 
     test('lista de passagens só traz as da própria imobiliária', () {
@@ -169,18 +190,21 @@ void main() {
 
     test('não assume nem responde passagem de outra imobiliária', () {
       final ana = signIn(duasImobiliarias, tenant: tenantMare);
-      expect(() => s.assume(ana.accessToken, handoffOf('conv_marina')),
-          throwsA(isA<ApiException>()));
-      expect(() => s.sendText(ana.accessToken, 'conv_paula', 'oi', 'c1'),
-          throwsA(isA<ApiException>()));
+      expect(
+        () => s.assume(ana.accessToken, handoffOf('conv_marina')),
+        throwsA(isA<ApiException>()),
+      );
+      expect(
+        () => s.sendText(ana.accessToken, 'conv_paula', 'oi', 'c1'),
+        throwsA(isA<ApiException>()),
+      );
     });
 
     test('catálogo, agenda e equipe também isolados', () {
       final mare = signIn(suspensa);
       expect(s.search(mare.accessToken, const CatalogQuery()).items.map((p) => p.code), ['MARE01']);
       expect(() => s.property(mare.accessToken, 'CASA06'), throwsA(apiError(ErrorCodes.notFound)));
-      expect(s.team(mare.accessToken).map((m) => m.email),
-          isNot(contains(gestor)));
+      expect(s.team(mare.accessToken).map((m) => m.email), isNot(contains(gestor)));
     });
 
     test('stream de eventos não entrega eventos de outra imobiliária', () async {
@@ -230,19 +254,25 @@ void main() {
 
     test('contato do cliente só para o gestor ou quem assumiu', () {
       final c = signIn(corretor).accessToken;
-      final aberta = s.listHandoffs(c, HandoffFilter.abertas).items
+      final aberta = s
+          .listHandoffs(c, HandoffFilter.abertas)
+          .items
           .firstWhere((h) => h.conversationId == 'conv_marina');
       expect(aberta.guestContact, isNull);
       final minha = s.conversation(c, 'conv_paula');
       expect(minha.guestContact, isNotNull);
-      final g = s.listHandoffs(signIn(gestor).accessToken, HandoffFilter.abertas).items
+      final g = s
+          .listHandoffs(signIn(gestor).accessToken, HandoffFilter.abertas)
+          .items
           .firstWhere((h) => h.conversationId == 'conv_marina');
       expect(g.guestContact, '+55 11 95555-4444');
     });
 
     test('corretor não abre conversa assumida por outra pessoa (403)', () {
-      expect(() => s.conversation(signIn(corretor).accessToken, 'conv_rafael'),
-          throwsA(apiError(ErrorCodes.forbidden, 403)));
+      expect(
+        () => s.conversation(signIn(corretor).accessToken, 'conv_rafael'),
+        throwsA(apiError(ErrorCodes.forbidden, 403)),
+      );
     });
 
     test('desfecho: corretor só no que assumiu; gestor em qualquer um', () {
@@ -251,20 +281,27 @@ void main() {
       final rafael = handoffOf('conv_rafael');
       expect(() => s.setOutcome(c, rafael, Outcome.won, null), throwsA(isA<ApiException>()));
       expect(s.setOutcome(g, rafael, Outcome.won, 'ok').outcome, Outcome.won);
-      expect(s.setOutcome(c, handoffOf('conv_paula'), Outcome.pending, null).outcome,
-          Outcome.pending);
+      expect(
+        s.setOutcome(c, handoffOf('conv_paula'), Outcome.pending, null).outcome,
+        Outcome.pending,
+      );
     });
 
     test('desfecho exige passagem assumida (409)', () {
-      expect(() => s.setOutcome(signIn(gestor).accessToken, handoffOf('conv_marina'), Outcome.won, null),
-          throwsA(apiError(ErrorCodes.handoffNotAssumed, 409)));
+      expect(
+        () => s.setOutcome(signIn(gestor).accessToken, handoffOf('conv_marina'), Outcome.won, null),
+        throwsA(apiError(ErrorCodes.handoffNotAssumed, 409)),
+      );
     });
 
     test('Fechou/Perdeu encerram; Pendente mantém assumida (sai de "sem desfecho")', () {
       final g = signIn(gestor).accessToken;
       final h = s.setOutcome(g, handoffOf('conv_paula'), Outcome.pending, null);
       expect(h.status, HandoffStatus.assumed);
-      expect(s.listHandoffs(g, HandoffFilter.semDesfecho).items.map((x) => x.id), isNot(contains(h.id)));
+      expect(
+        s.listHandoffs(g, HandoffFilter.semDesfecho).items.map((x) => x.id),
+        isNot(contains(h.id)),
+      );
       expect(s.setOutcome(g, h.id, Outcome.lost, null).status, HandoffStatus.closed);
     });
 
@@ -320,9 +357,15 @@ void main() {
       final juliana = signIn(corretora2).accessToken;
       final h = handoffOf('conv_marina');
       s.assume(carlos, h);
-      expect(() => s.assume(juliana, h),
-          throwsA(apiError(ErrorCodes.handoffAlreadyAssumed, 409)
-              .having((e) => e.message, 'message', contains('Carlos'))));
+      expect(
+        () => s.assume(juliana, h),
+        throwsA(
+          apiError(
+            ErrorCodes.handoffAlreadyAssumed,
+            409,
+          ).having((e) => e.message, 'message', contains('Carlos')),
+        ),
+      );
     });
 
     test('assumir de novo a própria é idempotente', () {
@@ -344,32 +387,40 @@ void main() {
 
   group('envio pela conversa', () {
     test('responder exige passagem assumida (409)', () {
-      expect(() => s.sendText(signIn(gestor).accessToken, 'conv_marina', 'oi', 'c1'),
-          throwsA(apiError(ErrorCodes.handoffNotAssumed, 409)));
+      expect(
+        () => s.sendText(signIn(gestor).accessToken, 'conv_marina', 'oi', 'c1'),
+        throwsA(apiError(ErrorCodes.handoffNotAssumed, 409)),
+      );
     });
 
     test('corretor não responde conversa de outro (403); gestor responde qualquer assumida', () {
-      expect(() => s.sendText(signIn(corretora2).accessToken, 'conv_paula', 'oi', 'c1'),
-          throwsA(isA<ApiException>()));
+      expect(
+        () => s.sendText(signIn(corretora2).accessToken, 'conv_paula', 'oi', 'c1'),
+        throwsA(isA<ApiException>()),
+      );
       final g = signIn(gestor).accessToken;
       s.assume(signIn(corretor).accessToken, handoffOf('conv_marina'));
       expect(s.sendText(g, 'conv_marina', 'Oi Marina!', 'c2').sender, SenderType.agent);
     });
 
-    test('WhatsApp: 24 h exatas ainda é texto livre; 24 h e 1 min → 422 WHATSAPP_WINDOW_EXPIRED',
-        () {
-      final c = signIn(corretor).accessToken;
-      s.assume(c, handoffOf('conv_marina'));
-      final last = s.conversations['conv_marina']!.lastInboundAt!;
-      clock.now = last.add(whatsappWindow).subtract(const Duration(seconds: 1));
-      final c2 = signIn(corretor).accessToken;
-      expect(s.sendText(c2, 'conv_marina', 'ainda dá', 'a').delivery, DeliveryStatus.sent);
-      clock.now = last.add(whatsappWindow + const Duration(minutes: 1));
-      final c3 = signIn(corretor).accessToken;
-      expect(s.conversation(c3, 'conv_marina').window.canSendFreeform, isFalse);
-      expect(() => s.sendText(c3, 'conv_marina', 'tarde', 'b'),
-          throwsA(apiError(ErrorCodes.whatsappWindowExpired, 422)));
-    });
+    test(
+      'WhatsApp: 24 h exatas ainda é texto livre; 24 h e 1 min → 422 WHATSAPP_WINDOW_EXPIRED',
+      () {
+        final c = signIn(corretor).accessToken;
+        s.assume(c, handoffOf('conv_marina'));
+        final last = s.conversations['conv_marina']!.lastInboundAt!;
+        clock.now = last.add(whatsappWindow).subtract(const Duration(seconds: 1));
+        final c2 = signIn(corretor).accessToken;
+        expect(s.sendText(c2, 'conv_marina', 'ainda dá', 'a').delivery, DeliveryStatus.sent);
+        clock.now = last.add(whatsappWindow + const Duration(minutes: 1));
+        final c3 = signIn(corretor).accessToken;
+        expect(s.conversation(c3, 'conv_marina').window.canSendFreeform, isFalse);
+        expect(
+          () => s.sendText(c3, 'conv_marina', 'tarde', 'b'),
+          throwsA(apiError(ErrorCodes.whatsappWindowExpired, 422)),
+        );
+      },
+    );
 
     test('janela vencida aceita template aprovado; resposta do cliente reabre a janela', () {
       final c = signIn(corretor).accessToken;
@@ -377,8 +428,10 @@ void main() {
       final tpl = s.templates(c, 'conv_paula').first;
       final m = s.sendTemplate(c, 'conv_paula', tpl.name);
       expect(m.kind, 'template');
-      expect(() => s.sendTemplate(c, 'conv_paula', 'inventado'),
-          throwsA(apiError(ErrorCodes.validation, 422)));
+      expect(
+        () => s.sendTemplate(c, 'conv_paula', 'inventado'),
+        throwsA(apiError(ErrorCodes.validation, 422)),
+      );
       s.simulateGuestMessage('conv_paula', 'Oi, pode falar');
       expect(s.conversation(c, 'conv_paula').window.canSendFreeform, isTrue);
       expect(s.sendText(c, 'conv_paula', 'Que bom!', 'z').text, 'Que bom!');
@@ -411,9 +464,14 @@ void main() {
     test('texto vazio e longo demais → 422', () {
       final g = signIn(gestor).accessToken;
       s.assume(g, handoffOf('conv_joao'));
-      expect(() => s.sendText(g, 'conv_joao', '   ', '1'), throwsA(apiError(ErrorCodes.validation)));
-      expect(() => s.sendText(g, 'conv_joao', 'a' * (maxMessageLength + 1), '2'),
-          throwsA(apiError(ErrorCodes.validation)));
+      expect(
+        () => s.sendText(g, 'conv_joao', '   ', '1'),
+        throwsA(apiError(ErrorCodes.validation)),
+      );
+      expect(
+        () => s.sendText(g, 'conv_joao', 'a' * (maxMessageLength + 1), '2'),
+        throwsA(apiError(ErrorCodes.validation)),
+      );
       expect(s.sendText(g, 'conv_joao', 'a' * maxMessageLength, '3').text.length, maxMessageLength);
     });
 
@@ -423,13 +481,17 @@ void main() {
       expect(m.kind, 'property_card');
       expect(m.text, contains(r'R$ 1.800,00'));
       expect(m.text, contains('sujeitos à confirmação do corretor'));
-      expect(() => s.sendPropertyCard(g, 'conv_rafael', 'NAOEXISTE'),
-          throwsA(apiError(ErrorCodes.notFound)));
+      expect(
+        () => s.sendPropertyCard(g, 'conv_rafael', 'NAOEXISTE'),
+        throwsA(apiError(ErrorCodes.notFound)),
+      );
     });
 
     test('devolver à IA: quem assumiu ou gestor; o assistente volta a atender', () {
-      expect(() => s.returnToAssistant(signIn(corretora2).accessToken, 'conv_paula'),
-          throwsA(isA<ApiException>()));
+      expect(
+        () => s.returnToAssistant(signIn(corretora2).accessToken, 'conv_paula'),
+        throwsA(isA<ApiException>()),
+      );
       final d = s.returnToAssistant(signIn(corretor).accessToken, 'conv_paula');
       expect(d.status, ConversationStatus.assistant);
       expect(d.mutedUntil, isNull);
@@ -439,8 +501,10 @@ void main() {
     test('imobiliária em implantação/sombra: não envia pelo app (409 TENANT_NOT_ACTIVE)', () {
       final c = signIn(corretor).accessToken;
       s.tenants[tenantRiviera]!.status = TenantStatus.shadow;
-      expect(() => s.sendText(c, 'conv_paula', 'oi', 'q'),
-          throwsA(apiError(ErrorCodes.tenantNotActive, 409)));
+      expect(
+        () => s.sendText(c, 'conv_paula', 'oi', 'q'),
+        throwsA(apiError(ErrorCodes.tenantNotActive, 409)),
+      );
       expect(s.conversation(c, 'conv_paula').replyBlockReason, contains('ainda não foi ativado'));
     });
   });
@@ -473,8 +537,10 @@ void main() {
       s.tenants[tenantMare]!.status = TenantStatus.archived;
       final b = signIn(suspensa).accessToken;
       expect(s.me(b).readOnly, isTrue);
-      expect(() => s.assume(b, handoffOf('conv_mare')),
-          throwsA(apiError(ErrorCodes.tenantOutOfService, 403)));
+      expect(
+        () => s.assume(b, handoffOf('conv_mare')),
+        throwsA(apiError(ErrorCodes.tenantOutOfService, 403)),
+      );
     });
 
     test('suspender emite evento para o app recarregar a sessão', () async {
@@ -494,7 +560,10 @@ void main() {
       final carlos = signIn(corretor);
       s.removeMember(signIn(gestor).accessToken, 'usr_carlos');
       expect(() => s.me(carlos.accessToken), throwsA(apiError(ErrorCodes.sessionRevoked, 401)));
-      expect(() => s.refresh(carlos.refreshToken), throwsA(apiError(ErrorCodes.sessionRevoked, 401)));
+      expect(
+        () => s.refresh(carlos.refreshToken),
+        throwsA(apiError(ErrorCodes.sessionRevoked, 401)),
+      );
     });
 
     test('encerrar sessões mantém a pessoa na equipe (pode entrar de novo)', () {
@@ -527,14 +596,22 @@ void main() {
     });
 
     test('gestor não remove a si mesmo', () {
-      expect(() => s.removeMember(signIn(gestor).accessToken, 'usr_rita'),
-          throwsA(apiError(ErrorCodes.validation, 422)));
+      expect(
+        () => s.removeMember(signIn(gestor).accessToken, 'usr_rita'),
+        throwsA(apiError(ErrorCodes.validation, 422)),
+      );
     });
 
     test('convite: e-mail inválido 422; repetido 409; novo fica pendente', () {
       final g = signIn(gestor).accessToken;
-      expect(() => s.invite(g, 'X', 'sem-arroba', Role.corretor), throwsA(apiError(ErrorCodes.validation)));
-      expect(() => s.invite(g, 'Carlos', corretor, Role.corretor), throwsA(apiError(ErrorCodes.conflict, 409)));
+      expect(
+        () => s.invite(g, 'X', 'sem-arroba', Role.corretor),
+        throwsA(apiError(ErrorCodes.validation)),
+      );
+      expect(
+        () => s.invite(g, 'Carlos', corretor, Role.corretor),
+        throwsA(apiError(ErrorCodes.conflict, 409)),
+      );
       final m = s.invite(g, 'Nova Pessoa', 'Nova@Exemplo.com', Role.corretor);
       expect(m.pendingInvite, isTrue);
       expect(m.email, 'nova@exemplo.com');
@@ -555,9 +632,22 @@ void main() {
 
     test('horário: HH:MM e fim depois do início', () {
       final g = signIn(gestor).accessToken;
-      expect(() => s.saveHours(g, {0: [('18:00', '09:00')]}), throwsA(apiError(ErrorCodes.validation)));
-      expect(() => s.saveHours(g, {0: [('9h', '18:00')]}), throwsA(apiError(ErrorCodes.validation)));
-      final saved = s.saveHours(g, {0: [('08:00', '12:00')], 6: []});
+      expect(
+        () => s.saveHours(g, {
+          0: [('18:00', '09:00')],
+        }),
+        throwsA(apiError(ErrorCodes.validation)),
+      );
+      expect(
+        () => s.saveHours(g, {
+          0: [('9h', '18:00')],
+        }),
+        throwsA(apiError(ErrorCodes.validation)),
+      );
+      final saved = s.saveHours(g, {
+        0: [('08:00', '12:00')],
+        6: [],
+      });
       expect(saved.hours[0], [('08:00', '12:00')]);
       expect(saved.hours[6], isEmpty);
       expect(saved.hours[3], isEmpty);
@@ -565,8 +655,10 @@ void main() {
 
     test('bloqueio: saída exclusiva; check-in = check-out é inválido', () {
       final g = signIn(gestor).accessToken;
-      expect(() => s.createBlock(g, 'CASA12', '2027-01-10', '2027-01-10', null),
-          throwsA(apiError(ErrorCodes.validation)));
+      expect(
+        () => s.createBlock(g, 'CASA12', '2027-01-10', '2027-01-10', null),
+        throwsA(apiError(ErrorCodes.validation)),
+      );
       s.createBlock(g, 'CASA12', '2027-01-10', '2027-01-12', 'negociação');
       final a = s.availability(g, 'CASA12', '2027-01');
       expect(a.days['2027-01-10'], DayStatus.blocked);
@@ -577,8 +669,10 @@ void main() {
     test('bloqueio sobreposto → 409; encostado (saída = entrada) é permitido', () {
       final g = signIn(gestor).accessToken;
       s.createBlock(g, 'CASA12', '2027-02-01', '2027-02-05', null);
-      expect(() => s.createBlock(g, 'CASA12', '2027-02-04', '2027-02-06', null),
-          throwsA(apiError(ErrorCodes.conflict, 409)));
+      expect(
+        () => s.createBlock(g, 'CASA12', '2027-02-04', '2027-02-06', null),
+        throwsA(apiError(ErrorCodes.conflict, 409)),
+      );
       expect(s.createBlock(g, 'CASA12', '2027-02-05', '2027-02-07', null).startDate, '2027-02-05');
     });
 
@@ -595,8 +689,9 @@ void main() {
       final g = signIn(gestor).accessToken;
       s.tenants[tenantRiviera]!.datesUpdatedAt = clock.now.subtract(const Duration(hours: 24));
       expect(s.availability(g, 'CASA06', '2026-12').stale, isFalse);
-      s.tenants[tenantRiviera]!.datesUpdatedAt =
-          clock.now.subtract(const Duration(hours: 24, minutes: 1));
+      s.tenants[tenantRiviera]!.datesUpdatedAt = clock.now.subtract(
+        const Duration(hours: 24, minutes: 1),
+      );
       expect(s.availability(g, 'CASA06', '2026-12').stale, isTrue);
       s.confirmDates(g);
       expect(s.availability(g, 'CASA06', '2026-12').stale, isFalse);

@@ -136,10 +136,10 @@ class DemoProperty {
   final String? notes;
 
   List<String> get highlights => [
-        if (hasPool) 'Piscina',
-        if (acceptsPets) 'Aceita pet',
-        if (beachMeters != null) '${beachMeters}m da praia',
-      ];
+    if (hasPool) 'Piscina',
+    if (acceptsPets) 'Aceita pet',
+    if (beachMeters != null) '${beachMeters}m da praia',
+  ];
 }
 
 class DemoBlock {
@@ -234,8 +234,11 @@ class DemoServer {
   LoginStep login(String email, String password) {
     final user = users.values.where((u) => u.email == email.trim().toLowerCase()).firstOrNull;
     if (user != null && user.failedLogins >= maxFailedLogins) {
-      throw _err(423, ErrorCodes.accountLocked,
-          'Conta bloqueada por muitas tentativas. Aguarde 15 minutos ou fale com o gestor.');
+      throw _err(
+        423,
+        ErrorCodes.accountLocked,
+        'Conta bloqueada por muitas tentativas. Aguarde 15 minutos ou fale com o gestor.',
+      );
     }
     if (user == null || password != demoPassword) {
       if (user != null) user.failedLogins++;
@@ -243,8 +246,11 @@ class DemoServer {
     }
     user.failedLogins = 0;
     if (user.isOperator) {
-      throw _err(403, ErrorCodes.operatorNotAllowed,
-          'O app é para as equipes das imobiliárias. O suporte usa o painel web.');
+      throw _err(
+        403,
+        ErrorCodes.operatorNotAllowed,
+        'O app é para as equipes das imobiliárias. O suporte usa o painel web.',
+      );
     }
     if (_memberships(user.id).isEmpty) {
       throw _err(403, ErrorCodes.noTenant, 'Sua conta não está ligada a nenhuma imobiliária.');
@@ -258,7 +264,11 @@ class DemoServer {
     final p = _pending[mfaToken];
     if (p == null || p.mfaDone || clock().isAfter(p.expiresAt)) {
       _pending.remove(mfaToken);
-      throw _err(401, ErrorCodes.mfaExpired, 'O tempo para digitar o código acabou. Entre de novo.');
+      throw _err(
+        401,
+        ErrorCodes.mfaExpired,
+        'O tempo para digitar o código acabou. Entre de novo.',
+      );
     }
     if (code.trim() != demoTotpCode) {
       throw _err(401, ErrorCodes.invalidTotp, 'Código do autenticador incorreto.');
@@ -314,8 +324,11 @@ class DemoServer {
     if (r.used) {
       _revokedFamilies.add(r.session.familyId);
       _log('refresh_reuse_detected', r.session.tenantId, {'family': r.session.familyId});
-      throw _err(401, ErrorCodes.refreshReused,
-          'Por segurança, encerramos sua sessão. Entre de novo.');
+      throw _err(
+        401,
+        ErrorCodes.refreshReused,
+        'Por segurança, encerramos sua sessão. Entre de novo.',
+      );
     }
     if (_member(r.session.userId, r.session.tenantId) == null) {
       throw _err(401, ErrorCodes.sessionRevoked, 'Seu acesso a esta imobiliária foi removido.');
@@ -351,25 +364,24 @@ class DemoServer {
     return Caller(users[s.userId]!, tenants[s.tenantId]!, member, s.familyId);
   }
 
-  List<DemoMember> _memberships(String userId) =>
-      members.where((m) => m.userId == userId).toList();
+  List<DemoMember> _memberships(String userId) => members.where((m) => m.userId == userId).toList();
 
   DemoMember? _member(String userId, String tenantId) =>
       members.where((m) => m.userId == userId && m.tenantId == tenantId).firstOrNull;
 
   Me _me(Caller c) => Me(
-        user: UserInfo(id: c.user.id, name: c.user.name, email: c.user.email),
-        tenant: TenantInfo(
-          id: c.tenant.id,
-          name: c.tenant.name,
-          status: c.tenant.status,
-          readOnly: c.tenant.status.outOfService,
-          assistantPaused: c.tenant.paused,
-          channelAlert: _channelAlert(c.tenant),
-        ),
-        role: c.member.role,
-        duty: c.member.duty,
-      );
+    user: UserInfo(id: c.user.id, name: c.user.name, email: c.user.email),
+    tenant: TenantInfo(
+      id: c.tenant.id,
+      name: c.tenant.name,
+      status: c.tenant.status,
+      readOnly: c.tenant.status.outOfService,
+      assistantPaused: c.tenant.paused,
+      channelAlert: _channelAlert(c.tenant),
+    ),
+    role: c.member.role,
+    duty: c.member.duty,
+  );
 
   Me me(String? access) => _me(authorize(access));
 
@@ -385,9 +397,12 @@ class DemoServer {
   Caller _mutation(String? access) {
     final c = authorize(access);
     if (c.tenant.status.outOfService) {
-      throw _err(403, ErrorCodes.tenantOutOfService,
-          'A imobiliária está ${c.tenant.status.label.toLowerCase()}. O app está em modo somente '
-          'leitura.');
+      throw _err(
+        403,
+        ErrorCodes.tenantOutOfService,
+        'A imobiliária está ${c.tenant.status.label.toLowerCase()}. O app está em modo somente '
+        'leitura.',
+      );
     }
     return c;
   }
@@ -426,10 +441,10 @@ class DemoServer {
   }
 
   bool _matches(DemoHandoff h, HandoffFilter f) => switch (f) {
-        HandoffFilter.abertas => h.status == HandoffStatus.open,
-        HandoffFilter.semDesfecho => h.status == HandoffStatus.assumed && h.outcome == null,
-        HandoffFilter.todas => true,
-      };
+    HandoffFilter.abertas => h.status == HandoffStatus.open,
+    HandoffFilter.semDesfecho => h.status == HandoffStatus.assumed && h.outcome == null,
+    HandoffFilter.todas => true,
+  };
 
   Handoff toHandoff(Caller c, DemoHandoff h) {
     final conv = conversations[h.conversationId]!;
@@ -467,10 +482,9 @@ class DemoServer {
 
   HandoffPage listHandoffs(String? access, HandoffFilter filter) {
     final c = authorize(access);
-    final visible = handoffs.values
-        .where((h) => h.tenantId == c.tenant.id && _visible(c, h))
-        .toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    final visible =
+        handoffs.values.where((h) => h.tenantId == c.tenant.id && _visible(c, h)).toList()
+          ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     int count(HandoffFilter f) => visible.where((h) => _matches(h, f)).length;
     return HandoffPage(
       items: [for (final h in visible.where((h) => _matches(h, filter))) toHandoff(c, h)],
@@ -502,8 +516,10 @@ class DemoServer {
       ..mutedUntil = now.add(Duration(minutes: c.tenant.takeoverMinutes));
     _system(conv, '${c.user.name} assumiu a conversa. O assistente fica em silêncio.');
     _log('handoff_assumed', c.tenant.id, {'handoff_id': h.id, 'via': 'app', 'by': c.user.id});
-    _emit(c.tenant.id, AppEvent.handoffUpdated,
-        {'handoff_id': h.id, 'conversation_id': h.conversationId});
+    _emit(c.tenant.id, AppEvent.handoffUpdated, {
+      'handoff_id': h.id,
+      'conversation_id': h.conversationId,
+    });
     return toHandoff(c, h);
   }
 
@@ -528,8 +544,10 @@ class DemoServer {
       ..mutedUntil = now.add(Duration(minutes: c.tenant.takeoverMinutes));
     _system(conv, 'Conversa passada para ${users[userId]!.name} por ${c.user.name}.');
     _log('handoff_reassigned', c.tenant.id, {'handoff_id': h.id, 'to': userId, 'by': c.user.id});
-    _emit(c.tenant.id, AppEvent.handoffUpdated,
-        {'handoff_id': h.id, 'conversation_id': h.conversationId});
+    _emit(c.tenant.id, AppEvent.handoffUpdated, {
+      'handoff_id': h.id,
+      'conversation_id': h.conversationId,
+    });
     return toHandoff(c, h);
   }
 
@@ -537,20 +555,32 @@ class DemoServer {
     final c = _mutation(access);
     final h = _handoff(c, handoffId);
     if (h.status == HandoffStatus.open) {
-      throw _err(409, ErrorCodes.handoffNotAssumed, 'Assuma a passagem antes de marcar o desfecho.');
+      throw _err(
+        409,
+        ErrorCodes.handoffNotAssumed,
+        'Assuma a passagem antes de marcar o desfecho.',
+      );
     }
     if (!c.isGestor && h.assumedBy != c.user.id) {
-      throw _err(403, ErrorCodes.forbidden,
-          'Só quem assumiu a passagem (ou o gestor) marca o desfecho.');
+      throw _err(
+        403,
+        ErrorCodes.forbidden,
+        'Só quem assumiu a passagem (ou o gestor) marca o desfecho.',
+      );
     }
     h
       ..outcome = outcome
       ..notes = (notes?.trim().isEmpty ?? true) ? h.notes : notes!.trim();
     if (outcome != Outcome.pending) h.status = HandoffStatus.closed;
-    _log('handoff_outcome', c.tenant.id,
-        {'handoff_id': h.id, 'outcome': outcome.name, 'as': c.isGestor ? 'gestor' : 'responsavel'});
-    _emit(c.tenant.id, AppEvent.handoffUpdated,
-        {'handoff_id': h.id, 'conversation_id': h.conversationId});
+    _log('handoff_outcome', c.tenant.id, {
+      'handoff_id': h.id,
+      'outcome': outcome.name,
+      'as': c.isGestor ? 'gestor' : 'responsavel',
+    });
+    _emit(c.tenant.id, AppEvent.handoffUpdated, {
+      'handoff_id': h.id,
+      'conversation_id': h.conversationId,
+    });
     return toHandoff(c, h);
   }
 
@@ -649,8 +679,11 @@ class DemoServer {
     final c = _mutation(access);
     final conv = _conversation(c, conversationId);
     if (c.tenant.status != TenantStatus.active) {
-      throw _err(409, ErrorCodes.tenantNotActive,
-          'O atendimento pelo Assistente Certo ainda não foi ativado nesta imobiliária.');
+      throw _err(
+        409,
+        ErrorCodes.tenantNotActive,
+        'O atendimento pelo Assistente Certo ainda não foi ativado nesta imobiliária.',
+      );
     }
     final h = _latestHandoff(conversationId);
     if (h == null || h.status == HandoffStatus.open) {
@@ -667,9 +700,12 @@ class DemoServer {
 
   void _requireWindow(DemoConversation conv) {
     if (!_window(conv).canSendFreeform) {
-      throw _err(422, ErrorCodes.whatsappWindowExpired,
-          'Passaram 24 h da última mensagem do cliente. No WhatsApp, agora só sai mensagem '
-          'aprovada (template).');
+      throw _err(
+        422,
+        ErrorCodes.whatsappWindowExpired,
+        'Passaram 24 h da última mensagem do cliente. No WhatsApp, agora só sai mensagem '
+        'aprovada (template).',
+      );
     }
   }
 
@@ -696,8 +732,11 @@ class DemoServer {
       'kind': kind,
       'delivery': m.delivery!.name,
     });
-    _emit(c.tenant.id, AppEvent.messageNew,
-        {'conversation_id': conv.id, 'message_id': m.id, 'from': 'agent'});
+    _emit(c.tenant.id, AppEvent.messageNew, {
+      'conversation_id': conv.id,
+      'message_id': m.id,
+      'from': 'agent',
+    });
     return m;
   }
 
@@ -724,13 +763,15 @@ class DemoServer {
       MessageTemplate(
         name: 'retomada_atendimento',
         label: 'Retomar o atendimento',
-        preview: 'Olá! Aqui é a equipe da ${c.tenant.name}. Podemos continuar seu atendimento '
+        preview:
+            'Olá! Aqui é a equipe da ${c.tenant.name}. Podemos continuar seu atendimento '
             'por aqui? Responda esta mensagem para seguirmos.',
       ),
       MessageTemplate(
         name: 'visita_lembrete',
         label: 'Lembrar da visita',
-        preview: 'Olá! A equipe da ${c.tenant.name} quer confirmar sua visita. Responda esta '
+        preview:
+            'Olá! A equipe da ${c.tenant.name} quer confirmar sua visita. Responda esta '
             'mensagem para combinarmos.',
       ),
     ];
@@ -748,10 +789,7 @@ class DemoServer {
     final (c, conv) = _replyGuard(access, conversationId);
     final p = _property(c, code);
     _requireWindow(conv);
-    final text = [
-      ...fichaLines(p),
-      'Valores sujeitos à confirmação do corretor.',
-    ].join('\n');
+    final text = [...fichaLines(p), 'Valores sujeitos à confirmação do corretor.'].join('\n');
     return _deliver(c, conv, text, kind: 'property_card');
   }
 
@@ -760,23 +798,29 @@ class DemoServer {
     final conv = _conversation(c, conversationId);
     final h = _latestHandoff(conversationId);
     if (!c.isGestor && h?.assumedBy != c.user.id) {
-      throw _err(403, ErrorCodes.forbidden,
-          'Só quem assumiu a conversa ou o gestor pode devolvê-la.');
+      throw _err(
+        403,
+        ErrorCodes.forbidden,
+        'Só quem assumiu a conversa ou o gestor pode devolvê-la.',
+      );
     }
     conv
       ..status = ConversationStatus.assistant
       ..mutedUntil = null;
     _system(conv, '${c.user.name} devolveu a conversa ao assistente.');
     _log('assistant_resumed', c.tenant.id, {'conversation_id': conv.id, 'by': c.user.id});
-    _emit(c.tenant.id, AppEvent.handoffUpdated,
-        {'handoff_id': h?.id, 'conversation_id': conversationId});
+    _emit(c.tenant.id, AppEvent.handoffUpdated, {
+      'handoff_id': h?.id,
+      'conversation_id': conversationId,
+    });
     return conversation(access, conversationId);
   }
 
   // =========================================================== agenda
 
   Visit _toVisit(Caller c, DemoVisit v) {
-    final p = properties.where((p) => p.tenantId == v.tenantId && p.code == v.propertyCode)
+    final p = properties
+        .where((p) => p.tenantId == v.tenantId && p.code == v.propertyCode)
         .firstOrNull;
     final conv = v.conversationId == null ? null : conversations[v.conversationId];
     final broker = users[v.brokerId]!;
@@ -791,14 +835,13 @@ class DemoServer {
       propertyTitle: p?.title,
       neighborhood: p?.neighborhood,
       mapsQuery: p == null ? null : '${p.neighborhood}, Ubatuba - SP',
-      holdExpiresAt: v.status == VisitStatus.hold ? v.startsAt.subtract(const Duration(hours: 2))
+      holdExpiresAt: v.status == VisitStatus.hold
+          ? v.startsAt.subtract(const Duration(hours: 2))
           : null,
       conversationId: v.conversationId,
       handoffId: v.handoffId,
       guestName: (c.isGestor || mine) ? conv?.guestName : null,
-      canAct: !c.tenant.status.outOfService &&
-          v.status == VisitStatus.hold &&
-          (c.isGestor || mine),
+      canAct: !c.tenant.status.outOfService && v.status == VisitStatus.hold && (c.isGestor || mine),
     );
   }
 
@@ -813,8 +856,7 @@ class DemoServer {
           !d.isBefore(today) &&
           d.isBefore(end) &&
           (!onlyMine || v.brokerId == c.user.id);
-    }).toList()
-      ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+    }).toList()..sort((a, b) => a.startsAt.compareTo(b.startsAt));
     return [for (final v in list) _toVisit(c, v)];
   }
 
@@ -853,24 +895,24 @@ class DemoServer {
   }
 
   static List<String> fichaLines(DemoProperty p) => [
-        '${p.code} · ${p.title}',
-        '${p.typeLabel} em ${p.neighborhood} · ${plural(p.bedrooms, 'quarto', 'quartos')} · '
-            'até ${plural(p.maxGuests, 'pessoa', 'pessoas')}',
-        if (p.highlights.isNotEmpty) p.highlights.join(' · '),
-        'Diárias a partir de ${brl(p.dailyCents)}',
-      ];
+    '${p.code} · ${p.title}',
+    '${p.typeLabel} em ${p.neighborhood} · ${plural(p.bedrooms, 'quarto', 'quartos')} · '
+        'até ${plural(p.maxGuests, 'pessoa', 'pessoas')}',
+    if (p.highlights.isNotEmpty) p.highlights.join(' · '),
+    'Diárias a partir de ${brl(p.dailyCents)}',
+  ];
 
   PropertySummary _summary(DemoProperty p) => PropertySummary(
-        code: p.code,
-        title: p.title,
-        neighborhood: p.neighborhood,
-        typeLabel: p.typeLabel,
-        bedrooms: p.bedrooms,
-        maxGuests: p.maxGuests,
-        priceLabel: 'Diárias a partir de ${brl(p.dailyCents)}',
-        modalities: const ['temporada'],
-        highlights: p.highlights,
-      );
+    code: p.code,
+    title: p.title,
+    neighborhood: p.neighborhood,
+    typeLabel: p.typeLabel,
+    bedrooms: p.bedrooms,
+    maxGuests: p.maxGuests,
+    priceLabel: 'Diárias a partir de ${brl(p.dailyCents)}',
+    modalities: const ['temporada'],
+    highlights: p.highlights,
+  );
 
   DemoProperty _property(Caller c, String code) {
     final p = properties
@@ -885,16 +927,14 @@ class DemoServer {
     final mine = properties.where((p) => p.tenantId == c.tenant.id).toList();
     final text = fold(q.text.trim());
     final items = mine.where((p) {
-      if (text.isNotEmpty &&
-          !fold('${p.code} ${p.title} ${p.neighborhood}').contains(text)) {
+      if (text.isNotEmpty && !fold('${p.code} ${p.title} ${p.neighborhood}').contains(text)) {
         return false;
       }
       if (q.neighborhood != null && p.neighborhood != q.neighborhood) return false;
       if (q.minBedrooms != null && p.bedrooms < q.minBedrooms!) return false;
       if (q.maxPriceCents != null && p.dailyCents > q.maxPriceCents!) return false;
       return true;
-    }).toList()
-      ..sort((a, b) => a.code.compareTo(b.code));
+    }).toList()..sort((a, b) => a.code.compareTo(b.code));
     final hoods = {for (final p in mine) p.neighborhood}.toList()..sort();
     return CatalogPage(items: [for (final p in items) _summary(p)], neighborhoods: hoods);
   }
@@ -948,11 +988,11 @@ class DemoServer {
   }
 
   static String _sourceLabel(String s) => switch (s) {
-        'panel' => 'Bloqueio manual',
-        'ical' => 'Calendário externo (iCal)',
-        'spreadsheet' => 'Planilha',
-        _ => 'Outro',
-      };
+    'panel' => 'Bloqueio manual',
+    'ical' => 'Calendário externo (iCal)',
+    'spreadsheet' => 'Planilha',
+    _ => 'Outro',
+  };
 
   DateBlock createBlock(String? access, String code, String start, String end, String? note) {
     final c = _mutation(access);
@@ -963,11 +1003,20 @@ class DemoServer {
     if (!s.isBefore(e)) {
       throw _err(422, ErrorCodes.validation, 'A saída precisa ser depois da entrada.');
     }
-    final clash = blocks.values.any((b) =>
-        b.tenantId == c.tenant.id && b.code == p.code && s.isBefore(b.end) && e.isAfter(b.start));
+    final clash = blocks.values.any(
+      (b) =>
+          b.tenantId == c.tenant.id && b.code == p.code && s.isBefore(b.end) && e.isAfter(b.start),
+    );
     if (clash) throw _err(409, ErrorCodes.conflict, 'Já existe bloqueio nessas datas.');
-    final b = DemoBlock(newId('blk'), c.tenant.id, p.code, s, e, 'panel',
-        note: (note?.trim().isEmpty ?? true) ? null : note!.trim());
+    final b = DemoBlock(
+      newId('blk'),
+      c.tenant.id,
+      p.code,
+      s,
+      e,
+      'panel',
+      note: (note?.trim().isEmpty ?? true) ? null : note!.trim(),
+    );
     blocks[b.id] = b;
     _log('block_created', c.tenant.id, {'code': p.code, 'start': start, 'end': end});
     return DateBlock(
@@ -988,8 +1037,11 @@ class DemoServer {
       throw _err(404, ErrorCodes.notFound, 'Bloqueio não encontrado.');
     }
     if (b.source != 'panel') {
-      throw _err(409, ErrorCodes.conflict,
-          'Este bloqueio vem da planilha ou do calendário; altere na origem.');
+      throw _err(
+        409,
+        ErrorCodes.conflict,
+        'Este bloqueio vem da planilha ou do calendário; altere na origem.',
+      );
     }
     blocks.remove(id);
     _log('block_removed', c.tenant.id, {'block_id': id});
@@ -1013,8 +1065,9 @@ class DemoServer {
     };
     final today = saoPauloDate(clock());
     final first = today.subtract(Duration(days: days - 1));
-    final inRange = handoffs.values.where((h) =>
-        h.tenantId == c.tenant.id && !saoPauloDate(h.createdAt).isBefore(first));
+    final inRange = handoffs.values.where(
+      (h) => h.tenantId == c.tenant.id && !saoPauloDate(h.createdAt).isBefore(first),
+    );
     final scoped = c.isGestor ? inRange : inRange.where((h) => h.assumedBy == c.user.id);
     int n(bool Function(DemoHandoff) f) => scoped.where(f).length;
     final waits = [
@@ -1026,20 +1079,24 @@ class DemoServer {
       for (final m in members.where((m) => m.tenantId == c.tenant.id && !m.pendingInvite)) {
         final mine = inRange.where((h) => h.assumedBy == m.userId).toList();
         final w = [for (final h in mine) h.assumedAt!.difference(h.createdAt).inMinutes];
-        team.add(TeamMetric(
-          user: PersonRef(id: m.userId, name: users[m.userId]!.name),
-          handoffs: mine.length,
-          won: mine.where((h) => h.outcome == Outcome.won).length,
-          lost: mine.where((h) => h.outcome == Outcome.lost).length,
-          avgResponseMinutes: w.isEmpty ? null : w.reduce((a, b) => a + b) ~/ w.length,
-        ));
+        team.add(
+          TeamMetric(
+            user: PersonRef(id: m.userId, name: users[m.userId]!.name),
+            handoffs: mine.length,
+            won: mine.where((h) => h.outcome == Outcome.won).length,
+            lost: mine.where((h) => h.outcome == Outcome.lost).length,
+            avgResponseMinutes: w.isEmpty ? null : w.reduce((a, b) => a + b) ~/ w.length,
+          ),
+        );
       }
       team.sort((a, b) => b.won.compareTo(a.won));
     }
-    final conversationsInRange = conversations.values.where((cv) =>
-        cv.tenantId == c.tenant.id &&
-        cv.messages.isNotEmpty &&
-        !saoPauloDate(cv.messages.first.createdAt).isBefore(first));
+    final conversationsInRange = conversations.values.where(
+      (cv) =>
+          cv.tenantId == c.tenant.id &&
+          cv.messages.isNotEmpty &&
+          !saoPauloDate(cv.messages.first.createdAt).isBefore(first),
+    );
     return Results(
       scope: c.isGestor ? 'tenant' : 'me',
       rangeLabel: days == 1 ? 'Hoje, ${dateBr(today)}' : '${dateBr(first)} a ${dateBr(today)}',
@@ -1048,8 +1105,12 @@ class DemoServer {
       openHandoffs: c.isGestor ? n((h) => h.status == HandoffStatus.open) : 0,
       won: n((h) => h.outcome == Outcome.won),
       lost: n((h) => h.outcome == Outcome.lost),
-      pending: n((h) => h.status == HandoffStatus.assumed && h.outcome != Outcome.won &&
-          h.outcome != Outcome.lost),
+      pending: n(
+        (h) =>
+            h.status == HandoffStatus.assumed &&
+            h.outcome != Outcome.won &&
+            h.outcome != Outcome.lost,
+      ),
       avgWaitMinutes: waits.isEmpty ? null : waits.reduce((a, b) => a + b) ~/ waits.length,
       team: team,
     );
@@ -1074,9 +1135,8 @@ class DemoServer {
   List<TeamMember> team(String? access) {
     final c = authorize(access);
     _gestor(c);
-    return [
-      for (final m in members.where((m) => m.tenantId == c.tenant.id)) _toMember(c, m),
-    ]..sort((a, b) => a.name.compareTo(b.name));
+    return [for (final m in members.where((m) => m.tenantId == c.tenant.id)) _toMember(c, m)]
+      ..sort((a, b) => a.name.compareTo(b.name));
   }
 
   TeamMember invite(String? access, String name, String email, Role role) {
@@ -1153,12 +1213,12 @@ class DemoServer {
   }
 
   TenantSettings _settings(DemoTenant t) => TenantSettings(
-        assistantPaused: t.paused,
-        assistantName: t.assistantName,
-        hours: t.hours,
-        humanTakeoverMinutes: t.takeoverMinutes,
-        channels: t.channels.values.toList(),
-      );
+    assistantPaused: t.paused,
+    assistantName: t.assistantName,
+    hours: t.hours,
+    humanTakeoverMinutes: t.takeoverMinutes,
+    channels: t.channels.values.toList(),
+  );
 
   TenantSettings settings(String? access) {
     final c = authorize(access);
@@ -1183,8 +1243,11 @@ class DemoServer {
     for (final shifts in hours.values) {
       for (final (start, end) in shifts) {
         if (!_hhmm.hasMatch(start) || !_hhmm.hasMatch(end) || start.compareTo(end) >= 0) {
-          throw _err(422, ErrorCodes.validation,
-              'Horário inválido: use HH:MM e o fim depois do início.');
+          throw _err(
+            422,
+            ErrorCodes.validation,
+            'Horário inválido: use HH:MM e o fim depois do início.',
+          );
         }
       }
     }
@@ -1211,15 +1274,17 @@ class DemoServer {
   /// Eventos da imobiliária da sessão; para o corretor, só o que está no escopo dele.
   Stream<AppEvent> events(String? access) {
     final c = authorize(access);
-    return _events.stream.where((s) {
-      if (s.tenantId != c.tenant.id) return false;
-      if (s.onlyUserId != null) return s.onlyUserId == c.user.id;
-      if (c.isGestor) return true;
-      final h = s.event.handoffId == null ? null : handoffs[s.event.handoffId];
-      final conv = s.event.conversationId;
-      final latest = h ?? (conv == null ? null : _latestHandoff(conv));
-      return latest == null || _visible(c, latest);
-    }).map((s) => s.event);
+    return _events.stream
+        .where((s) {
+          if (s.tenantId != c.tenant.id) return false;
+          if (s.onlyUserId != null) return s.onlyUserId == c.user.id;
+          if (c.isGestor) return true;
+          final h = s.event.handoffId == null ? null : handoffs[s.event.handoffId];
+          final conv = s.event.conversationId;
+          final latest = h ?? (conv == null ? null : _latestHandoff(conv));
+          return latest == null || _visible(c, latest);
+        })
+        .map((s) => s.event);
   }
 
   // =========================================================== simulação (só demonstração)
@@ -1236,16 +1301,21 @@ class DemoServer {
     conv
       ..messages.add(m)
       ..lastInboundAt = m.createdAt;
-    _emit(conv.tenantId, AppEvent.messageNew,
-        {'conversation_id': conv.id, 'message_id': m.id, 'from': 'lead'});
+    _emit(conv.tenantId, AppEvent.messageNew, {
+      'conversation_id': conv.id,
+      'message_id': m.id,
+      'from': 'lead',
+    });
     return m;
   }
 
   /// Nova passagem: o assistente conversou e chamou a equipe.
   DemoHandoff simulateNewHandoff(String tenantId) {
     final h = seedSimulatedHandoff(this, tenantId);
-    _emit(tenantId, AppEvent.handoffCreated,
-        {'handoff_id': h.id, 'conversation_id': h.conversationId});
+    _emit(tenantId, AppEvent.handoffCreated, {
+      'handoff_id': h.id,
+      'conversation_id': h.conversationId,
+    });
     return h;
   }
 

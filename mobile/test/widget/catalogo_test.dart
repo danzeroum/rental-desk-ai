@@ -3,8 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
 
-Future<TestEnv> openProperty(WidgetTester tester, String email, String code,
-    {TestEnv? env}) async {
+Future<TestEnv> openProperty(WidgetTester tester, String email, String code, {TestEnv? env}) async {
   final e = await pumpLoggedIn(tester, email, env: env);
   await tapText(tester, 'Imóveis');
   await tester.enterText(find.byKey(const Key('busca-imovel')), code);
@@ -54,8 +53,7 @@ void main() {
     expect(find.text('Valores sujeitos à confirmação do corretor.'), findsOneWidget);
   });
 
-  testWidgets('calendário: dias bloqueados, navegação de mês e origem do bloqueio',
-      (tester) async {
+  testWidgets('calendário: dias bloqueados, navegação de mês e origem do bloqueio', (tester) async {
     await openProperty(tester, corretor, 'CASA06');
     await scrollTo(tester, find.byKey(const Key('mes')));
     expect(find.text('dezembro de 2026'), findsOneWidget);
@@ -72,8 +70,9 @@ void main() {
     expect(find.byKey(const Key('bloquear-datas')), findsNothing);
   });
 
-  testWidgets('gestor bloqueia datas, vê erro de período inválido e remove o bloqueio',
-      (tester) async {
+  testWidgets('gestor bloqueia datas, vê erro de período inválido e remove o bloqueio', (
+    tester,
+  ) async {
     final env = await openProperty(tester, gestor, 'CASA12');
     await scrollTo(tester, find.byKey(const Key('bloquear-datas')));
     await tester.tap(find.byKey(const Key('bloquear-datas')));

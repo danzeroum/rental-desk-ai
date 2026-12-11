@@ -33,16 +33,20 @@ class HandoffCard extends ConsumerWidget {
     final h = handoff;
     final long = h.status == HandoffStatus.open && waitingLong(h.createdAt, now);
     final statusSelo = switch (h.status) {
-      HandoffStatus.open =>
-        Selo(waitingLabel(h.createdAt, now), tone: long ? Tone.alerta : Tone.info),
+      HandoffStatus.open => Selo(
+        waitingLabel(h.createdAt, now),
+        tone: long ? Tone.alerta : Tone.info,
+      ),
       HandoffStatus.assumed => Selo(
-          h.assumedByMe
-              ? 'Assumida por você${h.assumedAt != null ? ' · ${timeSp(h.assumedAt!)}' : ''}'
-              : 'Assumida por ${h.assumedBy?.name ?? 'alguém da equipe'}',
-          tone: Tone.info,
-        ),
-      HandoffStatus.closed => Selo(h.outcome?.label ?? 'Encerrada',
-          tone: h.outcome == Outcome.won ? Tone.ok : Tone.neutro),
+        h.assumedByMe
+            ? 'Assumida por você${h.assumedAt != null ? ' · ${timeSp(h.assumedAt!)}' : ''}'
+            : 'Assumida por ${h.assumedBy?.name ?? 'alguém da equipe'}',
+        tone: Tone.info,
+      ),
+      HandoffStatus.closed => Selo(
+        h.outcome?.label ?? 'Encerrada',
+        tone: h.outcome == Outcome.won ? Tone.ok : Tone.neutro,
+      ),
     };
     return Card(
       key: ValueKey('passagem-${h.id}'),
@@ -56,38 +60,43 @@ class HandoffCard extends ConsumerWidget {
         onTap: onOpen,
         child: Padding(
           padding: const EdgeInsets.all(Esp.e4),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Flexible(child: statusSelo),
-              const SizedBox(width: Esp.e2),
-              ChannelSelo(h.channel),
-              const Spacer(),
-              if (h.unreadCount > 0)
-                Selo('${h.unreadCount} nova${h.unreadCount > 1 ? 's' : ''}', tone: Tone.ok),
-            ]),
-            const SizedBox(height: Esp.e3),
-            Text(h.summary, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-            const SizedBox(height: Esp.e1),
-            Text(
-              [h.guestName, ?h.guestContact, h.reasonLabel].join(' · '),
-              style: TextStyle(color: t.suave),
-            ),
-            if (h.optedOut) ...[
-              const SizedBox(height: Esp.e2),
-              const Selo('Saiu (PARAR)', tone: Tone.alerta),
-            ],
-            if (h.option != null) ...[
-              const SizedBox(height: Esp.e3),
-              _OptionBox(option: h.option!),
-            ],
-            if (h.status == HandoffStatus.open && onAssume != null) ...[
-              const SizedBox(height: Esp.e3),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(onPressed: onAssume, child: const Text('Assumir')),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(child: statusSelo),
+                  const SizedBox(width: Esp.e2),
+                  ChannelSelo(h.channel),
+                  const Spacer(),
+                  if (h.unreadCount > 0)
+                    Selo('${h.unreadCount} nova${h.unreadCount > 1 ? 's' : ''}', tone: Tone.ok),
+                ],
               ),
+              const SizedBox(height: Esp.e3),
+              Text(h.summary, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+              const SizedBox(height: Esp.e1),
+              Text(
+                [h.guestName, ?h.guestContact, h.reasonLabel].join(' · '),
+                style: TextStyle(color: t.suave),
+              ),
+              if (h.optedOut) ...[
+                const SizedBox(height: Esp.e2),
+                const Selo('Saiu (PARAR)', tone: Tone.alerta),
+              ],
+              if (h.option != null) ...[
+                const SizedBox(height: Esp.e3),
+                _OptionBox(option: h.option!),
+              ],
+              if (h.status == HandoffStatus.open && onAssume != null) ...[
+                const SizedBox(height: Esp.e3),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(onPressed: onAssume, child: const Text('Assumir')),
+                ),
+              ],
             ],
-          ]),
+          ),
         ),
       ),
     );
@@ -104,19 +113,23 @@ class _OptionBox extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(Esp.e3),
-      decoration: BoxDecoration(
-        color: t.superficie2,
-        borderRadius: BorderRadius.circular(Esp.rMd),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('${option.code}${option.title != null ? ' · ${option.title}' : ''}',
-            style: const TextStyle(fontWeight: FontWeight.w600)),
-        if (option.estimateLabel != null) ...[
-          Text(option.estimateLabel!),
-          Text('Valor estimado, sujeito à confirmação do corretor.',
-              style: TextStyle(color: t.suave, fontSize: 12)),
+      decoration: BoxDecoration(color: t.superficie2, borderRadius: BorderRadius.circular(Esp.rMd)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${option.code}${option.title != null ? ' · ${option.title}' : ''}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          if (option.estimateLabel != null) ...[
+            Text(option.estimateLabel!),
+            Text(
+              'Valor estimado, sujeito à confirmação do corretor.',
+              style: TextStyle(color: t.suave, fontSize: 12),
+            ),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }

@@ -53,8 +53,7 @@ String? resolveRedirect(String location, AuthState auth, LockState lock) {
         return Uri(path: Paths.locked, queryParameters: {'de': location}).toString();
       }
       if (path == Paths.locked) return _returnTo(Uri.parse(location).queryParameters['de']);
-      if (path == Paths.loading || path == '/' ||
-          Paths.authFlow.any((p) => _under(path, p))) {
+      if (path == Paths.loading || path == '/' || Paths.authFlow.any((p) => _under(path, p))) {
         return Paths.passagens;
       }
       if (me.role != Role.gestor && Paths.gestorOnly.any((p) => _under(path, p))) {
@@ -68,8 +67,7 @@ String? resolveRedirect(String location, AuthState auth, LockState lock) {
 String _returnTo(String? from) {
   if (from == null || !from.startsWith('/') || from.startsWith('//')) return Paths.passagens;
   final path = Uri.parse(from).path;
-  if (path == Paths.locked || path == Paths.loading ||
-      Paths.authFlow.any((p) => _under(path, p))) {
+  if (path == Paths.locked || path == Paths.loading || Paths.authFlow.any((p) => _under(path, p))) {
     return Paths.passagens;
   }
   return from;

@@ -54,43 +54,49 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AdaptiveShell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: Paths.passagens,
-              builder: (_, s) =>
-                  PassagensScreen(selectedConversationId: s.uri.queryParameters['c']),
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Paths.agenda, builder: (_, _) => const AgendaScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: Paths.imoveis,
-              builder: (_, _) => const ImoveisScreen(),
-              routes: [
-                GoRoute(
-                  path: ':code',
-                  builder: (_, s) => ImovelScreen(code: s.pathParameters['code']!),
-                ),
-              ],
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: Paths.resultados, builder: (_, _) => const ResultadosScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: Paths.mais,
-              builder: (_, _) => const MaisScreen(),
-              routes: [
-                GoRoute(path: 'equipe', builder: (_, _) => const EquipeScreen()),
-                GoRoute(path: 'assistente', builder: (_, _) => const AssistenteScreen()),
-                GoRoute(path: 'canais', builder: (_, _) => const CanaisScreen()),
-                GoRoute(path: 'seguranca', builder: (_, _) => const SecurityScreen()),
-              ],
-            ),
-          ]),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Paths.passagens,
+                builder: (_, s) =>
+                    PassagensScreen(selectedConversationId: s.uri.queryParameters['c']),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Paths.agenda, builder: (_, _) => const AgendaScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Paths.imoveis,
+                builder: (_, _) => const ImoveisScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':code',
+                    builder: (_, s) => ImovelScreen(code: s.pathParameters['code']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: Paths.resultados, builder: (_, _) => const ResultadosScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Paths.mais,
+                builder: (_, _) => const MaisScreen(),
+                routes: [
+                  GoRoute(path: 'equipe', builder: (_, _) => const EquipeScreen()),
+                  GoRoute(path: 'assistente', builder: (_, _) => const AssistenteScreen()),
+                  GoRoute(path: 'canais', builder: (_, _) => const CanaisScreen()),
+                  GoRoute(path: 'seguranca', builder: (_, _) => const SecurityScreen()),
+                ],
+              ),
+            ],
+          ),
         ],
       ),
     ],

@@ -7,8 +7,10 @@ import '../../app/providers.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
 
-final catalogSearchProvider =
-    FutureProvider.autoDispose.family<CatalogPage, CatalogQuery>((ref, query) {
+final catalogSearchProvider = FutureProvider.autoDispose.family<CatalogPage, CatalogQuery>((
+  ref,
+  query,
+) {
   return ref.watch(apiProvider).searchProperties(query);
 });
 
@@ -33,7 +35,9 @@ class MonthController extends Notifier<String> {
 
 final monthProvider = NotifierProvider.autoDispose<MonthController, String>(MonthController.new);
 
-final availabilityProvider =
-    FutureProvider.autoDispose.family<Availability, (String, String)>((ref, key) {
+final availabilityProvider = FutureProvider.autoDispose.family<Availability, (String, String)>((
+  ref,
+  key,
+) {
   return ref.watch(apiProvider).availability(key.$1, key.$2);
 });

@@ -21,7 +21,9 @@ final secureStoreProvider = Provider<SecureStore>((_) => DeviceSecureStore());
 final clockProvider = Provider<DateTime Function()>((_) => DateTime.now);
 
 /// Só existe no modo demonstração: o "servidor" em memória.
-final demoServerProvider = Provider<DemoServer>((ref) => DemoServer(clock: ref.watch(clockProvider)));
+final demoServerProvider = Provider<DemoServer>(
+  (ref) => DemoServer(clock: ref.watch(clockProvider)),
+);
 
 /// Atraso artificial da demonstração (zero nos testes).
 final demoLatencyProvider = Provider<Duration>((_) => const Duration(milliseconds: 250));
@@ -37,7 +39,9 @@ class SessionBus {
 
 final sessionBusProvider = Provider<SessionBus>((_) => SessionBus());
 
-final tokenStoreProvider = Provider<TokenStore>((ref) => TokenStore(ref.watch(secureStoreProvider)));
+final tokenStoreProvider = Provider<TokenStore>(
+  (ref) => TokenStore(ref.watch(secureStoreProvider)),
+);
 
 final apiProvider = Provider<AppApi>((ref) {
   final config = ref.watch(configProvider);

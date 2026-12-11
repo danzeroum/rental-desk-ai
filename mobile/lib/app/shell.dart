@@ -70,19 +70,26 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
     String? text;
     if (e.type == AppEvent.handoffCreated) {
       text = 'Nova passagem para a equipe.';
-    } else if (e.type == AppEvent.messageNew && e.data['from'] == 'lead' &&
-        conv != null && !here.contains(conv)) {
+    } else if (e.type == AppEvent.messageNew &&
+        e.data['from'] == 'lead' &&
+        conv != null &&
+        !here.contains(conv)) {
       text = 'Nova mensagem de cliente.';
     }
     if (text == null) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(text),
-        action: conv == null
-            ? null
-            : SnackBarAction(label: 'Abrir', onPressed: () => context.go(Paths.passagensCom(conv))),
-      ));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          action: conv == null
+              ? null
+              : SnackBarAction(
+                  label: 'Abrir',
+                  onPressed: () => context.go(Paths.passagensCom(conv)),
+                ),
+        ),
+      );
   }
 
   void _go(int i) => widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex);
@@ -107,7 +114,8 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
           key: const Key('faixa-fora-de-servico'),
           tone: Tone.erro,
           icon: Icons.lock_outline,
-          text: 'Imobiliária ${me!.tenant.status.label.toLowerCase()}: o app está em modo '
+          text:
+              'Imobiliária ${me!.tenant.status.label.toLowerCase()}: o app está em modo '
               'somente leitura. Fale com o suporte do ${AppConfig.appName}.',
         ),
       if (me != null && !me.readOnly && me.tenant.assistantPaused)
@@ -122,10 +130,12 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
         Aviso(key: const Key('faixa-canal'), text: me!.tenant.channelAlert!, dense: true),
     ];
 
-    final body = Column(children: [
-      ...banners,
-      Expanded(child: widget.shell),
-    ]);
+    final body = Column(
+      children: [
+        ...banners,
+        Expanded(child: widget.shell),
+      ],
+    );
 
     if (!wide) {
       return Scaffold(
@@ -145,42 +155,50 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
       );
     }
     return Scaffold(
-      body: Row(children: [
-        NavigationRail(
-          selectedIndex: widget.shell.currentIndex,
-          onDestinationSelected: _go,
-          labelType: NavigationRailLabelType.all,
-          leading: Padding(
-            padding: const EdgeInsets.symmetric(vertical: Esp.e4),
-            child: Column(children: [
-              Container(
-                width: 8,
-                height: 28,
-                decoration:
-                    BoxDecoration(color: t.marca, borderRadius: BorderRadius.circular(Esp.rSm)),
+      body: Row(
+        children: [
+          NavigationRail(
+            selectedIndex: widget.shell.currentIndex,
+            onDestinationSelected: _go,
+            labelType: NavigationRailLabelType.all,
+            leading: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Esp.e4),
+              child: Column(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: t.marca,
+                      borderRadius: BorderRadius.circular(Esp.rSm),
+                    ),
+                  ),
+                  const SizedBox(height: Esp.e2),
+                  SizedBox(
+                    width: 80,
+                    child: Text(
+                      me?.tenant.name ?? '',
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: t.lateralSuave, fontSize: 11),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: Esp.e2),
-              SizedBox(
-                width: 80,
-                child: Text(me?.tenant.name ?? '',
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: t.lateralSuave, fontSize: 11)),
-              ),
-            ]),
+            ),
+            destinations: [
+              for (var i = 0; i < _dests.length; i++)
+                NavigationRailDestination(
+                  icon: icon(i, selected: false),
+                  selectedIcon: icon(i, selected: true),
+                  label: Text(_dests[i].label),
+                ),
+            ],
           ),
-          destinations: [
-            for (var i = 0; i < _dests.length; i++)
-              NavigationRailDestination(
-                icon: icon(i, selected: false),
-                selectedIcon: icon(i, selected: true),
-                label: Text(_dests[i].label),
-              ),
-          ],
-        ),
-        Expanded(child: SafeArea(left: false, child: body)),
-      ]),
+          Expanded(child: SafeArea(left: false, child: body)),
+        ],
+      ),
     );
   }
 }

@@ -18,10 +18,10 @@ final settingsProvider = FutureProvider.autoDispose<TenantSettings>((ref) {
 });
 
 String takeoverLabel(int minutes) => switch (minutes) {
-      1440 => '24 horas',
-      >= 60 => '${minutes ~/ 60} h',
-      _ => '$minutes min',
-    };
+  1440 => '24 horas',
+  >= 60 => '${minutes ~/ 60} h',
+  _ => '$minutes min',
+};
 
 class AssistenteScreen extends ConsumerWidget {
   const AssistenteScreen({super.key});
@@ -35,26 +35,34 @@ class AssistenteScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Assistente e horário')),
       body: switch (async) {
         AsyncValue(value: final s?) => Readable(
-            child: ListView(padding: const EdgeInsets.all(Esp.e4), children: [
+          child: ListView(
+            padding: const EdgeInsets.all(Esp.e4),
+            children: [
               Card(
                 child: SwitchListTile(
                   key: const Key('pausar-assistente'),
-                  title: Text(s.assistantPaused
-                      ? '${s.assistantName} está pausado'
-                      : '${s.assistantName} está atendendo'),
-                  subtitle: Text(s.assistantPaused
-                      ? 'Ninguém recebe resposta automática. A equipe atende tudo.'
-                      : 'Desligue numa emergência: o efeito é imediato.'),
+                  title: Text(
+                    s.assistantPaused
+                        ? '${s.assistantName} está pausado'
+                        : '${s.assistantName} está atendendo',
+                  ),
+                  subtitle: Text(
+                    s.assistantPaused
+                        ? 'Ninguém recebe resposta automática. A equipe atende tudo.'
+                        : 'Desligue numa emergência: o efeito é imediato.',
+                  ),
                   value: !s.assistantPaused,
                   onChanged: (on) async {
-                    final ok = await confirm(context,
-                        title: on ? 'Religar o assistente?' : 'Pausar o assistente?',
-                        message: on
-                            ? 'O assistente volta a responder as próximas mensagens.'
-                            : 'Os clientes deixam de receber resposta automática até você '
+                    final ok = await confirm(
+                      context,
+                      title: on ? 'Religar o assistente?' : 'Pausar o assistente?',
+                      message: on
+                          ? 'O assistente volta a responder as próximas mensagens.'
+                          : 'Os clientes deixam de receber resposta automática até você '
                                 'religar.',
-                        confirmLabel: on ? 'Religar' : 'Pausar',
-                        danger: !on);
+                      confirmLabel: on ? 'Religar' : 'Pausar',
+                      danger: !on,
+                    );
                     if (!ok) return;
                     try {
                       await api.setAssistantPaused(!on);
@@ -75,10 +83,13 @@ class AssistenteScreen extends ConsumerWidget {
               ),
               const SectionTitle('Horário dos corretores'),
               _HoursEditor(initial: s.hours),
-            ]),
+            ],
           ),
-        AsyncValue(:final error?) =>
-          ErrorView(error: error, onRetry: () => ref.invalidate(settingsProvider)),
+        ),
+        AsyncValue(:final error?) => ErrorView(
+          error: error,
+          onRetry: () => ref.invalidate(settingsProvider),
+        ),
         _ => const Center(child: CircularProgressIndicator()),
       },
     );
@@ -122,7 +133,8 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
   Future<void> _save() async {
     setState(() => _saving = true);
     final hours = <int, List<(String, String)>>{
-      for (var d = 0; d < 7; d++) d: _open[d]! ? [(_c[d]!.$1.text.trim(), _c[d]!.$2.text.trim())] : [],
+      for (var d = 0; d < 7; d++)
+        d: _open[d]! ? [(_c[d]!.$1.text.trim(), _c[d]!.$2.text.trim())] : [],
     };
     try {
       await ref.read(apiProvider).saveHours(hours);
@@ -141,49 +153,62 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(Esp.e3),
-        child: Column(children: [
-          for (var d = 0; d < 7; d++)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: Esp.e1),
-              child: Row(children: [
-                SizedBox(
-                  width: 128,
-                  child: Row(children: [
-                    Checkbox(
-                      key: ValueKey('dia-aberto-$d'),
-                      value: _open[d],
-                      onChanged: readOnly ? null : (v) => setState(() => _open[d] = v ?? false),
+        child: Column(
+          children: [
+            for (var d = 0; d < 7; d++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Esp.e1),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 128,
+                      child: Row(
+                        children: [
+                          Checkbox(
+                            key: ValueKey('dia-aberto-$d'),
+                            value: _open[d],
+                            onChanged: readOnly
+                                ? null
+                                : (v) => setState(() => _open[d] = v ?? false),
+                          ),
+                          Flexible(child: Text(weekdayNames[d].split('-').first)),
+                        ],
+                      ),
                     ),
-                    Flexible(child: Text(weekdayNames[d].split('-').first)),
-                  ]),
+                    if (_open[d]!) ...[
+                      Expanded(child: _time(_c[d]!.$1, 'Início', readOnly, ValueKey('inicio-$d'))),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: Esp.e2),
+                        child: Text('às'),
+                      ),
+                      Expanded(child: _time(_c[d]!.$2, 'Fim', readOnly, ValueKey('fim-$d'))),
+                    ] else
+                      Expanded(
+                        child: Text('Fechado', style: TextStyle(color: context.farol.suave)),
+                      ),
+                  ],
                 ),
-                if (_open[d]!) ...[
-                  Expanded(child: _time(_c[d]!.$1, 'Início', readOnly, ValueKey('inicio-$d'))),
-                  const Padding(padding: EdgeInsets.symmetric(horizontal: Esp.e2), child: Text('às')),
-                  Expanded(child: _time(_c[d]!.$2, 'Fim', readOnly, ValueKey('fim-$d'))),
-                ] else
-                  Expanded(child: Text('Fechado', style: TextStyle(color: context.farol.suave))),
-              ]),
+              ),
+            const SizedBox(height: Esp.e3),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(
+                key: const Key('salvar-horario'),
+                onPressed: readOnly || _saving ? null : _save,
+                child: const Text('Salvar horário'),
+              ),
             ),
-          const SizedBox(height: Esp.e3),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton(
-              key: const Key('salvar-horario'),
-              onPressed: readOnly || _saving ? null : _save,
-              child: const Text('Salvar horário'),
-            ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }
 
   Widget _time(TextEditingController c, String label, bool readOnly, Key key) => TextField(
-        key: key,
-        controller: c,
-        enabled: !readOnly,
-        keyboardType: TextInputType.datetime,
-        decoration: InputDecoration(labelText: label, isDense: true, hintText: 'HH:MM'),
-      );
+    key: key,
+    controller: c,
+    enabled: !readOnly,
+    keyboardType: TextInputType.datetime,
+    decoration: InputDecoration(labelText: label, isDense: true, hintText: 'HH:MM'),
+  );
 }
