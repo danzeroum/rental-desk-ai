@@ -149,6 +149,8 @@ ThemeData farolTheme(Brightness brightness) {
   );
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(Esp.rMd));
   const minSize = Size(Esp.alvo, Esp.alvo);
+  // Estilos dos componentes partem da tipografia do tema (mesma fonte da plataforma).
+  final base = ThemeData(useMaterial3: true, brightness: brightness).textTheme;
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
@@ -210,15 +212,18 @@ ThemeData farolTheme(Brightness brightness) {
       backgroundColor: t.lateralFundo,
       selectedIconTheme: IconThemeData(color: t.lateralTexto),
       unselectedIconTheme: IconThemeData(color: t.lateralSuave),
-      selectedLabelTextStyle: TextStyle(color: t.lateralTexto, fontWeight: FontWeight.w600),
-      unselectedLabelTextStyle: TextStyle(color: t.lateralSuave),
+      selectedLabelTextStyle: base.labelMedium!.copyWith(
+        color: t.lateralTexto,
+        fontWeight: FontWeight.w600,
+      ),
+      unselectedLabelTextStyle: base.labelMedium!.copyWith(color: t.lateralSuave),
       indicatorColor: t.lateralAtivo,
     ),
     dividerTheme: DividerThemeData(color: t.borda, space: 1),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: t.acento,
-      contentTextStyle: TextStyle(color: t.acentoContraste),
+      contentTextStyle: base.bodyMedium!.copyWith(color: t.acentoContraste),
     ),
   );
 }

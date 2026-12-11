@@ -63,12 +63,12 @@ class HandoffCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
+              Wrap(
+                spacing: Esp.e2,
+                runSpacing: Esp.e1,
                 children: [
-                  Flexible(child: statusSelo),
-                  const SizedBox(width: Esp.e2),
+                  statusSelo,
                   ChannelSelo(h.channel),
-                  const Spacer(),
                   if (h.unreadCount > 0)
                     Selo('${h.unreadCount} nova${h.unreadCount > 1 ? 's' : ''}', tone: Tone.ok),
                 ],

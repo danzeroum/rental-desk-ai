@@ -66,7 +66,9 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
   void _onEvent(AppEvent e) {
     if (!mounted) return;
     final conv = e.conversationId;
-    final here = GoRouterState.of(context).uri.toString();
+    // A conversa no celular é uma rota empilhada por cima da casca: olhar a rota do topo.
+    final config = GoRouter.of(context).routerDelegate.currentConfiguration;
+    final here = config.isEmpty ? '' : '${config.uri} ${config.last.matchedLocation}';
     String? text;
     if (e.type == AppEvent.handoffCreated) {
       text = 'Nova passagem para a equipe.';

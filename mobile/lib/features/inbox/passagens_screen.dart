@@ -121,8 +121,9 @@ class _HandoffList extends ConsumerWidget {
                       value: f,
                       label: Text(
                         counts == null ? f.label : '${f.label} ${counts.of(f)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        // Duas linhas no celular estreito em vez de cortar "Sem desfecho".
+                        maxLines: 2,
+                        textAlign: TextAlign.center,
                       ),
                     ),
                 ],

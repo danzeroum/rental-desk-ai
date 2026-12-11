@@ -34,6 +34,18 @@ continua no painel web.
 Celular: barra inferior. Tela larga (≥ 768 px: Mac, iPad, tablet): trilho lateral; a partir
 de 960 px, Passagens mostra lista e conversa lado a lado.
 
+## Capturas
+
+| Passagens | Conversa | Datas do imóvel |
+|---|---|---|
+| ![](docs/capturas/02-passagens.png) | ![](docs/capturas/03-conversa.png) | ![](docs/capturas/05-imovel-datas.png) |
+
+Mac/iPad (lista e conversa lado a lado):
+
+![](docs/capturas/07-mac-passagens.png)
+
+Todas as capturas em `docs/capturas/`.
+
 ## Rodar
 
 Pré-requisito: Flutter 3.50 ou mais novo (`flutter --version`).
@@ -68,7 +80,8 @@ Todos os dados são fictícios e ficam só na memória.
 ```bash
 cd mobile
 flutter analyze
-flutter test                     # 196 testes: unidade + telas, sem rede
+flutter test                     # 197 testes: unidade + telas, sem rede
+CAPTURAS=1 flutter test test/capturas   # regera as capturas de docs/capturas/
 ```
 
 - `test/unit/demo_server_rules_test.dart`: regras do contrato (login, código, rotação e

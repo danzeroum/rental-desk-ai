@@ -13,7 +13,7 @@ nada que já existe no repositório, com testes de todas as funções da equipe 
 | Fase 3 — Agenda, catálogo rápido, enviar ficha, calendário e bloqueios | Feito | `lib/features/agenda`, `lib/features/catalogo` |
 | Fase 4 — Resultados, equipe/plantão, assistente/horário, canais | Feito | `lib/features/gestao` |
 | Fase 5 — LGPD, PIN, CI/CD, piloto | PIN, máscara de PII, nada de conversa em disco, CI pronto; assinatura/lojas dependem de contas | `docs/distribuicao.md`, `.github/workflows/mobile.yml` |
-| Testes | 196 testes (unidade + telas), sem rede | `test/` |
+| Testes | 197 testes (unidade + telas), sem rede | `test/` |
 
 Como o backend ainda não tem a API, o app tem **dois clientes** para o mesmo contrato
 (`AppApi`): `HttpAppApi` (servidor real) e `DemoAppApi` sobre um **servidor em memória**

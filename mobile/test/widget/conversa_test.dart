@@ -57,6 +57,18 @@ void main() {
     env.server.simulateGuestMessage('conv_pedro', 'Posso levar meu cachorro?');
     await tester.pumpAndSettle();
     expect(find.text('Posso levar meu cachorro?'), findsOneWidget);
+    // Já está na conversa: sem aviso redundante.
+    expect(find.text('Nova mensagem de cliente.'), findsNothing);
+  });
+
+  testWidgets('mensagem de cliente em outra tela mostra aviso com Abrir', (tester) async {
+    final env = await pumpLoggedIn(tester, corretor);
+    await tapText(tester, 'Agenda');
+    env.server.simulateGuestMessage('conv_pedro', 'Ainda está de pé?');
+    await tester.pumpAndSettle();
+    expect(find.text('Nova mensagem de cliente.'), findsOneWidget);
+    await tapText(tester, 'Abrir');
+    expect(find.text('Ainda está de pé?'), findsOneWidget);
   });
 
   testWidgets('janela de 24 h vencida: só template aprovado', (tester) async {
