@@ -8,18 +8,23 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from datetime import date
 from html import unescape
+from pathlib import Path
 
 import pytest
 
 from app.core.config import Settings
-from app.domain.render import LEGAL_NOTICE
+from app.domain.handoff_card import option_estimate
+from app.domain.notices import reason_label, summary_text
+from app.domain.render import LEGAL_NOTICE, br_date, brl
 from app.web.routes_auth import LANDING_SUBTITLE
 from tests.conftest import make_settings
 from tests.integration.panel_client import PanelClient, panel_client
 from tests.integration.test_panel_manager import Team, team  # noqa: F401
 
 pytestmark = pytest.mark.integration
+ROOT = Path(__file__).resolve().parents[2]
 SITE = "https://assistentecerto.com"
 HERO = "Seu WhatsApp respondendo hóspede às 23h de sábado."
 PASSOS = (
@@ -76,18 +81,39 @@ def test_landing_has_no_price(panel: PanelClient) -> None:
 
 
 def test_hero_mock_shows_the_conversation_and_the_team_card(panel: PanelClient) -> None:
+    """D096: o mock repete, palavra por palavra, o que o produto monta. O balão do assistente é o
+    cartão de `render.py`; o cartão da equipe é o `_handoff_card.html` de uma passagem aberta, como
+    o corretor a vê antes de assumir (sem telefone)."""
     page = panel.get("/").text
     mock = re.search(r'<figure class="landing-tela">.*?</figure>', page, re.S)
     assert mock
     figure = mock.group(0)
     assert figure.count('class="fala hospede"') == 2
     assert figure.count('class="fala assistente"') == 1
-    # o balão do assistente repete o cartão do código (render.py), com o código e o aviso legal
     assert "<strong>Casa com piscina na Riviera</strong> (CASA03)" in figure
-    assert LEGAL_NOTICE in figure
-    assert '<article class="passagem">' in figure and "Quer fechar: 14 a 17/11, 6 pessoas" in figure
+    check_in, check_out = date(2027, 11, 14), date(2027, 11, 17)
+    estimate = f"Estimativa: {brl(240000)} (3 noites, {br_date(check_in)} a {br_date(check_out)})"
+    assert estimate in figure and LEGAL_NOTICE in figure
+    order = {"guests": 6, "check_in": check_in.isoformat(), "check_out": check_out.isoformat(),
+             "required": ["piscina"]}  # fmt: skip
+    card = (ROOT / "app" / "web" / "templates" / "panel" / "_handoff_card.html").read_text()
+    value_notice = "Valor estimado, sujeito à confirmação do corretor."
+    assert value_notice in card and value_notice in figure
+    assert '<article class="passagem">' in figure and ">Assumir<" in figure
+    assert summary_text({"pedido": order, "casa_escolhida": "CASA03"}) in figure
+    assert f"Marina · {reason_label('choose')}" in figure
+    assert f"{option_estimate(order, {'total_cents': 240000})}<br>" in figure
+    assert "<strong>CASA03 · Casa com piscina na Riviera</strong>" in figure
     assert "Conversas para a equipe" in figure and "Passagens" not in figure
-    assert "Visita" not in figure and "CASA03 ·" not in figure  # sem código no cartão da equipe
+    assert "Visita" not in figure and "Abrir" not in figure  # aberta: só Assumir
+    assert "+55" not in figure  # o corretor só vê o telefone depois de assumir
+
+
+def test_mock_reads_like_the_agency_whatsapp() -> None:
+    """Na tela da imobiliária, o hóspede fala à esquerda e o que ela envia fica à direita."""
+    css = (ROOT / "app" / "web" / "static" / "painel.css").read_text(encoding="utf-8")
+    assert re.search(r"\.landing-conversa \.fala\.hospede \{ align-self: flex-start;", css)
+    assert re.search(r"\.landing-conversa \.fala\.assistente \{ align-self: flex-end;", css)
 
 
 def test_landing_has_absolute_open_graph_for_whatsapp(panel: PanelClient) -> None:

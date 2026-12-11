@@ -82,10 +82,10 @@ def test_contrast_pins_the_strong_border_and_reports_the_failing_pair() -> None:
     (good,) = piloto.check_contrast(css)
     assert good.level is Level.OK
     (changed,) = piloto.check_contrast(
-        css.replace("--borda-forte: #83867d", "--borda-forte: #8c8f86")
+        css.replace("--borda-forte: #827c72", "--borda-forte: #8c8f86")
     )
     assert changed.level is Level.FAIL
-    assert "claro: --borda-forte devia ser #83867d" in changed.detail
+    assert "claro: --borda-forte devia ser #827c72" in changed.detail
     assert (
         "claro: --borda-forte sobre --superficie-2" in changed.detail
     )  # o valor do pacote reprova

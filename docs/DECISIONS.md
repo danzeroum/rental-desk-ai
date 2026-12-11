@@ -2433,3 +2433,67 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   fluxo com regra); DMN executado pelo produto (muda o motor de decisão, risco sem pedido);
   inventar desenhos para AC-01 e AC-03 sem a análise (regra de negócio sem fonte).
 
+
+## D096 · Paleta Farol: navy de estrutura, terracota de marca e estados bem separados
+
+- **Contexto:** pedido do produto (11/12/2026). A paleta Maré (D070, revista na D092) é limpa, mas
+  tem cara de SaaS genérico e não carrega a identidade da BuildToValue, a holding de produtos de
+  software e governança (razão social DANZEROUM TECNOLOGIA DA INFORMACAO LTDA - ME). A proposta que
+  circulou fora do repositório como "D097" levava a terracota do pacote Danzeroum para as telas
+  como acento e mantinha o logo nas cores Maré. Como acento, a terracota (#b3470f) fica a ΔE 14,8 do
+  erro da Maré (#a63a24) e, no escuro, encosta no âmbar de alerta, e o logo continuaria em mar,
+  musgo e dourado: duas paletas no mesmo painel. Esta decisão substitui aquela proposta; a
+  numeração segue a `main` (D095 → D096).
+- **Decisão (proporção 60/30/10):**
+  - **Base neutra (maior área):** fundo `#f6f4ef` / `#121a29`, superfície `#ffffff` / `#19233a`,
+    texto `#161d2b` / `#eeebe5`, bordas precisas (`--borda-forte` `#827c72` / `#6c7891`, 3,5:1 e
+    3,1:1 no pior fundo). Raios menores (`--r-md` 8 px, `--r-lg` 10 px), para um ar mais sóbrio.
+  - **Estrutura (navy):** `--acento` `#22304a` / `#a8bbdf` em botões principais, links e foco; a
+    barra lateral do painel e o topo do operador ficam navy nos dois temas (`--lateral-*`); a faixa
+    de confiança e a barra do mock da página inicial também. As áreas de leitura do dia a dia
+    continuam na base neutra.
+  - **Marca (terracota):** `--marca` `#bd4e1c`, `--marca-texto` `#b3470f` / `#e8772f` e
+    `--cta-publico`. Só no marcador do item ativo (lateral e topo do operador), na chamada
+    principal do topo da página inicial e na pessoa do símbolo. Nunca em estado (teste
+    `test_brand_color_is_not_used_as_a_state`).
+  - **Estados:** ok verde contido `#2c6a4a` / `#7cc79f`; alerta ocre fechado `#8a5a00` /
+    `#e0b356`; erro carmim fechado `#b4233f` / `#f2839a`. Distâncias (ΔE CIE76) conferidas em teste
+    (mínimo 25): marca × erro 33,8 / 50,4; marca × alerta 28,1 / 35,8; erro × alerta 52,9 / 60,3.
+  - Os nomes dos tokens não mudaram; os novos (`--marca*`, `--cta-publico*`, `--lateral-*`,
+    `--fala-equipe`) só acrescentam. O bloco `--l-*` da página inicial aponta para a Farol.
+- **Componentes que mudaram junto:** barra lateral (fundo navy, rótulos de grupo em mono, item
+  ativo com marcador terracota de 3 px, contagem clara, "Sair" claro), símbolo da lateral sempre na
+  versão escura (`marca(30, "escuro")`); passagem com espera longa ganha borda de 2 px em
+  `--alerta`; botões de desfecho sem quebra de linha; topo do operador nos tokens da lateral;
+  `fluxo.css` (tema escolhido e linhas do metrô) e a casca do kit de demonstração na Farol. O
+  celular simulado do demo e do simulador mantém as cores de app de mensagem (D070).
+- **Marca:** o desenho, a proporção 97 × 91 e o significado do símbolo ficam (D088). As cores
+  acompanham os tokens, como o manual já amarrava: balão `--acento`, confere `--ok`, pessoa da
+  equipe em `--marca` (antes dourado). Recoloridos os 15 SVG de `static/marca/` e regerados os
+  PNG, o `favicon.ico`, os ícones de app e a `og-image.png` (título da página e um cartão de
+  passagem fiel ao painel). `marca.html` ganhou a seção "Assinatura e endosso".
+- **Arquitetura de marca:** o Assistente Certo é o protagonista nas telas públicas, no painel e nos
+  materiais do cliente, sem jargão de ISO ou GDPR para o dono da imobiliária. A BuildToValue
+  assina discretamente: "Assistente Certo · um produto BuildToValue" no rodapé das páginas
+  públicas e na documentação, com a razão social abaixo onde há dados da empresa. Nenhuma
+  assinatura no painel; no WhatsApp do hóspede, o perfil e a voz são da imobiliária.
+- **Página inicial (mock):** visto do WhatsApp da imobiliária, o hóspede fica à esquerda e o que a
+  imobiliária envia, à direita (CSS só do mock; a tela de conversa do operador não mudou). Os
+  textos agora são os que o produto monta: o balão do assistente segue `render.py` com as datas
+  completas; o cartão da equipe segue `_handoff_card.html` para uma passagem aberta vista pelo
+  corretor (resumo de `summary_text`, motivo de `reason_label`, valor de `option_estimate`, o aviso
+  do cartão e só o botão Assumir, sem telefone). Isso revê a simplificação da D092, que tirava o
+  código do imóvel do cartão: o cartão real mostra o código. O teste compara o mock com essas
+  funções. Nada de bloqueio de datas, sinal ou pausa pelo celular (`WHATSAPP_ECHO_MUTE`).
+- **Tipografia:** sem fonte externa; títulos na sans do sistema em peso 600 com
+  `letter-spacing: -.015em` (D092) e rótulos curtos em `--fonte-mono` do sistema, caixa alta.
+- **Testes:** `test_painel_acessibilidade.py` cobre os pares novos (marca, chamada pública, lateral,
+  balão do mock) nos dois temas, a distância entre marca e estados e a ausência da terracota em
+  selos, avisos e contagens; `app/piloto.py` fixa o novo `--borda-forte`.
+- **Alternativas descartadas:** terracota como acento do painel (a "D097" de fora do repositório:
+  apaga a leitura dos estados); manter a Maré (não representa a empresa); trocar o desenho do logo
+  (perde o significado documentado na D088); IBM Plex auto-hospedada (mais arquivos e licença a
+  manter; a sans do sistema em 600 resolve, como na D092).
+- **Fica de fora:** tema dos desenhos BPMN gerados (`static/fluxo/*.svg` e `docs/processos/*.png`
+  vêm da biblioteca `danzeroum/bpmn`); ordenar a lista de passagens pela espera; as peças de
+  LinkedIn e proposta comercial.

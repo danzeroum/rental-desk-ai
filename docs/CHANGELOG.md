@@ -17,6 +17,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   modelos (nível 0 e subprocessos com entradas e saídas) e as imagens.
 
 ### Alterado
+- D096: paleta Farol no painel, nas páginas públicas, no `/fluxo` e no kit de demonstração (base
+  neutra, navy de estrutura, terracota só de marca, erro em carmim); barra lateral navy; símbolo,
+  logos, favicons, ícones de app e `og-image.png` recoloridos com o mesmo desenho; mock da página
+  inicial fiel ao WhatsApp da imobiliária e aos textos do cartão de passagem.
 - D092: página inicial voltada às imobiliárias de temporada: texto novo (hero, como funciona,
   para quem é, confiança, perguntas frequentes), mock com a conversa e o cartão da equipe, visual
   com dois fundos e um destaque, sem a paisagem; rodapé com a razão social.

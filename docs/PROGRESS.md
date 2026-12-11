@@ -31,6 +31,21 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Paleta Farol (D096) — 11/12/2026
+
+- `painel.css`: tokens da Farol com os mesmos nomes (base neutra, navy de estrutura, terracota só
+  de marca, estados ok/alerta/erro em verde, ocre e carmim) nos temas claro e escuro, mais
+  `--marca*`, `--cta-publico*`, `--lateral-*` e `--fala-equipe`.
+- Barra lateral navy com marcador terracota no item ativo, espera longa com borda de 2 px, topo do
+  operador, `/fluxo` e a casca do demo na Farol.
+- `static/marca/`: 15 SVG recoloridos (desenho e proporção mantidos, pessoa da equipe em
+  terracota), PNG, `favicon.ico`, ícones de app e `og-image.png` novos; `marca.html` com
+  "Assinatura e endosso".
+- Página inicial: mock com o hóspede à esquerda e textos iguais aos do produto (`render.py` e
+  `_handoff_card.html`), chamada principal em terracota, rótulos em mono.
+- Testes: pares de contraste novos, distância de cor entre marca e estados, terracota fora dos
+  estados, mock conferido contra as funções do domínio.
+
 ## Arquitetura de processos em níveis (D095) — 11/12/2026
 
 - `docs/processos/` reorganizado em níveis 0 a 3 com código hierárquico (`AC-00`, `AC-02.3`,

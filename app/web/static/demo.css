@@ -1,8 +1,8 @@
 /* Kit de demonstração: conversa com aparência de app de mensagens, sem marca de terceiros.
-   A casca (topo, fundo e cartões) usa a paleta Maré do Assistente Certo (mesmos valores de painel.css);
+   A casca (topo, fundo e cartões) usa a paleta Farol do Assistente Certo (D096) (mesmos valores de painel.css);
    o celular simulado mantém as cores de app de mensagem. */
 :root {
-  --casca-fundo: #f6f2ea; --casca-superficie: #fffdf8; --casca-topo: #1f5a6e; --casca-topo-texto: #fffdf8;
+  --casca-fundo: #f6f4ef; --casca-superficie: #ffffff; --casca-topo: #131b2c; --casca-topo-texto: #eeebe5;
   --fundo: #eae6df; --texto: #111b21; --suave: #54656f; --cabecalho: #0b6e5f; --cabecalho-texto: #fff;
   --conversa: #efeae2; --meu: #d9fdd3; --dele: #fff; --chip: #fff; --acento: #0b6e5f; --erro: #b3261e;
   --corretor: #3a4a8c;
@@ -10,7 +10,7 @@
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --casca-fundo: #0f1719; --casca-superficie: #162124; --casca-topo: #162124; --casca-topo-texto: #ece6da;
+  :root { --casca-fundo: #121a29; --casca-superficie: #19233a; --casca-topo: #0d1420; --casca-topo-texto: #eeebe5;
           --fundo: #0b141a; --texto: #e9edef; --suave: #8696a0; --cabecalho: #1f2c34; --conversa: #0b141a;
           --meu: #005c4b; --dele: #202c33; --chip: #202c33; --acento: #00a884; --erro: #f2b8b5; --corretor: #2b3a6b; }
 }
