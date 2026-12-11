@@ -10,7 +10,8 @@
 
 **Quando o cliente recebe mensagem:** WhatsApp só dentro da janela de 24 h desde a última
 mensagem dele (a Cloud API não aceita texto livre fora dela); Telegram e chat do site sempre.
-Imobiliária suspensa, pausada ou em sombra: nada sai. Fora disso, o painel avisa o corretor.
+Imobiliária suspensa, arquivada, pausada ou em sombra: nada sai. Fora disso, o painel avisa
+o corretor.
 Todo texto ao cliente sai por template (`render`), sem IA, e grava `audit_log`.
 """
 
@@ -286,7 +287,7 @@ class VisitService:
     ) -> bool:
         if conversation_id is None or tenant.paused_at is not None:
             return False
-        if tenant.status in {TenantStatus.SUSPENDED, TenantStatus.SHADOW}:
+        if tenant.status in {TenantStatus.SUSPENDED, TenantStatus.ARCHIVED, TenantStatus.SHADOW}:
             return False
         contact = await session.scalar(
             select(Contact).join(Conversation, Conversation.contact_id == Contact.id)

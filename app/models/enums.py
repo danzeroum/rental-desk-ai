@@ -10,6 +10,9 @@ class TenantStatus(StrEnum):
     SHADOW = "shadow"  # modo sombra: grava a resposta que daria, sem enviar
     ACTIVE = "active"
     SUSPENDED = "suspended"  # contrato suspenso pelo operador
+    ARCHIVED = (
+        "archived"  # D097: encerrada e fora da lista de trabalho; mesmo isolamento da suspensa
+    )
 
 
 class Tone(StrEnum):

@@ -18,6 +18,7 @@ from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.rls import tenant_session
+from app.domain.lifecycle import OUT_OF_SERVICE
 from app.models import Tenant
 from app.models.enums import MemberRole, TenantStatus
 from app.web.auth import PanelSession
@@ -30,6 +31,9 @@ READ_ONLY_ALLOWED: Final = frozenset({"/painel/titular"})
 acesso ou exclusão de dados (LGPD, art. 18) é obrigação legal e não para com a suspensão."""
 SUSPENDED_MESSAGE: Final = (
     "Imobiliária suspensa pelo operador: o painel está só para consulta. Fale com o suporte."
+)
+ARCHIVED_MESSAGE: Final = (
+    "Imobiliária arquivada pelo operador: o painel está só para consulta. Fale com o suporte."
 )
 MANAGER_ROLES: Final = frozenset({MemberRole.GESTOR.value, OPERATOR_ROLE})
 
@@ -69,12 +73,16 @@ async def tenant_context(request: Request, panel: ActivePanel) -> TenantContext:
     ctx = TenantContext(request, panel, panel.tenant_uuid)
     async with ctx.db() as session:
         tenant = await session.get(Tenant, ctx.tenant_id)
-        suspended = tenant is not None and tenant.status == TenantStatus.SUSPENDED
+        suspended = tenant is not None and tenant.status in OUT_OF_SERVICE
         request.state.suspended = suspended
+        request.state.archived = tenant is not None and tenant.status == TenantStatus.ARCHIVED
         if tenant is not None and not request.headers.get("hx-request"):  # parcial sem casca
             request.state.nav = await load_nav(session, tenant, ctx.now())
     if suspended and request.method != "GET" and request.url.path not in READ_ONLY_ALLOWED:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, SUSPENDED_MESSAGE)
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            ARCHIVED_MESSAGE if request.state.archived else SUSPENDED_MESSAGE,
+        )
     return ctx
 
 

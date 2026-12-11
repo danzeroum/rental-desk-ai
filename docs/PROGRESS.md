@@ -31,6 +31,15 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Arquivar imobiliária e filtro da Saúde (D097) — 11/12/2026
+
+- Migração 0023 (`status = archived`, `archived_at`, trava do banco); `tenant_admin.archive/unarchive`
+  (só a suspensa é arquivada); rotas `/operador/imobiliarias/{id}/arquivar` e `/desarquivar`.
+- Isolamento igual ao da suspensa via `lifecycle.OUT_OF_SERVICE` (webchat, scheduler, escalonamento,
+  lembretes de visita, painel só leitura); processador já ignorava status fora de ativa/sombra.
+- Saúde: abas Ativas (padrão) / Suspensas e arquivadas / Todas com contagens e estado vazio.
+- Testes: `tests/integration/test_operador_arquivar.py`.
+
 ## Paleta Farol (D096) — 11/12/2026
 
 - `painel.css`: tokens da Farol com os mesmos nomes (base neutra, navy de estrutura, terracota só

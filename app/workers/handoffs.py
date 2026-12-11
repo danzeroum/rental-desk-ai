@@ -29,6 +29,7 @@ from app.core.logging import get_logger
 from app.core.rls import tenant_session
 from app.domain import notices
 from app.domain.hours import BusinessHours, InvalidHoursError
+from app.domain.lifecycle import OUT_OF_SERVICE
 from app.domain.rotation import Broker, next_in_cycle, pick_for_new
 from app.domain.simulation import is_simulated_phone
 from app.models import Contact, Conversation, Handoff, Tenant
@@ -37,7 +38,6 @@ from app.models.enums import (
     HandoffOutcome,
     HandoffStatus,
     MemberRole,
-    TenantStatus,
 )
 from app.workers.agenda import AgendaError
 from app.workers.brokers import (
@@ -163,8 +163,8 @@ class HandoffService:
         now = self.clock()
         async with tenant_session(self.sessions, tenant_id) as session:
             tenant = await session.get(Tenant, tenant_id)
-            if tenant is None or tenant.status == TenantStatus.SUSPENDED:
-                return 0  # suspensa (D084): nada sai para o público nem para a equipe
+            if tenant is None or tenant.status in OUT_OF_SERVICE:
+                return 0  # suspensa ou arquivada (D084, D097): nada sai a ninguém
             hours = hours_of(tenant)
             if not hours.is_open(now):
                 return 0  # fora do horário nada dispara

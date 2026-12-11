@@ -27,6 +27,9 @@ NOTICES: Final = {
     "suspensa": "Imobiliária suspensa: o assistente parou de responder e o painel dela ficou "
     "só para consulta.",
     "reativada": "Imobiliária reativada.",
+    "arquivada": "Imobiliária arquivada: saiu da lista de ativas e segue sem atender. "
+    "Nada foi apagado.",
+    "desarquivada": "Imobiliária desarquivada: voltou como suspensa. Reative quando quiser.",
     "numero": "Número desconectado. Para ligar outro, use “Vincular número” abaixo (ou Canais, "
     "pelo gestor).",
     "teste": "Marcação do número salva.",
@@ -99,6 +102,7 @@ async def _detail_page(
         request, "operator/tenant_detail.html",
         {"t": tenant, "gestores": info.gestores, "status_name": STATUS_NAMES.get(tenant.status),
          "suspended_at": local_time(tenant.suspended_at) if tenant.suspended_at else None,
+         "archived_at": local_time(tenant.archived_at) if tenant.archived_at else None,
          "before": STATUS_NAMES.get(tenant.status_before_suspension or ""),
          "modalities": _modalities(list(tenant.modalities or [])), **extra},
         status_code=status_code,
@@ -184,6 +188,32 @@ async def reactivate(request: Request, operator: Operator, tenant_id: uuid.UUID)
         )
 
     return await _act(request, operator, tenant_id, action, "reativada")
+
+
+@router.post("/{tenant_id}/arquivar")
+async def archive(request: Request, operator: Operator, tenant_id: uuid.UUID) -> Response:
+    form = await verify_csrf(request)
+
+    async def action() -> None:
+        await tenant_admin.archive(
+            request.app.state.sessions, operator.user_uuid, tenant_id,
+            reason=str(form.get("motivo", "")), now=request.app.state.auth.clock(),
+        )  # fmt: skip
+
+    return await _act(request, operator, tenant_id, action, "arquivada")
+
+
+@router.post("/{tenant_id}/desarquivar")
+async def unarchive(request: Request, operator: Operator, tenant_id: uuid.UUID) -> Response:
+    form = await verify_csrf(request)
+
+    async def action() -> None:
+        await tenant_admin.unarchive(
+            request.app.state.sessions, operator.user_uuid, tenant_id,
+            reason=str(form.get("motivo", "")),
+        )  # fmt: skip
+
+    return await _act(request, operator, tenant_id, action, "desarquivada")
 
 
 @router.post("/{tenant_id}/numero/teste")

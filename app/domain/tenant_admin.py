@@ -5,6 +5,8 @@
 - Reativar: quem estava atendendo volta a atender; quem não concluiu a implantação volta em modo
   sombra, se já pode (dados aprovados e número), senão volta para a implantação (o modo sombra
   sem dados ou sem número não responde nada: mesma regra de `lifecycle.check_transition`).
+- Arquivar (D097): só a imobiliária suspensa; desarquivar devolve a ela a suspensão (a reativação
+  segue o caminho de sempre). Mesmo isolamento da suspensa, e a trilha continua inteira.
 - Nome e modalidades: os mesmos limites do cadastro.
 - Número do WhatsApp (piloto): o operador vincula o chip de teste ou troca de número; os IDs da
   Meta são só dígitos e o telefone exibido vai em E.164 (`clean_number`).
@@ -18,7 +20,7 @@ from dataclasses import dataclass, field
 from typing import Final
 
 from app.core.masking import mask_pii
-from app.domain.lifecycle import ACTIVE, ONBOARDING, SHADOW, SUSPENDED
+from app.domain.lifecycle import ACTIVE, ARCHIVED, ONBOARDING, SHADOW, SUSPENDED
 from app.domain.modality import ORDER, normalize
 from app.domain.phones import InvalidPhoneError, to_e164
 
@@ -101,6 +103,21 @@ def clean_number(
 def can_suspend(status: str) -> None:
     if status == SUSPENDED:
         raise AdminError("a imobiliária já está suspensa")
+    if status == ARCHIVED:
+        raise AdminError("a imobiliária está arquivada; desarquive antes de reativá-la")
+
+
+def can_archive(status: str) -> None:
+    """D097: só se arquiva quem já está suspensa (o assistente já parou; nada muda de repente)."""
+    if status == ARCHIVED:
+        raise AdminError("a imobiliária já está arquivada")
+    if status != SUSPENDED:
+        raise AdminError("suspenda a imobiliária antes de arquivá-la")
+
+
+def can_unarchive(status: str) -> None:
+    if status != ARCHIVED:
+        raise AdminError("a imobiliária não está arquivada")
 
 
 def reactivation_target(before: str | None, *, ready_for_shadow: bool) -> str:

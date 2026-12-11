@@ -9,14 +9,21 @@
 {% block content %}
 <header class="cabecalho"><div><h1>Saúde das imobiliárias</h1><p class="dica">Conferido em {{ checked }} · problemas primeiro</p></div>
   <div class="acoes"><a class="botao" href="/operador/imobiliarias/nova">Nova imobiliária</a><span class="selo erro">{{ summary["erro"] }} com erro</span><span class="selo alerta">{{ summary["alerta"] }} com alerta</span><span class="selo ok">{{ summary["ok"] }} ok</span></div></header>
-{% if not rows %}<div class="vazio"><strong>Nenhuma imobiliária cadastrada</strong><span class="dica"><a href="/operador/imobiliarias/nova">Cadastre a primeira</a> (ou pelo servidor: <code>make tenant NAME="..." EMAIL=gestor@...</code>).</span></div>
+{#- Filtro D097: padrão "Ativas"; as contagens mostram o que o padrão esconde. -#}
+<nav class="abas" aria-label="Filtrar imobiliárias">
+  {% for key, label in filters.items() %}<a href="/operador?filtro={{ key }}"{% if chosen == key %} aria-current="page"{% endif %}>{{ label }} ({{ counts[key] }})</a>{% endfor %}
+</nav>
+{% if not rows %}<div class="vazio"><strong>{{ empty_text }}</strong>
+  {% if counts["todas"] == 0 %}<span class="dica"><a href="/operador/imobiliarias/nova">Cadastre a primeira</a> (ou pelo servidor: <code>make tenant NAME="..." EMAIL=gestor@...</code>).</span>
+  {% elif chosen == "ativas" %}<span class="dica">Há {{ counts["suspensas"] }} suspensa(s) ou arquivada(s): <a href="/operador?filtro=suspensas">ver suspensas e arquivadas</a>.</span>
+  {% else %}<span class="dica"><a href="/operador?filtro=ativas">Voltar às ativas</a> ou <a href="/operador?filtro=todas">ver todas</a>.</span>{% endif %}</div>
 {% else %}
 <div class="tabela"><table class="responsiva">
   <thead><tr><th>Imobiliária</th><th>Situação</th><th>Última mensagem</th><th>Datas</th><th>Passagens</th><th>Número</th><th><span class="oculto">Ações</span></th></tr></thead>
   <tbody>
   {% for r in rows %}
   <tr>
-    <td data-rotulo="Imobiliária"><span><strong>{{ r.tenant.name }}</strong><br><span class="dica">{{ status_names.get(r.tenant.status, r.tenant.status) | capitalize }}{% if r.tenant.is_demo %} · demonstração{% endif %}{% if r.onboarding %} · implantação: {{ r.onboarding }}{% endif %}</span></span></td>
+    <td data-rotulo="Imobiliária"><span><strong>{{ r.tenant.name }}</strong>{% if r.tenant.status == "suspended" %} <span class="selo alerta">Suspensa</span>{% elif r.tenant.status == "archived" %} <span class="selo info">Arquivada</span>{% endif %}<br><span class="dica">{{ status_names.get(r.tenant.status, r.tenant.status) | capitalize }}{% if r.tenant.is_demo %} · demonstração{% endif %}{% if r.onboarding %} · implantação: {{ r.onboarding }}{% endif %}</span></span></td>
     <td data-rotulo="Situação"><span><span class="selo {{ r.health.level }}">{{ palavras.get(r.health.level, r.health.level) }}</span>
       {% if r.health.reasons %}<span class="dica motivos">{{ r.health.reasons | join(" · ") }}</span>{% endif %}</span></td>
     <td data-rotulo="Última msg.">{{ r.last_inbound }}</td>

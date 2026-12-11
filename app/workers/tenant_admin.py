@@ -22,7 +22,7 @@ from app.core.crypto import Keyring
 from app.core.logging import get_logger
 from app.core.rls import global_session, tenant_session
 from app.domain import tenant_admin
-from app.domain.lifecycle import SUSPENDED
+from app.domain.lifecycle import ARCHIVED, SUSPENDED
 from app.models import AppUser, Tenant, TenantMember, TenantRoute, WhatsAppAccount
 from app.models.enums import MemberRole
 from app.onboarding import OnboardingError, create_tenant
@@ -177,6 +177,8 @@ async def reactivate(
     motive = tenant_admin.clean_reason(reason)
     async with tenant_session(sessions, tenant_id, user_id=operator_id) as session:
         tenant = await _tenant(session, tenant_id)
+        if tenant.status == ARCHIVED:
+            raise AdminError("a imobiliária está arquivada; desarquive antes de reativá-la")
         if tenant.status != SUSPENDED:
             raise AdminError("a imobiliária não está suspensa")
         has_number = await session.scalar(select(func.count()).select_from(WhatsAppAccount))
@@ -193,6 +195,47 @@ async def reactivate(
         )  # fmt: skip
     log.info("imobiliaria_reativada", tenant_id=str(tenant_id), to=target)
     return target
+
+
+async def archive(
+    sessions: async_sessionmaker[AsyncSession],
+    operator_id: uuid.UUID,
+    tenant_id: uuid.UUID,
+    *,
+    reason: str,
+    now: datetime,
+) -> None:
+    """D097: arquiva a imobiliária suspensa. Só muda a situação: nada é apagado."""
+    motive = tenant_admin.clean_reason(reason)
+    async with tenant_session(sessions, tenant_id, user_id=operator_id) as session:
+        tenant = await _tenant(session, tenant_id)
+        tenant_admin.can_archive(tenant.status)
+        tenant.status, tenant.archived_at = ARCHIVED, now
+        await append_audit(
+            session, tenant_id=tenant_id, event_type="tenant_archived",
+            payload={"by": str(operator_id), "reason": motive},
+        )  # fmt: skip
+    log.info("imobiliaria_arquivada", tenant_id=str(tenant_id))
+
+
+async def unarchive(
+    sessions: async_sessionmaker[AsyncSession],
+    operator_id: uuid.UUID,
+    tenant_id: uuid.UUID,
+    *,
+    reason: str,
+) -> None:
+    """D097: volta para a suspensão; reativar é um passo à parte, com a regra de sempre."""
+    motive = tenant_admin.clean_reason(reason)
+    async with tenant_session(sessions, tenant_id, user_id=operator_id) as session:
+        tenant = await _tenant(session, tenant_id)
+        tenant_admin.can_unarchive(tenant.status)
+        tenant.status, tenant.archived_at = SUSPENDED, None
+        await append_audit(
+            session, tenant_id=tenant_id, event_type="tenant_unarchived",
+            payload={"by": str(operator_id), "reason": motive},
+        )  # fmt: skip
+    log.info("imobiliaria_desarquivada", tenant_id=str(tenant_id))
 
 
 async def update_basic(

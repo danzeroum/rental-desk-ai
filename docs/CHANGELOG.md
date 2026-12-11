@@ -43,6 +43,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   política de privacidade e emissor do TOTP; rodapé com `assistentecerto.com`.
 
 ### Adicionado
+- D097: operador arquiva e desarquiva imobiliária suspensa (migração 0023: status `archived`,
+  `archived_at`, trava no banco); arquivada não atende, não envia nem entra no scheduler, e a
+  trilha fica intacta. Saúde das imobiliárias abre em "Ativas" com abas "Suspensas e arquivadas"
+  e "Todas", com contagens.
 - D091: página inicial pública em `/` (o que é o Assistente Certo, para imobiliárias, sem preço),
   com prévia `og:*` absoluta para o link no WhatsApp; com sessão, "Ir para o painel".
 - D090: operador vincula, troca ou renova o número do WhatsApp da imobiliária (chip de teste ou

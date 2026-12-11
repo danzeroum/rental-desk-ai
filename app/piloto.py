@@ -348,6 +348,8 @@ async def _tenant_checks(session: AsyncSession, tenant_id: uuid.UUID) -> list[Ch
 def _status_check(tenant: Tenant) -> Check:
     if tenant.status == TenantStatus.SUSPENDED.value:
         return fail("situação", "suspensa")
+    if tenant.status == TenantStatus.ARCHIVED.value:
+        return fail("situação", "arquivada")
     if tenant.paused_at is not None:
         return warn("situação", f"{tenant.status}, com o assistente pausado")
     if tenant.status == TenantStatus.ONBOARDING.value:

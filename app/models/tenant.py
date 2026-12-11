@@ -58,6 +58,8 @@ class Tenant(Timestamped, Base):
     status_before_suspension: Mapped[str | None] = mapped_column(String(20))
     """D084: situação em que estava ao ser suspensa (a reativação parte dela)."""
     suspended_at: Mapped[datetime | None]
+    archived_at: Mapped[datetime | None]
+    """D097: quando foi arquivada (a imobiliária só é arquivada depois de suspensa)."""
     paused_at: Mapped[datetime | None]
     """RF19: botão "pausar assistente"; efeito imediato quando preenchido."""
     is_demo: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))

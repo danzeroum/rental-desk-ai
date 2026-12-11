@@ -58,17 +58,17 @@ async def tenants_with_due_holds(ops_engine: AsyncEngine) -> list[uuid.UUID]:
 _SYNC_QUERIES: Final = {
     "calendar_feed": (
         "SELECT DISTINCT s.tenant_id FROM calendar_feed s JOIN tenant t ON t.id = s.tenant_id"
-        " WHERE t.status <> 'suspended'"
+        " WHERE t.status NOT IN ('suspended', 'archived')"
     ),
     "sheet_link": (
         "SELECT DISTINCT s.tenant_id FROM sheet_link s JOIN tenant t ON t.id = s.tenant_id"
-        " WHERE t.status <> 'suspended'"
+        " WHERE t.status NOT IN ('suspended', 'archived')"
     ),
 }
 
 
 async def tenants_with(ops_engine: AsyncEngine, table: str) -> list[uuid.UUID]:
-    """Imobiliárias (não suspensas) com linhas na tabela de sincronização."""
+    """Imobiliárias (nem suspensas nem arquivadas) com linhas na tabela de sincronização."""
     query = _SYNC_QUERIES.get(table)
     if query is None:
         raise ValueError(f"tabela não permitida: {table}")
