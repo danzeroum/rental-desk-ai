@@ -5,6 +5,17 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Documentação
+- D095: processos em níveis 0 a 3 com código hierárquico (`AC-02.3.1`), cadeia de valor, proteção
+  dos dados como processo de apoio, instrução de busca e cotação e quatro tabelas de regra em DMN;
+  `CATALOGO.md` com a matriz de interfaces. A página `/fluxo` ganhou as seções de níveis, proteção
+  dos dados e regras.
+- D094: página pública `/fluxo` com os nove fluxos em BPMN explicados para quem nunca viu BPMN:
+  desenhos originais em tela grande com destaque de cada passo, legenda das peças, simulador,
+  finais, glossário, quiz e flashcards.
+- D093: processos do atendimento em BPMN (`docs/processos/`): análise de ponta a ponta, nove
+  modelos (nível 0 e subprocessos com entradas e saídas) e as imagens.
+
 ### Alterado
 - D092: página inicial voltada às imobiliárias de temporada: texto novo (hero, como funciona,
   para quem é, confiança, perguntas frequentes), mock com a conversa e o cartão da equipe, visual

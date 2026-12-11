@@ -24,9 +24,52 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Piloto com chip de teste (D090) | ✅ concluído | PR próprio | entra na próxima versão |
 | Página inicial pública em `/` (D091) | ✅ concluído | PR próprio | entra na próxima versão |
 | Página inicial voltada à temporada (D092) | ✅ concluído | PR próprio | entra na próxima versão |
+| Processos do atendimento em BPMN (D093) | ✅ concluído | PR próprio | documentação |
+| Página pública /fluxo com os processos explicados (D094) | ✅ concluído | PR próprio | site |
+| Arquitetura de processos em níveis, com DMN (D095) | ✅ concluído | PR próprio | documentação e site |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Arquitetura de processos em níveis (D095) — 11/12/2026
+
+- `docs/processos/` reorganizado em níveis 0 a 3 com código hierárquico (`AC-00`, `AC-02.3`,
+  `AC-02.3.1`, `DMN-02.3`), pastas por bloco da cadeia de valor e `CATALOGO.md` com a árvore, a
+  matriz de interfaces e as tabelas.
+- Novos: cadeia de valor (AC-00), proteção dos dados (AC-04, AC-04.1, AC-04.2), buscar e cotar
+  (AC-02.3.1) e quatro tabelas DMN (portões, próxima ação, escalonamento, retenção). Etapas
+  recolhidas viram caixas [+] que chamam o código de baixo; decisões viram tarefas de regra.
+- Gerador (`fonte/gerar.mjs`) dirigido pelo catálogo: 14 BPMN e 4 DMN com 0 erros, ida e volta do
+  XML, validação das células DMN e conferência da navegação entre níveis.
+- `/fluxo`: seções "Os 4 níveis" (pirâmide, AC-00, matriz de interfaces), "AC-04 · Proteção dos
+  dados" e "Nível 3" (AC-02.3.1 e tabelas), visor com os 14 desenhos, códigos em cada fluxo.
+- Testes: `tests/integration/test_fluxo.py` (arquivos novos, `.dmn` servidos, tabelas na página,
+  toda caixa [+] e toda regra levam a um processo do catálogo).
+
+## Página pública /fluxo (D094) — 10/12/2026
+
+- `GET /fluxo` (`app/web/routes_public.py:flow_page`, `public/fluxo.html`, `static/fluxo.css`,
+  `static/fluxo.js`): os nove fluxos da D093 explicados para quem nunca viu BPMN, com o desenho
+  original de cada um, visor em tela grande que vai até as peças de cada passo, legenda das peças,
+  exemplo guiado, simulador, os 10 finais com filtro e busca, matriz de quem faz o quê, glossário,
+  quiz, flashcards, FAQ e como o mapa foi feito.
+- `app/web/static/fluxo/`: os `.bpmn`, os SVG e `diagramas.json`, gerados por
+  `docs/processos/fonte/imagens/exportar-svg.cjs` e `docs/processos/fonte/pagina.mjs`.
+- Testes: `tests/integration/test_fluxo.py` (página, arquivos, peça citada existe no desenho,
+  glossário, CSP, prévia, promessas proibidas). Conferido no navegador (claro, escuro, celular):
+  sem erro no console e os 112 botões "Ver no desenho" abrem com destaque.
+
+## Processos do atendimento em BPMN (D093) — 10/12/2026
+
+- Análise do atendimento de ponta a ponta em `docs/processos/ANALISE.md`: participantes, eventos
+  de início, desfechos D1 a D10, os oito subprocessos com entradas e saídas, diferenças por canal
+  e cinco pontos de atenção (conversa esquecida não é medida nem fechada; silêncio de 24 h vence
+  mesmo com o corretor conversando; eco depende de `WHATSAPP_ECHO_MUTE`; mensagem ativa só na
+  janela ou por template).
+- Nove modelos BPMN 2.0 em `docs/processos/bpmn/` (nível 0 e um por subprocesso), gerados por
+  `docs/processos/fonte/` com a biblioteca `danzeroum/bpmn`: 0 erros de validação, lint e
+  soundness, ida e volta do XML sem perda. Imagens em `docs/processos/imagens/`.
+- Sem mudança de código do produto.
 
 ## Página inicial voltada à temporada (D092) — 10/12/2026
 

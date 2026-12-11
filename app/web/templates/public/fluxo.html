@@ -1,0 +1,1029 @@
+{#- Página pública /fluxo (D094): os processos do atendimento em BPMN explicados para quem nunca viu
+    BPMN, com os desenhos originais (docs/processos, D093) abertos em tela grande. Segue a anatomia
+    do "Prompt Universal THEI" (progresso de leitura, sumário com scroll-spy, escada de explicação,
+    quiz, flashcards, glossário com popover, matriz, "Em uma frase"), adaptada à CSP do site: nada
+    embutido, o comportamento mora em static/fluxo.js e o visual em static/fluxo.css.
+    Fonte do conteúdo: docs/processos/ANALISE.md. Nada aqui pode prometer o que o produto não faz. -#}
+{% extends "_publico.html" %}
+
+{#- ============================== DADOS ============================== -#}
+{%- set fluxos = [
+  {"num": "01", "arquivo": "AC-02.1-recepcao-da-mensagem", "titulo": "Recepção da mensagem", "linha": "assistente",
+   "pergunta": "O que acontece no instante em que a mensagem chega?",
+   "metafora": "É a catraca da estação: confere quem entra, registra a passagem uma vez só e espera o passageiro terminar de embarcar.",
+   "dificuldade": "media",
+   "passos": [
+     ["O WhatsApp entrega a mensagem do hóspede ao Assistente Certo.", "inicio"],
+     ["Confere a assinatura digital, a prova de que o aviso veio mesmo do WhatsApp. Sem assinatura válida, recusa e não grava nada.", "in_corpo assinatura valida fim_401"],
+     ["Separa o tipo de aviso: confirmação de entrega, resposta que a sua equipe deu pelo app, ou mensagem de um contato.", "tipo"],
+     ["Confirmação de entrega (enviada, entregue, lida ou falhou) só atualiza o registro da mensagem que o assistente mandou.", "status fim_status"],
+     ["Resposta da equipe pelo app WhatsApp Business: fica gravada na conversa. Se essa opção estiver ligada na instalação, o assistente se cala nessa conversa pelo tempo que a imobiliária escolheu (de 30 minutos a 24 horas).", "eco eco_mudo silencia eco_junta fim_eco"],
+     ["Mensagem de contato: acha o contato e a conversa aberta (ou abre uma) e grava a mensagem uma vez só. Se o WhatsApp mandar a mesma mensagem de novo, ela é ignorada.", "identifica grava banco repetida fim_repetida"],
+     ["Proteção contra abuso: mais de 15 mensagens por minuto do mesmo contato recebem um aviso educado e 10 minutos de silêncio.", "abuso limite aviso fim_silencio"],
+     ["Espera curta: aguarda 6 segundos depois da última mensagem (no máximo 20 segundos desde a primeira) para responder tudo junto. Contato novo vai na frente da fila.", "agenda redis fim_fila"]
+   ],
+   "entradas": ["Aviso do WhatsApp com a mensagem e a assinatura digital"],
+   "saidas": ["Mensagem gravada na conversa", "Lote de mensagens na fila de resposta", "Confirmação de recebimento ao WhatsApp"],
+   "imobiliaria": "Quem manda três mensagens seguidas recebe uma resposta só, que leva as três em conta.",
+   "tecnico": "Assinatura X-Hub-Signature-256 (RF01); gravação idempotente pelo ID da Meta; anti-abuso e prioridade de contato novo (RF20); cota por imobiliária (D066); espera curta (debounce, RF05). Responde 200 logo depois de gravar; erro interno devolve 500 e a Meta reenvia.",
+   "frase": "A catraca confere quem entra, registra uma vez e espera o hóspede terminar de falar."},
+  {"num": "02", "arquivo": "AC-02.2-portoes-de-atendimento", "titulo": "Portões de atendimento", "linha": "assistente",
+   "pergunta": "Ele deve responder esta mensagem?",
+   "metafora": "São os sinais da linha: verde, o trem segue; vermelho, ele para, mas o passageiro fica registrado.",
+   "dificuldade": "media",
+   "passos": [
+     ["Reserva o lote de mensagens: só um processador cuida dele, para a resposta não sair em dobro.", "inicio banco reserva"],
+     ["Olha quem escreveu e o quê.", "quem"],
+     ["Hóspede escreveu PARAR: o assistente confirma uma vez e não manda mais nada automático.", "parar fim_parar"],
+     ["Hóspede escreveu VOLTAR: o atendimento volta a funcionar e a mensagem segue.", "voltar"],
+     ["Corretor ou gestor escreveu ao número da imobiliária: \"1\" assume a conversa, \"2\" recusa o horário de visita; outro texto recebe a ajuda com os comandos.", "comando fim_comando"],
+     ["\"/reset\" reinicia a conversa. Só existe no Telegram, para teste e demonstração.", "reset fim_reset"],
+     ["Confere os sinais na tabela de regras DMN-02.2: imobiliária pausada ou fora de atendimento, contato que pediu PARAR, conversa com alguém da equipe, excesso de mensagens ou canal desligado. Algum fechado: a mensagem fica gravada, sem resposta.", "junta confere portao nota_portoes sem_resposta fim_sem"],
+     ["Áudio vira texto. O áudio é apagado depois da transcrição.", "audio midia transcreve junta_audio fim_ok"]
+   ],
+   "entradas": ["Lote de mensagens da conversa", "Situação da imobiliária, do contato e da conversa"],
+   "saidas": ["Texto pronto para o motor de resposta", "Ou: mensagem gravada e marcada como tratada, sem resposta"],
+   "imobiliaria": "Se alguém da equipe está na conversa, o assistente não se mete: grava a mensagem e fica quieto.",
+   "tecnico": "Reserva atômica do lote (D057). Ordem dos portões: imobiliária pausada; fora de \"atendendo\" ou \"sombra\"; opt-out; muted_until no futuro; anti-abuso; canal desligado. PARAR e VOLTAR (RF21). Transcrição por API sem uso para treino.",
+   "frase": "Antes de responder, o assistente olha os sinais; se um estiver fechado, ele só anota."},
+  {"num": "03", "arquivo": "AC-02.3-motor-de-resposta", "titulo": "Motor de resposta", "linha": "assistente",
+   "pergunta": "Como a resposta é montada sem inventar nada?",
+   "metafora": "É a cabine do condutor: a IA lê o pedido do passageiro, mas quem conduz o trem (decide e calcula) é o código.",
+   "dificuldade": "densa",
+   "passos": [
+     ["Atalhos sem IA: menu numérico, escolha de horário de visita, telefone de retorno e pedido de fotos são lidos direto, sem interpretação.", "atalho nota_atalho responde_atalho"],
+     ["A IA lê as últimas mensagens, sem nome e sem telefone, e devolve só o pedido num formato fixo: datas, pessoas, bairro, imóvel citado.", "entrada_ia extrai"],
+     ["IA fora do ar: sai uma frase fixa (\"recebemos sua mensagem; um corretor responde em breve\") e a conversa vai para a equipe.", "ia_ok contingencia"],
+     ["O código junta o pedido ao que já se sabia da conversa.", "mescla estado"],
+     ["O código decide a ação: perguntar o que falta, buscar, responder uma dúvida, ou passar para a equipe.", "decide acao"],
+     ["Buscar: até 3 opções do catálogo aprovado, com o cálculo por noite, pacotes e mínimo de noites. Os cartões saem de um modelo fixo, com o aviso \"Valores estimados e disponibilidade sujeitos à confirmação do corretor.\"", "catalogo busca cards"],
+     ["Fora do que a imobiliária atende (outro assunto, outra cidade, outra modalidade): resposta fixa dizendo o que ela atende.", "fixa"],
+     ["Passagem para a equipe: prepara o resumo e avisa o hóspede. Fora do horário, diz quando a equipe volta.", "passagem junta_fixa"],
+     ["A IA escreve só a frase de abertura e a de fechamento, sem números. Um verificador confere; reprovou duas vezes, entra uma frase fixa.", "junta_texto frases valida nota_valida passou frase_fixa"],
+     ["Na primeira resposta da conversa, o assistente se apresenta como assistente virtual e manda o link do aviso de privacidade.", "junta_fim apresenta fim"]
+   ],
+   "entradas": ["Últimas mensagens, sem nome e telefone", "O que já se sabe da conversa", "Catálogo aprovado e datas bloqueadas", "Horário da equipe"],
+   "saidas": ["Texto da resposta", "Conversa atualizada", "Passagem para a equipe, quando há motivo"],
+   "imobiliaria": "Preço, data e disponibilidade saem do seu catálogo e do cálculo, nunca da IA.",
+   "tecnico": "Extração em JSON com esquema (RF03); decisão em decision.py; busca e ranking (RF06, RF07); cards por template Jinja (RF08); atributo vazio vira \"vou confirmar com o corretor\" (RF09). Gatilhos de passagem: escolheu imóvel, visita, proposta, garantia, captação, negociar, reclamação, pagamento, cancelamento, pediu humano, outro idioma, duas tentativas sem entender, IA fora do ar.",
+   "frase": "A IA só entende o pedido; quem decide e escreve os números é o código."},
+  {"num": "04", "arquivo": "AC-02.4-envio-e-trilha", "titulo": "Envio e trilha", "linha": "assistente",
+   "pergunta": "Como a resposta sai e o que fica registrado?",
+   "metafora": "É a partida do trem: antes de sair, confere se ninguém mais embarcou; ao sair, carimba o bilhete no livro da estação.",
+   "dificuldade": "media",
+   "passos": [
+     ["Chegou mensagem nova do hóspede enquanto a resposta era montada? Esta resposta é descartada e tudo é refeito junto.", "inicio nova descarta fim_descarta"],
+     ["Modo sombra (os primeiros dias de cada imobiliária): só registra a resposta que daria. Nada sai ao hóspede e nenhuma passagem real é aberta.", "sombra registra"],
+     ["Envia a resposta pelo canal: WhatsApp, Telegram ou o chat do site. Se o envio falhar, a fila tenta de novo.", "envia aceito fim_falha"],
+     ["Grava a mensagem enviada e um registro na trilha de auditoria, encadeado: nada é apagado ou alterado sem deixar marca.", "grava_saida trilha"],
+     ["Grava o que aprendeu da conversa (datas, pessoas, imóvel em foco).", "junta persiste banco"],
+     ["Abre a passagem para a equipe, se não houver outra aberta pelo mesmo motivo.", "tem_passagem abre fim_passagem fim"],
+     ["Depois, o WhatsApp avisa se a mensagem foi entregue e lida (volta para a etapa 1).", "nota_status"]
+   ],
+   "entradas": ["Resposta pronta e conversa atualizada (etapa 3)"],
+   "saidas": ["Mensagem entregue ao hóspede", "Registro na trilha de auditoria", "Passagem aberta, quando há motivo"],
+   "imobiliaria": "Cada resposta deixa recibo: dá para ver depois o que foi dito, por quê e com quais dados.",
+   "tecnico": "Resposta substituída (D062); shadow_response no modo sombra (SPEC seção 11); response_sent no audit_log com hash do snapshot, extração, busca e validador; passagem única por motivo (D078).",
+   "frase": "Cada resposta enviada deixa recibo na trilha."},
+  {"num": "05", "arquivo": "AC-02.5-passagem-e-escalonamento", "titulo": "Passagem e escalonamento", "linha": "equipe",
+   "pergunta": "Como a equipe fica sabendo? E se ninguém responder?",
+   "metafora": "É a baldeação: a conversa troca da linha do assistente para a linha da equipe, e o rodízio garante que sempre tem alguém na plataforma.",
+   "dificuldade": "media",
+   "passos": [
+     ["Dentro do horário da equipe? Fora dele, a passagem espera a abertura do plantão. O hóspede já foi avisado de quando a equipe volta.", "inicio horario fila abertura junta"],
+     ["Avisa o corretor da vez no rodízio, com o resumo do pedido, e manda cópia ao gestor. Só recebe aviso quem deu consentimento.", "avisa c_aviso g_aviso"],
+     ["O corretor responde \"1\" ou clica em Assumir no painel. O gestor também pode assumir pelo painel.", "c_assume g_painel assumiu"],
+     ["Assumida: o assistente se cala nessa conversa por 24 horas.", "silencia fim"],
+     ["Um relógio confere as passagens a cada minuto, contando só o horário da equipe.", "ciclo mede tempo"],
+     ["10 minutos sem ninguém assumir: passa ao próximo corretor do rodízio, e de novo a cada 10 minutos.", "proximo"],
+     ["15 minutos: alerta o gestor pelo WhatsApp e o operador por e-mail.", "alerta"],
+     ["60 minutos: avisa o hóspede da demora, com previsão e telefone. No WhatsApp, só dentro da janela de 24 horas.", "espera nada junta_ciclo fim_ciclo"]
+   ],
+   "entradas": ["Passagem com motivo, resumo e imóvel", "Horário e rodízio da equipe", "Consentimentos de quem recebe aviso"],
+   "saidas": ["Passagem assumida (quem, quando, por onde)", "Ou: passagem ainda aberta, com alertas registrados"],
+   "imobiliaria": "Ninguém fica esquecido: o rodízio anda sozinho e o gestor é alertado aos 15 minutos.",
+   "tecnico": "Aviso por template (RF10); silêncio de 24 h e status humano (RF11); relógio em tempo comercial (RF12); sem consentimento registrado, ninguém recebe (RF29). Assumir também pelo eco do app, só com WHATSAPP_ECHO_MUTE ligado.",
+   "frase": "Na baldeação, a conversa troca de linha: do assistente para a pessoa da vez."},
+  {"num": "06", "arquivo": "AC-02.6-visita", "titulo": "Visita", "linha": "equipe",
+   "pergunta": "Como a visita é marcada sem o assistente confirmar sozinho?",
+   "metafora": "É a reserva de lugar no trem: o assistente segura o assento, mas quem carimba o bilhete é o corretor.",
+   "dificuldade": "media",
+   "construcao": true,
+   "passos": [
+     ["Busca horários realmente livres na agenda interna e no Google Agenda do corretor.", "inicio junta agendas livres"],
+     ["Oferece até 3 horários. Sem horário livre, a equipe combina direto com o hóspede.", "ha oferece"],
+     ["O hóspede escolhe pelo número do horário; a escolha é lida sem IA.", "escolhe"],
+     ["Pré-agenda (segura o horário) e avisa o corretor.", "hold c_aviso"],
+     ["O corretor confirma (\"1\" ou painel): o evento entra no Google Agenda e o hóspede é avisado.", "c_pode c_confirma confirmou confirma avisa_hospede fim_confirmada"],
+     ["O corretor recusa (\"2\"): o horário é liberado e o assistente oferece outros, até 2 vezes.", "c_recusa recusou libera reoferta nota_reoferta"],
+     ["Sem nova oferta possível: a equipe combina direto e o gestor é avisado.", "junta_combina combina fim_combinar g_aviso g_combina"],
+     ["Ninguém respondeu no prazo: o pré-agendamento vence.", "vence expira fim_vencido"]
+   ],
+   "entradas": ["Pedido de visita com o imóvel em foco", "Agenda interna e Google Agenda do corretor"],
+   "saidas": ["Visita confirmada, recusada ou vencida", "Nova oferta de horários", "Aviso ao gestor"],
+   "imobiliaria": "O assistente nunca confirma visita sozinho: ele segura o horário e o corretor decide.",
+   "tecnico": "Pré-agendamento hold ligado à passagem (D085); Google Agenda opcional, com queda para a agenda interna (D089); max_reoffers padrão 2; vencimento conferido a cada 5 minutos. No WhatsApp, o aviso ao hóspede só sai dentro da janela de 24 h.",
+   "frase": "O assistente segura o horário; quem confirma é o corretor."},
+  {"num": "07", "arquivo": "AC-02.7-atendimento-humano-e-desfecho", "titulo": "Atendimento humano e desfecho", "linha": "equipe",
+   "pergunta": "O que acontece enquanto a equipe atende, e como a conversa termina?",
+   "metafora": "É a linha da equipe: o assistente desce do trem e só volta quando o gestor devolve a conversa ou o prazo acaba.",
+   "dificuldade": "facil",
+   "passos": [
+     ["Passagem assumida: o assistente se cala nessa conversa.", "inicio silencio"],
+     ["O corretor atende pelo app WhatsApp Business, fora do sistema.", "c_inicio c_atende"],
+     ["Se o hóspede escreve, a mensagem fica gravada, sem resposta automática.", "junta enquanto msg_hospede guarda"],
+     ["O assistente volta quando o gestor devolve a conversa pelo painel…", "g_precisa g_devolve devolvida"],
+     ["…ou quando vence o silêncio: 24 horas depois de assumir. Isso vale mesmo se o corretor ainda estiver conversando pelo app.", "prazo nota_prazo junta_volta volta fim"],
+     ["O corretor marca o desfecho no painel: fechou, perdeu ou pendente.", "c_marca desfechos c_qual c_fechou c_perdeu c_pendente"],
+     ["O gestor marca o desfecho das passagens que ficaram sem.", "g_marca g_junta g_fim"]
+   ],
+   "entradas": ["Passagem assumida", "Conversa em silêncio"],
+   "saidas": ["Desfecho: fechou, perdeu ou pendente", "Conversa de volta ao assistente"],
+   "imobiliaria": "Marcar o desfecho é o que faz o relatório mostrar quantos fecharam e quantos se perderam.",
+   "tecnico": "muted_until = assumir + 24 h; no eco, o prazo da imobiliária (30 min a 24 h); devolução pelo painel (D087); desfecho won, lost ou pending marcado por quem assumiu ou pelo gestor (RF17, RF18).",
+   "frase": "Quando a equipe assume, o assistente sai; volta pela devolução ou pelo fim do prazo."},
+  {"num": "08", "arquivo": "AC-02.8-conversa-parada", "titulo": "Conversa parada", "linha": "parada",
+   "pergunta": "E quando o hóspede recebe a resposta e some?",
+   "metafora": "É o fim da linha sem desembarque anunciado: o trem fica parado na estação, esperando o passageiro voltar, até a limpeza noturna.",
+   "dificuldade": "facil",
+   "passos": [
+     ["A última resposta foi enviada e o hóspede não respondeu. O assistente não puxa conversa nem manda lembrete.", "inicio espera"],
+     ["Voltou em até 24 horas: segue a mesma conversa, com tudo o que já foi dito.", "volta_cedo fim_cedo"],
+     ["Passadas 24 horas, fecha a janela do WhatsApp: a partir daí só sai mensagem por modelo aprovado.", "janela fecha_janela"],
+     ["Voltou depois disso: ainda é a mesma conversa. Datas que já passaram são descartadas.", "espera_longa volta_tarde fim_tarde"],
+     ["180 dias sem nada: a conversa entra na limpeza de dados, que é outro processo (AC-04.1, na seção Proteção dos dados).", "prazo fim_parada nota_medida"]
+   ],
+   "entradas": ["Conversa sem mensagem nova do hóspede"],
+   "saidas": ["Nada no curto prazo", "Depois de 180 dias, conversa elegível à limpeza de dados (AC-04.1)"],
+   "imobiliaria": "Quem recebeu a informação e sumiu não aparece no relatório: não é passagem, então não tem desfecho.",
+   "tecnico": "Sem fechamento por inatividade no WhatsApp; janela de 24 h da Meta; RETENTION_DAYS padrão 180. A limpeza e a exclusão a pedido do titular são o processo de apoio AC-04 (D095).",
+   "frase": "Conversa parada não fecha: espera o hóspede voltar e, depois de 180 dias, perde os dados pessoais."}
+] -%}
+{%- set dificuldades = {"facil": ("🟢", "Leitura leve"), "media": ("🟡", "Leitura média"), "densa": ("🔴", "Leitura densa")} -%}
+
+{#- ============================== MACROS ============================== -#}
+{#- Termo do glossário: sublinhado no texto, abre a definição (popover) no foco, no toque e no hover. -#}
+{% macro termo(chave, texto) -%}
+<button type="button" class="termo" data-termo="{{ chave }}" aria-describedby="g-{{ chave }}">{{ texto }}</button>
+{%- endmacro %}
+
+{#- Botão que abre o desenho original em tela grande, já no ponto dos elementos `nos`. -#}
+{% macro ver(arquivo, nos="", rotulo="Ver no desenho") -%}
+<button type="button" class="ver-desenho secundario" data-fluxo="{{ arquivo }}"{% if nos %} data-nos="{{ nos }}"{% endif %}>{{ rotulo }}</button>
+{%- endmacro %}
+
+{#- Símbolos BPMN desenhados como o visualizador da biblioteca desenha (legenda da seção 02). -#}
+{% macro simbolo(tipo) -%}
+<svg class="simbolo" viewBox="0 0 72 48" width="72" height="48" aria-hidden="true" focusable="false">
+{%- if tipo == "inicio" %}<circle cx="36" cy="24" r="15" class="s-evento"/>
+{%- elif tipo == "fim" %}<circle cx="36" cy="24" r="15" class="s-evento s-grosso"/>
+{%- elif tipo == "mensagem" %}<circle cx="36" cy="24" r="16" class="s-evento"/><circle cx="36" cy="24" r="12.5" class="s-linha"/><rect x="29" y="19" width="14" height="10" class="s-linha"/><polyline points="29,19 36,25 43,19" class="s-linha"/>
+{%- elif tipo == "relogio" %}<circle cx="36" cy="24" r="16" class="s-evento"/><circle cx="36" cy="24" r="12.5" class="s-linha"/><circle cx="36" cy="24" r="7" class="s-linha"/><polyline points="36,19 36,24 40,26" class="s-linha"/>
+{%- elif tipo == "tarefa" %}<rect x="8" y="6" width="56" height="36" rx="6" class="s-caixa"/><circle cx="16" cy="13" r="3.5" class="s-linha s-pontilhado"/>
+{%- elif tipo == "pessoa" %}<rect x="8" y="6" width="56" height="36" rx="6" class="s-caixa"/><circle cx="16" cy="12" r="2.6" class="s-linha"/><path d="M11.5 19 q4.5 -5 9 0" class="s-linha"/>
+{%- elif tipo == "envio" %}<rect x="8" y="6" width="56" height="36" rx="6" class="s-caixa"/><rect x="12" y="10" width="11" height="8" class="s-cheio"/>
+{%- elif tipo == "manual" %}<rect x="8" y="6" width="56" height="36" rx="6" class="s-caixa"/><path d="M12 19 v-6 m3 6 v-8 m3 8 v-7 m3 7 v-5" class="s-linha"/>
+{%- elif tipo == "regra" %}<rect x="8" y="6" width="56" height="36" rx="6" class="s-caixa"/><rect x="12" y="10" width="11" height="8" class="s-linha"/><line x1="12" y1="13" x2="23" y2="13" class="s-linha"/>
+{%- elif tipo == "subprocesso" %}<rect x="6" y="5" width="60" height="38" rx="6" class="s-caixa"/><rect x="31" y="32" width="10" height="10" class="s-linha"/><path d="M36 34 v6 M33 37 h6" class="s-linha"/>
+{%- elif tipo == "decisao" %}<path d="M36 6 L54 24 L36 42 L18 24 Z" class="s-losango"/><path d="M30 18 L42 30 M42 18 L30 30" class="s-grosso-linha"/>
+{%- elif tipo == "inclusiva" %}<path d="M36 6 L54 24 L36 42 L18 24 Z" class="s-losango"/><circle cx="36" cy="24" r="7" class="s-grosso-linha"/>
+{%- elif tipo == "evento" %}<path d="M36 6 L54 24 L36 42 L18 24 Z" class="s-losango"/><circle cx="36" cy="24" r="9" class="s-linha"/><circle cx="36" cy="24" r="7" class="s-linha"/><path d="M36 19.5 L40.3 22.6 L38.6 27.6 L33.4 27.6 L31.7 22.6 Z" class="s-linha"/>
+{%- elif tipo == "piscina" %}<rect x="3" y="4" width="66" height="40" class="s-caixa"/><line x1="13" y1="4" x2="13" y2="44" class="s-linha"/><line x1="20" y1="4" x2="20" y2="44" class="s-linha"/><line x1="13" y1="24" x2="69" y2="24" class="s-linha"/>
+{%- elif tipo == "sequencia" %}<line x1="8" y1="24" x2="58" y2="24" class="s-linha"/><path d="M58 19 L66 24 L58 29 Z" class="s-cheio"/>
+{%- elif tipo == "mensagem-fluxo" %}<rect x="4" y="2" width="64" height="12" class="s-caixa"/><rect x="4" y="34" width="64" height="12" class="s-caixa"/><line x1="36" y1="14" x2="36" y2="28" class="s-linha"/><path d="M31 28 L36 34 L41 28 Z" class="s-cheio"/>
+{%- elif tipo == "dado" %}<path d="M24 6 h17 l8 8 v28 h-25 Z M41 6 v8 h8" class="s-caixa"/><line x1="49" y1="24" x2="66" y2="24" class="s-linha s-pontilhado"/>
+{%- elif tipo == "deposito" %}<path d="M20 12 v24 a14 5 0 0 0 28 0 v-24" class="s-caixa"/><ellipse cx="34" cy="12" rx="14" ry="5" class="s-caixa"/>
+{%- elif tipo == "nota" %}<path d="M24 8 h-6 v32 h6" class="s-linha"/><line x1="24" y1="16" x2="56" y2="16" class="s-fina"/><line x1="24" y1="24" x2="52" y2="24" class="s-fina"/><line x1="24" y1="32" x2="44" y2="32" class="s-fina"/>
+{%- endif %}
+</svg>
+{%- endmacro %}
+
+{#- Uma seção de fluxo (01 a 08): pergunta, metáfora, desenho original, passos, entradas e saídas. -#}
+{% macro secao_fluxo(f, indice) -%}
+{%- set dif = dificuldades[f.dificuldade] -%}
+<section id="fluxo-{{ f.num }}" class="secao fluxo-secao" aria-labelledby="t-fluxo-{{ f.num }}" data-titulo="Fluxo {{ f.num }}">
+  <p class="secao-num">{{ "%02d" % indice }} / Fluxo {{ f.num }} · <span class="codigo">AC-02.{{ f.num | int }}</span> · nível 2</p>
+  <h2 id="t-fluxo-{{ f.num }}"><span class="estacao-mini linha-{{ f.linha }}" aria-hidden="true">{{ f.num | int }}</span> {{ f.titulo }}</h2>
+  <p class="secao-lead">{{ f.pergunta }}</p>
+  <p class="selos">
+    <span class="selo-dif">{{ dif[0] }} {{ dif[1] }}</span>
+    <span class="selo-linha linha-{{ f.linha }}">{{ {"assistente": "Linha do assistente", "equipe": "Linha da equipe", "parada": "Fim da linha"}[f.linha] }}</span>
+    {%- if f.construcao %}<span class="selo-construcao">Em construção (versão 1.1)</span>{% endif %}
+  </p>
+  <p class="metafora"><strong>No metrô:</strong> {{ f.metafora }}</p>
+  <figure class="original">
+    <button type="button" class="original-abrir" data-fluxo="{{ f.arquivo }}" aria-label="Abrir em tela grande o desenho original do fluxo {{ f.num }}, {{ f.titulo }}">
+      <img src="{{ static_url('fluxo/' ~ f.arquivo ~ '.svg') }}" alt="Desenho BPMN original do fluxo {{ f.num }}, {{ f.titulo }}. A explicação passo a passo está logo abaixo." loading="lazy" decoding="async">
+      <span class="original-dica">Abrir em tela grande</span>
+    </button>
+    <figcaption>Desenho original em BPMN · <a href="{{ static_url('fluxo/' ~ f.arquivo ~ '.bpmn') }}" download="{{ f.arquivo }}.bpmn">baixar o arquivo .bpmn</a></figcaption>
+  </figure>
+  <div class="duas-colunas">
+    <div>
+      <h3>Em palavras simples</h3>
+      <ol class="passos" data-fluxo="{{ f.arquivo }}">
+        {%- for texto, nos in f.passos %}
+        <li><span>{{ texto }}</span> {{ ver(f.arquivo, nos) }}</li>
+        {%- endfor %}
+      </ol>
+    </div>
+    <div>
+      <h3>O que entra e o que sai</h3>
+      <div class="es">
+        <p class="es-titulo">Entra</p>
+        <ul>{% for item in f.entradas %}<li>{{ item }}</li>{% endfor %}</ul>
+        <p class="es-seta" aria-hidden="true">↓ etapa {{ f.num | int }} ↓</p>
+        <p class="es-titulo">Sai</p>
+        <ul>{% for item in f.saidas %}<li>{{ item }}</li>{% endfor %}</ul>
+      </div>
+      <p class="callout"><strong>Para a imobiliária:</strong> {{ f.imobiliaria }}</p>
+      <details class="tecnico">
+        <summary>Detalhe técnico</summary>
+        <p>{{ f.tecnico }}</p>
+      </details>
+    </div>
+  </div>
+  <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> {{ f.frase }}</p>
+</section>
+{%- endmacro %}
+
+{#- ---------- Arquitetura em níveis (D095): peças que vêm do catálogo (arquitetura.json) ---------- -#}
+{#- Desenho original de um processo do catálogo, clicável para a tela grande. -#}
+{% macro figura(p, grande=false) -%}
+<figure class="original{{ ' original-grande' if grande }}">
+  <button type="button" class="original-abrir" data-fluxo="{{ p.arquivo }}" aria-label="Abrir em tela grande o desenho {{ p.codigo }}, {{ p.nome }}">
+    <img src="{{ static_url('fluxo/' ~ p.arquivo ~ '.svg') }}" alt="Desenho BPMN original {{ p.codigo }}, {{ p.nome }}. A explicação passo a passo está logo abaixo." loading="lazy" decoding="async">
+    <span class="original-dica">Abrir em tela grande</span>
+  </button>
+  <figcaption><span class="codigo">{{ p.codigo }}</span> · nível {{ p.nivel }} · Desenho original em BPMN · <a href="{{ static_url('fluxo/' ~ p.arquivo ~ '.bpmn') }}" download="{{ p.arquivo }}.bpmn">baixar o arquivo .bpmn</a></figcaption>
+</figure>
+{%- endmacro %}
+
+{#- Passos em palavras simples de um desenho do catálogo: (texto, ids dos elementos). -#}
+{% macro passos_de(p, passos) -%}
+<h3>Em palavras simples</h3>
+<ol class="passos" data-fluxo="{{ p.arquivo }}">
+  {%- for texto, nos in passos %}
+  <li><span>{{ texto }}</span> {{ ver(p.arquivo, nos) }}</li>
+  {%- endfor %}
+</ol>
+{%- endmacro %}
+
+{#- Linha da matriz de interfaces de um processo: gatilho, entradas, saídas e quem executa. -#}
+{% macro interface(p) -%}
+<h3>A interface do {{ p.codigo }}</h3>
+<div class="es">
+  <p class="es-titulo">Começa quando</p>
+  <p>{{ p.gatilho }}</p>
+  <p class="es-titulo">Entra</p>
+  <ul>{% for item in p.entradas %}<li>{{ item }}</li>{% endfor %}</ul>
+  <p class="es-seta" aria-hidden="true">↓ {{ p.codigo }} ↓</p>
+  <p class="es-titulo">Sai</p>
+  <ul>{% for item in p.saidas %}<li>{{ item }}</li>{% endfor %}</ul>
+  <p class="es-titulo">Quem executa</p>
+  <p>{{ p.executor }}</p>
+</div>
+{%- endmacro %}
+
+{#- Célula de uma tabela de decisão, em FEEL, lida em português: "-" vale qualquer valor, uma lista
+    de textos vira "a, b", e not("a", "b") vira "nem a nem b". O arquivo .dmn guarda o FEEL. -#}
+{% macro celula(valor) -%}
+{%- if valor == "-" %}<span class="dmn-qualquer">qualquer</span>
+{%- elif valor == "true" %}sim
+{%- elif valor == "false" %}não
+{%- elif valor.startswith('"') and valor.endswith('"') %}{{ valor.replace('"', '') }}
+{%- elif valor.startswith('not("') and valor.endswith('")') %}nem {{ valor[4:-1].replace('"', '').replace(', ', ' nem ') }}
+{%- else %}<code>{{ valor }}</code>
+{%- endif %}
+{%- endmacro %}
+
+{#- Onde, nesta página, está o processo que usa a tabela. -#}
+{% macro ancora(codigo) -%}
+{{ "#fluxo-0" ~ codigo[-1] if codigo.startswith("AC-02.") else "#protecao" }}
+{%- endmacro %}
+
+{#- ============================== CABEÇALHO ============================== -#}
+{% block title %}Como funciona por dentro: os fluxos do atendimento{% endblock %}
+{% block og_titulo %}{{ self.title() }} · Assistente Certo{% endblock %}
+{% block og_descricao %}O caminho de cada mensagem, do hóspede até a sua equipe, em 4 níveis, com 14 desenhos BPMN e 4 tabelas de regra explicados em português simples.{% endblock %}
+{% block og_extra %}
+<meta property="og:url" content="{{ url_absoluta('/fluxo') }}">
+<meta name="description" content="O caminho de cada mensagem, do hóspede até a sua equipe, em 4 níveis, com 14 desenhos BPMN e 4 tabelas de regra explicados em português simples.">
+<link rel="canonical" href="{{ url_absoluta('/fluxo') }}">
+<link rel="stylesheet" href="{{ static_url('fluxo.css') }}">
+<script src="{{ static_url('fluxo.js') }}" defer></script>
+{% endblock %}
+{% block topo %}
+<div class="progresso-leitura" aria-hidden="true"><div class="progresso-leitura-fill" id="progresso-fill"></div></div>
+<header class="topo-fluxo">
+  <a class="marca" href="/">{{ marca(32) }} <span>Assistente Certo</span></a>
+  <span class="topo-fluxo-titulo">Como funciona por dentro</span>
+  <nav aria-label="Atalhos do topo">
+    <a href="/">Início</a>
+    <button type="button" class="tema-botao secundario" id="tema-botao" aria-label="Trocar para o tema escuro"><span aria-hidden="true" id="tema-icone">🌙</span> <span id="tema-rotulo">Escuro</span></button>
+  </nav>
+</header>
+{% endblock %}
+{% block main_class %}fluxo-pagina{% endblock %}
+
+{#- ============================== CONTEÚDO ============================== -#}
+{% block content %}
+{#- ---------- HERO ---------- -#}
+<section class="hero" aria-labelledby="t-hero">
+  <div class="hero-texto">
+    <p class="eyebrow">Mapa do atendimento · BPMN</p>
+    <h1 id="t-hero">O caminho de cada mensagem, do hóspede até a sua equipe.</h1>
+    <p class="hero-sub">Desenhamos o serviço em 4 níveis, do mapa geral até a regra exata. Aqui você vê cada fluxo no desenho original e explicado em português simples, como se fosse um mapa de metrô.</p>
+    <p class="acoes">
+      <a class="botao" href="#visao-geral">Ver o fluxo completo</a>
+      <a class="botao secundario" href="#como-ler">Aprender a ler o desenho</a>
+    </p>
+    <ul class="numeros" aria-label="O que tem nesta página">
+      <li><strong>4</strong> níveis</li>
+      <li><strong>14</strong> desenhos</li>
+      <li><strong>4</strong> tabelas de regra</li>
+      <li><strong>10</strong> finais possíveis</li>
+    </ul>
+  </div>
+  <div class="hero-visual">
+    <p class="hero-visual-titulo" id="t-metro">O mapa em uma linha: clique numa estação</p>
+    {#- Mapa de metrô (metáfora-âncora): linha do assistente (1 a 4 e 8) e linha da equipe (5 a 7). -#}
+    <svg class="metro" viewBox="0 0 450 215" role="group" aria-labelledby="t-metro">
+      <path d="M26 70 H408" class="metro-linha linha-assistente"/>
+      <path d="M284 70 V160 H408" class="metro-linha linha-equipe"/>
+      <g class="metro-partida"><circle cx="26" cy="70" r="9"/><text x="26" y="34" text-anchor="middle">Hóspede</text><text x="26" y="49" text-anchor="middle" class="metro-sub">escreve</text></g>
+      {%- for n, x, y, rotulo in [(1, 88, 70, "Recepção"), (2, 154, 70, "Portões"), (3, 220, 70, "Motor"), (4, 284, 70, "Envio"), (8, 408, 70, "Parada"), (5, 284, 160, "Passagem"), (6, 346, 160, "Visita"), (7, 408, 160, "Equipe")] %}
+      <a href="#fluxo-0{{ n }}" class="estacao" data-estacao="{{ n }}" aria-label="Etapa {{ n }}: {{ fluxos[n - 1].titulo }}">
+        <circle cx="{{ x }}" cy="{{ y }}" r="13"/>
+        <text x="{{ x }}" y="{{ y + 4 }}" text-anchor="middle" class="estacao-num">{{ n }}</text>
+        <text x="{{ x }}" y="{{ y - 22 if n == 4 else y + 32 }}" text-anchor="middle" class="estacao-rotulo">{{ rotulo }}</text>
+      </a>
+      {%- endfor %}
+      <text x="352" y="116" text-anchor="middle" class="metro-sub">baldeação</text>
+    </svg>
+    <ul class="metro-legenda">
+      <li><span class="ponto linha-assistente" aria-hidden="true"></span> Linha do assistente: ele resolve sozinho</li>
+      <li><span class="ponto linha-equipe" aria-hidden="true"></span> Linha da equipe: depois da passagem</li>
+    </ul>
+  </div>
+</section>
+
+<div class="layout">
+  {#- ---------- BARRA LATERAL ---------- -#}
+  <aside class="lateral-fluxo" aria-label="Navegação da página">
+    <nav class="caixa-lateral" aria-labelledby="t-sumario">
+      <h2 id="t-sumario" class="lateral-titulo">Sumário</h2>
+      <ol class="sumario" id="sumario">
+        <li><a href="#por-que">Por que este mapa</a></li>
+        <li><a href="#como-ler">Como ler o desenho</a></li>
+        <li><a href="#niveis">Os 4 níveis</a></li>
+        <li><a href="#viagem">A viagem de uma mensagem</a></li>
+        <li><a href="#visao-geral">Fluxo 00 · Visão geral</a></li>
+        <li><a href="#simulador">Simulador: e se…?</a></li>
+        {%- for f in fluxos %}
+        <li><a href="#fluxo-{{ f.num }}">Fluxo {{ f.num }} · {{ f.titulo }}</a></li>
+        {%- endfor %}
+        <li><a href="#protecao">AC-04 · Proteção dos dados</a></li>
+        <li><a href="#regras">Nível 3 · Instruções e regras</a></li>
+        <li><a href="#finais">Os 10 finais</a></li>
+        <li><a href="#quem-faz">Quem faz o quê</a></li>
+        <li><a href="#bom-saber">Bom saber</a></li>
+        <li><a href="#glossario">Glossário</a></li>
+        <li><a href="#memorizar">Para memorizar</a></li>
+        <li><a href="#perguntas">Perguntas</a></li>
+        <li><a href="#como-foi-feito">Como foi feito</a></li>
+      </ol>
+    </nav>
+    <div class="caixa-lateral">
+      <h2 class="lateral-titulo">Escolha a sua trilha</h2>
+      <div class="trilhas" role="group" aria-label="Trilhas de leitura">
+        <button type="button" class="trilha secundario" data-trilha="por-que como-ler visao-geral simulador finais">Panorama (5 min)</button>
+        <button type="button" class="trilha secundario" data-trilha="">A fundo (tudo)</button>
+        <button type="button" class="trilha secundario" data-trilha="glossario finais quem-faz bom-saber">Consulta rápida</button>
+      </div>
+    </div>
+    <div class="caixa-lateral">
+      <h2 class="lateral-titulo">Seu progresso</h2>
+      <p class="dica" id="progresso-texto" aria-live="polite">0 de 0 seções lidas</p>
+      <div class="barra-progresso" aria-hidden="true"><div id="progresso-barra"></div></div>
+    </div>
+    <div class="caixa-lateral atalhos">
+      <h2 class="lateral-titulo">Atalhos de teclado</h2>
+      <ul>
+        <li><kbd>↑</kbd> <kbd>↓</kbd> navegar no sumário</li>
+        <li><kbd>Enter</kbd> abrir o item</li>
+        <li><kbd>Esc</kbd> fechar o desenho e os detalhes</li>
+        <li><kbd>C</kbd> copiar o link da seção</li>
+        <li>No desenho: <kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd> zoom, setas movem, <kbd>N</kbd> <kbd>P</kbd> passos</li>
+      </ul>
+    </div>
+    <div class="caixa-lateral meta">
+      <h2 class="lateral-titulo">Sobre esta página</h2>
+      <dl>
+        <dt>Fonte</dt><dd>O código do Assistente Certo, lido em 10 e 11/12/2026</dd>
+        <dt>Cobertura</dt><dd>14 de 14 desenhos, 4 de 4 tabelas de regra, 8 de 8 etapas</dd>
+        <dt>Lacunas</dt><dd>2 prazos dependem da configuração: a abertura do plantão e a validade do pré-agendamento de visita. AC-01 (implantar) e AC-03 (medir) ainda não têm desenho próprio</dd>
+      </dl>
+    </div>
+  </aside>
+
+  <div class="principal">
+  {#- ---------- 01 POR QUE ---------- -#}
+  <section id="por-que" class="secao" aria-labelledby="t-por-que" data-titulo="Por que este mapa">
+    <p class="secao-num">01 / Por que</p>
+    <h2 id="t-por-que">🧭 Por que este mapa existe</h2>
+    <p class="secao-lead">Quando um hóspede manda mensagem para a sua imobiliária, várias coisas acontecem em segundos. Este mapa mostra todas, na ordem, para você saber exatamente o que o assistente faz, o que ele não faz e quando a sua equipe entra.</p>
+    <div class="cartoes tres">
+      <div class="cartao-ponto"><h3>O que o assistente faz sozinho</h3><p>Recebe, confere, monta a resposta com o seu {{ termo("catalogo", "catálogo aprovado") }} e envia. São as etapas 1 a 4.</p></div>
+      <div class="cartao-ponto"><h3>Quando a equipe entra</h3><p>Quando o hóspede quer fechar, visitar, negociar ou pede uma pessoa: é a {{ termo("passagem", "passagem") }} para o {{ termo("plantao", "corretor de plantão") }}. São as etapas 5 a 7.</p></div>
+      <div class="cartao-ponto"><h3>Como a conversa termina</h3><p>Em um dos 10 finais possíveis, inclusive o mais comum: o hóspede recebe a informação e não escreve mais.</p></div>
+    </div>
+    <p>O mapa usa {{ termo("bpmn", "BPMN") }}, um jeito padronizado de desenhar processos. Você não precisa saber BPMN: cada desenho tem a explicação em palavras simples ao lado. Para facilitar, usamos uma comparação do começo ao fim: <strong>o atendimento é uma linha de metrô</strong>. A mensagem é o passageiro, cada etapa é uma estação, cada decisão é um desvio de trilho e cada final é um fim de linha.</p>
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> este mapa mostra, estação por estação, o caminho de cada mensagem até a sua equipe.</p>
+  </section>
+
+  {#- ---------- 02 COMO LER ---------- -#}
+  <section id="como-ler" class="secao" aria-labelledby="t-como-ler" data-titulo="Como ler o desenho">
+    <p class="secao-num">02 / Como ler</p>
+    <h2 id="t-como-ler">🔎 Como ler um desenho BPMN em 2 minutos</h2>
+    <p class="secao-lead">Todos os desenhos usam as mesmas peças. Aprenda estas e você lê qualquer um dos 14 desenhos. Cada peça tem um botão que mostra onde ela aparece de verdade.</p>
+    {%- set pecas = [
+      ("piscina", "Piscina e raias", "A linha de metrô de cada participante.", "Uma caixa grande é um participante: hóspede, Assistente Certo ou imobiliária. As faixas dentro dela (raias) separam quem faz cada parte, como corretor e gestor.", "AC-02-atendimento-ponta-a-ponta", "c_assume", "Confundir raia com etapa: a raia diz quem faz, não quando."),
+      ("inicio", "Início", "A estação de partida.", "Círculo de borda fina: onde o fluxo começa.", "AC-02.2-portoes-de-atendimento", "inicio", "Um desenho pode ter mais de um início, um em cada participante."),
+      ("fim", "Fim", "Fim da linha.", "Círculo de borda grossa: onde aquele caminho termina. O nome diz como terminou.", "AC-02.7-atendimento-humano-e-desfecho", "c_fechou c_perdeu c_pendente", "Fim de um caminho não é fim da conversa: o hóspede pode voltar a escrever."),
+      ("mensagem", "Espera de mensagem", "O trem parado esperando um passageiro.", "Círculo duplo com envelope: o fluxo espera chegar uma mensagem (do hóspede, do corretor, do WhatsApp).", "AC-02.5-passagem-e-escalonamento", "assumiu", "Envelope cheio quer dizer enviar; envelope vazado quer dizer esperar."),
+      ("relogio", "Espera de tempo", "O relógio da estação.", "Círculo duplo com relógio: o fluxo espera um prazo (24 horas, 60 segundos, 180 dias).", "AC-02.8-conversa-parada", "janela", "Prazo que depende da configuração aparece sem número."),
+      ("tarefa", "Tarefa automática", "Uma estação onde o trem faz algo.", "Caixa de cantos arredondados com engrenagem: o sistema faz sozinho.", "AC-02.3-motor-de-resposta", "busca", "O nome da tarefa começa com verbo: busca, grava, envia."),
+      ("pessoa", "Tarefa de pessoa", "Uma estação com funcionário.", "Caixa com bonequinho: alguém da equipe faz pelo painel ou respondendo \"1\" ou \"2\".", "AC-02.5-passagem-e-escalonamento", "c_assume", "Tarefa manual (mãozinha) é feita fora do sistema, como atender pelo app."),
+      ("envio", "Tarefa de envio", "O aviso no alto-falante.", "Caixa com envelope cheio: manda uma mensagem a alguém.", "AC-02.5-passagem-e-escalonamento", "avisa", "Nem toda mensagem sai: no WhatsApp, depois de 24 horas, só por modelo aprovado."),
+      ("regra", "Regra de negócio", "O manual do condutor.", "Caixa com tabelinha: decisão tomada por regras fixas, no código.", "AC-02.3-motor-de-resposta", "decide", "É aqui que mora a regra \"a IA nunca decide fatos\"."),
+      ("subprocesso", "Etapa com detalhe", "Uma estação que tem o seu próprio mapa.", "Caixa com [+]: tem um desenho só dela, com o mesmo número.", "AC-02-atendimento-ponta-a-ponta", "a_sp3", "No fluxo 00 as etapas estão fechadas; o detalhe está nos fluxos 01 a 08."),
+      ("decisao", "Decisão: um caminho", "O desvio de trilho.", "Losango com X: o trem segue por um caminho só, conforme a resposta escrita na seta.", "AC-02.1-recepcao-da-mensagem", "valida", "Losango sem pergunta é só o ponto onde dois trilhos se juntam de novo."),
+      ("inclusiva", "Decisão: um ou mais", "Vários desvios ao mesmo tempo.", "Losango com círculo: pode seguir por um ou mais caminhos de uma vez.", "AC-02.5-passagem-e-escalonamento", "tempo", "Aos 60 minutos, por exemplo, o alerta e o aviso ao hóspede podem sair juntos."),
+      ("evento", "Espera o que vier primeiro", "Esperar o primeiro trem que chegar.", "Losango com pentágono: espera vários acontecimentos e segue pelo que acontecer primeiro.", "AC-02.8-conversa-parada", "espera", "O caminho é escolhido pelo que acontece, não por uma pergunta."),
+      ("sequencia", "Seta de sequência", "O trilho.", "Seta dentro de um participante: o que vem depois.", "AC-02.2-portoes-de-atendimento", "quem", "O texto na seta é a resposta da decisão anterior."),
+      ("mensagem-fluxo", "Seta de mensagem", "O passageiro trocando de linha.", "Seta que atravessa de um participante para outro: uma mensagem, quase sempre pelo WhatsApp.", "AC-02-atendimento-ponta-a-ponta", "h_escreve a_inicio", "No WhatsApp ela passa pela Meta, que não aparece como participante."),
+      ("dado", "Documento", "O bilhete na mão.", "Folha com a ponta dobrada: uma informação que entra ou sai de uma tarefa. A linha pontilhada liga a folha à tarefa.", "AC-02.3-motor-de-resposta", "entrada_ia", "É o que está sendo usado naquele momento, não o que fica guardado."),
+      ("deposito", "Banco de dados", "O arquivo da estação.", "Cilindro: onde as informações ficam guardadas.", "AC-02.4-envio-e-trilha", "trilha", "Os dados de cada imobiliária ficam separados dos das outras."),
+      ("nota", "Nota", "A placa informativa.", "Colchete com texto: uma explicação que não muda o caminho.", "AC-02.2-portoes-de-atendimento", "nota_portoes", "Notas explicam; quem manda no caminho são as setas.")
+    ] -%}
+    <div class="legenda">
+      {%- for tipo, nome, metro, quer_dizer, arquivo, nos, armadilha in pecas %}
+      <article class="peca">
+        {{ simbolo(tipo) }}
+        <h3>{{ nome }}</h3>
+        <p class="peca-metro"><strong>No metrô:</strong> {{ metro }}</p>
+        <p>{{ quer_dizer }}</p>
+        <p class="peca-armadilha"><strong>Atenção:</strong> {{ armadilha }}</p>
+        {{ ver(arquivo, nos, "Ver um exemplo") }}
+      </article>
+      {%- endfor %}
+    </div>
+    <div class="quiz" data-quiz="q1" aria-labelledby="t-quiz1">
+      <h3 id="t-quiz1">✅ Teste rápido</h3>
+      {%- for pergunta, opcoes in [
+        ("Um losango com X no meio quer dizer…", [("o trem segue por um caminho só, conforme a resposta", true), ("todos os caminhos ao mesmo tempo", false), ("o fim do processo", false)]),
+        ("Um círculo de borda grossa é…", [("o início", false), ("o fim daquele caminho", true), ("uma espera de tempo", false)]),
+        ("A caixa grande com faixas (piscina) representa…", [("uma etapa do processo", false), ("um participante: hóspede, assistente ou imobiliária", true), ("um banco de dados", false)])
+      ] %}
+      <fieldset class="quiz-pergunta">
+        <legend>{{ pergunta }}</legend>
+        {%- for texto, certa in opcoes %}
+        <button type="button" class="quiz-opcao" data-certa="{{ 'sim' if certa else 'nao' }}">{{ texto }}</button>
+        {%- endfor %}
+        <p class="quiz-retorno" aria-live="polite"></p>
+      </fieldset>
+      {%- endfor %}
+      <p class="quiz-placar" aria-live="polite"></p>
+    </div>
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> círculo começa, espera ou termina; caixa faz; losango decide; seta liga; piscina diz quem.</p>
+  </section>
+
+  {#- ---------- 03 OS 4 NÍVEIS (D095) ---------- -#}
+  <section id="niveis" class="secao" aria-labelledby="t-niveis" data-titulo="Os 4 níveis">
+    <p class="secao-num">03 / Níveis</p>
+    <h2 id="t-niveis">🧱 Os 4 níveis: do mapa geral à regra exata</h2>
+    <p class="secao-lead">Um desenho só com tudo ficaria ilegível. Por isso o serviço é desenhado em camadas, de cima para baixo: cada desenho fica num {{ termo("nivel", "nível") }} só, e uma {{ termo("chama", "caixa com [+]") }} abre o desenho do nível de baixo.</p>
+    <ol class="piramide" aria-label="Os 4 níveis, do mais geral ao mais detalhado">
+      {%- for n in arq.niveis %}
+      <li class="piramide-nivel piramide-{{ n.nivel }}">
+        <p class="piramide-num">Nível {{ n.nivel }} · {{ n.nome }}</p>
+        <p class="piramide-pergunta">{{ n.pergunta }}</p>
+        <p class="piramide-codigos">{% for p in arq.catalogo if p.nivel == n.nivel %}<span class="codigo">{{ p.codigo }}</span> {% endfor %}</p>
+      </li>
+      {%- endfor %}
+    </ol>
+    <div class="cartoes tres">
+      <div class="cartao-ponto"><h3>O código diz onde o processo mora</h3><p><span class="codigo">AC-02</span> é o bloco de atender o hóspede; <span class="codigo">AC-02.3</span>, a etapa 3 dele (motor de resposta); <span class="codigo">AC-02.3.1</span>, uma instrução dentro da etapa. <span class="codigo">DMN-02.3</span> é a tabela de regras usada pelo AC-02.3.</p></div>
+      <div class="cartao-ponto"><h3>A caixa com [+] é o link para baixo</h3><p>Caixa de borda grossa com [+] chama outro desenho, do nível de baixo, pelo código. No desenho de cima, ela aparece fechada; o detalhe fica no desenho dela.</p></div>
+      <div class="cartao-ponto"><h3>A regra fica fora do desenho</h3><p>A tarefa de regra (ícone de tabela) aponta para uma tabela de decisão. O desenho diz quando decidir; a tabela diz o que decidir. Mudar uma regra não muda o desenho.</p></div>
+    </div>
+    <h3>Nível 0: a cadeia de valor</h3>
+    <p>O mapa mais alto: só os grandes blocos do serviço, sem decisões. Os principais estão em cima; o de apoio, embaixo.</p>
+    {{ figura(arq.por_codigo["AC-00"], true) }}
+    <div class="duas-colunas">
+      <div>
+        {{ passos_de(arq.por_codigo["AC-00"], [
+          ("Principais: a imobiliária é implantada (AC-01), o hóspede é atendido (AC-02) e os resultados são medidos (AC-03).", "v_inicio v_01 v_02 v_03 v_fim"),
+          ("De apoio: os dados pessoais são protegidos, todo dia e a pedido do titular (AC-04).", "v_apoio v_04 v_fim_apoio"),
+          ("AC-01 e AC-03 ainda não têm desenho próprio: a implantação segue o assistente do painel, e a medição é o relatório semanal.", "nota v_01 v_03")
+        ]) }}
+      </div>
+      <div>{{ interface(arq.por_codigo["AC-00"]) }}</div>
+    </div>
+    <h3>Matriz de interfaces</h3>
+    <p>O que dispara cada processo, o que ele recebe, o que entrega e quem executa. É o que liga um desenho ao outro.</p>
+    <div class="matriz-rolagem">
+      <table class="interfaces">
+        <caption class="oculto">Matriz de interfaces de todos os processos e tabelas de regra</caption>
+        <thead><tr><th scope="col">Código</th><th scope="col">Nível</th><th scope="col">Processo</th><th scope="col">Começa quando</th><th scope="col">Entra</th><th scope="col">Sai</th><th scope="col">Quem executa</th></tr></thead>
+        <tbody>
+          {%- for p in arq.catalogo %}
+          <tr class="interfaces-nivel-{{ p.nivel }}">
+            <th scope="row"><span class="codigo">{{ p.codigo }}</span></th>
+            <td>{{ p.nivel }}</td>
+            <td>{{ p.nome }}{% if p.lacuna %}<br><small>Sem desenho próprio nesta versão.</small>{% endif %}</td>
+            <td>{{ p.gatilho }}</td>
+            <td>{{ p.entradas | join("; ") }}</td>
+            <td>{{ p.saidas | join("; ") }}</td>
+            <td>{{ p.executor }}</td>
+          </tr>
+          {%- endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> de cima para baixo, cada nível responde a uma pergunta; o código e a caixa [+] levam de um nível ao outro.</p>
+  </section>
+
+  {#- ---------- 04 A VIAGEM ---------- -#}
+  <section id="viagem" class="secao" aria-labelledby="t-viagem" data-titulo="A viagem de uma mensagem">
+    <p class="secao-num">04 / Exemplo guiado</p>
+    <h2 id="t-viagem">🚆 A viagem de uma mensagem, de ponta a ponta</h2>
+    <p class="secao-lead">Antes da teoria, um exemplo. Acompanhe uma mensagem pelas estações. <span class="selo-exemplo">Exemplo ilustrativo, sem dados reais</span></p>
+    <ol class="viagem" id="viagem-passos">
+      <li><strong>Sábado, 23h.</strong> Um hóspede escreve no WhatsApp da imobiliária pedindo uma casa para 6 pessoas no Réveillon, e manda logo depois um áudio com o bairro. {{ ver("AC-02-atendimento-ponta-a-ponta", "h_escreve a_inicio") }}</li>
+      <li><strong>Estação 1, Recepção.</strong> O assistente confere que a mensagem veio mesmo do WhatsApp, grava as duas e espera alguns segundos para responder tudo junto. {{ ver("AC-02.1-recepcao-da-mensagem", "assinatura grava agenda") }}</li>
+      <li><strong>Estação 2, Portões.</strong> Nenhum sinal fechado: a imobiliária está atendendo e ninguém da equipe está na conversa. O áudio vira texto. {{ ver("AC-02.2-portoes-de-atendimento", "portao transcreve") }}</li>
+      <li><strong>Estação 3, Motor.</strong> A IA entende o pedido (datas, 6 pessoas, bairro). O código busca no catálogo aprovado, calcula e monta até 3 cartões com o aviso de confirmação do corretor. {{ ver("AC-02.3-motor-de-resposta", "extrai decide busca cards") }}</li>
+      <li><strong>Estação 4, Envio.</strong> A resposta sai, com a apresentação do assistente e o link do aviso de privacidade, e fica registrada na trilha. {{ ver("AC-02.4-envio-e-trilha", "envia grava_saida") }}</li>
+      <li><strong>Baldeação, Estação 5.</strong> O hóspede escolhe uma casa e quer fechar. A equipe está fora do horário: o hóspede é avisado de quando ela volta, e o aviso chega ao corretor da vez na abertura do plantão. {{ ver("AC-02.5-passagem-e-escalonamento", "horario fila abertura avisa") }}</li>
+      <li><strong>Estação 7, Equipe.</strong> O corretor responde "1", assume e atende pelo app. O assistente se cala. Fechado o aluguel, o corretor marca "fechou" no painel. {{ ver("AC-02.7-atendimento-humano-e-desfecho", "c_atende c_marca c_fechou") }}</li>
+      <li><strong>E se ele tivesse sumido na estação 4?</strong> A conversa ficaria parada, esperando. Sem lembrete, sem fechamento. Esse é o final mais comum; depois de 180 dias, entra na {{ termo("limpeza", "limpeza de dados") }}. {{ ver("AC-02.8-conversa-parada", "inicio espera") }}</li>
+    </ol>
+    <p class="acoes"><button type="button" id="viagem-proximo">Mostrar a próxima estação</button> <button type="button" id="viagem-tudo" class="secundario">Mostrar tudo</button></p>
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> a mensagem passa pelas estações 1 a 4 em segundos; só quem quer fechar faz a baldeação para a equipe.</p>
+  </section>
+
+  {#- ---------- 05 VISÃO GERAL (FLUXO 00, AC-02) ---------- -#}
+  <section id="visao-geral" class="secao fluxo-secao" aria-labelledby="t-visao" data-titulo="Fluxo 00 · Visão geral">
+    <p class="secao-num">05 / Fluxo 00 · <span class="codigo">AC-02</span> · nível 1</p>
+    <h2 id="t-visao">🗺️ Visão geral: o atendimento de ponta a ponta</h2>
+    <p class="secao-lead">O mapa inteiro em um desenho: o hóspede em cima, o Assistente Certo no meio e a imobiliária embaixo. As etapas 1 a 8 aparecem fechadas (caixas com [+]); cada uma tem o seu fluxo mais abaixo.</p>
+    <p class="selos"><span class="selo-dif">🟡 Leitura média</span><span class="selo-linha linha-assistente">As duas linhas</span></p>
+    <figure class="original original-grande">
+      <button type="button" class="original-abrir" data-fluxo="AC-02-atendimento-ponta-a-ponta" aria-label="Abrir em tela grande o desenho original do fluxo 00, visão geral">
+        <img src="{{ static_url('fluxo/AC-02-atendimento-ponta-a-ponta.svg') }}" alt="Desenho BPMN original do fluxo 00, atendimento de ponta a ponta. A explicação passo a passo está logo abaixo." decoding="async">
+        <span class="original-dica">Abrir em tela grande</span>
+      </button>
+      <figcaption>Desenho original em BPMN · <a href="{{ static_url('fluxo/AC-02-atendimento-ponta-a-ponta.bpmn') }}" download="AC-02-atendimento-ponta-a-ponta.bpmn">baixar o arquivo .bpmn</a></figcaption>
+    </figure>
+    <div class="duas-colunas">
+      <div>
+        <h3>Em palavras simples</h3>
+        <ol class="passos" data-fluxo="AC-02-atendimento-ponta-a-ponta">
+          {%- for texto, nos in [
+            ("O hóspede escreve ou manda áudio no WhatsApp.", "h_inicio h_escreve"),
+            ("O assistente recebe e confere a mensagem (etapa 1).", "a_inicio a_sp1"),
+            ("Decide se deve responder (etapa 2). Imobiliária pausada, pedido de PARAR ou alguém da equipe na conversa: grava e não responde.", "a_sp2 a_responde a_fim_sem"),
+            ("Monta a resposta com o catálogo (etapa 3) e envia (etapa 4).", "a_sp3 a_sp4"),
+            ("O hóspede recebe e decide: pergunta mais, quer fechar, pede PARAR ou para de escrever.", "h_recebe h_decide h_parar h_fim_para h_fim_parar"),
+            ("Sem passagem, o assistente espera. Nova mensagem volta ao começo, na mesma conversa; silêncio leva à conversa parada (etapa 8).", "a_passou a_espera a_nova a_silencio a_sp8 a_fim_parada"),
+            ("Com passagem, a equipe é avisada (etapa 5). Se o pedido é visita, entra a agenda (etapa 6).", "p_sp5 p_visita p_sp6"),
+            ("O corretor assume, atende pelo app e marca o desfecho; o gestor acompanha (etapa 7).", "c_inicio c_assume c_atende c_desfecho c_fim g_inicio g_acompanha g_fim p_sp7 p_fim")
+          ] %}
+          <li><span>{{ texto }}</span> {{ ver("AC-02-atendimento-ponta-a-ponta", nos) }}</li>
+          {%- endfor %}
+        </ol>
+      </div>
+      <div>
+        <h3>O que entra e o que sai</h3>
+        <div class="es">
+          <p class="es-titulo">Entra</p>
+          <ul><li>Mensagem do hóspede, em texto ou áudio</li></ul>
+          <p class="es-seta" aria-hidden="true">↓ etapas 1 a 8 ↓</p>
+          <p class="es-titulo">Sai</p>
+          <ul><li>Resposta ao hóspede</li><li>Passagem para a equipe, com resumo</li><li>Um dos 10 finais possíveis</li></ul>
+        </div>
+        <p class="callout"><strong>Para a imobiliária:</strong> o assistente cuida das estações 1 a 4 sozinho, com a {{ termo("ia", "IA") }} só para entender o pedido. Da 5 em diante, entra a sua equipe, e tudo fica na {{ termo("trilha", "trilha de auditoria") }}.</p>
+        <details class="tecnico">
+          <summary>Detalhe técnico</summary>
+          <p>O WhatsApp (Meta) não tem participante próprio: as mensagens passam por ele, e isso aparece no rótulo das setas de mensagem. Telegram e o chat do site seguem o mesmo caminho a partir da gravação da mensagem.</p>
+        </details>
+      </div>
+    </div>
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> toda mensagem passa pelas etapas 1 a 4; só quem quer fechar segue para a equipe (5 a 7); o resto para na etapa 8.</p>
+  </section>
+
+  {#- ---------- 06 SIMULADOR ---------- -#}
+  <section id="simulador" class="secao" aria-labelledby="t-simulador" data-titulo="Simulador">
+    <p class="secao-num">06 / Simulador</p>
+    <h2 id="t-simulador">🎛️ Simulador: e se o hóspede…?</h2>
+    <p class="secao-lead">Escolha uma situação e veja por quais estações a conversa passa e em qual final ela termina.</p>
+    <div class="simulador">
+      <div class="simulador-escolhas" role="group" aria-label="Situações">
+        {%- for chave, rotulo, estacoes, final, texto in [
+          ("preco", "pergunta o preço e some", "1 2 3 4 8", "D1", "Recebe as opções com valores do catálogo e não escreve mais. A conversa fica parada, sem lembrete, até voltar ou até a limpeza de 180 dias."),
+          ("fechar", "quer fechar no horário da equipe", "1 2 3 4 5 7", "D3, D4 ou D5", "A resposta já avisa que a equipe vai continuar. O corretor da vez recebe o aviso, assume com \"1\" e marca o desfecho: fechou, perdeu ou pendente."),
+          ("visita", "quer visitar o imóvel", "1 2 3 4 5 6 7", "D3, D4 ou D5", "Recebe até 3 horários livres, escolhe um e o horário fica seguro até o corretor confirmar ou recusar. Depois, o atendimento segue com a equipe."),
+          ("ninguem", "quer fechar e ninguém da equipe responde", "1 2 3 4 5", "D6", "O aviso gira pelo rodízio a cada 10 minutos, o gestor é alertado aos 15 e o hóspede recebe aos 60 a previsão de retorno e o telefone."),
+          ("parar", "escreve PARAR", "1 2", "D7", "Recebe uma confirmação e mais nada automático, até escrever VOLTAR."),
+          ("fora", "pergunta de outra cidade", "1 2 3 4 8", "D2", "Recebe uma resposta fixa dizendo o que a imobiliária atende, sem chamar corretor."),
+          ("pausada", "escreve com a imobiliária pausada", "1 2", "D8", "A mensagem fica gravada e nada sai. Quando a imobiliária voltar, a conversa está lá."),
+          ("volta", "some e volta 3 dias depois", "8 1 2 3 4", "mesma conversa", "Cai na mesma conversa, com o que já foi dito. Datas que já passaram são descartadas.")
+        ] %}
+        <button type="button" class="chip" data-cenario="{{ chave }}" data-estacoes="{{ estacoes }}" data-final="{{ final }}" data-texto="{{ texto }}" aria-pressed="false">O hóspede {{ rotulo }}</button>
+        {%- endfor %}
+      </div>
+      <div class="simulador-saida" aria-live="polite">
+        <ol class="trilho" id="simulador-trilho" aria-label="Estações percorridas"></ol>
+        <p id="simulador-texto" class="simulador-vazio">Escolha uma situação ao lado.</p>
+        <p class="acoes"><button type="button" id="simulador-copiar" class="secundario" disabled>Copiar o resumo</button> <button type="button" id="simulador-limpar" class="secundario" disabled>Limpar</button></p>
+      </div>
+    </div>
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> cada situação percorre um trecho do mapa e termina num final conhecido.</p>
+  </section>
+
+  {#- ---------- 07 A 14 FLUXOS 01 A 08 (AC-02.1 A AC-02.8) ---------- -#}
+  {%- for f in fluxos %}
+  {{ secao_fluxo(f, loop.index + 6) }}
+  {%- if f.num == "04" %}
+  <div class="quiz quiz-solto" data-quiz="q2" aria-labelledby="t-quiz2">
+    <h3 id="t-quiz2">✅ Teste rápido: linha do assistente</h3>
+    {%- for pergunta, opcoes in [
+      ("Quem decide o preço que aparece no cartão?", [("a IA", false), ("o código, a partir do catálogo aprovado", true), ("o hóspede", false)]),
+      ("O hóspede mandou 3 mensagens seguidas. Quantas respostas ele recebe?", [("três, uma para cada", false), ("uma, que leva as três em conta", true), ("nenhuma", false)]),
+      ("No modo sombra, o hóspede recebe a resposta?", [("sim, normalmente", false), ("não, ela só é registrada para comparar", true)])
+    ] %}
+    <fieldset class="quiz-pergunta">
+      <legend>{{ pergunta }}</legend>
+      {%- for texto, certa in opcoes %}
+      <button type="button" class="quiz-opcao" data-certa="{{ 'sim' if certa else 'nao' }}">{{ texto }}</button>
+      {%- endfor %}
+      <p class="quiz-retorno" aria-live="polite"></p>
+    </fieldset>
+    {%- endfor %}
+    <p class="quiz-placar" aria-live="polite"></p>
+  </div>
+  {%- endif %}
+  {%- endfor %}
+
+  {#- ---------- 15 PROTEÇÃO DOS DADOS (AC-04, D095) ---------- -#}
+  {%- set ac04 = arq.por_codigo["AC-04"] -%}
+  {%- set ac041 = arq.por_codigo["AC-04.1"] -%}
+  {%- set ac042 = arq.por_codigo["AC-04.2"] -%}
+  <section id="protecao" class="secao fluxo-secao" aria-labelledby="t-protecao" data-titulo="AC-04 · Proteção dos dados">
+    <p class="secao-num">15 / <span class="codigo">AC-04</span> · níveis 1 e 2</p>
+    <h2 id="t-protecao">🛡️ Proteção dos dados: o processo de apoio</h2>
+    <p class="secao-lead">Os dados pessoais saem do sistema por dois caminhos: a {{ termo("limpeza", "limpeza de dados") }} de todo dia e o pedido do próprio {{ termo("titular", "titular") }}. Não é uma etapa do atendimento: é um processo de apoio, com o seu próprio desenho.</p>
+    {{ figura(ac04) }}
+    <div class="duas-colunas">
+      <div>
+        {{ passos_de(ac04, [
+          ("Todo dia, de madrugada, a limpeza roda sozinha sobre os contatos e as conversas (AC-04.1).", "s_inicio banco s_limpa s_fim"),
+          ("A pedido do hóspede, a imobiliária apaga os dados dele (AC-04.2).", "h_inicio h_pede h_fim g_inicio g_exclui g_fim")
+        ]) }}
+      </div>
+      <div>{{ interface(ac04) }}</div>
+    </div>
+    <h3><span class="codigo">AC-04.1</span> Limpeza de dados</h3>
+    {{ figura(ac041) }}
+    <div class="duas-colunas">
+      <div>
+        {{ passos_de(ac041, [
+          ("Lê os contatos de cada imobiliária, até 500 por dia. As imobiliárias de demonstração ficam de fora: são limpas por inteiro toda madrugada.", "r_inicio banco r_busca"),
+          ("Para cada contato, a tabela de regras DMN-04.1 decide o que fazer.", "r_decide r_acao"),
+          ("Ainda no prazo, já anonimizado ou com passagem aberta: nada muda.", "r_mantem"),
+          ("Pediu PARAR: anonimiza, mas guarda o telefone, para o PARAR continuar valendo.", "r_so_tel"),
+          ("Os outros perdem nome e telefone, também dentro do texto das mensagens.", "r_tudo"),
+          ("Cada limpeza fica registrada na trilha de auditoria.", "r_junta r_trilha r_fim")
+        ]) }}
+      </div>
+      <div>{{ interface(ac041) }}</div>
+    </div>
+    <h3><span class="codigo">AC-04.2</span> Exclusão a pedido do titular</h3>
+    {{ figura(ac042) }}
+    <div class="duas-colunas">
+      <div>
+        {{ passos_de(ac042, [
+          ("O hóspede pede à imobiliária para apagar os dados dele. O gestor executa a exclusão em Titulares, no painel.", "g_inicio g_pede g_fim"),
+          ("O sistema apaga contato, conversas e mensagens e registra a eliminação, sem dado pessoal na trilha.", "t_inicio t_apaga t_fim")
+        ]) }}
+      </div>
+      <div>{{ interface(ac042) }}</div>
+    </div>
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> os dados pessoais saem pela limpeza de todo dia ou pelo pedido do titular, e as duas coisas ficam registradas.</p>
+  </section>
+
+  {#- ---------- 16 NÍVEL 3: INSTRUÇÕES E REGRAS (D095) ---------- -#}
+  {%- set ac0231 = arq.por_codigo["AC-02.3.1"] -%}
+  <section id="regras" class="secao fluxo-secao" aria-labelledby="t-regras" data-titulo="Nível 3 · Instruções e regras">
+    <p class="secao-num">16 / Nível 3</p>
+    <h2 id="t-regras">📐 Nível 3: o passo a passo e as regras exatas</h2>
+    <p class="secao-lead">No nível mais baixo ficam duas coisas: instruções de trabalho, o passo a passo de uma tarefa, em desenho; e tabelas de decisão, que dizem exatamente o que acontece em cada caso.</p>
+    <h3><span class="codigo">AC-02.3.1</span> Buscar e cotar casas de temporada</h3>
+    {{ figura(ac0231, true) }}
+    <div class="duas-colunas">
+      <div>
+        {{ passos_de(ac0231, [
+          ("Exigência que nenhuma ficha preenche (piscina, pet…) sai do filtro, e a resposta avisa que não consta na ficha.", "b_inicio b_sem_dado"),
+          ("Cada casa passa pelos filtros: temporada, cabe o grupo, bairro, tipo e exigências. Datas bloqueadas ou noite sem tarifa tiram a casa da busca.", "b_cada c_inicio c_filtro c_bloqueio c_tarifa c_fora_junta c_fora"),
+          ("Pacote: se a estadia cobre o pacote inteiro, vale o valor do pacote; se toca só parte de um pacote fechado, cobra o pacote inteiro e marca.", "c_pacote c_inteiro c_fechado c_junta_pacote"),
+          ("Soma as diárias das outras noites (a noite da entrada conta, a da saída não) e marca se ficou abaixo do mínimo de noites.", "c_diarias c_minimo c_marca_min c_junta_min"),
+          ("Soma a taxa de limpeza uma vez.", "c_limpeza c_fim"),
+          ("Com orçamento: fica com as casas que cabem; se nenhuma cabe, mostra as 3 mais próximas acima, marcadas.", "b_orcamento b_cabe b_dentro b_acima b_junta"),
+          ("Ordena e fica com as 3 primeiras.", "b_ordena b_tres b_fim")
+        ]) }}
+      </div>
+      <div>
+        {{ interface(ac0231) }}
+        <p class="callout"><strong>Para a imobiliária:</strong> o valor é só do {{ termo("catalogo", "catálogo aprovado") }} e chega ao hóspede no card, por modelo fixo. A {{ termo("ia", "IA") }} não calcula nem escreve número.</p>
+      </div>
+    </div>
+    <h3>Tabelas de decisão ({{ termo("dmn", "DMN") }})</h3>
+    <p>Cada linha é uma regra. <span class="dmn-qualquer">qualquer</span> quer dizer que aquela coluna não importa naquela linha. Cada tabela resume o código indicado embaixo dela; a fonte da verdade é o código.</p>
+    {%- for codigo, t in arq.decisoes.items() %}
+    {%- set dono = arq.por_codigo[codigo] %}
+    <article class="dmn" id="{{ codigo | lower | replace('.', '-') }}" aria-labelledby="t-{{ codigo | lower | replace('.', '-') }}">
+      <h4 id="t-{{ codigo | lower | replace('.', '-') }}"><span class="codigo">{{ codigo }}</span> {{ t.nome }}</h4>
+      <p>{{ t.descricao }}</p>
+      <p class="selos">
+        <span class="selo-dif">{{ "Vale a primeira regra que casar, de cima para baixo" if t.politica == "F" else "Valem todas as regras que casarem, na ordem" }}</span>
+        <span class="selo-linha">Usada por <a href="{{ ancora(dono.pai) }}">{{ dono.pai }}</a></span>
+      </p>
+      <div class="matriz-rolagem">
+        <table class="dmn-tabela">
+          <caption class="oculto">Tabela de decisão {{ codigo }}, {{ t.nome }}</caption>
+          <thead><tr><th scope="col">#</th>{% for e in t.entradas %}<th scope="col">{{ e }}</th>{% endfor %}{% for s in t.saidas %}<th scope="col" class="dmn-saida">{{ s }}</th>{% endfor %}<th scope="col">Nota</th></tr></thead>
+          <tbody>
+            {%- for r in t.regras %}
+            <tr><th scope="row">{{ loop.index }}</th>{% for c in r.entradas %}<td>{{ celula(c) }}</td>{% endfor %}{% for c in r.saidas %}<td class="dmn-saida">{{ celula(c) }}</td>{% endfor %}<td class="dmn-nota">{{ r.nota }}</td></tr>
+            {%- endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="dmn-rodape">Fonte: <code>{{ t.fonte }}</code> · <a href="{{ static_url('fluxo/' ~ dono.arquivo ~ '.dmn') }}" download="{{ dono.arquivo }}.dmn">baixar o arquivo .dmn</a></p>
+    </article>
+    {%- endfor %}
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> o desenho diz quando decidir; a tabela diz o que decidir, linha por linha.</p>
+  </section>
+
+  {#- ---------- 17 FINAIS ---------- -#}
+  <section id="finais" class="secao" aria-labelledby="t-finais" data-titulo="Os 10 finais">
+    <p class="secao-num">17 / Finais</p>
+    <h2 id="t-finais">🏁 Os 10 finais possíveis de uma conversa</h2>
+    <p class="secao-lead">No WhatsApp, a conversa nunca é "encerrada" por inatividade. Estes são os pontos onde ela para. Filtre por quem resolve. Quem marca os finais com a equipe é o {{ termo("gestor", "gestor") }} ou o corretor, no {{ termo("painel", "painel") }}: é o {{ termo("desfecho", "desfecho") }}.</p>
+    <div class="filtros" role="group" aria-label="Filtrar finais">
+      <button type="button" class="chip" data-filtro="todos" aria-pressed="true">Todos</button>
+      <button type="button" class="chip" data-filtro="sozinho" aria-pressed="false">Sem a equipe</button>
+      <button type="button" class="chip" data-filtro="equipe" aria-pressed="false">Com a equipe</button>
+      <button type="button" class="chip" data-filtro="dados" aria-pressed="false">Dados pessoais</button>
+      <label class="busca"><span class="oculto">Buscar nos finais</span><input type="search" id="finais-busca" placeholder="Buscar: PARAR, visita, 180 dias…"></label>
+    </div>
+    <p class="dica" id="finais-contador" aria-live="polite"></p>
+    <div class="finais" id="finais-lista">
+      {%- for codigo, grupo, nome, como, registro, arquivo, nos in [
+        ("D1", "sozinho", "Informada e esquecida", "Recebeu opções, valores ou a resposta e não escreveu mais.", "Nada muda: a conversa fica aberta, sem passagem. É o final mais comum.", "AC-02.8-conversa-parada", "inicio espera"),
+        ("D2", "sozinho", "Fora do que a imobiliária atende", "Outro assunto, outra cidade ou modalidade que a imobiliária não trabalha: resposta fixa, sem corretor.", "Igual ao D1, com a resposta fixa na trilha.", "AC-02.3-motor-de-resposta", "fixa"),
+        ("D3", "equipe", "Passagem: fechou", "O corretor assumiu, atendeu e marcou \"fechou\".", "Desfecho \"fechou\" na passagem; conta no relatório.", "AC-02.7-atendimento-humano-e-desfecho", "c_fechou"),
+        ("D4", "equipe", "Passagem: perdeu", "Igual ao D3, marcada \"perdeu\".", "Desfecho \"perdeu\" na passagem.", "AC-02.7-atendimento-humano-e-desfecho", "c_perdeu"),
+        ("D5", "equipe", "Passagem pendente", "Assumida e sem desfecho, ou marcada \"pendente\".", "A passagem continua aberta e o contato não entra na limpeza de dados.", "AC-02.7-atendimento-humano-e-desfecho", "c_pendente"),
+        ("D6", "equipe", "Passagem sem ninguém", "Ninguém assumiu: girou pelo rodízio, alertou o gestor e avisou o hóspede aos 60 minutos.", "Passagem aberta, com os alertas na trilha.", "AC-02.5-passagem-e-escalonamento", "proximo alerta espera"),
+        ("D7", "sozinho", "Saiu (PARAR)", "O hóspede escreveu PARAR.", "Nada automático sai até ele escrever VOLTAR.", "AC-02.2-portoes-de-atendimento", "parar fim_parar"),
+        ("D8", "sozinho", "Sem resposta por um sinal fechado", "Imobiliária pausada ou inativa, conversa com alguém da equipe, excesso de mensagens ou canal desligado.", "Mensagem gravada e marcada como tratada, sem resposta.", "AC-02.2-portoes-de-atendimento", "portao sem_resposta fim_sem"),
+        ("D9", "dados", "Anonimizada pela limpeza", "180 dias sem atividade e sem passagem aberta.", "Nome e telefone saem; fica o registro da limpeza na trilha.", "AC-04.1-limpeza-de-dados", "r_tudo r_trilha r_fim"),
+        ("D10", "dados", "Apagada a pedido do titular", "O hóspede pediu e o gestor executou a exclusão em Titulares.", "Contato, conversa e mensagens apagados; a trilha fica sem dado pessoal.", "AC-04.2-exclusao-a-pedido-do-titular", "t_apaga t_fim")
+      ] %}
+      <article class="final" data-grupo="{{ grupo }}">
+        <p class="final-codigo">{{ codigo }}</p>
+        <h3>{{ nome }}</h3>
+        <p><strong>Como chega lá:</strong> {{ como }}</p>
+        <p><strong>O que fica registrado:</strong> {{ registro }}</p>
+        {{ ver(arquivo, nos) }}
+      </article>
+      {%- endfor %}
+    </div>
+    <p class="vazio" id="finais-vazio" hidden>Nenhum final com esse termo. Tente "PARAR", "visita" ou "180".</p>
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> quatro finais são do assistente sozinho, quatro passam pela equipe e dois cuidam dos dados pessoais.</p>
+  </section>
+
+  {#- ---------- 18 QUEM FAZ O QUÊ ---------- -#}
+  <section id="quem-faz" class="secao" aria-labelledby="t-quem" data-titulo="Quem faz o quê">
+    <p class="secao-num">18 / Quem faz o quê</p>
+    <h2 id="t-quem">👥 Quem participa de cada fluxo</h2>
+    <p class="secao-lead">Cada célula mostra quanto aquele participante aparece no fluxo. Passe o mouse (ou foque com o teclado) para ler o que ele faz; clique para ir ao fluxo.</p>
+    {%- set matriz = [
+      ("Hóspede", [(3, "Escreve, recebe e decide o próximo passo"), (1, "Envia a mensagem"), (1, "Pode escrever PARAR ou VOLTAR"), (0, "Não aparece"), (1, "Recebe a resposta"), (1, "Recebe o aviso dos 60 minutos"), (2, "Escolhe o horário da visita"), (1, "Escreve; a mensagem fica gravada"), (1, "Some ou volta a escrever")]),
+      ("Assistente Certo", [(3, "Faz as etapas 1 a 4 e 8"), (3, "Confere, grava e espera"), (3, "Olha os sinais e transcreve"), (3, "Entende, decide, busca e escreve"), (3, "Envia e registra"), (3, "Avisa e escalona"), (3, "Oferece e segura o horário"), (2, "Fica em silêncio e volta"), (2, "Espera; a limpeza é do AC-04")]),
+      ("Corretor", [(2, "Assume, atende e marca o desfecho"), (0, "Não aparece"), (1, "Comandos \"1\" e \"2\""), (0, "Não aparece"), (0, "Não aparece"), (3, "Recebe o aviso e assume"), (3, "Confirma ou recusa a visita"), (3, "Atende e marca o desfecho"), (0, "Não aparece")]),
+      ("Gestor", [(2, "Acompanha e devolve a conversa"), (0, "Não aparece"), (1, "Comandos \"1\" e \"2\""), (0, "Não aparece"), (0, "Não aparece"), (2, "Recebe cópia e alerta; assume pelo painel"), (1, "Combina a visita quando não há oferta"), (3, "Devolve e marca desfechos"), (0, "Não aparece; a exclusão a pedido é do AC-04.2")])
+    ] -%}
+    <div class="matriz-rolagem">
+      <table class="matriz" id="matriz">
+        <caption class="oculto">Participação de cada pessoa ou sistema nos fluxos 00 a 08</caption>
+        <thead><tr><th scope="col">Participante</th>{% for n in range(9) %}<th scope="col">0{{ n }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {%- for quem, celulas in matriz %}
+          <tr><th scope="row">{{ quem }}</th>
+            {%- for nivel, texto in celulas %}
+            <td><a class="celula nivel-{{ nivel }}" href="{{ '#visao-geral' if loop.index0 == 0 else '#fluxo-0' ~ loop.index0 }}" data-dica="{{ quem }} no fluxo 0{{ loop.index0 }}: {{ texto }}"><span class="oculto">{{ quem }} no fluxo 0{{ loop.index0 }}: {{ texto }}. Nível </span>{{ ["—", "baixa", "média", "alta"][nivel] }}</a></td>
+            {%- endfor %}
+          </tr>
+          {%- endfor %}
+        </tbody>
+      </table>
+    </div>
+    <ul class="matriz-legenda"><li><span class="ponto nivel-1" aria-hidden="true"></span> Baixa</li><li><span class="ponto nivel-2" aria-hidden="true"></span> Média</li><li><span class="ponto nivel-3" aria-hidden="true"></span> Alta</li><li><span class="ponto nivel-0" aria-hidden="true"></span> Não aparece</li></ul>
+    <div class="dica-flutuante" id="dica-flutuante" role="tooltip" hidden></div>
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> o assistente está em todos os fluxos; o corretor, a partir da passagem; o gestor acompanha. Os dados pessoais têm o seu próprio processo, o AC-04.</p>
+  </section>
+
+  {#- ---------- 19 BOM SABER ---------- -#}
+  <section id="bom-saber" class="secao" aria-labelledby="t-bom" data-titulo="Bom saber">
+    <p class="secao-num">19 / Bom saber</p>
+    <h2 id="t-bom">⚠️ Bom saber: como o atendimento funciona hoje</h2>
+    <p class="secao-lead">Cinco pontos que o mapa deixa claros e que evitam surpresa no dia a dia. Os primeiros dias de cada imobiliária são em {{ termo("sombra", "modo sombra") }}: nada sai ao hóspede.</p>
+    <ol class="cartoes-lista">
+      <li><h3>Conversa esquecida não aparece no relatório</h3><p>Quem recebeu a informação e parou de responder não abriu passagem, então não tem desfecho para contar. {{ ver("AC-02.8-conversa-parada", "nota_medida") }}</p></li>
+      <li><h3>A conversa não fecha no WhatsApp</h3><p>Quem volta semanas depois retoma o que já tinha dito (bairro, orçamento, imóvel). Só as datas que passaram são descartadas. {{ ver("AC-02.8-conversa-parada", "volta_tarde fim_tarde") }}</p></li>
+      <li><h3>O silêncio dura 24 horas</h3><p>Depois de assumir com "1" ou pelo painel, o assistente volta sozinho em 24 horas, mesmo que o corretor ainda esteja conversando pelo app. Para evitar, o gestor devolve a conversa quando o atendimento acabar, ou o corretor assume de novo. {{ ver("AC-02.7-atendimento-humano-e-desfecho", "prazo nota_prazo") }}</p></li>
+      <li><h3>Responder pelo app não assume a conversa</h3><p>Hoje, quem responde direto pelo app WhatsApp Business precisa assumir com "1" ou pelo painel. O assistente só se cala sozinho com essa opção ligada na instalação, depois do teste de convivência com o app. {{ ver("AC-02.1-recepcao-da-mensagem", "eco eco_mudo") }}</p></li>
+      <li><h3>Depois de 24 horas, o WhatsApp só aceita modelo aprovado</h3><p>O aviso de demora e a confirmação de visita só saem dentro da {{ termo("janela", "janela de 24 horas") }} ou por modelo aprovado pela Meta. {{ ver("AC-02.5-passagem-e-escalonamento", "espera") }}</p></li>
+    </ol>
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> o assistente não puxa conversa, não fecha conversa e volta sozinho depois de 24 horas de silêncio.</p>
+  </section>
+
+  {#- ---------- 20 GLOSSÁRIO ---------- -#}
+  <section id="glossario" class="secao" aria-labelledby="t-glossario" data-titulo="Glossário">
+    <p class="secao-num">20 / Glossário</p>
+    <h2 id="t-glossario">📖 Glossário</h2>
+    <p class="secao-lead">As palavras da página, em uma linha cada. Nos textos, as palavras sublinhadas abrem esta definição.</p>
+    <dl class="glossario">
+      {%- for chave, nome, definicao in [
+        ("bpmn", "BPMN", "Sigla em inglês para Modelo e Notação de Processos de Negócio: um padrão internacional para desenhar processos com as mesmas peças em qualquer empresa."),
+        ("passagem", "Passagem", "O momento em que o assistente entrega a conversa para uma pessoa da equipe, com o resumo do pedido."),
+        ("plantao", "Corretor de plantão", "O corretor da vez no rodízio, dentro do horário da equipe. É quem recebe o aviso de passagem."),
+        ("gestor", "Gestor", "Quem administra a imobiliária no painel: recebe cópias e alertas, assume, devolve conversas e marca desfechos."),
+        ("painel", "Painel", "O site onde a equipe da imobiliária acompanha conversas, assume passagens e marca desfechos."),
+        ("catalogo", "Catálogo aprovado", "A lista de imóveis, preços e regras que a imobiliária enviou e aprovou. É a única fonte de preço e disponibilidade."),
+        ("ia", "IA", "Inteligência artificial. Aqui ela só entende o pedido do hóspede e escreve frases curtas, sem números."),
+        ("validador", "Verificador de frases", "Conferência automática que reprova frases da IA com números, datas, valores, códigos ou promessas."),
+        ("janela", "Janela de 24 horas", "Regra do WhatsApp: a empresa só escreve livremente até 24 horas depois da última mensagem do cliente; depois, só por modelo aprovado."),
+        ("modelo", "Modelo aprovado", "Mensagem padrão (template) aprovada pela Meta, a única que pode sair fora da janela de 24 horas."),
+        ("sombra", "Modo sombra", "Os primeiros dias de cada imobiliária: o assistente lê as conversas reais e registra o que responderia, sem enviar nada."),
+        ("trilha", "Trilha de auditoria", "Registro de tudo o que o assistente fez, encadeado: não dá para apagar ou mudar um item sem deixar marca."),
+        ("parar", "PARAR e VOLTAR", "Palavras que o hóspede escreve para sair do atendimento automático e para voltar a ele."),
+        ("eco", "Eco do app", "Aviso que o WhatsApp manda quando alguém da equipe responde pelo app WhatsApp Business, no mesmo número."),
+        ("rodizio", "Rodízio", "A ordem em que os corretores de plantão recebem as passagens, um de cada vez."),
+        ("pre", "Pré-agendamento", "Horário de visita seguro para o hóspede enquanto o corretor não confirma nem recusa."),
+        ("limpeza", "Limpeza de dados (retenção)", "Rotina diária que tira nome e telefone de quem está há 180 dias sem atividade."),
+        ("anonimizar", "Anonimizar", "Tirar os dados que identificam a pessoa (nome e telefone), mantendo só o que não diz quem ela é."),
+        ("titular", "Titular", "A pessoa dona dos dados pessoais, aqui o hóspede. Pela lei, pode pedir para apagá-los."),
+        ("desfecho", "Desfecho", "Como a passagem terminou: fechou, perdeu ou pendente. Quem marca é o corretor ou o gestor."),
+        ("nivel", "Nível", "A altura de um desenho no mapa: 0 é o mapa geral, 3 é a regra exata. Cada desenho fica num nível só."),
+        ("chama", "Caixa com [+]", "Caixa de borda grossa que chama outro desenho, do nível de baixo, pelo código (call activity, em BPMN)."),
+        ("dmn", "DMN", "Sigla em inglês para Modelo e Notação de Decisão: o padrão das tabelas de regra, em que cada linha diz o que fazer num caso.")
+      ] %}
+      <div class="glossario-item"><dt id="g-{{ chave }}-t">{{ nome }}</dt><dd id="g-{{ chave }}">{{ definicao }}</dd></div>
+      {%- endfor %}
+    </dl>
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> passagem é a troca de linha; catálogo é a única fonte de preço; janela de 24 horas é a regra do WhatsApp.</p>
+  </section>
+
+  {#- ---------- 21 MEMORIZAR ---------- -#}
+  <section id="memorizar" class="secao" aria-labelledby="t-memorizar" data-titulo="Para memorizar">
+    <p class="secao-num">21 / Para memorizar</p>
+    <h2 id="t-memorizar">🧠 Kit para memorizar</h2>
+    <p class="secao-lead">Os quatro verbos do assistente: <strong>recebe, confere, monta, envia</strong>. O quinto é da sua equipe: <strong>assume</strong>.</p>
+    <div class="flashcards" id="flashcards" aria-roledescription="baralho">
+      {%- for frente, verso in [
+        ("Quem decide preço, data e disponibilidade?", "O código, a partir do catálogo aprovado. Nunca a IA."),
+        ("O que o assistente faz quando alguém da equipe está na conversa?", "Grava as mensagens e fica quieto."),
+        ("Quanto tempo o assistente fica calado depois que o corretor assume?", "24 horas, ou até o gestor devolver a conversa pelo painel."),
+        ("Ninguém assumiu a passagem. O que acontece aos 10, 15 e 60 minutos?", "10: próximo corretor do rodízio. 15: alerta ao gestor. 60: aviso de demora ao hóspede."),
+        ("O assistente confirma visita sozinho?", "Não. Ele segura o horário; quem confirma é o corretor."),
+        ("O hóspede sumiu depois da resposta. O assistente manda lembrete?", "Não. A conversa fica parada até ele voltar."),
+        ("O que acontece depois de 180 dias sem atividade?", "A limpeza tira nome e telefone (anonimiza), se não houver passagem aberta."),
+        ("Por que a primeira resposta tem um link?", "O assistente se apresenta como assistente virtual e manda o aviso de privacidade.")
+      ] %}
+      <div class="flashcard" data-indice="{{ loop.index0 }}"{% if not loop.first %} hidden{% endif %}>
+        <p class="flashcard-frente">{{ frente }}</p>
+        <p class="flashcard-verso" hidden>{{ verso }}</p>
+      </div>
+      {%- endfor %}
+      <p class="dica" id="flashcard-posicao" aria-live="polite"></p>
+      <p class="acoes"><button type="button" id="flashcard-virar">Mostrar a resposta</button> <button type="button" id="flashcard-proximo" class="secundario">Próximo cartão</button> <button type="button" id="flashcard-embaralhar" class="secundario">Embaralhar</button></p>
+    </div>
+    <div class="quiz" data-quiz="q3" aria-labelledby="t-quiz3">
+      <h3 id="t-quiz3">✅ Teste final</h3>
+      {%- for pergunta, opcoes in [
+        ("Ninguém assumiu em 15 minutos. O que acontece?", [("nada", false), ("o gestor recebe um alerta", true), ("a passagem é apagada", false)]),
+        ("Depois de assumir com \"1\", por quanto tempo o assistente fica calado nessa conversa?", [("1 hora", false), ("24 horas", true), ("para sempre", false)]),
+        ("O hóspede sumiu depois da resposta. O assistente manda lembrete?", [("sim, no dia seguinte", false), ("não, ele espera o hóspede voltar", true)]),
+        ("O que acontece depois de 180 dias sem atividade?", [("a conversa é enviada ao gestor", false), ("nome e telefone são retirados", true), ("nada", false)])
+      ] %}
+      <fieldset class="quiz-pergunta">
+        <legend>{{ pergunta }}</legend>
+        {%- for texto, certa in opcoes %}
+        <button type="button" class="quiz-opcao" data-certa="{{ 'sim' if certa else 'nao' }}">{{ texto }}</button>
+        {%- endfor %}
+        <p class="quiz-retorno" aria-live="polite"></p>
+      </fieldset>
+      {%- endfor %}
+      <p class="quiz-placar" aria-live="polite"></p>
+    </div>
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> recebe, confere, monta, envia; e, quando o hóspede quer fechar, a equipe assume.</p>
+  </section>
+
+  {#- ---------- 22 PERGUNTAS ---------- -#}
+  <section id="perguntas" class="secao" aria-labelledby="t-perguntas" data-titulo="Perguntas">
+    <p class="secao-num">22 / Perguntas</p>
+    <h2 id="t-perguntas">❓ Perguntas frequentes</h2>
+    <p class="secao-lead">As dúvidas que costumam aparecer depois de ler o mapa.</p>
+    <div class="faq">
+      <details><summary>Por que isso importa para a minha imobiliária?</summary><p>Porque mostra o que o hóspede recebe sem ninguém da equipe, quando a equipe é chamada e o que acontece se ninguém responder. Com o mapa, dá para combinar o plantão e o rodízio sabendo exatamente o que vai chegar.</p></details>
+      <details><summary>A IA pode inventar um preço ou uma data?</summary><p>Não. A IA só entende o pedido e escreve frases curtas sem números. Preço, data, disponibilidade e capacidade vêm do catálogo aprovado e do cálculo do código; os cartões saem de um modelo fixo. Um verificador reprova qualquer frase da IA com números ou promessas (fluxo 03).</p></details>
+      <details><summary>O que costuma dar errado?</summary><p>Dois casos: o corretor responde pelo app sem assumir, e o assistente continua respondendo (fluxo 01, eco); e o corretor assume, a conversa se estende por mais de 24 horas e o assistente volta (fluxo 07). Nos dois, assumir com "1" ou devolver pelo painel resolve.</p></details>
+      <details><summary>Onde vejo isso na prática?</summary><p>No painel: as passagens chegam com o resumo, o botão Assumir encerra o rodízio e o desfecho marcado alimenta o relatório.</p></details>
+      <details><summary>Preciso aprender BPMN?</summary><p>Não. A seção 02 ensina as peças em 2 minutos e cada desenho tem a explicação ao lado. O BPMN serve para que qualquer pessoa, de qualquer empresa, leia o mesmo desenho do mesmo jeito.</p></details>
+      <details><summary>Posso abrir os arquivos em outro programa?</summary><p>Sim. Os arquivos .bpmn seguem o padrão BPMN 2.0 e abrem em qualquer editor BPMN.</p></details>
+    </div>
+    <h3>Perguntas que provam que você entendeu</h3>
+    <div class="faq">
+      <details><summary>1. Em que estação a IA trabalha, e o que ela não faz lá?</summary><p>Na 3, o motor. Ela entende o pedido e escreve frases curtas; não decide preço, data nem disponibilidade.</p></details>
+      <details><summary>2. Qual a diferença entre a linha do assistente e a linha da equipe?</summary><p>A do assistente (1 a 4 e 8) roda sozinha; a da equipe (5 a 7) começa na passagem e depende de uma pessoa assumir.</p></details>
+      <details><summary>3. Por que o hóspede recebe uma resposta só quando manda três mensagens?</summary><p>Por causa da espera curta da estação 1: 6 segundos depois da última mensagem, no máximo 20.</p></details>
+      <details><summary>4. O que acontece com a conversa de quem sumiu?</summary><p>Fica parada, sem lembrete. Se ele voltar, é a mesma conversa; depois de 180 dias, perde nome e telefone.</p></details>
+      <details><summary>5. Como o assistente volta a responder depois que o corretor assume?</summary><p>Quando o gestor devolve a conversa pelo painel ou quando vencem as 24 horas de silêncio.</p></details>
+    </div>
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> se a dúvida é "quem decide", a resposta é o código; se é "quem fecha", é a sua equipe.</p>
+  </section>
+
+  {#- ---------- 23 COMO FOI FEITO ---------- -#}
+  <section id="como-foi-feito" class="secao" aria-labelledby="t-feito" data-titulo="Como foi feito">
+    <p class="secao-num">23 / Como foi feito</p>
+    <h2 id="t-feito">🛠️ Como este mapa foi feito</h2>
+    <p class="secao-lead">O mapa foi tirado do próprio funcionamento do sistema, não de uma apresentação.</p>
+    <ol class="metodo">
+      <li><strong>Leitura do código.</strong> Cada passo foi conferido no código que roda hoje: recepção, fila, motor, envio, passagem, visita, limpeza de dados.</li>
+      <li><strong>Análise do processo.</strong> Participantes, formas de começar, os 10 finais e as entradas e saídas de cada etapa.</li>
+      <li><strong>Modelagem em níveis.</strong> Do mapa geral (nível 0) até a regra exata (nível 3), cada desenho num nível só e com um código (AC-02.3, DMN-02.3). Os 14 desenhos BPMN 2.0 e as 4 tabelas DMN foram montados com a biblioteca BPMN da BuildToValue, desenvolvida por nós, em arquivos de texto que dá para comparar versão a versão.</li>
+      <li><strong>Validação automática.</strong> A cada geração, a biblioteca confere as regras do padrão BPMN, a boa forma do desenho e se todo caminho chega a um fim. Também confere que toda caixa [+] abre um desenho que existe e toda tarefa de regra aponta para a sua tabela. Resultado: zero erros.</li>
+      <li><strong>Desenho.</strong> As imagens desta página são desenhadas pelo visualizador da mesma biblioteca, a partir dos arquivos .bpmn.</li>
+    </ol>
+    <h3>Os arquivos originais</h3>
+    <ul class="downloads">
+      {%- for p in arq.catalogo if p.ext %}
+      <li><a href="{{ static_url('fluxo/' ~ p.arquivo ~ '.' ~ p.ext) }}" download="{{ p.arquivo }}.{{ p.ext }}">{{ p.codigo }} · {{ p.nome }} (.{{ p.ext }}, nível {{ p.nivel }})</a></li>
+      {%- endfor %}
+    </ul>
+    <p class="em-uma-frase"><strong>💡 Em uma frase:</strong> o mapa vem do código, foi desenhado em BPMN 2.0 e é validado a cada mudança.</p>
+  </section>
+  </div>
+</div>
+
+{#- ---------- VISOR EM TELA GRANDE ---------- -#}
+{#- Endereços versionados dos arquivos de cada fluxo, lidos pelo visor (fluxo.js). -#}
+<ul hidden id="visor-arquivos" data-dados="{{ static_url('fluxo/diagramas.json') }}">
+  {%- for p in arq.catalogo if p.ext == "bpmn" %}
+  <li data-arquivo="{{ p.arquivo }}" data-titulo="{{ p.codigo }} · {{ p.nome }}" data-svg="{{ static_url('fluxo/' ~ p.arquivo ~ '.svg') }}" data-bpmn="{{ static_url('fluxo/' ~ p.arquivo ~ '.bpmn') }}"></li>
+  {%- endfor %}
+</ul>
+<dialog class="visor" id="visor" aria-labelledby="visor-titulo">
+  <div class="visor-topo">
+    <h2 id="visor-titulo">Desenho</h2>
+    <div class="visor-controles" role="group" aria-label="Zoom e arquivo">
+      <button type="button" class="secundario" data-zoom="menos" aria-label="Diminuir o zoom">−</button>
+      <button type="button" class="secundario" data-zoom="mais" aria-label="Aumentar o zoom">+</button>
+      <button type="button" class="secundario" data-zoom="ajustar">Ajustar</button>
+      <a class="botao secundario" id="visor-bpmn" href="#" download>Baixar .bpmn</a>
+      <a class="botao secundario" id="visor-svg" href="#" download>Baixar imagem</a>
+      <button type="button" id="visor-fechar" aria-label="Fechar o desenho">Fechar</button>
+    </div>
+  </div>
+  <div class="visor-corpo">
+    <div class="visor-palco" id="visor-palco" tabindex="0" aria-label="Desenho em tela grande. Arraste para mover, use a roda do mouse ou + e − para o zoom.">
+      <div class="visor-mundo" id="visor-mundo">
+        <img id="visor-img" alt="">
+        <div class="visor-destaques" id="visor-destaques"></div>
+      </div>
+    </div>
+    <aside class="visor-lado" aria-labelledby="visor-passos-titulo">
+      <h3 id="visor-passos-titulo">Passo a passo no desenho</h3>
+      <p class="dica">Clique num passo: o desenho vai até ele e destaca as peças.</p>
+      <ol id="visor-passos"></ol>
+      <p class="acoes"><button type="button" class="secundario" id="visor-anterior">Passo anterior</button> <button type="button" id="visor-proximo">Próximo passo</button></p>
+    </aside>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+{% endblock %}

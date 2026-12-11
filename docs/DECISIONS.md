@@ -2342,3 +2342,94 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Fica fora do escopo:** `base.html` acrescenta " · Assistente Certo" a todo `<title>`, por isso
   a marca vai no fim do título e do `og:title` (iguais), e não no começo.
 
+
+## D093 · Processos do atendimento documentados em BPMN
+
+- **Contexto:** pedido do produto (10/12/2026) de ver o atendimento inteiro em BPMN, da primeira
+  mensagem do hóspede até a imobiliária, com subprocessos e entradas e saídas, incluindo a
+  conversa que fica parada depois da resposta. Não havia mapa de processo no repositório.
+- **Decisão:** análise em `docs/processos/ANALISE.md` (lida do código, não do SPEC) e nove modelos
+  BPMN 2.0 em `docs/processos/bpmn/`: o nível 0 de ponta a ponta com os subprocessos recolhidos e
+  um arquivo por subprocesso. Os modelos são escritos em código (`docs/processos/fonte/`) e
+  gerados com a biblioteca `danzeroum/bpmn`, que valida, faz lint e checa soundness a cada
+  geração; as imagens saem do visualizador da mesma biblioteca pelo bpmnPlay.
+- **Por que gerar em vez de desenhar:** o XML fica revisável em diff, as posições seguem uma
+  grade, e a validação roda toda vez. A biblioteca exporta um processo por documento, por isso
+  cada subprocesso tem o seu arquivo.
+- **Sem dependência nova no produto:** o gerador não entra no `pyproject`, no Docker nem no CI;
+  roda só quando os processos mudam, com `BPMN_LIB` apontando para a biblioteca compilada.
+- **Alternativas:** bpmn-js ou Camunda Modeler (desenho à mão, sem validação no repositório);
+  Mermaid (não é BPMN).
+
+
+## D094 · Página pública /fluxo com os processos em BPMN explicados
+
+- **Contexto:** pedido do produto (10/12/2026) de uma página em `assistentecerto.com/fluxo` que
+  explique os nove modelos da D093 a quem nunca viu BPMN (o dono de imobiliária), com os desenhos
+  originais abertos em tela grande e a explicação de cada fluxo e de como foi feito, seguindo as
+  ideias do "Prompt Universal de Página Educativa Autoexplicativa" (THEI).
+- **Decisão:** rota pública `GET /fluxo` em `app/web/routes_public.py`, template
+  `public/fluxo.html` sobre `_publico.html` (mesmo rodapé e prévia `og:*`), com `static/fluxo.css`
+  e `static/fluxo.js` próprios. Do prompt ficaram: barra de progresso da leitura, sumário com
+  seção ativa e progresso guardado no navegador, trilhas de leitura, atalhos de teclado, tema
+  claro/escuro escolhido pela pessoa (`localStorage.theme`, padrão do sistema), metáfora única
+  (linha de metrô), "Em uma frase" no fim de cada seção, glossário com definição ao passar o mouse,
+  quiz, flashcards, simulador de situações, matriz de participação, FAQ, impressão e movimento
+  reduzido.
+- **Os originais:** cada fluxo mostra o SVG desenhado pelo visualizador da biblioteca BPMN (vetor,
+  dá zoom sem perder nitidez) e oferece o `.bpmn` para baixar. O visor em tela grande tem zoom,
+  arraste e pinça, e leva o desenho até as peças de cada passo, destacadas a partir das caixas do
+  próprio diagrama (`diagramas.json`, gerado por `docs/processos/fonte/pagina.mjs`).
+- **Partes divididas em vez de arquivo único:** o prompt pede um HTML autossuficiente, mas a CSP do
+  site (`script-src 'self'; style-src 'self'`) proíbe script e estilo embutidos; por isso CSS e JS
+  vão em arquivos, e o JS só ajusta posição e transformação pelo CSSOM.
+- **Conteúdo:** tirado de `docs/processos/ANALISE.md`; não promete o que o produto não faz (o
+  silêncio pelo eco do app só com a opção ligada, D087/D090; visita só confirmada pelo corretor;
+  dois prazos que dependem da configuração aparecem sem número). O exemplo guiado é marcado como
+  ilustrativo.
+- **Sem dependência nova:** JavaScript sem biblioteca. Os arquivos de `static/fluxo/` são gerados
+  e versionados (cerca de 600 KB), porque o produto não roda Node.
+- **Alternativas:** PNG em vez de SVG (pesado e borra no zoom); bpmn-js para desenhar o `.bpmn` no
+  navegador (dependência grande e desenho diferente do da biblioteca); página fora do app, num
+  site estático (perde o rodapé, a CSP e os testes do resto do site).
+
+## D095 · Arquitetura de processos em níveis (0 a 3), com códigos, [+] e regras em DMN
+
+- **Contexto:** pedido do produto (11/12/2026) de aplicar ao Assistente Certo a pirâmide de
+  arquitetura de processos usada em outra discussão (nível 0 cadeia de valor, 1 ponta a ponta,
+  2 subprocessos, 3 instruções e regras), com código hierárquico, subprocesso recolhido como link
+  para o nível de baixo, regra de negócio separada do fluxo (DMN) e matriz de interfaces. Os nove
+  modelos da D093 eram um nível 1 e oito subprocessos sem código, e as regras dos portões, do motor,
+  do escalonamento e da retenção estavam desenhadas como cadeias de gateways ou só em notas.
+- **Decisão:** catálogo único em `docs/processos/fonte/catalogo.mjs`, de onde saem as pastas, o
+  `CATALOGO.md` e o índice da página `/fluxo`.
+  - Nível 0 `AC-00`: blocos AC-01 implantar, AC-02 atender, AC-03 medir (principais) e AC-04
+    proteger os dados (apoio).
+  - Nível 1: `AC-02` (o antigo 00) e `AC-04`, novo.
+  - Nível 2: `AC-02.1` a `AC-02.8` (os antigos 01 a 08), `AC-04.1` limpeza de dados e `AC-04.2`
+    exclusão a pedido do titular. A retenção e a exclusão saíram do antigo 08, que passa a ser só
+    a conversa parada: não dependem de uma conversa parar e rodam todo dia e a pedido.
+  - Nível 3: `AC-02.3.1` buscar e cotar (instrução de trabalho tirada de `search.py` e
+    `pricing.py`) e quatro tabelas DMN 1.3: `DMN-02.2` portões, `DMN-02.3` próxima ação,
+    `DMN-02.5` escalonamento e `DMN-04.1` retenção por contato.
+  - Pastas espelham a hierarquia (`00-cadeia-de-valor/`, `02-atender-o-hospede/`,
+    `04-proteger-os-dados/`), com o PNG ao lado de cada `.bpmn`.
+  - As etapas recolhidas viram *call activity* com `calledElement` = código; as decisões viram
+    *business rule task* com `decisionRef` = código da tabela. O gerador falha se uma caixa [+] ou
+    uma regra apontar para fora do catálogo ou se um filho não for alcançado pelo pai.
+- **AC-01 e AC-03 sem desenho:** entram na cadeia de valor como blocos marcados "sem modelo próprio
+  nesta versão", porque implantação (assistente do painel, RF28) e medição (relatório semanal,
+  RF18) não foram modeladas na D093. Desenhá-los é trabalho à parte; nada foi inventado.
+- **As tabelas não são executadas:** resumem o código (`processor.py`, `decision.py`,
+  `engine.py`, `handoffs.py`, `retention.py`), que continua sendo a fonte da verdade; cada tabela
+  diz a sua fonte. Executar DMN no produto seria mudar o motor, fora do pedido.
+- **Página /fluxo:** nova seção "Os 4 níveis" (pirâmide, AC-00 e a matriz de interfaces), "AC-04 ·
+  Proteção dos dados" e "Nível 3" (AC-02.3.1 e as quatro tabelas, desenhadas a partir de
+  `static/fluxo/arquitetura.json`, que a rota lê uma vez). Os arquivos mudaram de nome
+  (`AC-02.1-…`), e o visor abre os 14 desenhos.
+- **Sem dependência nova:** o pacote DMN já faz parte da biblioteca `danzeroum/bpmn`.
+- **Alternativas:** manter a numeração 00 a 08 e só acrescentar níveis (o código não diria o nível
+  nem o pai); desenhar as regras como gateways encadeados (o desenho cresce a cada regra e mistura
+  fluxo com regra); DMN executado pelo produto (muda o motor de decisão, risco sem pedido);
+  inventar desenhos para AC-01 e AC-03 sem a análise (regra de negócio sem fonte).
+

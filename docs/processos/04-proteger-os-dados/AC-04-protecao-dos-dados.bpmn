@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="Definitions_AC-04" targetNamespace="http://bpmn-react.io/bpmn" exporter="bpmn-react" exporterVersion="1.0.0">
+  <bpmn:message id="M_pedido" name="Pedido do titular" />
+  <bpmn:collaboration id="Collaboration_AC-04">
+    <bpmn:participant id="Pool_hospede" name="Hóspede (titular dos dados)" processRef="AC-04" />
+    <bpmn:participant id="Pool_assistente" name="Assistente Certo" processRef="AC-04" />
+    <bpmn:participant id="Pool_imobiliaria" name="Imobiliária" processRef="AC-04" />
+    <bpmn:messageFlow id="AC-04_f8" sourceRef="h_pede" targetRef="g_inicio" />
+  </bpmn:collaboration>
+  <bpmn:process id="AC-04" name="AC-04 · Proteção dos dados" isExecutable="false">
+    <bpmn:extensionElements>
+      <bpmnr:diagram originalId="AC-04" description="Como os dados pessoais saem do sistema: pela limpeza diária e a pedido do titular." />
+      <bpmnr:version versionId="be9af908-414d-4bfc-a497-6ed3c5706b65" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.116Z" />
+    </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_AC-04">
+      <bpmn:lane id="L_sched" name="Scheduler">
+        <bpmn:flowNodeRef>s_inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>s_limpa</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>s_fim</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_gestor" name="Gestor (painel)">
+        <bpmn:flowNodeRef>g_inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g_exclui</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g_fim</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="h_inicio" name="Quer os dados apagados" />
+    <bpmn:sendTask id="h_pede" name="Pede para apagar os dados">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Telefone usado no atendimento&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Pedido à imobiliária&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="h_fim" name="Pedido feito" />
+    <bpmn:startEvent id="s_inicio" name="Todo dia, de madrugada">
+      <bpmn:timerEventDefinition id="s_inicio_def">
+        <bpmn:timeCycle>R/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:dataStoreReference id="banco" name="Contatos e conversas (AC-02)">
+      <bpmn:extensionElements>
+        <bpmnr:meta type="dataStore" />
+      </bpmn:extensionElements>
+    </bpmn:dataStoreReference>
+    <bpmn:callActivity id="s_limpa" name="AC-04.1 · Limpeza de dados" calledElement="AC-04.1">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Última atividade de cada contato, passagens abertas, PARAR&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Contatos vencidos anonimizados&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:dataInputAssociation id="AC-04_f7">
+        <bpmn:sourceRef>banco</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:callActivity>
+    <bpmn:endEvent id="s_fim" name="Contatos vencidos anonimizados (D9)" />
+    <bpmn:startEvent id="g_inicio" name="Pedido do titular">
+      <bpmn:messageEventDefinition id="g_inicio_def" messageRef="M_pedido" />
+    </bpmn:startEvent>
+    <bpmn:callActivity id="g_exclui" name="AC-04.2 · Exclusão a pedido do titular" calledElement="AC-04.2">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Telefone do titular&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Dados apagados e eliminação registrada&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:callActivity>
+    <bpmn:endEvent id="g_fim" name="Dados apagados (D10)" />
+    <bpmn:sequenceFlow id="AC-04_f1" sourceRef="h_inicio" targetRef="h_pede" />
+    <bpmn:sequenceFlow id="AC-04_f2" sourceRef="h_pede" targetRef="h_fim" />
+    <bpmn:sequenceFlow id="AC-04_f3" sourceRef="s_inicio" targetRef="s_limpa" />
+    <bpmn:sequenceFlow id="AC-04_f4" sourceRef="s_limpa" targetRef="s_fim" />
+    <bpmn:sequenceFlow id="AC-04_f5" sourceRef="g_inicio" targetRef="g_exclui" />
+    <bpmn:sequenceFlow id="AC-04_f6" sourceRef="g_exclui" targetRef="g_fim" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_AC-04">
+      <bpmndi:BPMNShape id="Pool_hospede_di" bpmnElement="Pool_hospede" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="918" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_assistente_di" bpmnElement="Pool_assistente" isHorizontal="true">
+        <dc:Bounds x="0" y="170" width="918" height="230" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_sched_di" bpmnElement="L_sched" isHorizontal="true">
+        <dc:Bounds x="30" y="170" width="888" height="230" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_imobiliaria_di" bpmnElement="Pool_imobiliaria" isHorizontal="true">
+        <dc:Bounds x="0" y="430" width="918" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_gestor_di" bpmnElement="L_gestor" isHorizontal="true">
+        <dc:Bounds x="30" y="430" width="888" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="h_inicio_di" bpmnElement="h_inicio">
+        <dc:Bounds x="122" y="52" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="h_pede_di" bpmnElement="h_pede">
+        <dc:Bounds x="250" y="34" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="h_fim_di" bpmnElement="h_fim">
+        <dc:Bounds x="472" y="52" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_inicio_di" bpmnElement="s_inicio">
+        <dc:Bounds x="122" y="267" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="banco_di" bpmnElement="banco">
+        <dc:Bounds x="640" y="180" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_limpa_di" bpmnElement="s_limpa">
+        <dc:Bounds x="415" y="243" width="150" height="84" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="s_fim_di" bpmnElement="s_fim">
+        <dc:Bounds x="822" y="267" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_inicio_di" bpmnElement="g_inicio">
+        <dc:Bounds x="297" y="497" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_exclui_di" bpmnElement="g_exclui">
+        <dc:Bounds x="415" y="473" width="150" height="84" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_fim_di" bpmnElement="g_fim">
+        <dc:Bounds x="822" y="497" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="AC-04_f1_di" bpmnElement="AC-04_f1">
+        <di:waypoint x="158" y="70" />
+        <di:waypoint x="250" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04_f2_di" bpmnElement="AC-04_f2">
+        <di:waypoint x="380" y="70" />
+        <di:waypoint x="472" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04_f3_di" bpmnElement="AC-04_f3">
+        <di:waypoint x="158" y="285" />
+        <di:waypoint x="415" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04_f4_di" bpmnElement="AC-04_f4">
+        <di:waypoint x="565" y="285" />
+        <di:waypoint x="822" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04_f5_di" bpmnElement="AC-04_f5">
+        <di:waypoint x="333" y="515" />
+        <di:waypoint x="415" y="515" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04_f6_di" bpmnElement="AC-04_f6">
+        <di:waypoint x="565" y="515" />
+        <di:waypoint x="822" y="515" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04_f7_di" bpmnElement="AC-04_f7">
+        <di:waypoint x="640" y="205" />
+        <di:waypoint x="602.5" y="205" />
+        <di:waypoint x="602.5" y="285" />
+        <di:waypoint x="565" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04_f8_di" bpmnElement="AC-04_f8">
+        <di:waypoint x="285" y="106" />
+        <di:waypoint x="285" y="515" />
+        <di:waypoint x="297" y="515" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -16,7 +16,7 @@ from tests.integration.panel_client import PanelClient, panel_client
 pytestmark = pytest.mark.integration
 PUBLIC = {
     "/", "/login", "/login/totp", "/totp/cadastro", "/sair", "/senha/esqueci", "/ajuda", "/termos",
-    "/politica-de-privacidade", "/status", "/health", "/health/live",
+    "/politica-de-privacidade", "/status", "/fluxo", "/health", "/health/live",
 }  # fmt: skip
 PUBLIC_PREFIXES = ("/convite/", "/senha/nova/", "/privacidade/", "/ajuda/", "/webhooks/", "/static")
 WEBCHAT_API = "/api/webchat/"

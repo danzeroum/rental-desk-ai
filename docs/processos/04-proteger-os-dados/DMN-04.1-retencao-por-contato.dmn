@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dmn:definitions xmlns:dmn="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="DMN-04.1" name="DMN-04.1 · O que fazer com cada contato na limpeza" namespace="http://bpmn-react.io/dmn" exporter="bpmn-react" exporterVersion="1.0.0">
+  <dmn:extensionElements>
+    <bpmnr:diagram originalId="DMN-04.1" description="RETENTION_DAYS vem da configuração (padrão 180); vence com &quot;mais de&quot; o prazo. Imobiliárias de demonstração ficam fora: são limpas por inteiro toda madrugada." />
+    <bpmnr:version versionId="86f75bd5-23a7-4e1c-b341-c783bea7818d" semanticVersion="1.0.0" status="draft" changeSummary="Regra de AC-04.1; fonte: app/workers/retention.py (_expired_contacts e _anonymize) e app/domain/retention.py" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.121Z" />
+  </dmn:extensionElements>
+  <dmn:decision id="D_retencao" name="O que fazer com cada contato na limpeza">
+    <dmn:extensionElements>
+      <bpmnr:property name="fonte" value="&quot;app/workers/retention.py (_expired_contacts e _anonymize) e app/domain/retention.py&quot;" />
+    </dmn:extensionElements>
+    <dmn:informationRequirement id="req_anonimizado">
+      <dmn:requiredInput href="#dado_anonimizado" />
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="req_vencido">
+      <dmn:requiredInput href="#dado_vencido" />
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="req_aberta">
+      <dmn:requiredInput href="#dado_aberta" />
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="req_parar">
+      <dmn:requiredInput href="#dado_parar" />
+    </dmn:informationRequirement>
+    <dmn:decisionTable id="D_retencao_dt" hitPolicy="FIRST">
+      <dmn:input id="in_anonimizado" label="Contato já anonimizado">
+        <dmn:inputExpression id="in_anonimizado_expr" typeRef="boolean">
+          <dmn:text>anonimizado</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="in_vencido" label="Mais de RETENTION_DAYS sem atividade">
+        <dmn:inputExpression id="in_vencido_expr" typeRef="boolean">
+          <dmn:text>vencido</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="in_aberta" label="Passagem aberta ou assumida">
+        <dmn:inputExpression id="in_aberta_expr" typeRef="boolean">
+          <dmn:text>aberta</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="in_parar" label="Contato pediu PARAR">
+        <dmn:inputExpression id="in_parar_expr" typeRef="boolean">
+          <dmn:text>parar</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:output id="out_acao" label="O que fazer" name="acao" typeRef="string" />
+      <dmn:rule id="r1">
+        <dmn:inputEntry id="r1_i0">
+          <dmn:text>true</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r1_i1">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r1_i2">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r1_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r1_o0">
+          <dmn:text>"nada: já foi anonimizado"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r2">
+        <dmn:inputEntry id="r2_i0">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r2_i1">
+          <dmn:text>false</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r2_i2">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r2_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r2_o0">
+          <dmn:text>"nada: ainda no prazo"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r3">
+        <dmn:description>D048.</dmn:description>
+        <dmn:inputEntry id="r3_i0">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r3_i1">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r3_i2">
+          <dmn:text>true</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r3_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r3_o0">
+          <dmn:text>"manter: disputa aberta"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r4">
+        <dmn:description>O PARAR continua valendo (D048).</dmn:description>
+        <dmn:inputEntry id="r4_i0">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r4_i1">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r4_i2">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r4_i3">
+          <dmn:text>true</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r4_o0">
+          <dmn:text>"anonimizar e guardar só o telefone"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r5">
+        <dmn:inputEntry id="r5_i0">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r5_i1">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r5_i2">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r5_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r5_o0">
+          <dmn:text>"anonimizar nome, telefone e texto"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+    </dmn:decisionTable>
+  </dmn:decision>
+  <dmn:inputData id="dado_anonimizado" name="Contato já anonimizado" />
+  <dmn:inputData id="dado_vencido" name="Mais de RETENTION_DAYS sem atividade" />
+  <dmn:inputData id="dado_aberta" name="Passagem aberta ou assumida" />
+  <dmn:inputData id="dado_parar" name="Contato pediu PARAR" />
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_1">
+      <dmndi:DMNShape id="D_retencao_di" dmnElementRef="D_retencao">
+        <dc:Bounds x="230" y="40" width="180" height="70" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_anonimizado_di" dmnElementRef="dado_anonimizado">
+        <dc:Bounds x="10" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_vencido_di" dmnElementRef="dado_vencido">
+        <dc:Bounds x="170" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_aberta_di" dmnElementRef="dado_aberta">
+        <dc:Bounds x="330" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_parar_di" dmnElementRef="dado_parar">
+        <dc:Bounds x="490" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNEdge id="req_anonimizado_di" dmnElementRef="req_anonimizado">
+        <di:waypoint x="80" y="220" />
+        <di:waypoint x="320" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="req_vencido_di" dmnElementRef="req_vencido">
+        <di:waypoint x="240" y="220" />
+        <di:waypoint x="320" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="req_aberta_di" dmnElementRef="req_aberta">
+        <di:waypoint x="400" y="220" />
+        <di:waypoint x="320" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="req_parar_di" dmnElementRef="req_parar">
+        <di:waypoint x="560" y="220" />
+        <di:waypoint x="320" y="110" />
+      </dmndi:DMNEdge>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</dmn:definitions>

@@ -198,7 +198,7 @@
 | `app/web/routes_operator.py` | Painel do operador (RF23): saúde de cada imobiliária. |
 | `app/web/routes_panel.py` | Painel do gestor: escolher imobiliária, início, pausa (RF19) e passagens (RF11, RF17). |
 | `app/web/routes_privacy.py` | Titular de dados (RF21) no painel e página pública do aviso de privacidade (RF02). |
-| `app/web/routes_public.py` | Páginas de produto (RF31): central de ajuda, termos, política de privacidade e status. |
+| `app/web/routes_public.py` | Páginas de produto (RF31): central de ajuda, termos, política de privacidade, status e o mapa |
 | `app/web/routes_results.py` | Painel de resultados (RF30): hoje, 7 dias e 30 dias, com a mesma conta do relatório. |
 | `app/web/routes_settings.py` | Configuração da imobiliária (RF24), membros e consentimento para avisos ativos. |
 | `app/web/routes_shadow.py` | Modo sombra no painel: conferir o que o assistente responderia e ativar (SPEC seção 11). |
@@ -259,6 +259,7 @@
 | POST | `/demo/{pnid}/enviar` | `app/web/routes_demo.py:send` |
 | POST | `/demo/{pnid}/recomecar` | `app/web/routes_demo.py:restart` |
 | GET | `/demo/{pnid}/telas` | `app/web/routes_demo.py:panes` |
+| GET | `/fluxo` | `app/web/routes_public.py:flow_page` |
 | GET | `/health` | `app/api/health.py:ready` |
 | GET | `/health/live` | `app/api/health.py:live` |
 | GET | `/login` | `app/web/routes_auth.py:login_page` |
@@ -502,6 +503,7 @@
 | `tests/integration/test_convert_demo.py` | `convert-demo-listings` (D053): catálogo legado de temporada vira venda/locação anual numa |
 | `tests/integration/test_delivery_status.py` | Status de entrega (enviada, entregue, lida, falhou) gravado na mensagem e na trilha imutável. |
 | `tests/integration/test_demo.py` | Modo demonstração (RF25): criar, renovar e ligar o número de teste. |
+| `tests/integration/test_fluxo.py` | Página pública /fluxo (D094, D095): os processos em níveis (BPMN e DMN) explicados para quem |
 | `tests/integration/test_handoffs.py` | Passagem ao corretor (M6): aviso, rodízio, escalonamento, assumir, desfecho e pausa. |
 | `tests/integration/test_import_service.py` | Importação e aprovação no banco (M2): rascunho, aprovação registrada, bloqueios. |
 | `tests/integration/test_infra.py` | Integração com Postgres e Redis reais: health, papéis do banco e heartbeat. |

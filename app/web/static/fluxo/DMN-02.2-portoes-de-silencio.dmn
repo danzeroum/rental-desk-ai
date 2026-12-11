@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dmn:definitions xmlns:dmn="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="DMN-02.2" name="DMN-02.2 · Responder automaticamente?" namespace="http://bpmn-react.io/dmn" exporter="bpmn-react" exporterVersion="1.0.0">
+  <dmn:extensionElements>
+    <bpmnr:diagram originalId="DMN-02.2" description="Depois de PARAR, VOLTAR, comandos da equipe e /reset, decide se o lote recebe resposta ou só fica gravado. A ordem das regras é a ordem do código." />
+    <bpmnr:version versionId="7cc7249f-9f54-486b-bb25-39a29c29f9ad" semanticVersion="1.0.0" status="draft" changeSummary="Regra de AC-02.2; fonte: app/workers/processor.py (_pending e is_silenced)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.048Z" />
+  </dmn:extensionElements>
+  <dmn:decision id="D_portoes" name="Responder automaticamente?">
+    <dmn:extensionElements>
+      <bpmnr:property name="fonte" value="&quot;app/workers/processor.py (_pending e is_silenced)&quot;" />
+    </dmn:extensionElements>
+    <dmn:informationRequirement id="req_pausada">
+      <dmn:requiredInput href="#dado_pausada" />
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="req_situacao">
+      <dmn:requiredInput href="#dado_situacao" />
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="req_parar">
+      <dmn:requiredInput href="#dado_parar" />
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="req_equipe">
+      <dmn:requiredInput href="#dado_equipe" />
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="req_canal">
+      <dmn:requiredInput href="#dado_canal" />
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="req_excesso">
+      <dmn:requiredInput href="#dado_excesso" />
+    </dmn:informationRequirement>
+    <dmn:decisionTable id="D_portoes_dt" hitPolicy="FIRST">
+      <dmn:input id="in_pausada" label="Imobiliária pausada">
+        <dmn:inputExpression id="in_pausada_expr" typeRef="boolean">
+          <dmn:text>pausada</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="in_situacao" label="Situação da imobiliária">
+        <dmn:inputExpression id="in_situacao_expr" typeRef="string">
+          <dmn:text>situacao</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="in_parar" label="Contato pediu PARAR">
+        <dmn:inputExpression id="in_parar_expr" typeRef="boolean">
+          <dmn:text>parar</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="in_equipe" label="Conversa com alguém da equipe (silêncio em vigor)">
+        <dmn:inputExpression id="in_equipe_expr" typeRef="boolean">
+          <dmn:text>equipe</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="in_canal" label="Canal do contato ligado">
+        <dmn:inputExpression id="in_canal_expr" typeRef="boolean">
+          <dmn:text>canal</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="in_excesso" label="Contato silenciado por excesso de mensagens">
+        <dmn:inputExpression id="in_excesso_expr" typeRef="boolean">
+          <dmn:text>excesso</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:output id="out_responder" label="Responder" name="responder" typeRef="boolean" />
+      <dmn:output id="out_motivo" label="Motivo" name="motivo" typeRef="string" />
+      <dmn:rule id="r1">
+        <dmn:inputEntry id="r1_i0">
+          <dmn:text>true</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r1_i1">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r1_i2">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r1_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r1_i4">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r1_i5">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r1_o0">
+          <dmn:text>false</dmn:text>
+        </dmn:outputEntry>
+        <dmn:outputEntry id="r1_o1">
+          <dmn:text>"imobiliária pausada"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r2">
+        <dmn:inputEntry id="r2_i0">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r2_i1">
+          <dmn:text>not("atendendo", "sombra")</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r2_i2">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r2_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r2_i4">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r2_i5">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r2_o0">
+          <dmn:text>false</dmn:text>
+        </dmn:outputEntry>
+        <dmn:outputEntry id="r2_o1">
+          <dmn:text>"imobiliária em implantação ou suspensa"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r3">
+        <dmn:inputEntry id="r3_i0">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r3_i1">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r3_i2">
+          <dmn:text>true</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r3_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r3_i4">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r3_i5">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r3_o0">
+          <dmn:text>false</dmn:text>
+        </dmn:outputEntry>
+        <dmn:outputEntry id="r3_o1">
+          <dmn:text>"contato pediu PARAR"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r4">
+        <dmn:inputEntry id="r4_i0">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r4_i1">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r4_i2">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r4_i3">
+          <dmn:text>true</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r4_i4">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r4_i5">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r4_o0">
+          <dmn:text>false</dmn:text>
+        </dmn:outputEntry>
+        <dmn:outputEntry id="r4_o1">
+          <dmn:text>"alguém da equipe está na conversa"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r5">
+        <dmn:inputEntry id="r5_i0">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r5_i1">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r5_i2">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r5_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r5_i4">
+          <dmn:text>false</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r5_i5">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r5_o0">
+          <dmn:text>false</dmn:text>
+        </dmn:outputEntry>
+        <dmn:outputEntry id="r5_o1">
+          <dmn:text>"canal desligado no painel"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r6">
+        <dmn:inputEntry id="r6_i0">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r6_i1">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r6_i2">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r6_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r6_i4">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r6_i5">
+          <dmn:text>true</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r6_o0">
+          <dmn:text>false</dmn:text>
+        </dmn:outputEntry>
+        <dmn:outputEntry id="r6_o1">
+          <dmn:text>"excesso de mensagens: 10 minutos de silêncio"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r7">
+        <dmn:description>Em modo sombra a resposta é montada mas não sai (AC-02.4).</dmn:description>
+        <dmn:inputEntry id="r7_i0">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r7_i1">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r7_i2">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r7_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r7_i4">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r7_i5">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r7_o0">
+          <dmn:text>true</dmn:text>
+        </dmn:outputEntry>
+        <dmn:outputEntry id="r7_o1">
+          <dmn:text>"todos os portões abertos"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+    </dmn:decisionTable>
+  </dmn:decision>
+  <dmn:inputData id="dado_pausada" name="Imobiliária pausada" />
+  <dmn:inputData id="dado_situacao" name="Situação da imobiliária" />
+  <dmn:inputData id="dado_parar" name="Contato pediu PARAR" />
+  <dmn:inputData id="dado_equipe" name="Conversa com alguém da equipe (silêncio em vigor)" />
+  <dmn:inputData id="dado_canal" name="Canal do contato ligado" />
+  <dmn:inputData id="dado_excesso" name="Contato silenciado por excesso de mensagens" />
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_1">
+      <dmndi:DMNShape id="D_portoes_di" dmnElementRef="D_portoes">
+        <dc:Bounds x="390" y="40" width="180" height="70" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_pausada_di" dmnElementRef="dado_pausada">
+        <dc:Bounds x="10" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_situacao_di" dmnElementRef="dado_situacao">
+        <dc:Bounds x="170" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_parar_di" dmnElementRef="dado_parar">
+        <dc:Bounds x="330" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_equipe_di" dmnElementRef="dado_equipe">
+        <dc:Bounds x="490" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_canal_di" dmnElementRef="dado_canal">
+        <dc:Bounds x="650" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_excesso_di" dmnElementRef="dado_excesso">
+        <dc:Bounds x="810" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNEdge id="req_pausada_di" dmnElementRef="req_pausada">
+        <di:waypoint x="80" y="220" />
+        <di:waypoint x="480" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="req_situacao_di" dmnElementRef="req_situacao">
+        <di:waypoint x="240" y="220" />
+        <di:waypoint x="480" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="req_parar_di" dmnElementRef="req_parar">
+        <di:waypoint x="400" y="220" />
+        <di:waypoint x="480" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="req_equipe_di" dmnElementRef="req_equipe">
+        <di:waypoint x="560" y="220" />
+        <di:waypoint x="480" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="req_canal_di" dmnElementRef="req_canal">
+        <di:waypoint x="720" y="220" />
+        <di:waypoint x="480" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="req_excesso_di" dmnElementRef="req_excesso">
+        <di:waypoint x="880" y="220" />
+        <di:waypoint x="480" y="110" />
+      </dmndi:DMNEdge>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</dmn:definitions>

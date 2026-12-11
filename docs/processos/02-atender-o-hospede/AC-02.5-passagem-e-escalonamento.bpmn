@@ -1,0 +1,400 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="Definitions_AC-02.5" targetNamespace="http://bpmn-react.io/bpmn" exporter="bpmn-react" exporterVersion="1.0.0">
+  <bpmn:message id="M_aviso" name="Aviso de passagem" />
+  <bpmn:message id="M_alerta" name="Cópia e alertas ao gestor" />
+  <bpmn:message id="M_assumiu" name="Passagem assumida" />
+  <bpmn:collaboration id="Collaboration_AC-02.5">
+    <bpmn:participant id="Pool_assistente" name="Assistente Certo" processRef="AC-02.5" />
+    <bpmn:participant id="Pool_imobiliaria" name="Imobiliária" processRef="AC-02.5" />
+    <bpmn:messageFlow id="AC-02.5_f24" sourceRef="avisa" targetRef="c_aviso" name="aviso" />
+    <bpmn:messageFlow id="AC-02.5_f25" sourceRef="avisa" targetRef="g_aviso" name="cópia" />
+    <bpmn:messageFlow id="AC-02.5_f26" sourceRef="proximo" targetRef="c_aviso" name="próximo da vez" />
+    <bpmn:messageFlow id="AC-02.5_f27" sourceRef="alerta" targetRef="g_aviso" name="alerta 15 min" />
+    <bpmn:messageFlow id="AC-02.5_f28" sourceRef="c_assume" targetRef="assumiu" name="1 / painel" />
+    <bpmn:messageFlow id="AC-02.5_f29" sourceRef="g_painel" targetRef="assumiu" name="painel" />
+  </bpmn:collaboration>
+  <bpmn:process id="AC-02.5" name="AC-02.5 · Passagem ao corretor e escalonamento" isExecutable="false">
+    <bpmn:extensionElements>
+      <bpmnr:diagram originalId="AC-02.5" description="Aviso ao corretor da vez, rodízio a cada 10 min, alerta aos 15 min, aviso ao hóspede aos 60 min." />
+      <bpmnr:version versionId="4d7ce839-58b9-41d8-a4ad-4d69e93aac7e" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.090Z" />
+    </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_AC-02.5">
+      <bpmn:lane id="L_worker" name="Worker">
+        <bpmn:flowNodeRef>inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>horario</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fila</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>abertura</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>junta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>avisa</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>assumiu</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>silencia</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_sched" name="Scheduler (a cada 60 s)">
+        <bpmn:flowNodeRef>ciclo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>mede</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tempo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>proximo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>alerta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>espera</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>nada</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>junta_ciclo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_ciclo</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_corretor" name="Corretor de plantão">
+        <bpmn:flowNodeRef>c_aviso</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_assume</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>c_fim</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_gestor" name="Gestor (e operador)">
+        <bpmn:flowNodeRef>g_aviso</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g_painel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g_fim</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="inicio" name="Passagem aberta" />
+    <bpmn:exclusiveGateway id="horario" name="Dentro do horário dos corretores?" />
+    <bpmn:serviceTask id="fila" name="Põe na fila até a abertura do plantão">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Horário dos corretores&quot;" />
+        <bpmnr:property name="saidas" value="&quot;clock_started_at na próxima abertura&quot;" />
+        <bpmnr:property name="regra" value="&quot;O hóspede já soube quando voltam (AC-02.3)&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="abertura" name="Abertura do plantão">
+      <bpmn:timerEventDefinition id="abertura_def" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="junta" name="" />
+    <bpmn:sendTask id="avisa" name="Avisa o corretor da vez e copia o gestor">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Resumo, motivo, imóvel, rodízio do plantão, consentimentos&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Template de aviso; \&quot;responda 1 para assumir\&quot;&quot;" />
+        <bpmnr:property name="regra" value="&quot;RF29: sem consentimento registrado, ninguém recebe&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="assumiu" name="Assumida: 1, painel ou eco">
+      <bpmn:messageEventDefinition id="assumiu_def" messageRef="M_assumiu" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="silencia" name="Silencia a conversa por 24 h">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Quem assumiu, por onde&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Passagem assumida; muted_until = agora + 24 h; status humano&quot;" />
+        <bpmnr:property name="regra" value="&quot;RF11&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="fim" name="Passagem assumida (AC-02.7)" />
+    <bpmn:startEvent id="ciclo" name="Ciclo do escalonamento">
+      <bpmn:timerEventDefinition id="ciclo_def">
+        <bpmn:timeCycle>R/PT60S</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:businessRuleTask id="mede" name="Confere os prazos de cada passagem (DMN-02.5)">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="decisionRef" value="&quot;DMN-02.5&quot;" />
+        <bpmnr:property name="entradas" value="&quot;Passagens abertas, horário dos corretores&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Ações vencidas&quot;" />
+        <bpmnr:property name="regra" value="&quot;RF12: fora do horário o relógio para&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false" />
+    </bpmn:businessRuleTask>
+    <bpmn:inclusiveGateway id="tempo" name="Que prazo venceu?" />
+    <bpmn:sendTask id="proximo" name="Passa ao próximo corretor do rodízio">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;A cada 10 min sem assumir&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Aviso ao próximo de plantão&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="alerta" name="Alerta o gestor e o operador">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Aos 15 min, uma vez&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Alerta com o resumo (WhatsApp ao gestor, e-mail ao operador)&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="espera" name="Avisa o hóspede da demora">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Aos 60 min, uma vez&quot;" />
+        <bpmnr:property name="saidas" value="&quot;\&quot;Nossos corretores estão com muitos atendimentos…\&quot; com previsão e telefone&quot;" />
+        <bpmnr:property name="regra" value="&quot;WhatsApp: só dentro da janela de 24 h&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="nada" name="Nenhum prazo vencido" />
+    <bpmn:inclusiveGateway id="junta_ciclo" name="" />
+    <bpmn:endEvent id="fim_ciclo" name="Ciclo concluído" />
+    <bpmn:startEvent id="c_aviso" name="Aviso de passagem">
+      <bpmn:messageEventDefinition id="c_aviso_def" messageRef="M_aviso" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="c_assume" name="Responde 1 ou clica Assumir no painel">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Aviso com o resumo&quot;" />
+        <bpmnr:property name="saidas" value="&quot;\&quot;1\&quot; ou clique; se já assumida por outro, recebe o aviso&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:endEvent id="c_fim" name="Assumiu" />
+    <bpmn:startEvent id="g_aviso" name="Cópia ou alerta">
+      <bpmn:messageEventDefinition id="g_aviso_def" messageRef="M_alerta" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="g_painel" name="Assume pelo painel ou cobra a equipe">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Cópia do aviso, alerta de 15 min&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Passagem assumida pelo painel&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:endEvent id="g_fim" name="Acompanhou" />
+    <bpmn:sequenceFlow id="AC-02.5_f1" sourceRef="inicio" targetRef="horario" />
+    <bpmn:sequenceFlow id="AC-02.5_f2" sourceRef="horario" targetRef="fila" name="não" />
+    <bpmn:sequenceFlow id="AC-02.5_f3" sourceRef="horario" targetRef="junta" name="sim" />
+    <bpmn:sequenceFlow id="AC-02.5_f4" sourceRef="fila" targetRef="abertura" />
+    <bpmn:sequenceFlow id="AC-02.5_f5" sourceRef="abertura" targetRef="junta" />
+    <bpmn:sequenceFlow id="AC-02.5_f6" sourceRef="junta" targetRef="avisa" />
+    <bpmn:sequenceFlow id="AC-02.5_f7" sourceRef="avisa" targetRef="assumiu" />
+    <bpmn:sequenceFlow id="AC-02.5_f8" sourceRef="assumiu" targetRef="silencia" />
+    <bpmn:sequenceFlow id="AC-02.5_f9" sourceRef="silencia" targetRef="fim" />
+    <bpmn:sequenceFlow id="AC-02.5_f10" sourceRef="ciclo" targetRef="mede" />
+    <bpmn:sequenceFlow id="AC-02.5_f11" sourceRef="mede" targetRef="tempo" />
+    <bpmn:sequenceFlow id="AC-02.5_f12" sourceRef="tempo" targetRef="proximo" name="10, 20, 30… min" />
+    <bpmn:sequenceFlow id="AC-02.5_f13" sourceRef="tempo" targetRef="alerta" name="15 min" />
+    <bpmn:sequenceFlow id="AC-02.5_f14" sourceRef="tempo" targetRef="espera" name="60 min" />
+    <bpmn:sequenceFlow id="AC-02.5_f15" sourceRef="tempo" targetRef="nada" name="nenhum" />
+    <bpmn:sequenceFlow id="AC-02.5_f16" sourceRef="proximo" targetRef="junta_ciclo" />
+    <bpmn:sequenceFlow id="AC-02.5_f17" sourceRef="alerta" targetRef="junta_ciclo" />
+    <bpmn:sequenceFlow id="AC-02.5_f18" sourceRef="espera" targetRef="junta_ciclo" />
+    <bpmn:sequenceFlow id="AC-02.5_f19" sourceRef="junta_ciclo" targetRef="fim_ciclo" />
+    <bpmn:sequenceFlow id="AC-02.5_f20" sourceRef="c_aviso" targetRef="c_assume" />
+    <bpmn:sequenceFlow id="AC-02.5_f21" sourceRef="c_assume" targetRef="c_fim" />
+    <bpmn:sequenceFlow id="AC-02.5_f22" sourceRef="g_aviso" targetRef="g_painel" />
+    <bpmn:sequenceFlow id="AC-02.5_f23" sourceRef="g_painel" targetRef="g_fim" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_AC-02.5">
+      <bpmndi:BPMNShape id="Pool_assistente_di" bpmnElement="Pool_assistente" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="1618" height="610" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_worker_di" bpmnElement="L_worker" isHorizontal="true">
+        <dc:Bounds x="30" y="0" width="1588" height="230" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_sched_di" bpmnElement="L_sched" isHorizontal="true">
+        <dc:Bounds x="30" y="230" width="1588" height="380" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_imobiliaria_di" bpmnElement="Pool_imobiliaria" isHorizontal="true">
+        <dc:Bounds x="0" y="640" width="1618" height="300" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_corretor_di" bpmnElement="L_corretor" isHorizontal="true">
+        <dc:Bounds x="30" y="640" width="1588" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_gestor_di" bpmnElement="L_gestor" isHorizontal="true">
+        <dc:Bounds x="30" y="790" width="1588" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="inicio_di" bpmnElement="inicio">
+        <dc:Bounds x="122" y="97" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="horario_di" bpmnElement="horario">
+        <dc:Bounds x="290" y="90" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fila_di" bpmnElement="fila">
+        <dc:Bounds x="425" y="9" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="abertura_di" bpmnElement="abertura">
+        <dc:Bounds x="647" y="27" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="junta_di" bpmnElement="junta">
+        <dc:Bounds x="815" y="90" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="avisa_di" bpmnElement="avisa">
+        <dc:Bounds x="950" y="79" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="assumiu_di" bpmnElement="assumiu">
+        <dc:Bounds x="1172" y="97" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="silencia_di" bpmnElement="silencia">
+        <dc:Bounds x="1300" y="79" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_di" bpmnElement="fim">
+        <dc:Bounds x="1522" y="97" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="ciclo_di" bpmnElement="ciclo">
+        <dc:Bounds x="122" y="342" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="mede_di" bpmnElement="mede">
+        <dc:Bounds x="250" y="324" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tempo_di" bpmnElement="tempo">
+        <dc:Bounds x="465" y="335" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="proximo_di" bpmnElement="proximo">
+        <dc:Bounds x="600" y="234" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="alerta_di" bpmnElement="alerta">
+        <dc:Bounds x="600" y="324" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="espera_di" bpmnElement="espera">
+        <dc:Bounds x="600" y="414" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="nada_di" bpmnElement="nada">
+        <dc:Bounds x="647" y="522" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="junta_ciclo_di" bpmnElement="junta_ciclo">
+        <dc:Bounds x="815" y="335" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_ciclo_di" bpmnElement="fim_ciclo">
+        <dc:Bounds x="897" y="342" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_aviso_di" bpmnElement="c_aviso">
+        <dc:Bounds x="997" y="697" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_assume_di" bpmnElement="c_assume">
+        <dc:Bounds x="1125" y="679" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="c_fim_di" bpmnElement="c_fim">
+        <dc:Bounds x="1347" y="697" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_aviso_di" bpmnElement="g_aviso">
+        <dc:Bounds x="937" y="847" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_painel_di" bpmnElement="g_painel">
+        <dc:Bounds x="1125" y="829" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_fim_di" bpmnElement="g_fim">
+        <dc:Bounds x="1347" y="847" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="AC-02.5_f1_di" bpmnElement="AC-02.5_f1">
+        <di:waypoint x="158" y="115" />
+        <di:waypoint x="290" y="115" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f2_di" bpmnElement="AC-02.5_f2">
+        <di:waypoint x="315" y="90" />
+        <di:waypoint x="315" y="45" />
+        <di:waypoint x="425" y="45" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f3_di" bpmnElement="AC-02.5_f3">
+        <di:waypoint x="340" y="115" />
+        <di:waypoint x="815" y="115" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f4_di" bpmnElement="AC-02.5_f4">
+        <di:waypoint x="555" y="45" />
+        <di:waypoint x="647" y="45" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f5_di" bpmnElement="AC-02.5_f5">
+        <di:waypoint x="683" y="45" />
+        <di:waypoint x="840" y="45" />
+        <di:waypoint x="840" y="90" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f6_di" bpmnElement="AC-02.5_f6">
+        <di:waypoint x="865" y="115" />
+        <di:waypoint x="950" y="115" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f7_di" bpmnElement="AC-02.5_f7">
+        <di:waypoint x="1080" y="115" />
+        <di:waypoint x="1172" y="115" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f8_di" bpmnElement="AC-02.5_f8">
+        <di:waypoint x="1208" y="115" />
+        <di:waypoint x="1300" y="115" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f9_di" bpmnElement="AC-02.5_f9">
+        <di:waypoint x="1430" y="115" />
+        <di:waypoint x="1522" y="115" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f10_di" bpmnElement="AC-02.5_f10">
+        <di:waypoint x="158" y="360" />
+        <di:waypoint x="250" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f11_di" bpmnElement="AC-02.5_f11">
+        <di:waypoint x="380" y="360" />
+        <di:waypoint x="465" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f12_di" bpmnElement="AC-02.5_f12">
+        <di:waypoint x="490" y="335" />
+        <di:waypoint x="490" y="270" />
+        <di:waypoint x="600" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f13_di" bpmnElement="AC-02.5_f13">
+        <di:waypoint x="515" y="360" />
+        <di:waypoint x="600" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f14_di" bpmnElement="AC-02.5_f14">
+        <di:waypoint x="490" y="385" />
+        <di:waypoint x="490" y="450" />
+        <di:waypoint x="600" y="450" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f15_di" bpmnElement="AC-02.5_f15">
+        <di:waypoint x="490" y="385" />
+        <di:waypoint x="490" y="540" />
+        <di:waypoint x="647" y="540" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f16_di" bpmnElement="AC-02.5_f16">
+        <di:waypoint x="730" y="270" />
+        <di:waypoint x="840" y="270" />
+        <di:waypoint x="840" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f17_di" bpmnElement="AC-02.5_f17">
+        <di:waypoint x="730" y="360" />
+        <di:waypoint x="815" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f18_di" bpmnElement="AC-02.5_f18">
+        <di:waypoint x="730" y="450" />
+        <di:waypoint x="840" y="450" />
+        <di:waypoint x="840" y="385" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f19_di" bpmnElement="AC-02.5_f19">
+        <di:waypoint x="865" y="360" />
+        <di:waypoint x="897" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f20_di" bpmnElement="AC-02.5_f20">
+        <di:waypoint x="1033" y="715" />
+        <di:waypoint x="1125" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f21_di" bpmnElement="AC-02.5_f21">
+        <di:waypoint x="1255" y="715" />
+        <di:waypoint x="1347" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f22_di" bpmnElement="AC-02.5_f22">
+        <di:waypoint x="973" y="865" />
+        <di:waypoint x="1125" y="865" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f23_di" bpmnElement="AC-02.5_f23">
+        <di:waypoint x="1255" y="865" />
+        <di:waypoint x="1347" y="865" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f24_di" bpmnElement="AC-02.5_f24">
+        <di:waypoint x="1015" y="151" />
+        <di:waypoint x="1015" y="697" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f25_di" bpmnElement="AC-02.5_f25">
+        <di:waypoint x="955" y="151" />
+        <di:waypoint x="955" y="847" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f26_di" bpmnElement="AC-02.5_f26">
+        <di:waypoint x="730" y="248" />
+        <di:waypoint x="977" y="248" />
+        <di:waypoint x="977" y="715" />
+        <di:waypoint x="997" y="715" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f27_di" bpmnElement="AC-02.5_f27">
+        <di:waypoint x="730" y="390" />
+        <di:waypoint x="892" y="390" />
+        <di:waypoint x="892" y="865" />
+        <di:waypoint x="937" y="865" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f28_di" bpmnElement="AC-02.5_f28">
+        <di:waypoint x="1190" y="679" />
+        <di:waypoint x="1190" y="133" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.5_f29_di" bpmnElement="AC-02.5_f29">
+        <di:waypoint x="1255" y="865" />
+        <di:waypoint x="1300" y="865" />
+        <di:waypoint x="1300" y="649" />
+        <di:waypoint x="1202" y="649" />
+        <di:waypoint x="1202" y="131" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
