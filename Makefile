@@ -69,9 +69,10 @@ restore: ## Restaura um backup e troca o banco (FILE=/backups/... | latest | rem
 check-isolation: ## Auditoria de isolamento entre imobiliárias (RLS) com o papel da aplicação
 	bash scripts/check_isolation.sh
 
-check-piloto: ## Conferência antes do piloto: migrações, configuração, marca, contraste e a imobiliária (SLUG=rita-imoveis)
+check-piloto: ## Conferência antes do piloto: migrações, configuração, marca, app móvel (push, SSE, RLS) e a imobiliária (SLUG=rita-imoveis)
 	$(COMPOSE) run --rm -T migrate python -m app.piloto migracoes
 	$(COMPOSE) exec -T scheduler python -m app.piloto conferir $(if $(SLUG),--slug "$(SLUG)")
+	$(COMPOSE) exec -T caddy cat /etc/caddy/Caddyfile | $(COMPOSE) exec -T scheduler python -m app.piloto caddy -
 
 restore-drill: ## Exercício de restauração (RTO): restaura o último backup num banco à parte, confere e apaga
 	$(COMPOSE) exec -T backup restore-backup "$(or $(FILE),latest)"
@@ -109,6 +110,9 @@ test-unit: ## Só testes de unidade (sem Postgres/Redis)
 test-deps-up: ## Postgres e Redis de teste (portas 55432 e 56379)
 	$(TEST_COMPOSE) up -d --wait
 
+# tests/system/test_backup_restore.py cria bancos como superusuário: precisa de
+# TEST_DATABASE_ADMIN_URL (padrão postgres:postgres@localhost:55432, o mesmo de test-deps-up e
+# test-deps-local). Com outro Postgres de teste, exporte a URL do superusuário dele.
 test-deps-local: ## Postgres e Redis de teste SEM Docker (sandbox de agente); --reset: RESET=1
 	bash scripts/test-deps-local.sh $(if $(RESET),--reset,)
 

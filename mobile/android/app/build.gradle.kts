@@ -64,3 +64,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Push (D099): google-services.json fica fora do Git (o CI o recria de um segredo). Sem ele, o
+// plugin não entra e o app sobe sem push (lib/core/push_fcm.dart cai no NoPushService).
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}

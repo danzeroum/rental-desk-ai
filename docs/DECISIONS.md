@@ -2592,3 +2592,54 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Alternativas:** reaproveitar a sessão por cookie do painel no app (sem refresh rotativo, CSRF
   em app nativo, revogação por aparelho ruim); WebSocket em vez de SSE (bidirecional sem
   necessidade, mais difícil atrás do Caddy e no mobile); polling (atraso e bateria).
+
+## D099 · Push real (FCM HTTP v1) com fallback seguro e higiene de tokens
+
+- **Contexto:** a Fase 0 (D098) deixou o envio FCM pronto, mas com `PUSH_PROVIDER=fcm` mal
+  configurado o servidor caía calado no fake (a equipe só descobriria no piloto), o app não
+  tinha cliente Firebase, e a regra de plantão do push cortava em pausa também os avisos da
+  conversa e da visita da própria pessoa, contrariando a decisão fechada "a pausa só tira dos
+  alertas de passagem nova". O `check-piloto` não olhava a camada do app.
+- **Opção escolhida:**
+  - **Servidor:** `FcmPushSender` com cliente HTTP injetável e reaproveitado, timeouts curtos
+    (5 s, conexão 3 s), access token OAuth2 em cache com renovação 5 min antes de vencer e um
+    único pedido para envios simultâneos; 401 descarta o token em cache. `PUSH_PROVIDER=fcm` com
+    `FCM_PROJECT_ID` vazio ou arquivo ausente/ilegível/inválido **não sobe**
+    (`PushConfigError`); `fake` continua o padrão. A conta de serviço fica em
+    `deploy/secrets/fcm.json`, montada só leitura em `/run/secrets/push`.
+  - **Conteúdo:** `PushMessage` recusa na criação qualquer chave fora de `type`,
+    `conversation_id`, `handoff_id` e `visit_id`, e id que não seja UUID. `passagem.criada`
+    passa a levar `handoff_id`. Mantido `type` (e não `event_type`) para casar com o SSE.
+  - **Quem recebe:** passagem nova só para quem está `online`; mensagem do cliente para quem
+    assumiu a conversa (mesmo em pausa) e gestores online; visita confirmada (novo) para o
+    corretor dono (mesmo em pausa) e gestores online, menos quem confirmou.
+  - **Higiene:** `UNREGISTERED`, `SENDER_ID_MISMATCH` e `INVALID_ARGUMENT` **apontando o campo
+    `message.token`** apagam o aparelho na sessão RLS da imobiliária (papel da aplicação, sem
+    `BYPASSRLS`). `INVALID_ARGUMENT` sobre outro campo é erro nosso de payload e não apaga nada
+    (apagar todos os aparelhos por um bug seria pior). Log sem o token.
+  - **Logout:** `DELETE /api/v1/app/devices` com o token no corpo (fora do log de acesso), com
+    auditoria `app_device_removed`; a forma antiga com o token no caminho fica para apps já
+    instalados.
+  - **App:** `firebase_core` + `firebase_messaging` (dependências nativas, registradas aqui).
+    Firebase só com `--dart-define=PUSH_FCM=true` **e** a configuração nativa no build
+    (`google-services.json` aplica o plugin Gradle só se existir; `GoogleService-Info.plist` é
+    copiado por uma fase de script opcional do Xcode); faltando qualquer um, demonstração ou
+    testes: `NoPushService`. O Firebase fica atrás de `MessagingPort` (testável sem plugin).
+    Permissão pedida logo depois do login; troca de token reenviada; toque guardado até haver
+    sessão e o PIN estar desbloqueado.
+  - **Token clássico:** o firebase_messaging 17 marcou `getToken`/`onTokenRefresh` como
+    obsoletos em favor do registro por FID (`register`/`onRegistered`). O FID não é o alvo
+    `message.token` que o servidor usa; a migração exige mudar os dois lados juntos e fica para
+    quando o envio por FID estiver documentado e testado. Até lá, uso explícito com
+    `ignore: deprecated_member_use`.
+  - **Operação:** `check-piloto` ganhou variáveis do app (só presença), push, 0024 com FORCE RLS
+    e papel sem BYPASSRLS, `/api/v1/app/auth/me` em 401 no envelope, Redis pub/sub de ida e volta
+    e o Caddyfile em uso (`flush_interval -1` no SSE, fora da compressão).
+  - **Teste do backup:** `scripts/test-deps-local.sh` define a senha de teste do superusuário
+    (igual ao `docker-compose.test.yml`), que `tests/system/test_backup_restore.py` usa.
+- **Alternativas:** inicializar o Firebase por `FirebaseOptions` vindas de `--dart-define`
+  (dispensa os arquivos nativos, mas espalha ids do projeto em parâmetros de build e foge do
+  caminho documentado do Firebase); `firebase_options.dart` gerado pelo `flutterfire configure`
+  (arquivo ignorado pelo Git: importá-lo quebraria o build de quem não o tem); seguir no fake
+  quando o `fcm` está mal configurado (esconde o problema até o piloto); apagar o aparelho em
+  qualquer `INVALID_ARGUMENT` (um payload errado apagaria todos).

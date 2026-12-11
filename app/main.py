@@ -129,6 +129,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             await app_events.drain()
             app_events.configure(None)
+            await app.state.push.aclose()
             await app.state.redis.aclose()
             await app.state.db_engine.dispose()
             log.info("app_encerrado")

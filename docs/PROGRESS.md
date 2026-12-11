@@ -28,7 +28,56 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Página pública /fluxo com os processos explicados (D094) | ✅ concluído | PR próprio | site |
 | Arquitetura de processos em níveis, com DMN (D095) | ✅ concluído | PR próprio | documentação e site |
 | Fase 0 do app móvel · API `/api/v1/app/*` (D098) | ✅ concluído | PR próprio | entra na próxima versão |
+| Push real (FCM) e endurecimento do piloto (D099) | ✅ concluído (ativação depende do projeto Firebase) | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
+
+---
+
+## Push real (FCM) e endurecimento do piloto (D099) — 11/12/2026
+
+### Entregue
+- `FcmPushSender` (FCM HTTP v1): OAuth2 da conta de serviço com token em cache (renova 5 min
+  antes, um pedido para envios simultâneos), cliente HTTP injetável, timeouts curtos, erro
+  passageiro sem derrubar a ação, aparelho morto apagado sob FORCE RLS sem `BYPASSRLS`.
+  `PUSH_PROVIDER=fcm` mal configurado não sobe; `fake` segue o padrão. `PushMessage` só aceita
+  `type` e ids (UUID).
+- Regra de plantão do push alinhada à decisão fechada: pausa só corta a passagem nova; conversa
+  assumida e visita confirmada (aviso novo) chegam ao dono mesmo em pausa.
+- `DELETE /api/v1/app/devices` com o token no corpo (+ auditoria `app_device_removed`).
+- Conta de serviço em `deploy/secrets/fcm.json` (montada só leitura, fora do Git).
+- App: `FcmPushService` atrás de `MessagingPort`, Firebase só com `PUSH_FCM=true` e arquivo
+  nativo no build (fallback `NoPushService`), permissão depois do login, troca de token, saída
+  apaga o aparelho, toque abre conversa/agenda só depois do login e do PIN. CI recria os
+  arquivos do Firebase a partir de segredos, quando existirem.
+- `make check-piloto`: variáveis do app (sem valores), push, 0024 com FORCE RLS, `/auth/me` em
+  401 no envelope, Redis pub/sub, Caddyfile em uso com `flush_interval -1`.
+- Teste do backup: causa dos 2 erros era a senha do superusuário ausente no Postgres de teste
+  sem Docker; `scripts/test-deps-local.sh` agora a define (igual ao Docker); pré-requisito
+  documentado no `Makefile` e no runbook.
+- Docs: D099, runbook ("Ligar o push"), `push-notificacoes.md`, `distribuicao.md` (Data safety e
+  App Privacy), contrato (seção Push e `DELETE /devices`).
+
+### Verificado
+- Testes novos: `test_fcm_push` (30: OAuth2 e cache, payload sem PII, 429/5xx, tokens mortos,
+  `INVALID_ARGUMENT` de payload que não apaga, falha rápida de configuração), `test_piloto_app`
+  (13 + 4 com banco/Redis/API reais) e `test_push_delivery` (6: aparelho morto apagado sob FORCE
+  RLS sem BYPASSRLS, logs sem token, FCM 503 sem derrubar a confirmação da visita, regra de
+  plantão, isolamento, logout pelo corpo com auditoria).
+- Suíte completa (`pytest tests/unit tests/integration tests/system`): **2459 passaram, 2
+  ignorados de propósito, 0 erros** — os 2 erros de `test_backup_restore.py` deixaram de ocorrer.
+- `ruff`, `ruff format --check`, `mypy` (375 arquivos), `shellcheck`, `bandit`, `semgrep`
+  (p/python, p/dockerfile, p/secrets em `app`, `scripts`, `deploy`, `tests`: 0 achados),
+  `make mapa --check`; gitleaks 8.28 em modo pasta: só 4 achados antigos já do `main`.
+- Flutter: `flutter analyze` sem avisos; `flutter test` 230 passando; `make app-smoke` verde.
+- Não verificável aqui (sem Android SDK nem Xcode): build Android com o plugin
+  `google-services` 4.4.2 e a fase "Firebase (opcional)" no Xcode — os `project.pbxproj` foram
+  conferidos por parser e o script, executado com e sem o plist; o CI do app compila os dois.
+
+### Depende de humano
+- [ ] Projeto Firebase, chave APNs (.p8), arquivos `google-services.json` /
+  `GoogleService-Info.plist` e conta de serviço (checklist no PR e no runbook).
+- [ ] Capacidades Push Notifications e Remote notifications no Xcode (iOS e macOS).
+- [ ] Revisão jurídica dos textos de privacidade das lojas.
 
 ---
 

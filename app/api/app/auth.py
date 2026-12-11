@@ -58,9 +58,12 @@ class LogoutIn(BaseModel):
     refresh_token: str | None = Field(default=None, max_length=256)
 
 
-class DeviceIn(BaseModel):
-    platform: DevicePlatform
+class DeviceTokenIn(BaseModel):
     token: str = Field(min_length=20, max_length=4096)
+
+
+class DeviceIn(DeviceTokenIn):
+    platform: DevicePlatform
 
 
 def _auth(request: Request) -> AuthService:
@@ -207,12 +210,29 @@ async def register_device(ctx: Ctx, body: DeviceIn) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.delete("/devices/{token}", status_code=status.HTTP_204_NO_CONTENT)
-async def unregister_device(ctx: Ctx, token: str) -> Response:
-    async with ctx.db() as session:
-        await session.execute(
-            delete(AppDevice).where(
-                AppDevice.token_hash == hash_token(token), AppDevice.user_id == ctx.user_id
-            )
-        )
+@router.delete("/devices", status_code=status.HTTP_204_NO_CONTENT)
+async def unregister_device(ctx: Ctx, body: DeviceTokenIn) -> Response:
+    """Logout do app: o token vai no corpo, não no caminho (não aparece em log de acesso)."""
+    await _forget_device(ctx, body.token)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/devices/{token}", status_code=status.HTTP_204_NO_CONTENT)
+async def unregister_device_by_path(ctx: Ctx, token: str) -> Response:
+    """Forma antiga (Fase 0), mantida para versões do app já instaladas."""
+    await _forget_device(ctx, token)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+async def _forget_device(ctx: AppContext, token: str) -> None:
+    async with ctx.db() as session:
+        removed = await session.scalar(
+            delete(AppDevice)
+            .where(AppDevice.token_hash == hash_token(token), AppDevice.user_id == ctx.user_id)
+            .returning(AppDevice.platform)
+        )
+        if removed is not None:
+            await append_audit(
+                session, tenant_id=ctx.tenant_id, event_type="app_device_removed",
+                payload={"user_id": str(ctx.user_id), "platform": removed},
+            )  # fmt: skip

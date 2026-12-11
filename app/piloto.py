@@ -3,6 +3,11 @@
     python -m app.piloto conferir [--slug rita-imoveis]   # no contêiner do scheduler
     python -m app.piloto migracoes                         # no contêiner `migrate` (papel dono)
     python -m app.piloto estatico                          # só arquivos: marca, textos, contraste
+    python -m app.piloto caddy -                           # Caddyfile em uso, pela entrada padrão
+
+`conferir` inclui a camada do app móvel (`app.piloto_app`): variáveis, push, migração 0024 com
+FORCE RLS, `/api/v1/app/auth/me` em 401 no envelope (`--app-url`, padrão http://app:8000) e
+Redis pub/sub.
 
 Cada item sai como OK, AVISO ou FALHA; qualquer FALHA devolve código 1. As conferências de
 arquivo não abrem conexão; as de banco usam o papel da aplicação (com RLS), menos a de migrações,
@@ -18,8 +23,6 @@ import re
 import sys
 import uuid
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
-from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +41,10 @@ from app.core.rls import scoped_session_factory, tenant_session
 from app.demo import existing_tenant
 from app.models import Tenant, TenantMember, WhatsAppAccount
 from app.models.enums import TenantStatus
+from app.piloto_app import DEFAULT_APP_URL, check_app_layer, check_caddyfile
+from app.piloto_base import Check, Level, fail, ok, warn
+
+__all__ = ["Check", "Level", "conferir", "fail", "main", "ok", "warn"]
 
 APP = Path(__file__).resolve().parent
 ROOT = APP.parent
@@ -77,31 +84,6 @@ _VAR = re.compile(r"--([a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6}\b|var\(--[a-z0-9-]+\))"
 DARK = "@media (prefers-color-scheme: dark)"
 SHORT_HEX = 3
 SRGB_KNEE = 0.03928  # fórmula de luminância relativa do WCAG 2.1
-
-
-class Level(StrEnum):
-    OK = "OK"
-    WARN = "AVISO"
-    FAIL = "FALHA"
-
-
-@dataclass(frozen=True)
-class Check:
-    name: str
-    level: Level
-    detail: str = ""
-
-
-def ok(name: str, detail: str = "") -> Check:
-    return Check(name, Level.OK, detail)
-
-
-def warn(name: str, detail: str) -> Check:
-    return Check(name, Level.WARN, detail)
-
-
-def fail(name: str, detail: str) -> Check:
-    return Check(name, Level.FAIL, detail)
 
 
 # --- Cores e contraste -----------------------------------------------------------------------
@@ -384,13 +366,14 @@ async def check_tenant(settings: Settings, slug: str) -> list[Check]:
 # --- Saída -----------------------------------------------------------------------------------
 
 
-async def conferir(slug: str | None) -> list[Check]:
+async def conferir(slug: str | None, app_url: str = DEFAULT_APP_URL) -> list[Check]:
     checks = static_checks()
     settings, loaded = load_settings()
     checks += loaded
     if settings is None:
         return checks
     checks += await check_services(settings)
+    checks += await check_app_layer(settings, os.environ, app_url)
     if slug:
         checks += await check_tenant(settings, slug)
     return checks
@@ -410,6 +393,11 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     full = commands.add_parser("conferir", help="tudo, menos migrações (contêiner scheduler)")
     full.add_argument("--slug", help="imobiliária do piloto (ex.: rita-imoveis)")
+    full.add_argument(
+        "--app-url", default=DEFAULT_APP_URL, help=f"API vista de dentro (padrão {DEFAULT_APP_URL})"
+    )
+    caddy = commands.add_parser("caddy", help="Caddyfile em uso (arquivo, ou - para a entrada)")
+    caddy.add_argument("arquivo", help="caminho do Caddyfile ou - (lido da entrada padrão)")
     commands.add_parser("migracoes", help="banco na última migração (contêiner migrate)")
     commands.add_parser("estatico", help="só arquivos: marca, textos e contraste")
     return parser
@@ -420,12 +408,19 @@ async def _run(args: argparse.Namespace) -> list[Check]:
         return await check_migrations(os.environ.get("DATABASE_MIGRATION_URL"))
     if args.command == "estatico":
         return static_checks()
-    return await conferir(args.slug)
+    return await conferir(args.slug, args.app_url)
+
+
+def _caddy(path: str) -> list[Check]:
+    """Caddyfile do contêiner do Caddy (`make check-piloto` passa pela entrada padrão)."""
+    content = sys.stdin.read() if path == "-" else Path(path).read_text(encoding="utf-8")
+    return check_caddyfile(content)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
-    output, code = report(asyncio.run(_run(args)))
+    checks = _caddy(args.arquivo) if args.command == "caddy" else asyncio.run(_run(args))
+    output, code = report(checks)
     print(output)  # noqa: T201 - saída do comando
     return code
 

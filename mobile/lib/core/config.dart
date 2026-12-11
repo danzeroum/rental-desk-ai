@@ -5,17 +5,24 @@
 ///   (`localhost`, `127.0.0.1`) ou o emulador Android (`10.0.2.2`), para rodar contra o backend
 ///   local: `flutter run --dart-define=API_BASE_URL=http://localhost:8000`.
 /// - `DEMO_MODE=true`: força o backend de demonstração embutido (dados fictícios em memória).
+/// - `PUSH_FCM=true`: liga o push pelo Firebase. Só tem efeito com `google-services.json` /
+///   `GoogleService-Info.plist` no build (fora do Git; ver `docs/push-notificacoes.md`); sem
+///   eles, ou em modo demonstração, o app segue sem push.
 library;
 
 import 'package:flutter/foundation.dart';
 
 class AppConfig {
-  const AppConfig({required this.apiBaseUrl, required this.demoMode});
+  const AppConfig({required this.apiBaseUrl, required this.demoMode, this.pushEnabled = false});
 
   factory AppConfig.fromEnvironment() {
     const url = String.fromEnvironment('API_BASE_URL');
     const demo = bool.fromEnvironment('DEMO_MODE');
-    return AppConfig.parse(url, demo: demo, debug: kDebugMode);
+    const push = bool.fromEnvironment('PUSH_FCM');
+    final config = AppConfig.parse(url, demo: demo, debug: kDebugMode);
+    return push && !config.demoMode
+        ? AppConfig(apiBaseUrl: config.apiBaseUrl, demoMode: false, pushEnabled: true)
+        : config;
   }
 
   /// Valida a URL do build. Configuração insegura é erro de build: o app não sobe com ela.
@@ -32,6 +39,9 @@ class AppConfig {
 
   /// Sem backend configurado, o app roda com o backend de demonstração embutido.
   final bool demoMode;
+
+  /// Build com Firebase (`PUSH_FCM=true`); nunca no modo demonstração.
+  final bool pushEnabled;
 
   static const appName = 'Assistente Certo';
   static const privacyPolicyUrl = 'https://buildtovalue.com.br/privacidade';

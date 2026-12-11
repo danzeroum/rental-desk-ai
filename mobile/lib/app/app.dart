@@ -2,14 +2,18 @@
 /// PIN ao voltar do segundo plano.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/config.dart';
+import '../core/push.dart';
 import '../core/theme/farol.dart';
 import '../features/auth/app_lock.dart';
 import '../features/auth/auth_controller.dart';
 import 'providers.dart';
+import 'push_navigation.dart';
 import 'realtime.dart';
 import 'router.dart';
 
@@ -22,11 +26,14 @@ class AssistenteCertoApp extends ConsumerStatefulWidget {
 
 class _AssistenteCertoAppState extends ConsumerState<AssistenteCertoApp> {
   late final AppLifecycleListener _lifecycle;
+  late final PushNavigator _pushNav;
+  StreamSubscription<PushTap>? _taps;
 
   @override
   void initState() {
     super.initState();
     ref.read(realtimeProvider); // assina o stream assim que houver sessão
+    _listenPushTaps();
     Future.microtask(() async {
       await ref.read(appLockProvider.notifier).load();
       await ref.read(authControllerProvider.notifier).restore();
@@ -37,8 +44,34 @@ class _AssistenteCertoAppState extends ConsumerState<AssistenteCertoApp> {
     );
   }
 
+  /// Toque em notificação: espera login e PIN; depois abre a tela (ver `push_navigation.dart`).
+  void _listenPushTaps() {
+    // Depois da rota atual se acomodar (o login também redireciona ao mudar de estado).
+    _pushNav = PushNavigator(
+      go: (location) => Future(() {
+        if (mounted) ref.read(routerProvider).go(location);
+      }),
+    );
+    _taps = ref
+        .read(pushServiceProvider)
+        .taps
+        .listen(
+          (tap) => _pushNav.onTap(tap, ref.read(authControllerProvider), ref.read(appLockProvider)),
+        );
+    ref
+      ..listenManual(authControllerProvider, (previous, next) {
+        if (previous is SignedIn && next is SignedOut) _pushNav.signedOut();
+        _pushNav.flush(next, ref.read(appLockProvider));
+      })
+      ..listenManual(
+        appLockProvider,
+        (_, next) => _pushNav.flush(ref.read(authControllerProvider), next),
+      );
+  }
+
   @override
   void dispose() {
+    _taps?.cancel();
     _lifecycle.dispose();
     super.dispose();
   }

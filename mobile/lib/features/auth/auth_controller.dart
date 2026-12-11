@@ -45,11 +45,15 @@ class SignedIn extends AuthState {
 
 class AuthController extends Notifier<AuthState> {
   StreamSubscription<void>? _ended;
+  StreamSubscription<String>? _tokenRefresh;
 
   @override
   AuthState build() {
     _ended = ref.watch(sessionBusProvider).ended.listen((_) => _forceSignOut());
-    ref.onDispose(() => _ended?.cancel());
+    ref.onDispose(() {
+      _ended?.cancel();
+      _tokenRefresh?.cancel();
+    });
     return const AuthLoading();
   }
 
@@ -115,16 +119,49 @@ class AuthController extends Notifier<AuthState> {
     unawaited(_registerPush());
   }
 
+  /// Logo depois do login: pede permissão, registra o aparelho e passa a acompanhar a troca
+  /// de token do FCM enquanto a sessão durar.
   Future<void> _registerPush() async {
     final push = ref.read(pushServiceProvider);
+    _tokenRefresh ??= push.tokenRefreshes.listen(_onTokenRefresh);
     try {
       final token = await push.register();
       if (token == null) return;
-      await ref.read(apiProvider).registerDevice(platform: push.platform, token: token);
-      await ref.read(secureStoreProvider).write(StoreKeys.pushToken, token);
+      await _saveDevice(token);
     } on Object catch (e, st) {
       AppLog.error('push_registro', e, st);
     }
+  }
+
+  Future<void> _onTokenRefresh(String token) async {
+    if (state is! SignedIn) return;
+    try {
+      await _saveDevice(token);
+    } on Object catch (e, st) {
+      AppLog.error('push_troca_token', e, st);
+    }
+  }
+
+  /// Registra o token e, se mudou, tira o antigo do servidor (o FCM já não entrega nele).
+  Future<void> _saveDevice(String token) async {
+    final store = ref.read(secureStoreProvider);
+    final api = ref.read(apiProvider);
+    final previous = await store.read(StoreKeys.pushToken);
+    await api.registerDevice(platform: ref.read(pushServiceProvider).platform, token: token);
+    await store.write(StoreKeys.pushToken, token);
+    if (previous != null && previous != token) {
+      try {
+        await api.unregisterDevice(previous);
+      } on ApiException {
+        // o servidor apaga sozinho o token que o FCM recusar
+      }
+    }
+    AppLog.event('push_aparelho_registrado');
+  }
+
+  void _stopPush() {
+    unawaited(_tokenRefresh?.cancel());
+    _tokenRefresh = null;
   }
 
   void cancelLogin() => state = const SignedOut();
@@ -144,16 +181,22 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    _stopPush();
     final store = ref.read(secureStoreProvider);
-    final push = await store.read(StoreKeys.pushToken);
+    final token = await store.read(StoreKeys.pushToken);
     final api = ref.read(apiProvider);
-    if (push != null) {
+    if (token != null) {
       try {
-        await api.unregisterDevice(push);
+        await api.unregisterDevice(token);
       } on ApiException {
         // segue: o servidor também apaga tokens de push na revogação.
       }
       await store.delete(StoreKeys.pushToken);
+    }
+    try {
+      await ref.read(pushServiceProvider).forget();
+    } on Object catch (e, st) {
+      AppLog.error('push_esquecer', e, st);
     }
     await api.logout();
     state = const SignedOut();
@@ -161,6 +204,7 @@ class AuthController extends Notifier<AuthState> {
 
   void _forceSignOut() {
     if (state is SignedOut) return;
+    _stopPush();
     state = const SignedOut(message: 'Sua sessão foi encerrada. Entre de novo para continuar.');
   }
 }

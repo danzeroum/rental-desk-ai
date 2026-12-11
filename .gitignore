@@ -22,3 +22,7 @@ relatorios/
 ACESSO-LOCAL.md
 teste-local.log
 tmp/
+
+# Credenciais montadas nos contêineres (conta de serviço do Firebase etc.): nunca versionar
+deploy/secrets/*
+!deploy/secrets/README.md

@@ -84,7 +84,11 @@ ou `whatsapp_disconnected` com o operador, sem token nem telefone.
 
 **Piloto com chip de teste (D090), em ordem:**
 1. `make check-piloto SLUG=<slug-da-imobiliária>`: migrações, configuração, Postgres, Redis,
-   marca, contraste e a imobiliária (situação, número, planilha aprovada, equipe com WhatsApp).
+   marca, contraste, a camada do app móvel (variáveis `APP_JWT_SECRET`/`APP_JWT_ISSUER`/
+   `PUSH_PROVIDER` sem mostrar valores, push, migração 0024 com FORCE RLS em `app_session` e
+   `app_device`, `/api/v1/app/auth/me` respondendo 401 `UNAUTHENTICATED`, Redis pub/sub e o
+   Caddyfile em uso com `flush_interval -1` no SSE) e a imobiliária (situação, número,
+   planilha aprovada, equipe com WhatsApp).
    Qualquer FALHA devolve código 1; AVISO é decisão sua. "Em implantação" quer dizer que o
    assistente ainda não responde: inicie o modo sombra (painel > Implantação > Situação e modo
    sombra) antes do teste.
@@ -168,10 +172,7 @@ entram; operador usa o painel. Cada pessoa precisa ter o autenticador (TOTP) cad
    (aleatório, obrigatório em produção: sem ele o app não sobe), `APP_JWT_ISSUER` e
    `PUSH_PROVIDER=fake`. Nada do que já está lá muda. Trocar o segredo derruba todos os access
    tokens (o app renova pelo refresh na hora).
-2. Push: deixe `PUSH_PROVIDER=fake` até existir o projeto Firebase. Com ele, salve a chave JSON
-   da conta de serviço (papel "Firebase Cloud Messaging API Admin") fora do repositório, monte no
-   contêiner e defina `PUSH_PROVIDER=fcm`, `FCM_PROJECT_ID` e `FCM_CREDENTIALS_FILE` (caminho
-   dentro do contêiner).
+2. Push: deixe `PUSH_PROVIDER=fake` até existir o projeto Firebase (abaixo, "Ligar o push").
 3. `make migrate` aplica a 0024 (`app_session`, `app_device`, plantão, `client_id`, observação do
    bloqueio). Volta: `alembic downgrade 0023`.
 4. Recarregue o Caddy para o SSE sair sem buffer (`flush_interval -1` em `/api/v1/app/stream`):
@@ -181,14 +182,50 @@ entram; operador usa o painel. Cada pessoa precisa ter o autenticador (TOTP) cad
 (push) e aprovação na Meta dos modelos `retomada_atendimento` e `retomada_visita`
 (`docs/whatsapp-templates.md`).
 
+**Ligar o push (FCM), no dia em que o projeto Firebase existir (D099):**
+
+1. Firebase → Configurações do projeto → Contas de serviço → "Gerar nova chave privada". O papel
+   precisa ser "Firebase Cloud Messaging API Admin" (o padrão do Admin SDK serve).
+2. Copie o JSON para o servidor, **fora do Git**, com dono e permissão do usuário do contêiner:
+   ```bash
+   install -m 0400 -o 10001 -g 10001 ~/Downloads/<projeto>-firebase-adminsdk.json deploy/secrets/fcm.json
+   ```
+   A pasta `deploy/secrets/` é montada só leitura em `/run/secrets/push` no app, worker e
+   scheduler; tudo nela, menos o README, é ignorado pelo Git.
+3. No `.env`:
+   ```
+   PUSH_PROVIDER=fcm
+   FCM_PROJECT_ID=<id do projeto no Firebase>
+   FCM_CREDENTIALS_FILE=/run/secrets/push/fcm.json
+   ```
+4. `make up` (recria app, worker e scheduler). Com `fcm` e arquivo ausente, ilegível ou
+   inválido, **o processo não sobe** e o log diz o motivo (`credencial_fcm_invalida`): volte a
+   `PUSH_PROVIDER=fake` para subir sem push enquanto corrige.
+5. `make check-piloto`: a linha `push` precisa sair `OK FCM do projeto <id>, conta de serviço
+   legível`.
+6. Teste: entre no app com um build `PUSH_FCM=true` (`mobile/docs/push-notificacoes.md`), aceite
+   as notificações, deixe o app em segundo plano e gere uma passagem (cliente de teste fora da
+   equipe pedindo corretor). O log do worker mostra o envio; nada de nome, telefone ou texto.
+7. Volta: `PUSH_PROVIDER=fake` e `make up`. Os aparelhos registrados ficam (cifrados); nada se
+   perde.
+
+**Quem recebe push:** `passagem.criada` vai à equipe no plantão (`online`; a pausa corta só
+este aviso); `mensagem.nova` do cliente vai a quem assumiu a conversa (mesmo em pausa) e aos
+gestores no plantão; visita confirmada vai ao corretor dono (mesmo em pausa) e aos gestores no
+plantão, menos quem confirmou. Erro passageiro do Firebase (rede, 429, 5xx) não desfaz nada:
+fica no log `push_nao_entregue` e o próximo evento tenta de novo. Token recusado
+(`UNREGISTERED` e afins) apaga o aparelho na hora (`aparelhos_descartados`).
+
 **No dia a dia:**
 - Celular perdido ou pessoa saindo: o gestor encerra as sessões no app (Equipe → Encerrar
   sessões) ou remove a pessoa. Vale na hora, inclusive no tempo real. Trilha
   `app_sessions_revoked`.
 - "Sessão encerrada por segurança" sem ninguém ter pedido: um refresh antigo foi reapresentado
   (`REFRESH_REUSED`) e a família foi revogada. A pessoa entra de novo; se repetir, troque a senha.
-- Push não chega: confira o plantão da pessoa (`pausa` não recebe), se o aparelho está
-  registrado (`app_device`) e o log `push_nao_entregue` / `aparelhos_descartados`.
+- Push não chega: confira `make check-piloto` (linha `push`), se o build do app é `PUSH_FCM=true`
+  com o arquivo do Firebase, se a pessoa aceitou as notificações, o plantão (`pausa` não recebe
+  passagem nova), se o aparelho está registrado (`app_device`) e o log `push_nao_entregue` /
+  `aparelhos_descartados`.
 - Logs: `app_login`, `app_stream_aberto`, `evento_app_nao_publicado`, `push_falhou`. Nenhum leva
   nome, telefone ou texto de mensagem.
 
@@ -467,6 +504,13 @@ minuto: ele avisa se a VPS inteira cair, coisa que o próprio sistema não conse
   contato; nenhum telefone) no volume `erasures`, fora do banco. O backup copia o livro para
   `/backups/erasures.jsonl` e para a cópia externa. Não apague o volume `erasures`. Para reaplicar à
   mão: `docker compose ... run --rm scheduler python -m app.cli replay-erasures`.
+- **Teste automatizado do backup** (`tests/system/test_backup_restore.py`): roda os scripts de
+  verdade e cria bancos como **superusuário** do Postgres de teste. Pré-requisito:
+  `TEST_DATABASE_ADMIN_URL` (padrão `postgresql://postgres:postgres@localhost:55432/postgres`),
+  que já vale para `make test-deps-up` (Docker) e `make test-deps-local` (sem Docker; o script
+  define essa senha de teste). Com outro Postgres de teste, exporte a URL do superusuário dele;
+  sem ela o teste falha com `password authentication failed for user "postgres"` (não é
+  defeito do backup).
 
 ## Falhas
 

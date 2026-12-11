@@ -223,9 +223,10 @@ class HttpAppApi implements AppApi {
     (_) {},
   );
 
+  /// O token vai no corpo, não no caminho: não aparece em log de acesso.
   @override
   Future<void> unregisterDevice(String token) =>
-      _call(() => _dio.delete<dynamic>('/devices/${Uri.encodeComponent(token)}'), (_) {});
+      _call(() => _dio.delete<dynamic>('/devices', data: {'token': token}), (_) {});
 
   // --- passagens e conversa
 

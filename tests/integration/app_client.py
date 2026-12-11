@@ -83,8 +83,10 @@ class AppClient:
     def put(self, path: str, body: Any = None, *, token: str | None = None) -> Response:
         return self.http.put(f"{API}{path}", json=body, headers=self._headers(token))
 
-    def delete(self, path: str, *, token: str | None = None) -> Response:
-        return self.http.delete(f"{API}{path}", headers=self._headers(token))
+    def delete(
+        self, path: str, body: dict[str, Any] | None = None, *, token: str | None = None
+    ) -> Response:
+        return self.http.request("DELETE", f"{API}{path}", json=body, headers=self._headers(token))
 
     def totp(self, person: Person) -> str:
         self.clock.advance(seconds=30)  # cada código vale uma vez por passo

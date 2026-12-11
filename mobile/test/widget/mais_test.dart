@@ -5,30 +5,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../helpers.dart';
 
-Future<void> enablePin(WidgetTester tester, String pin) async {
-  await tapText(tester, 'Mais');
-  await tester.tap(find.byKey(const Key('ir-seguranca')));
-  await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('pin-ativo')));
-  await tester.pumpAndSettle();
-  await tester.enterText(find.byKey(const Key('novo-pin')), pin);
-  await tester.enterText(find.byKey(const Key('repetir-pin')), pin);
-  await tester.tap(find.byKey(const Key('salvar-pin')));
-  await tester.pumpAndSettle();
-}
-
-/// App vai para segundo plano, o tempo passa e ele volta.
-Future<void> background(WidgetTester tester, TestEnv env, Duration away) async {
-  for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden]) {
-    tester.binding.handleAppLifecycleStateChanged(s);
-  }
-  env.clock.advance(away);
-  for (final s in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
-    tester.binding.handleAppLifecycleStateChanged(s);
-  }
-  await tester.pumpAndSettle();
-}
-
 void main() {
   testWidgets('minha disponibilidade: pausa e volta', (tester) async {
     final env = await pumpLoggedIn(tester, corretor);

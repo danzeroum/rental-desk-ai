@@ -60,7 +60,8 @@ código com outro HTTP, campo faltando ou sobrando quebram o teste). Mudou aqui,
 | `POST /auth/logout` | `{refresh_token}` (opcional; vale quando o access já venceu) | `204` (revoga a família) |
 | `GET /auth/me` | — | `Me` |
 | `POST /devices` | `{platform: android\|ios\|macos, token}` | `204` |
-| `DELETE /devices/{token}` | — | `204` |
+| `DELETE /devices` | `{token}` (no corpo: não aparece em log de acesso) | `204` |
+| `DELETE /devices/{token}` | — (forma antiga, mantida para apps já instalados) | `204` |
 
 `TokenPair = {access_token, refresh_token, expires_in, session: Me}`.
 Formato do refresh: `<tenant_id>.<segredo aleatório de 32 bytes>`; o banco guarda só o hash
@@ -160,5 +161,15 @@ Com vários workers, publicar via Redis pub/sub (`app:events:<tenant_id>`). No C
 
 ## Push
 
-Mesmo conteúdo mínimo do SSE: `{type, conversation_id}` + título/corpo genéricos.
-Só para quem está `online` no plantão e tem aparelho registrado. Ver `push-notificacoes.md`.
+Conteúdo mínimo, igual ao do SSE: título e corpo genéricos fixos e `data` só com `type` e ids
+(UUID). O servidor recusa montar um push com qualquer outra chave.
+
+| `type` | `data` | Quem recebe |
+|---|---|---|
+| `passagem.criada` | `{type, handoff_id, conversation_id}` | toda a equipe **no plantão** (`online`) |
+| `mensagem.nova` (só do cliente) | `{type, conversation_id}` | quem assumiu (mesmo em pausa) e gestores no plantão |
+| `visita.atualizada` (só ao ficar confirmada) | `{type, visit_id}` | dono da visita (mesmo em pausa) e gestores no plantão, menos quem confirmou |
+
+Token que o FCM recusa (`UNREGISTERED`, `SENDER_ID_MISMATCH` ou `INVALID_ARGUMENT` no campo do
+token) apaga o aparelho no servidor; o app registra de novo no próximo login ou quando o FCM
+trocar o token (`onTokenRefresh`). Ver `push-notificacoes.md`.

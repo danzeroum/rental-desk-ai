@@ -157,3 +157,28 @@ String tokenFor(DemoServer server, String email, {String? tenantId}) {
 
 String handoffIdOf(DemoServer server, String conversationId) =>
     server.handoffs.values.firstWhere((h) => h.conversationId == conversationId).id;
+
+/// Liga o PIN pela tela Mais → Segurança.
+Future<void> enablePin(WidgetTester tester, String pin) async {
+  await tapText(tester, 'Mais');
+  await tester.tap(find.byKey(const Key('ir-seguranca')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('pin-ativo')));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const Key('novo-pin')), pin);
+  await tester.enterText(find.byKey(const Key('repetir-pin')), pin);
+  await tester.tap(find.byKey(const Key('salvar-pin')));
+  await tester.pumpAndSettle();
+}
+
+/// App vai para segundo plano, o tempo passa e ele volta.
+Future<void> background(WidgetTester tester, TestEnv env, Duration away) async {
+  for (final s in [AppLifecycleState.inactive, AppLifecycleState.hidden]) {
+    tester.binding.handleAppLifecycleStateChanged(s);
+  }
+  env.clock.advance(away);
+  for (final s in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+    tester.binding.handleAppLifecycleStateChanged(s);
+  }
+  await tester.pumpAndSettle();
+}
