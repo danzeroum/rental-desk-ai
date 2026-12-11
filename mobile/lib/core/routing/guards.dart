@@ -47,8 +47,13 @@ String? resolveRedirect(String location, AuthState auth, LockState lock) {
     case ChoosingTenant():
       return path == Paths.chooseTenant ? null : Paths.chooseTenant;
     case SignedIn(:final me):
-      if (lock.locked) return path == Paths.locked ? null : Paths.locked;
-      if (path == Paths.locked || path == Paths.loading || path == '/' ||
+      if (lock.locked) {
+        // Guarda onde a pessoa estava para voltar lá depois do PIN.
+        if (path == Paths.locked) return null;
+        return Uri(path: Paths.locked, queryParameters: {'de': location}).toString();
+      }
+      if (path == Paths.locked) return _returnTo(Uri.parse(location).queryParameters['de']);
+      if (path == Paths.loading || path == '/' ||
           Paths.authFlow.any((p) => _under(path, p))) {
         return Paths.passagens;
       }
@@ -57,4 +62,15 @@ String? resolveRedirect(String location, AuthState auth, LockState lock) {
       }
       return null;
   }
+}
+
+/// Destino depois do desbloqueio: só caminhos internos do app, nunca telas de entrada.
+String _returnTo(String? from) {
+  if (from == null || !from.startsWith('/') || from.startsWith('//')) return Paths.passagens;
+  final path = Uri.parse(from).path;
+  if (path == Paths.locked || path == Paths.loading ||
+      Paths.authFlow.any((p) => _under(path, p))) {
+    return Paths.passagens;
+  }
+  return from;
 }

@@ -214,6 +214,3 @@ class _PropertyPickerState extends ConsumerState<_PropertyPicker> {
     ]);
   }
 }
-
-/// Selo usado na lista de passagens para mostrar o selo de "nova mensagem".
-Selo unreadSelo(int n) => Selo('$n nova${n > 1 ? 's' : ''}', tone: Tone.ok);

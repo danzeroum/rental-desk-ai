@@ -69,7 +69,7 @@ class DemoConversation {
   bool optedOut;
 
   /// Demonstra a falha de entrega no canal (ex.: cliente bloqueou o bot do Telegram).
-  final bool failSends;
+  bool failSends;
   ConversationStatus status = ConversationStatus.assistant;
   DateTime? mutedUntil;
   DateTime? lastInboundAt;

@@ -184,7 +184,11 @@ void showApiError(BuildContext context, Object error) {
 void showOk(BuildContext context, String message) {
   ScaffoldMessenger.maybeOf(context)
     ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    ..showSnackBar(SnackBar(
+      content: Text(message),
+      // Curta: confirmações não podem cobrir o campo de mensagem por muito tempo.
+      duration: const Duration(seconds: 2),
+    ));
 }
 
 /// Confirmação simples ("Pausar o assistente?").

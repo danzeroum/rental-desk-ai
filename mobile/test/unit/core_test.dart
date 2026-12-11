@@ -263,9 +263,21 @@ void main() {
       final s = SignedIn(_me(Role.gestor));
       expect(resolveRedirect('/entrar', s, unlocked), Paths.passagens);
       expect(resolveRedirect('/carregando', s, unlocked), Paths.passagens);
-      expect(resolveRedirect('/agenda', s, const LockState(enabled: true, locked: true)),
-          Paths.locked);
+      const locked = LockState(enabled: true, locked: true);
+      expect(resolveRedirect('/agenda', s, locked), '/bloqueado?de=%2Fagenda');
+      expect(resolveRedirect('/bloqueado?de=%2Fagenda', s, locked), isNull);
       expect(resolveRedirect('/bloqueado', s, unlocked), Paths.passagens);
+    });
+
+    test('depois do PIN volta para onde estava, só para caminhos internos', () {
+      final s = SignedIn(_me(Role.gestor));
+      const unlocked = LockState(enabled: true);
+      expect(resolveRedirect('/bloqueado?de=%2Fpassagens%3Fc%3Dconv_1', s, unlocked),
+          '/passagens?c=conv_1');
+      expect(resolveRedirect('/bloqueado?de=https%3A%2F%2Fmal.example', s, unlocked),
+          Paths.passagens);
+      expect(resolveRedirect('/bloqueado?de=%2F%2Fmal.example', s, unlocked), Paths.passagens);
+      expect(resolveRedirect('/bloqueado?de=%2Fentrar', s, unlocked), Paths.passagens);
     });
 
     test('corretor não entra nas telas de gestão; gestor entra', () {

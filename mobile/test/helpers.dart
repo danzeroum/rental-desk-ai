@@ -75,6 +75,7 @@ Future<TestEnv> pumpApp(WidgetTester tester, {TestEnv? env, Size size = phone}) 
   final e = env ?? TestEnv();
   await setSize(tester, size);
   await tester.pumpWidget(ProviderScope(
+    key: UniqueKey(), // cada chamada é uma abertura nova do app
     overrides: e.overrides,
     retry: (_, _) => null,
     child: const AssistenteCertoApp(),
@@ -103,6 +104,12 @@ Future<TestEnv> pumpLoggedIn(WidgetTester tester, String email,
   final e = await pumpApp(tester, env: env, size: size);
   await loginAs(tester, email, tenantName: tenantName);
   return e;
+}
+
+/// Espera o aviso (SnackBar) de confirmação ou de erro sumir.
+Future<void> clearSnack(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pumpAndSettle();
 }
 
 /// Botão principal de um diálogo de confirmação.
