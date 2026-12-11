@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<dmn:definitions xmlns:dmn="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="DMN-02.5" name="DMN-02.5 · Escalonamento da passagem sem resposta" namespace="http://bpmn-react.io/dmn" exporter="bpmn-react" exporterVersion="1.0.0">
+  <dmn:extensionElements>
+    <bpmnr:diagram originalId="DMN-02.5" description="Roda a cada minuto para cada passagem aberta. Os minutos contam só no horário da equipe (RF12). Valem todas as regras que casarem." />
+    <bpmnr:version versionId="e59f9ae5-8345-471c-9614-ec4ac94e51b8" semanticVersion="1.0.0" status="draft" changeSummary="Regra de AC-02.5; fonte: app/workers/handoffs.py (_escalate_one: ROTATE_AFTER, ALERT_AFTER, GUEST_AFTER)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.096Z" />
+  </dmn:extensionElements>
+  <dmn:decision id="D_escalonamento" name="Escalonamento da passagem sem resposta">
+    <dmn:extensionElements>
+      <bpmnr:property name="fonte" value="&quot;app/workers/handoffs.py (_escalate_one: ROTATE_AFTER, ALERT_AFTER, GUEST_AFTER)&quot;" />
+    </dmn:extensionElements>
+    <dmn:informationRequirement id="req_avisado">
+      <dmn:requiredInput href="#dado_avisado" />
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="req_desde_aviso">
+      <dmn:requiredInput href="#dado_desde_aviso" />
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="req_desde_inicio">
+      <dmn:requiredInput href="#dado_desde_inicio" />
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="req_gestor">
+      <dmn:requiredInput href="#dado_gestor" />
+    </dmn:informationRequirement>
+    <dmn:informationRequirement id="req_hospede">
+      <dmn:requiredInput href="#dado_hospede" />
+    </dmn:informationRequirement>
+    <dmn:decisionTable id="D_escalonamento_dt" hitPolicy="RULE ORDER">
+      <dmn:input id="in_avisado" label="Algum corretor já foi avisado">
+        <dmn:inputExpression id="in_avisado_expr" typeRef="boolean">
+          <dmn:text>avisado</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="in_desde_aviso" label="Minutos comerciais desde o último aviso">
+        <dmn:inputExpression id="in_desde_aviso_expr" typeRef="number">
+          <dmn:text>desde_aviso</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="in_desde_inicio" label="Minutos comerciais desde o início do relógio">
+        <dmn:inputExpression id="in_desde_inicio_expr" typeRef="number">
+          <dmn:text>desde_inicio</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="in_gestor" label="Gestor já alertado">
+        <dmn:inputExpression id="in_gestor_expr" typeRef="boolean">
+          <dmn:text>gestor</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:input id="in_hospede" label="Hóspede já avisado da demora">
+        <dmn:inputExpression id="in_hospede_expr" typeRef="boolean">
+          <dmn:text>hospede</dmn:text>
+        </dmn:inputExpression>
+      </dmn:input>
+      <dmn:output id="out_acao" label="Ação" name="acao" typeRef="string" />
+      <dmn:rule id="r1">
+        <dmn:inputEntry id="r1_i0">
+          <dmn:text>false</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r1_i1">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r1_i2">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r1_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r1_i4">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r1_o0">
+          <dmn:text>"avisar o corretor da vez no rodízio"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r2">
+        <dmn:description>De novo a cada 10 minutos.</dmn:description>
+        <dmn:inputEntry id="r2_i0">
+          <dmn:text>true</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r2_i1">
+          <dmn:text>&gt;= 10</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r2_i2">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r2_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r2_i4">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r2_o0">
+          <dmn:text>"passar ao próximo corretor do rodízio"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r3">
+        <dmn:description>Uma vez.</dmn:description>
+        <dmn:inputEntry id="r3_i0">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r3_i1">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r3_i2">
+          <dmn:text>&gt;= 15</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r3_i3">
+          <dmn:text>false</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r3_i4">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r3_o0">
+          <dmn:text>"alertar o gestor (WhatsApp) e o operador (e-mail)"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+      <dmn:rule id="r4">
+        <dmn:description>Uma vez; no WhatsApp, só dentro da janela de 24 horas.</dmn:description>
+        <dmn:inputEntry id="r4_i0">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r4_i1">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r4_i2">
+          <dmn:text>&gt;= 60</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r4_i3">
+          <dmn:text>-</dmn:text>
+        </dmn:inputEntry>
+        <dmn:inputEntry id="r4_i4">
+          <dmn:text>false</dmn:text>
+        </dmn:inputEntry>
+        <dmn:outputEntry id="r4_o0">
+          <dmn:text>"avisar o hóspede da demora, com previsão e telefone"</dmn:text>
+        </dmn:outputEntry>
+      </dmn:rule>
+    </dmn:decisionTable>
+  </dmn:decision>
+  <dmn:inputData id="dado_avisado" name="Algum corretor já foi avisado" />
+  <dmn:inputData id="dado_desde_aviso" name="Minutos comerciais desde o último aviso" />
+  <dmn:inputData id="dado_desde_inicio" name="Minutos comerciais desde o início do relógio" />
+  <dmn:inputData id="dado_gestor" name="Gestor já alertado" />
+  <dmn:inputData id="dado_hospede" name="Hóspede já avisado da demora" />
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DMNDiagram_1">
+      <dmndi:DMNShape id="D_escalonamento_di" dmnElementRef="D_escalonamento">
+        <dc:Bounds x="310" y="40" width="180" height="70" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_avisado_di" dmnElementRef="dado_avisado">
+        <dc:Bounds x="10" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_desde_aviso_di" dmnElementRef="dado_desde_aviso">
+        <dc:Bounds x="170" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_desde_inicio_di" dmnElementRef="dado_desde_inicio">
+        <dc:Bounds x="330" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_gestor_di" dmnElementRef="dado_gestor">
+        <dc:Bounds x="490" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="dado_hospede_di" dmnElementRef="dado_hospede">
+        <dc:Bounds x="650" y="220" width="140" height="56" />
+      </dmndi:DMNShape>
+      <dmndi:DMNEdge id="req_avisado_di" dmnElementRef="req_avisado">
+        <di:waypoint x="80" y="220" />
+        <di:waypoint x="400" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="req_desde_aviso_di" dmnElementRef="req_desde_aviso">
+        <di:waypoint x="240" y="220" />
+        <di:waypoint x="400" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="req_desde_inicio_di" dmnElementRef="req_desde_inicio">
+        <di:waypoint x="400" y="220" />
+        <di:waypoint x="400" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="req_gestor_di" dmnElementRef="req_gestor">
+        <di:waypoint x="560" y="220" />
+        <di:waypoint x="400" y="110" />
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="req_hospede_di" dmnElementRef="req_hospede">
+        <di:waypoint x="720" y="220" />
+        <di:waypoint x="400" y="110" />
+      </dmndi:DMNEdge>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</dmn:definitions>

@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="Definitions_AC-00" targetNamespace="http://bpmn-react.io/bpmn" exporter="bpmn-react" exporterVersion="1.0.0">
+  <bpmn:collaboration id="Collaboration_AC-00">
+    <bpmn:participant id="Pool_cadeia" name="Assistente Certo e imobiliária" processRef="AC-00" />
+  </bpmn:collaboration>
+  <bpmn:process id="AC-00" name="AC-00 · Cadeia de valor do Assistente Certo" isExecutable="false">
+    <bpmn:extensionElements>
+      <bpmnr:diagram originalId="AC-00" description="Os grandes blocos do serviço, de ponta a ponta, sem decisões. Cada bloco [+] abre o nível de baixo." />
+      <bpmnr:version versionId="c6f2d01d-d1f1-4ad0-9a47-b8d2d2dbe553" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:58.983Z" />
+    </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_AC-00">
+      <bpmn:lane id="L_principal" name="Processos principais">
+        <bpmn:flowNodeRef>v_inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>v_01</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>v_02</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>v_03</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>v_fim</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_apoio" name="Processos de apoio">
+        <bpmn:flowNodeRef>v_apoio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>v_04</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>v_fim_apoio</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="v_inicio" name="Imobiliária contrata o Assistente Certo" />
+    <bpmn:subProcess id="v_01" name="AC-01 · Implantar a imobiliária">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Planilha do catálogo, número de WhatsApp, horários e equipe&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Imobiliária em modo sombra e depois atendendo&quot;" />
+        <bpmnr:property name="regra" value="&quot;Sem modelo próprio nesta versão (assistente de implantação, RF28)&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:subProcess>
+    <bpmn:callActivity id="v_02" name="AC-02 · Atender o hóspede" calledElement="AC-02">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Mensagem do hóspede&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Resposta, passagem para a equipe e desfecho&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:callActivity>
+    <bpmn:subProcess id="v_03" name="AC-03 · Medir os resultados">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Passagens e desfechos marcados&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Relatório semanal da imobiliária&quot;" />
+        <bpmnr:property name="regra" value="&quot;Sem modelo próprio nesta versão (relatório semanal, RF18)&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:subProcess>
+    <bpmn:endEvent id="v_fim" name="Imobiliária atendendo e medindo" />
+    <bpmn:startEvent id="v_apoio" name="Todo dia e a pedido do titular" />
+    <bpmn:callActivity id="v_04" name="AC-04 · Proteger os dados" calledElement="AC-04">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Contatos, conversas e pedidos do titular&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Dados anonimizados ou apagados&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:callActivity>
+    <bpmn:endEvent id="v_fim_apoio" name="Dados pessoais protegidos" />
+    <bpmn:textAnnotation id="nota" name="AC-01 e AC-03 aparecem como blocos, sem desenho próprio nesta versão. Os blocos com [+] abrem o nível 1." />
+    <bpmn:sequenceFlow id="AC-00_f1" sourceRef="v_inicio" targetRef="v_01" />
+    <bpmn:sequenceFlow id="AC-00_f2" sourceRef="v_01" targetRef="v_02" />
+    <bpmn:sequenceFlow id="AC-00_f3" sourceRef="v_02" targetRef="v_03" />
+    <bpmn:sequenceFlow id="AC-00_f4" sourceRef="v_03" targetRef="v_fim" />
+    <bpmn:sequenceFlow id="AC-00_f5" sourceRef="v_apoio" targetRef="v_04" />
+    <bpmn:sequenceFlow id="AC-00_f6" sourceRef="v_04" targetRef="v_fim_apoio" />
+    <bpmn:association id="AC-00_f7" sourceRef="nota" targetRef="v_03" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_AC-00">
+      <bpmndi:BPMNShape id="Pool_cadeia_di" bpmnElement="Pool_cadeia" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="1048" height="430" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_principal_di" bpmnElement="L_principal" isHorizontal="true">
+        <dc:Bounds x="30" y="0" width="1018" height="200" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_apoio_di" bpmnElement="L_apoio" isHorizontal="true">
+        <dc:Bounds x="30" y="200" width="1018" height="230" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="v_inicio_di" bpmnElement="v_inicio">
+        <dc:Bounds x="122" y="82" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="v_01_di" bpmnElement="v_01">
+        <dc:Bounds x="250" y="52" width="180" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="v_02_di" bpmnElement="v_02">
+        <dc:Bounds x="470" y="52" width="180" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="v_03_di" bpmnElement="v_03">
+        <dc:Bounds x="690" y="52" width="180" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="v_fim_di" bpmnElement="v_fim">
+        <dc:Bounds x="952" y="82" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="v_apoio_di" bpmnElement="v_apoio">
+        <dc:Bounds x="122" y="297" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="v_04_di" bpmnElement="v_04">
+        <dc:Bounds x="470" y="267" width="180" height="96" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="v_fim_apoio_di" bpmnElement="v_fim_apoio">
+        <dc:Bounds x="952" y="297" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="nota_di" bpmnElement="nota">
+        <dc:Bounds x="695" y="353" width="170" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="AC-00_f1_di" bpmnElement="AC-00_f1">
+        <di:waypoint x="158" y="100" />
+        <di:waypoint x="250" y="100" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-00_f2_di" bpmnElement="AC-00_f2">
+        <di:waypoint x="430" y="100" />
+        <di:waypoint x="470" y="100" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-00_f3_di" bpmnElement="AC-00_f3">
+        <di:waypoint x="650" y="100" />
+        <di:waypoint x="690" y="100" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-00_f4_di" bpmnElement="AC-00_f4">
+        <di:waypoint x="870" y="100" />
+        <di:waypoint x="952" y="100" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-00_f5_di" bpmnElement="AC-00_f5">
+        <di:waypoint x="158" y="315" />
+        <di:waypoint x="470" y="315" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-00_f6_di" bpmnElement="AC-00_f6">
+        <di:waypoint x="650" y="315" />
+        <di:waypoint x="952" y="315" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-00_f7_di" bpmnElement="AC-00_f7">
+        <di:waypoint x="780" y="353" />
+        <di:waypoint x="780" y="148" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

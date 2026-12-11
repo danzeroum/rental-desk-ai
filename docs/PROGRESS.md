@@ -26,9 +26,25 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Página inicial voltada à temporada (D092) | ✅ concluído | PR próprio | entra na próxima versão |
 | Processos do atendimento em BPMN (D093) | ✅ concluído | PR próprio | documentação |
 | Página pública /fluxo com os processos explicados (D094) | ✅ concluído | PR próprio | site |
+| Arquitetura de processos em níveis, com DMN (D095) | ✅ concluído | PR próprio | documentação e site |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Arquitetura de processos em níveis (D095) — 11/12/2026
+
+- `docs/processos/` reorganizado em níveis 0 a 3 com código hierárquico (`AC-00`, `AC-02.3`,
+  `AC-02.3.1`, `DMN-02.3`), pastas por bloco da cadeia de valor e `CATALOGO.md` com a árvore, a
+  matriz de interfaces e as tabelas.
+- Novos: cadeia de valor (AC-00), proteção dos dados (AC-04, AC-04.1, AC-04.2), buscar e cotar
+  (AC-02.3.1) e quatro tabelas DMN (portões, próxima ação, escalonamento, retenção). Etapas
+  recolhidas viram caixas [+] que chamam o código de baixo; decisões viram tarefas de regra.
+- Gerador (`fonte/gerar.mjs`) dirigido pelo catálogo: 14 BPMN e 4 DMN com 0 erros, ida e volta do
+  XML, validação das células DMN e conferência da navegação entre níveis.
+- `/fluxo`: seções "Os 4 níveis" (pirâmide, AC-00, matriz de interfaces), "AC-04 · Proteção dos
+  dados" e "Nível 3" (AC-02.3.1 e tabelas), visor com os 14 desenhos, códigos em cada fluxo.
+- Testes: `tests/integration/test_fluxo.py` (arquivos novos, `.dmn` servidos, tabelas na página,
+  toda caixa [+] e toda regra levam a um processo do catálogo).
 
 ## Página pública /fluxo (D094) — 10/12/2026
 

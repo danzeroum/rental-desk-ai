@@ -503,7 +503,7 @@
 | `tests/integration/test_convert_demo.py` | `convert-demo-listings` (D053): catálogo legado de temporada vira venda/locação anual numa |
 | `tests/integration/test_delivery_status.py` | Status de entrega (enviada, entregue, lida, falhou) gravado na mensagem e na trilha imutável. |
 | `tests/integration/test_demo.py` | Modo demonstração (RF25): criar, renovar e ligar o número de teste. |
-| `tests/integration/test_fluxo.py` | Página pública /fluxo (D094): os processos do atendimento em BPMN explicados para quem nunca |
+| `tests/integration/test_fluxo.py` | Página pública /fluxo (D094, D095): os processos em níveis (BPMN e DMN) explicados para quem |
 | `tests/integration/test_handoffs.py` | Passagem ao corretor (M6): aviso, rodízio, escalonamento, assumir, desfecho e pausa. |
 | `tests/integration/test_import_service.py` | Importação e aprovação no banco (M2): rascunho, aprovação registrada, bloqueios. |
 | `tests/integration/test_infra.py` | Integração com Postgres e Redis reais: health, papéis do banco e heartbeat. |

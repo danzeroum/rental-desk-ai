@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="Definitions_AC-02.2" targetNamespace="http://bpmn-react.io/bpmn" exporter="bpmn-react" exporterVersion="1.0.0">
+  <bpmn:collaboration id="Collaboration_AC-02.2">
+    <bpmn:participant id="Pool_assistente" name="Assistente Certo" processRef="AC-02.2" />
+  </bpmn:collaboration>
+  <bpmn:process id="AC-02.2" name="AC-02.2 · Portões de atendimento" isExecutable="false">
+    <bpmn:extensionElements>
+      <bpmnr:diagram originalId="AC-02.2" description="O worker reserva o lote e decide se a conversa recebe resposta; áudio vira texto." />
+      <bpmnr:version versionId="6d593f5c-1ea5-422e-b837-ee2bc654f222" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.037Z" />
+    </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_AC-02.2">
+      <bpmn:lane id="L_proc" name="Processador (worker)">
+        <bpmn:flowNodeRef>inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>reserva</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>quem</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>parar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_parar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>voltar</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>comando</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_comando</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>reset</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_reset</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>junta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>confere</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>portao</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>sem_resposta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_sem</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>audio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>junta_audio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_ok</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_ia" name="Transcrição (API)">
+        <bpmn:flowNodeRef>transcreve</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="inicio" name="Lote vencido na fila" />
+    <bpmn:dataStoreReference id="banco" name="Postgres: mensagens, contato, conversa, imobiliária">
+      <bpmn:extensionElements>
+        <bpmnr:meta type="dataStore" />
+      </bpmn:extensionElements>
+    </bpmn:dataStoreReference>
+    <bpmn:serviceTask id="reserva" name="Reserva o lote (um worker só)">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Mensagens não tratadas da conversa&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Lote reservado&quot;" />
+        <bpmnr:property name="regra" value="&quot;D057: reentrega da fila não responde de novo&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:dataInputAssociation id="AC-02.2_f21">
+        <bpmn:sourceRef>banco</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="quem" name="Quem escreveu e o quê?" />
+    <bpmn:sendTask id="parar" name="Confirma uma vez e liga o opt-out">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;PARAR (parar, pare, stop, sair, descadastrar)&quot;" />
+        <bpmnr:property name="saidas" value="&quot;contact.opted_out_at; confirmação ao hóspede&quot;" />
+        <bpmnr:property name="regra" value="&quot;RF21&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="fim_parar" name="Saiu (D7)" />
+    <bpmn:serviceTask id="voltar" name="Religa o atendimento">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;VOLTAR de quem tinha saído&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Opt-out desfeito; a mensagem segue para resposta&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="comando" name="Trata o comando da equipe (1, 2 ou ajuda)">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Mensagem de corretor ou gestor ao número da imobiliária&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Passagem assumida, visita confirmada ou recusada (AC-02.5, AC-02.6)&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="fim_comando" name="Comando tratado" />
+    <bpmn:serviceTask id="reset" name="Fecha a conversa e confirma">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;/reset de chat do Telegram autorizado&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Conversa fechada; a próxima abre outra&quot;" />
+        <bpmnr:property name="regra" value="&quot;D065: só testes e demonstração&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="fim_reset" name="Conversa reiniciada" />
+    <bpmn:exclusiveGateway id="junta" name="" />
+    <bpmn:businessRuleTask id="confere" name="Confere os portões (DMN-02.2)">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="decisionRef" value="&quot;DMN-02.2&quot;" />
+        <bpmnr:property name="entradas" value="&quot;Imobiliária (pausada, situação), contato (PARAR, excesso), conversa (equipe), canal&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Responder ou não, e o motivo&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:businessRuleTask>
+    <bpmn:textAnnotation id="nota_portoes" name="Regras dos portões na tabela DMN-02.2 (nível 3): imobiliária pausada ou inativa, PARAR, equipe na conversa, canal desligado, excesso." />
+    <bpmn:exclusiveGateway id="portao" name="Responder?" />
+    <bpmn:serviceTask id="sem_resposta" name="Marca o lote como tratado, sem responder">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Lote e motivo do portão&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Mensagens gravadas e tratadas; motivo no log&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="fim_sem" name="Sem resposta (D8)" />
+    <bpmn:exclusiveGateway id="audio" name="Tem áudio?" />
+    <bpmn:dataObjectReference id="midia" name="Áudio (mídia da Meta)">
+      <bpmn:extensionElements>
+        <bpmnr:meta type="dataObject" />
+      </bpmn:extensionElements>
+    </bpmn:dataObjectReference>
+    <bpmn:serviceTask id="transcreve" name="Transcreve; o áudio é apagado depois">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Áudio baixado da Meta&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Texto; falha marcada para pedir que escreva&quot;" />
+        <bpmnr:property name="regra" value="&quot;API sem uso para treino&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:dataInputAssociation id="AC-02.2_f22">
+        <bpmn:sourceRef>midia</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="junta_audio" name="" />
+    <bpmn:endEvent id="fim_ok" name="Lote em texto para o motor (AC-02.3)" />
+    <bpmn:sequenceFlow id="AC-02.2_f1" sourceRef="inicio" targetRef="reserva" />
+    <bpmn:sequenceFlow id="AC-02.2_f2" sourceRef="reserva" targetRef="quem" />
+    <bpmn:sequenceFlow id="AC-02.2_f3" sourceRef="quem" targetRef="parar" name="PARAR" />
+    <bpmn:sequenceFlow id="AC-02.2_f4" sourceRef="quem" targetRef="voltar" name="VOLTAR" />
+    <bpmn:sequenceFlow id="AC-02.2_f5" sourceRef="quem" targetRef="junta" name="hóspede" />
+    <bpmn:sequenceFlow id="AC-02.2_f6" sourceRef="quem" targetRef="comando" name="equipe" />
+    <bpmn:sequenceFlow id="AC-02.2_f7" sourceRef="quem" targetRef="reset" name="/reset" />
+    <bpmn:sequenceFlow id="AC-02.2_f8" sourceRef="parar" targetRef="fim_parar" />
+    <bpmn:sequenceFlow id="AC-02.2_f9" sourceRef="voltar" targetRef="junta" />
+    <bpmn:sequenceFlow id="AC-02.2_f10" sourceRef="comando" targetRef="fim_comando" />
+    <bpmn:sequenceFlow id="AC-02.2_f11" sourceRef="reset" targetRef="fim_reset" />
+    <bpmn:sequenceFlow id="AC-02.2_f12" sourceRef="junta" targetRef="confere" />
+    <bpmn:sequenceFlow id="AC-02.2_f13" sourceRef="confere" targetRef="portao" />
+    <bpmn:sequenceFlow id="AC-02.2_f14" sourceRef="portao" targetRef="sem_resposta" name="não" />
+    <bpmn:sequenceFlow id="AC-02.2_f15" sourceRef="portao" targetRef="audio" name="sim" />
+    <bpmn:sequenceFlow id="AC-02.2_f16" sourceRef="sem_resposta" targetRef="fim_sem" />
+    <bpmn:sequenceFlow id="AC-02.2_f17" sourceRef="audio" targetRef="transcreve" name="sim" />
+    <bpmn:sequenceFlow id="AC-02.2_f18" sourceRef="audio" targetRef="junta_audio" name="não" />
+    <bpmn:sequenceFlow id="AC-02.2_f19" sourceRef="transcreve" targetRef="junta_audio" />
+    <bpmn:sequenceFlow id="AC-02.2_f20" sourceRef="junta_audio" targetRef="fim_ok" />
+    <bpmn:association id="AC-02.2_f23" sourceRef="confere" targetRef="nota_portoes" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_AC-02.2">
+      <bpmndi:BPMNShape id="Pool_assistente_di" bpmnElement="Pool_assistente" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="1968" height="600" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_proc_di" bpmnElement="L_proc" isHorizontal="true">
+        <dc:Bounds x="30" y="0" width="1938" height="460" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_ia_di" bpmnElement="L_ia" isHorizontal="true">
+        <dc:Bounds x="30" y="460" width="1938" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="inicio_di" bpmnElement="inicio">
+        <dc:Bounds x="122" y="212" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="banco_di" bpmnElement="banco">
+        <dc:Bounds x="290" y="55" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="reserva_di" bpmnElement="reserva">
+        <dc:Bounds x="250" y="194" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="quem_di" bpmnElement="quem">
+        <dc:Bounds x="465" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="parar_di" bpmnElement="parar">
+        <dc:Bounds x="600" y="24" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_parar_di" bpmnElement="fim_parar">
+        <dc:Bounds x="822" y="42" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="voltar_di" bpmnElement="voltar">
+        <dc:Bounds x="600" y="109" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="comando_di" bpmnElement="comando">
+        <dc:Bounds x="600" y="289" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_comando_di" bpmnElement="fim_comando">
+        <dc:Bounds x="822" y="307" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="reset_di" bpmnElement="reset">
+        <dc:Bounds x="600" y="379" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_reset_di" bpmnElement="fim_reset">
+        <dc:Bounds x="822" y="397" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="junta_di" bpmnElement="junta">
+        <dc:Bounds x="815" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="confere_di" bpmnElement="confere">
+        <dc:Bounds x="950" y="194" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="nota_portoes_di" bpmnElement="nota_portoes">
+        <dc:Bounds x="930" y="23" width="170" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="portao_di" bpmnElement="portao">
+        <dc:Bounds x="1165" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sem_resposta_di" bpmnElement="sem_resposta">
+        <dc:Bounds x="1300" y="99" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_sem_di" bpmnElement="fim_sem">
+        <dc:Bounds x="1522" y="117" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="audio_di" bpmnElement="audio">
+        <dc:Bounds x="1340" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="midia_di" bpmnElement="midia">
+        <dc:Bounds x="1347" y="505" width="36" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="transcreve_di" bpmnElement="transcreve">
+        <dc:Bounds x="1475" y="494" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="junta_audio_di" bpmnElement="junta_audio">
+        <dc:Bounds x="1690" y="205" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_ok_di" bpmnElement="fim_ok">
+        <dc:Bounds x="1872" y="212" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="AC-02.2_f1_di" bpmnElement="AC-02.2_f1">
+        <di:waypoint x="158" y="230" />
+        <di:waypoint x="250" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f2_di" bpmnElement="AC-02.2_f2">
+        <di:waypoint x="380" y="230" />
+        <di:waypoint x="465" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f3_di" bpmnElement="AC-02.2_f3">
+        <di:waypoint x="490" y="205" />
+        <di:waypoint x="490" y="60" />
+        <di:waypoint x="600" y="60" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f4_di" bpmnElement="AC-02.2_f4">
+        <di:waypoint x="490" y="205" />
+        <di:waypoint x="490" y="145" />
+        <di:waypoint x="600" y="145" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f5_di" bpmnElement="AC-02.2_f5">
+        <di:waypoint x="515" y="230" />
+        <di:waypoint x="815" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f6_di" bpmnElement="AC-02.2_f6">
+        <di:waypoint x="490" y="255" />
+        <di:waypoint x="490" y="325" />
+        <di:waypoint x="600" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f7_di" bpmnElement="AC-02.2_f7">
+        <di:waypoint x="490" y="255" />
+        <di:waypoint x="490" y="415" />
+        <di:waypoint x="600" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f8_di" bpmnElement="AC-02.2_f8">
+        <di:waypoint x="730" y="60" />
+        <di:waypoint x="822" y="60" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f9_di" bpmnElement="AC-02.2_f9">
+        <di:waypoint x="730" y="145" />
+        <di:waypoint x="840" y="145" />
+        <di:waypoint x="840" y="205" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f10_di" bpmnElement="AC-02.2_f10">
+        <di:waypoint x="730" y="325" />
+        <di:waypoint x="822" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f11_di" bpmnElement="AC-02.2_f11">
+        <di:waypoint x="730" y="415" />
+        <di:waypoint x="822" y="415" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f12_di" bpmnElement="AC-02.2_f12">
+        <di:waypoint x="865" y="230" />
+        <di:waypoint x="950" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f13_di" bpmnElement="AC-02.2_f13">
+        <di:waypoint x="1080" y="230" />
+        <di:waypoint x="1165" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f14_di" bpmnElement="AC-02.2_f14">
+        <di:waypoint x="1190" y="205" />
+        <di:waypoint x="1190" y="135" />
+        <di:waypoint x="1300" y="135" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f15_di" bpmnElement="AC-02.2_f15">
+        <di:waypoint x="1215" y="230" />
+        <di:waypoint x="1340" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f16_di" bpmnElement="AC-02.2_f16">
+        <di:waypoint x="1430" y="135" />
+        <di:waypoint x="1522" y="135" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f17_di" bpmnElement="AC-02.2_f17">
+        <di:waypoint x="1365" y="255" />
+        <di:waypoint x="1365" y="530" />
+        <di:waypoint x="1475" y="530" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f18_di" bpmnElement="AC-02.2_f18">
+        <di:waypoint x="1390" y="230" />
+        <di:waypoint x="1690" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f19_di" bpmnElement="AC-02.2_f19">
+        <di:waypoint x="1605" y="530" />
+        <di:waypoint x="1715" y="530" />
+        <di:waypoint x="1715" y="255" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f20_di" bpmnElement="AC-02.2_f20">
+        <di:waypoint x="1740" y="230" />
+        <di:waypoint x="1872" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f21_di" bpmnElement="AC-02.2_f21">
+        <di:waypoint x="315" y="105" />
+        <di:waypoint x="315" y="194" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f22_di" bpmnElement="AC-02.2_f22">
+        <di:waypoint x="1383" y="530" />
+        <di:waypoint x="1475" y="530" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.2_f23_di" bpmnElement="AC-02.2_f23">
+        <di:waypoint x="1015" y="194" />
+        <di:waypoint x="1015" y="87" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

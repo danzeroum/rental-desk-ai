@@ -1,0 +1,988 @@
+{
+ "niveis": [
+  {
+   "nivel": 0,
+   "nome": "Cadeia de valor",
+   "pergunta": "Quais são os grandes blocos do serviço?"
+  },
+  {
+   "nivel": 1,
+   "nome": "Ponta a ponta",
+   "pergunta": "Como os blocos e os participantes se conectam?"
+  },
+  {
+   "nivel": 2,
+   "nome": "Subprocesso",
+   "pergunta": "Como cada etapa funciona, com decisões e exceções?"
+  },
+  {
+   "nivel": 3,
+   "nome": "Instrução ou regra",
+   "pergunta": "Qual é o passo a passo ou a regra exata?"
+  }
+ ],
+ "catalogo": [
+  {
+   "codigo": "AC-00",
+   "nivel": 0,
+   "tipo": "bpmn",
+   "pasta": "00",
+   "arquivo": "AC-00-cadeia-de-valor",
+   "nome": "Cadeia de valor do Assistente Certo",
+   "pai": null,
+   "gatilho": "A imobiliária contrata o Assistente Certo",
+   "entradas": [
+    "Imobiliária com catálogo, equipe e número de WhatsApp"
+   ],
+   "saidas": [
+    "Hóspedes atendidos",
+    "Passagens fechadas ou perdidas",
+    "Dados pessoais protegidos"
+   ],
+   "executor": "Assistente Certo, equipe da imobiliária e operador",
+   "ext": "bpmn"
+  },
+  {
+   "codigo": "AC-01",
+   "nivel": 0,
+   "tipo": "bloco",
+   "pasta": null,
+   "arquivo": null,
+   "nome": "Implantar a imobiliária",
+   "pai": "AC-00",
+   "gatilho": "Imobiliária criada pelo operador",
+   "entradas": [
+    "Planilha do catálogo",
+    "Número de WhatsApp",
+    "Horários e equipe"
+   ],
+   "saidas": [
+    "Imobiliária em modo sombra e depois atendendo"
+   ],
+   "executor": "Operador e gestor (painel)",
+   "lacuna": "Bloco sem modelo próprio nesta versão; o passo a passo está no assistente de implantação do painel (RF28).",
+   "ext": null
+  },
+  {
+   "codigo": "AC-02",
+   "nivel": 1,
+   "tipo": "bpmn",
+   "pasta": "02",
+   "arquivo": "AC-02-atendimento-ponta-a-ponta",
+   "nome": "Atendimento de ponta a ponta",
+   "pai": "AC-00",
+   "gatilho": "Mensagem do hóspede no WhatsApp, Telegram ou chat do site",
+   "entradas": [
+    "Mensagem em texto ou áudio"
+   ],
+   "saidas": [
+    "Resposta ao hóspede",
+    "Passagem para a equipe com resumo",
+    "Um dos finais D1 a D8"
+   ],
+   "executor": "Assistente Certo, corretor de plantão e gestor",
+   "ext": "bpmn"
+  },
+  {
+   "codigo": "AC-02.1",
+   "nivel": 2,
+   "tipo": "bpmn",
+   "pasta": "02",
+   "arquivo": "AC-02.1-recepcao-da-mensagem",
+   "nome": "Recepção da mensagem",
+   "pai": "AC-02",
+   "gatilho": "Aviso do WhatsApp (webhook) ou mensagem do Telegram ou do site",
+   "entradas": [
+    "Aviso com a mensagem e a assinatura digital"
+   ],
+   "saidas": [
+    "Mensagem gravada uma vez",
+    "Lote na fila de resposta"
+   ],
+   "executor": "App (webhook)",
+   "ext": "bpmn"
+  },
+  {
+   "codigo": "AC-02.2",
+   "nivel": 2,
+   "tipo": "bpmn",
+   "pasta": "02",
+   "arquivo": "AC-02.2-portoes-de-atendimento",
+   "nome": "Portões de atendimento",
+   "pai": "AC-02",
+   "gatilho": "Lote vencido na fila",
+   "entradas": [
+    "Lote de mensagens",
+    "Situação da imobiliária, do contato e da conversa"
+   ],
+   "saidas": [
+    "Lote em texto para o motor",
+    "Ou: lote tratado sem resposta, com o motivo"
+   ],
+   "executor": "Worker",
+   "ext": "bpmn"
+  },
+  {
+   "codigo": "DMN-02.2",
+   "nivel": 3,
+   "tipo": "dmn",
+   "pasta": "02",
+   "arquivo": "DMN-02.2-portoes-de-silencio",
+   "nome": "Portões de silêncio: responder ou só gravar",
+   "pai": "AC-02.2",
+   "gatilho": "Tarefa de regra \"Confere os portões\" (AC-02.2)",
+   "entradas": [
+    "Imobiliária pausada",
+    "Situação da imobiliária",
+    "Pedido de PARAR",
+    "Conversa com a equipe",
+    "Canal ligado",
+    "Excesso de mensagens"
+   ],
+   "saidas": [
+    "Responder (sim ou não) e o motivo"
+   ],
+   "executor": "Worker (processor.py)",
+   "ext": "dmn"
+  },
+  {
+   "codigo": "AC-02.3",
+   "nivel": 2,
+   "tipo": "bpmn",
+   "pasta": "02",
+   "arquivo": "AC-02.3-motor-de-resposta",
+   "nome": "Motor de resposta",
+   "pai": "AC-02",
+   "gatilho": "Lote em texto",
+   "entradas": [
+    "Últimas mensagens sem nome e telefone",
+    "Estado da conversa",
+    "Catálogo aprovado",
+    "Horário da equipe"
+   ],
+   "saidas": [
+    "Texto da resposta",
+    "Estado novo",
+    "Passagem a abrir"
+   ],
+   "executor": "Worker (motor) e IA (só extração e frases)",
+   "ext": "bpmn"
+  },
+  {
+   "codigo": "DMN-02.3",
+   "nivel": 3,
+   "tipo": "dmn",
+   "pasta": "02",
+   "arquivo": "DMN-02.3-proxima-acao",
+   "nome": "Próxima ação do motor",
+   "pai": "AC-02.3",
+   "gatilho": "Tarefa de regra \"Decide a próxima ação\" (AC-02.3)",
+   "entradas": [
+    "Extração válida",
+    "Tentativas sem entender",
+    "Intenção",
+    "Imóvel citado existe",
+    "Modalidade",
+    "Modalidade atendida",
+    "Datas no passado",
+    "Falta dado para buscar"
+   ],
+   "saidas": [
+    "Ação e motivo da passagem"
+   ],
+   "executor": "Worker (decision.py)",
+   "ext": "dmn"
+  },
+  {
+   "codigo": "AC-02.3.1",
+   "nivel": 3,
+   "tipo": "bpmn",
+   "pasta": "02",
+   "arquivo": "AC-02.3.1-buscar-e-cotar",
+   "nome": "Buscar e cotar casas de temporada",
+   "pai": "AC-02.3",
+   "gatilho": "Pedido completo de temporada (datas e pessoas)",
+   "entradas": [
+    "Pedido",
+    "Catálogo aprovado, tarifas, pacotes e bloqueios"
+   ],
+   "saidas": [
+    "Até 3 opções com o valor estimado e as marcas"
+   ],
+   "executor": "Worker (search.py e pricing.py)",
+   "ext": "bpmn"
+  },
+  {
+   "codigo": "AC-02.4",
+   "nivel": 2,
+   "tipo": "bpmn",
+   "pasta": "02",
+   "arquivo": "AC-02.4-envio-e-trilha",
+   "nome": "Envio e trilha",
+   "pai": "AC-02",
+   "gatilho": "Resultado do motor",
+   "entradas": [
+    "Texto, estado e passagem a abrir"
+   ],
+   "saidas": [
+    "Mensagem entregue",
+    "Registro na trilha de auditoria",
+    "Passagem aberta"
+   ],
+   "executor": "Worker",
+   "ext": "bpmn"
+  },
+  {
+   "codigo": "AC-02.5",
+   "nivel": 2,
+   "tipo": "bpmn",
+   "pasta": "02",
+   "arquivo": "AC-02.5-passagem-e-escalonamento",
+   "nome": "Passagem e escalonamento",
+   "pai": "AC-02",
+   "gatilho": "Passagem aberta",
+   "entradas": [
+    "Passagem com motivo e resumo",
+    "Horário e rodízio da equipe",
+    "Consentimentos"
+   ],
+   "saidas": [
+    "Passagem assumida",
+    "Ou: ainda aberta, com alertas registrados"
+   ],
+   "executor": "Worker, scheduler, corretor e gestor",
+   "ext": "bpmn"
+  },
+  {
+   "codigo": "DMN-02.5",
+   "nivel": 3,
+   "tipo": "dmn",
+   "pasta": "02",
+   "arquivo": "DMN-02.5-escalonamento",
+   "nome": "Escalonamento da passagem sem resposta",
+   "pai": "AC-02.5",
+   "gatilho": "Tarefa de regra \"Confere os prazos\" (AC-02.5), a cada minuto",
+   "entradas": [
+    "Corretor já avisado",
+    "Minutos desde o último aviso",
+    "Minutos desde o início",
+    "Gestor já alertado",
+    "Hóspede já avisado"
+   ],
+   "saidas": [
+    "Ações do ciclo"
+   ],
+   "executor": "Scheduler (handoffs.py)",
+   "ext": "dmn"
+  },
+  {
+   "codigo": "AC-02.6",
+   "nivel": 2,
+   "tipo": "bpmn",
+   "pasta": "02",
+   "arquivo": "AC-02.6-visita",
+   "nome": "Visita",
+   "pai": "AC-02",
+   "gatilho": "Pedido de visita com o imóvel em foco",
+   "entradas": [
+    "Agenda interna e Google Agenda do corretor"
+   ],
+   "saidas": [
+    "Visita confirmada, recusada ou vencida",
+    "Aviso ao gestor"
+   ],
+   "executor": "Worker, scheduler e corretor",
+   "ext": "bpmn"
+  },
+  {
+   "codigo": "AC-02.7",
+   "nivel": 2,
+   "tipo": "bpmn",
+   "pasta": "02",
+   "arquivo": "AC-02.7-atendimento-humano-e-desfecho",
+   "nome": "Atendimento humano e desfecho",
+   "pai": "AC-02",
+   "gatilho": "Passagem assumida",
+   "entradas": [
+    "Conversa em silêncio"
+   ],
+   "saidas": [
+    "Desfecho: fechou, perdeu ou pendente",
+    "Conversa de volta ao assistente"
+   ],
+   "executor": "Corretor e gestor",
+   "ext": "bpmn"
+  },
+  {
+   "codigo": "AC-02.8",
+   "nivel": 2,
+   "tipo": "bpmn",
+   "pasta": "02",
+   "arquivo": "AC-02.8-conversa-parada",
+   "nome": "Conversa parada",
+   "pai": "AC-02",
+   "gatilho": "Última resposta enviada, sem mensagem nova do hóspede",
+   "entradas": [
+    "Conversa sem mensagem nova"
+   ],
+   "saidas": [
+    "Mesma conversa, se o hóspede voltar",
+    "Conversa elegível à limpeza de dados (AC-04)"
+   ],
+   "executor": "Ninguém age: o tempo passa",
+   "ext": "bpmn"
+  },
+  {
+   "codigo": "AC-03",
+   "nivel": 0,
+   "tipo": "bloco",
+   "pasta": null,
+   "arquivo": null,
+   "nome": "Medir os resultados",
+   "pai": "AC-00",
+   "gatilho": "Toda semana e a cada desfecho marcado",
+   "entradas": [
+    "Passagens e desfechos",
+    "Conversas atendidas"
+   ],
+   "saidas": [
+    "Relatório semanal da imobiliária"
+   ],
+   "executor": "Scheduler e gestor (painel)",
+   "lacuna": "Bloco sem modelo próprio nesta versão; o relatório semanal está em report.py (RF18).",
+   "ext": null
+  },
+  {
+   "codigo": "AC-04",
+   "nivel": 1,
+   "tipo": "bpmn",
+   "pasta": "04",
+   "arquivo": "AC-04-protecao-dos-dados",
+   "nome": "Proteção dos dados",
+   "pai": "AC-00",
+   "gatilho": "Todo dia e a pedido do titular",
+   "entradas": [
+    "Contatos e conversas",
+    "Pedido do titular"
+   ],
+   "saidas": [
+    "Contatos vencidos anonimizados",
+    "Dados apagados a pedido"
+   ],
+   "executor": "Scheduler e gestor",
+   "ext": "bpmn"
+  },
+  {
+   "codigo": "AC-04.1",
+   "nivel": 2,
+   "tipo": "bpmn",
+   "pasta": "04",
+   "arquivo": "AC-04.1-limpeza-de-dados",
+   "nome": "Limpeza de dados (retenção)",
+   "pai": "AC-04",
+   "gatilho": "Todo dia, de madrugada",
+   "entradas": [
+    "Última atividade de cada contato",
+    "Passagens abertas",
+    "Pedidos de PARAR"
+   ],
+   "saidas": [
+    "Contatos anonimizados (D9)",
+    "Registro na trilha"
+   ],
+   "executor": "Scheduler",
+   "ext": "bpmn"
+  },
+  {
+   "codigo": "DMN-04.1",
+   "nivel": 3,
+   "tipo": "dmn",
+   "pasta": "04",
+   "arquivo": "DMN-04.1-retencao-por-contato",
+   "nome": "O que fazer com cada contato na limpeza",
+   "pai": "AC-04.1",
+   "gatilho": "Tarefa de regra \"Decide o que fazer com o contato\" (AC-04.1)",
+   "entradas": [
+    "Já anonimizado",
+    "Mais de RETENTION_DAYS sem atividade",
+    "Passagem aberta ou assumida",
+    "Pedido de PARAR"
+   ],
+   "saidas": [
+    "O que fazer com o contato"
+   ],
+   "executor": "Scheduler (retention.py)",
+   "ext": "dmn"
+  },
+  {
+   "codigo": "AC-04.2",
+   "nivel": 2,
+   "tipo": "bpmn",
+   "pasta": "04",
+   "arquivo": "AC-04.2-exclusao-a-pedido-do-titular",
+   "nome": "Exclusão a pedido do titular",
+   "pai": "AC-04",
+   "gatilho": "O hóspede pede para apagar os dados",
+   "entradas": [
+    "Telefone do titular"
+   ],
+   "saidas": [
+    "Dados apagados (D10)",
+    "Registro da eliminação"
+   ],
+   "executor": "Gestor (painel)",
+   "ext": "bpmn"
+  }
+ ],
+ "decisoes": {
+  "DMN-02.2": {
+   "nome": "Responder automaticamente?",
+   "descricao": "Depois de PARAR, VOLTAR, comandos da equipe e /reset, decide se o lote recebe resposta ou só fica gravado. A ordem das regras é a ordem do código.",
+   "fonte": "app/workers/processor.py (_pending e is_silenced)",
+   "politica": "F",
+   "entradas": [
+    "Imobiliária pausada",
+    "Situação da imobiliária",
+    "Contato pediu PARAR",
+    "Conversa com alguém da equipe (silêncio em vigor)",
+    "Canal do contato ligado",
+    "Contato silenciado por excesso de mensagens"
+   ],
+   "saidas": [
+    "Responder",
+    "Motivo"
+   ],
+   "regras": [
+    {
+     "entradas": [
+      "true",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "false",
+      "\"imobiliária pausada\""
+     ],
+     "nota": ""
+    },
+    {
+     "entradas": [
+      "-",
+      "not(\"atendendo\", \"sombra\")",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "false",
+      "\"imobiliária em implantação ou suspensa\""
+     ],
+     "nota": ""
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "true",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "false",
+      "\"contato pediu PARAR\""
+     ],
+     "nota": ""
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "-",
+      "true",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "false",
+      "\"alguém da equipe está na conversa\""
+     ],
+     "nota": ""
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "-",
+      "-",
+      "false",
+      "-"
+     ],
+     "saidas": [
+      "false",
+      "\"canal desligado no painel\""
+     ],
+     "nota": ""
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "true"
+     ],
+     "saidas": [
+      "false",
+      "\"excesso de mensagens: 10 minutos de silêncio\""
+     ],
+     "nota": ""
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "true",
+      "\"todos os portões abertos\""
+     ],
+     "nota": "Em modo sombra a resposta é montada mas não sai (AC-02.4)."
+    }
+   ]
+  },
+  "DMN-02.3": {
+   "nome": "Próxima ação do motor",
+   "descricao": "A IA só entrega a extração; esta tabela, executada pelo código, escolhe a ação. Casos finos ficam no código: temporada presumida pelas datas (D080), busca parcial em venda e locação (D064), política de pet (D067) e agradecimento com o pedido completo. Depois da tabela, buscar, responder ou passagem comercial que citam cidade fora da região viram resposta fixa de fora da região (D079).",
+   "fonte": "app/domain/decision.py (decide) e app/workers/engine.py (fora da região)",
+   "politica": "F",
+   "entradas": [
+    "Extração da IA válida",
+    "Tentativas anteriores sem entender",
+    "Intenção",
+    "Imóvel citado existe na conversa",
+    "Modalidade do pedido",
+    "Modalidade atendida pela imobiliária",
+    "Data de entrada já passou",
+    "Falta dado para buscar"
+   ],
+   "saidas": [
+    "Ação",
+    "Motivo da passagem"
+   ],
+   "regras": [
+    {
+     "entradas": [
+      "false",
+      ">= 1",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"passagem\"",
+      "\"duas tentativas sem entender\""
+     ],
+     "nota": ""
+    },
+    {
+     "entradas": [
+      "false",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"perguntar o que falta\"",
+      "\"\""
+     ],
+     "nota": ""
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "\"fora do escopo\"",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"resposta fixa: fora do escopo\"",
+      "\"\""
+     ],
+     "nota": "Sem corretor (D055)."
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "\"captação\"",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"passagem\"",
+      "\"anunciar, administrar ou investir\""
+     ],
+     "nota": ""
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "\"informação\"",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"resposta curta: horário, endereço ou região\"",
+      "\"\""
+     ],
+     "nota": "D056."
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "\"escolher\", \"visitar\", \"proposta\", \"garantia\", \"pergunta sobre imóvel\"",
+      "false",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"dizer que não achou esse imóvel\"",
+      "\"\""
+     ],
+     "nota": "Nada muda no pedido (D056)."
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "\"garantia\"",
+      "-",
+      "\"locação anual\"",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"passagem\"",
+      "\"garantia de locação\""
+     ],
+     "nota": "Também quando a imobiliária não atende temporada."
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "\"garantia\"",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"responder pela regra aprovada (caução)\"",
+      "\"\""
+     ],
+     "nota": "Aba Regras da planilha (D053)."
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "\"negociar\", \"reclamação\", \"pagamento\", \"cancelar\", \"falar com pessoa\", \"escolher\", \"visitar\", \"proposta\", \"outro idioma\"",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"passagem\"",
+      "intencao"
+     ],
+     "nota": "Gatilhos do SPEC, seção 7, item 6."
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "false",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"resposta fixa: modalidades atendidas\"",
+      "\"\""
+     ],
+     "nota": ""
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "-",
+      "-",
+      "\"temporada\"",
+      "-",
+      "true",
+      "-"
+     ],
+     "saidas": [
+      "\"perguntar as datas de novo\"",
+      "\"\""
+     ],
+     "nota": "As datas vencidas são descartadas."
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "\"pergunta sobre imóvel\"",
+      "true",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"responder o atributo\"",
+      "\"\""
+     ],
+     "nota": "Atributo vazio: \"vou confirmar com o corretor\" (RF09)."
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "false"
+     ],
+     "saidas": [
+      "\"buscar\"",
+      "\"\""
+     ],
+     "nota": "AC-02.3.1."
+    },
+    {
+     "entradas": [
+      "-",
+      ">= 1",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "true"
+     ],
+     "saidas": [
+      "\"passagem\"",
+      "\"duas tentativas sem entender\""
+     ],
+     "nota": "Só quando a mensagem não trouxe dado novo nem foi conversa."
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "-",
+      "true"
+     ],
+     "saidas": [
+      "\"perguntar o que falta\"",
+      "\"\""
+     ],
+     "nota": ""
+    }
+   ]
+  },
+  "DMN-02.5": {
+   "nome": "Escalonamento da passagem sem resposta",
+   "descricao": "Roda a cada minuto para cada passagem aberta. Os minutos contam só no horário da equipe (RF12). Valem todas as regras que casarem.",
+   "fonte": "app/workers/handoffs.py (_escalate_one: ROTATE_AFTER, ALERT_AFTER, GUEST_AFTER)",
+   "politica": "R",
+   "entradas": [
+    "Algum corretor já foi avisado",
+    "Minutos comerciais desde o último aviso",
+    "Minutos comerciais desde o início do relógio",
+    "Gestor já alertado",
+    "Hóspede já avisado da demora"
+   ],
+   "saidas": [
+    "Ação"
+   ],
+   "regras": [
+    {
+     "entradas": [
+      "false",
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"avisar o corretor da vez no rodízio\""
+     ],
+     "nota": ""
+    },
+    {
+     "entradas": [
+      "true",
+      ">= 10",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"passar ao próximo corretor do rodízio\""
+     ],
+     "nota": "De novo a cada 10 minutos."
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      ">= 15",
+      "false",
+      "-"
+     ],
+     "saidas": [
+      "\"alertar o gestor (WhatsApp) e o operador (e-mail)\""
+     ],
+     "nota": "Uma vez."
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      ">= 60",
+      "-",
+      "false"
+     ],
+     "saidas": [
+      "\"avisar o hóspede da demora, com previsão e telefone\""
+     ],
+     "nota": "Uma vez; no WhatsApp, só dentro da janela de 24 horas."
+    }
+   ]
+  },
+  "DMN-04.1": {
+   "nome": "O que fazer com cada contato na limpeza",
+   "descricao": "RETENTION_DAYS vem da configuração (padrão 180); vence com \"mais de\" o prazo. Imobiliárias de demonstração ficam fora: são limpas por inteiro toda madrugada.",
+   "fonte": "app/workers/retention.py (_expired_contacts e _anonymize) e app/domain/retention.py",
+   "politica": "F",
+   "entradas": [
+    "Contato já anonimizado",
+    "Mais de RETENTION_DAYS sem atividade",
+    "Passagem aberta ou assumida",
+    "Contato pediu PARAR"
+   ],
+   "saidas": [
+    "O que fazer"
+   ],
+   "regras": [
+    {
+     "entradas": [
+      "true",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"nada: já foi anonimizado\""
+     ],
+     "nota": ""
+    },
+    {
+     "entradas": [
+      "-",
+      "false",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"nada: ainda no prazo\""
+     ],
+     "nota": ""
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "true",
+      "-"
+     ],
+     "saidas": [
+      "\"manter: disputa aberta\""
+     ],
+     "nota": "D048."
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "-",
+      "true"
+     ],
+     "saidas": [
+      "\"anonimizar e guardar só o telefone\""
+     ],
+     "nota": "O PARAR continua valendo (D048)."
+    },
+    {
+     "entradas": [
+      "-",
+      "-",
+      "-",
+      "-"
+     ],
+     "saidas": [
+      "\"anonimizar nome, telefone e texto\""
+     ],
+     "nota": ""
+    }
+   ]
+  }
+ }
+}

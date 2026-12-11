@@ -3,7 +3,7 @@
 Este documento descreve, em linguagem de processo, o caminho de uma conversa no Assistente Certo:
 da primeira mensagem do hóspede no WhatsApp até o último estado em que ela pode ficar, inclusive a
 conversa "esquecida" (o hóspede teve a informação e não escreveu mais). Ele é a base dos modelos
-BPMN em `docs/processos/bpmn/` e foi feito lendo o código, não só o SPEC: onde os dois diferem,
+BPMN e DMN de `docs/processos/` (arquitetura em níveis, `CATALOGO.md`) e foi feito lendo o código, não só o SPEC: onde os dois diferem,
 vale o que o código faz hoje, e a diferença está apontada.
 
 Fontes: `docs/SPEC.md` (seções 3, 4 e 7), `app/api/webhook.py`, `app/workers/ingest.py`,
@@ -71,7 +71,7 @@ Uma conversa **não tem um "fim" registrado** no WhatsApp: o sistema nunca a fec
 D1 e D2 são os desfechos mais comuns e os únicos que o produto **não mede**: o relatório conta
 passagens e desfechos de passagem, mas não "atendidos sem passagem que pararam de responder".
 
-## 5. Processo de ponta a ponta (nível 0)
+## 5. Processo de ponta a ponta (AC-02, nível 1)
 
 1. O hóspede manda a mensagem; a Meta entrega ao webhook.
 2. **Recepção** (subprocesso 1): assinatura, gravação idempotente, eco ou status, anti-abuso e
@@ -229,18 +229,28 @@ passagens e desfechos de passagem, mas não "atendidos sem passagem que pararam 
 5. **Mensagens ativas ao hóspede** (espera de 60 min, confirmação de visita) só saem dentro da
    janela de 24 h ou por template aprovado.
 
-## 9. Modelos BPMN
+## 9. Modelos BPMN e DMN (arquitetura em níveis, D095)
 
-| Arquivo | Conteúdo |
-|---|---|
-| `bpmn/00-atendimento-ponta-a-ponta.bpmn` | Colaboração: hóspede, Assistente Certo e imobiliária (o WhatsApp está nos fluxos de mensagem); subprocessos recolhidos; desfechos |
-| `bpmn/01-recepcao-da-mensagem.bpmn` | SP1 |
-| `bpmn/02-portoes-de-atendimento.bpmn` | SP2 |
-| `bpmn/03-motor-de-resposta.bpmn` | SP3 |
-| `bpmn/04-envio-e-trilha.bpmn` | SP4 |
-| `bpmn/05-passagem-e-escalonamento.bpmn` | SP5 |
-| `bpmn/06-visita.bpmn` | SP6 |
-| `bpmn/07-atendimento-humano-e-desfecho.bpmn` | SP7 |
-| `bpmn/08-conversa-parada-e-retencao.bpmn` | SP8 |
+Os subprocessos desta análise viraram desenhos de nível 2, com código hierárquico; as regras de
+decisão saíram do desenho para tabelas DMN de nível 3. O mapa completo, com a matriz de interfaces
+(gatilho, entradas, saídas e quem executa) e as tabelas, está em `CATALOGO.md`.
 
-Cada modelo tem a imagem em `imagens/` com o mesmo nome. Como abrir, editar e regenerar: `docs/processos/README.md`.
+| Seção desta análise | Código | Arquivo |
+|---|---|---|
+| — (cadeia de valor) | AC-00 | `00-cadeia-de-valor/AC-00-cadeia-de-valor.bpmn` |
+| 5 · Ponta a ponta | AC-02 | `02-atender-o-hospede/AC-02-atendimento-ponta-a-ponta.bpmn` |
+| SP1 · Recepção | AC-02.1 | `02-atender-o-hospede/AC-02.1-recepcao-da-mensagem.bpmn` |
+| SP2 · Portões | AC-02.2 e DMN-02.2 | `02-atender-o-hospede/AC-02.2-portoes-de-atendimento.bpmn`, `DMN-02.2-portoes-de-silencio.dmn` |
+| SP3 · Motor | AC-02.3, AC-02.3.1 e DMN-02.3 | `02-atender-o-hospede/AC-02.3-motor-de-resposta.bpmn`, `AC-02.3.1-buscar-e-cotar.bpmn`, `DMN-02.3-proxima-acao.dmn` |
+| SP4 · Envio e trilha | AC-02.4 | `02-atender-o-hospede/AC-02.4-envio-e-trilha.bpmn` |
+| SP5 · Passagem | AC-02.5 e DMN-02.5 | `02-atender-o-hospede/AC-02.5-passagem-e-escalonamento.bpmn`, `DMN-02.5-escalonamento.dmn` |
+| SP6 · Visita | AC-02.6 | `02-atender-o-hospede/AC-02.6-visita.bpmn` |
+| SP7 · Atendimento humano | AC-02.7 | `02-atender-o-hospede/AC-02.7-atendimento-humano-e-desfecho.bpmn` |
+| SP8 · Conversa parada | AC-02.8 | `02-atender-o-hospede/AC-02.8-conversa-parada.bpmn` |
+| SP8 · Retenção e exclusão | AC-04, AC-04.1, AC-04.2 e DMN-04.1 | `04-proteger-os-dados/` |
+
+A retenção e a exclusão a pedido do titular, que nesta análise estão no SP8, são um processo de
+apoio próprio (AC-04): não dependem de uma conversa parar, rodam todo dia e a pedido.
+
+Cada desenho tem a imagem (`.png`) com o mesmo nome, na mesma pasta. Como abrir, editar e
+regenerar: `docs/processos/README.md`.

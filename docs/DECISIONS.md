@@ -2392,3 +2392,44 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Alternativas:** PNG em vez de SVG (pesado e borra no zoom); bpmn-js para desenhar o `.bpmn` no
   navegador (dependência grande e desenho diferente do da biblioteca); página fora do app, num
   site estático (perde o rodapé, a CSP e os testes do resto do site).
+
+## D095 · Arquitetura de processos em níveis (0 a 3), com códigos, [+] e regras em DMN
+
+- **Contexto:** pedido do produto (11/12/2026) de aplicar ao Assistente Certo a pirâmide de
+  arquitetura de processos usada em outra discussão (nível 0 cadeia de valor, 1 ponta a ponta,
+  2 subprocessos, 3 instruções e regras), com código hierárquico, subprocesso recolhido como link
+  para o nível de baixo, regra de negócio separada do fluxo (DMN) e matriz de interfaces. Os nove
+  modelos da D093 eram um nível 1 e oito subprocessos sem código, e as regras dos portões, do motor,
+  do escalonamento e da retenção estavam desenhadas como cadeias de gateways ou só em notas.
+- **Decisão:** catálogo único em `docs/processos/fonte/catalogo.mjs`, de onde saem as pastas, o
+  `CATALOGO.md` e o índice da página `/fluxo`.
+  - Nível 0 `AC-00`: blocos AC-01 implantar, AC-02 atender, AC-03 medir (principais) e AC-04
+    proteger os dados (apoio).
+  - Nível 1: `AC-02` (o antigo 00) e `AC-04`, novo.
+  - Nível 2: `AC-02.1` a `AC-02.8` (os antigos 01 a 08), `AC-04.1` limpeza de dados e `AC-04.2`
+    exclusão a pedido do titular. A retenção e a exclusão saíram do antigo 08, que passa a ser só
+    a conversa parada: não dependem de uma conversa parar e rodam todo dia e a pedido.
+  - Nível 3: `AC-02.3.1` buscar e cotar (instrução de trabalho tirada de `search.py` e
+    `pricing.py`) e quatro tabelas DMN 1.3: `DMN-02.2` portões, `DMN-02.3` próxima ação,
+    `DMN-02.5` escalonamento e `DMN-04.1` retenção por contato.
+  - Pastas espelham a hierarquia (`00-cadeia-de-valor/`, `02-atender-o-hospede/`,
+    `04-proteger-os-dados/`), com o PNG ao lado de cada `.bpmn`.
+  - As etapas recolhidas viram *call activity* com `calledElement` = código; as decisões viram
+    *business rule task* com `decisionRef` = código da tabela. O gerador falha se uma caixa [+] ou
+    uma regra apontar para fora do catálogo ou se um filho não for alcançado pelo pai.
+- **AC-01 e AC-03 sem desenho:** entram na cadeia de valor como blocos marcados "sem modelo próprio
+  nesta versão", porque implantação (assistente do painel, RF28) e medição (relatório semanal,
+  RF18) não foram modeladas na D093. Desenhá-los é trabalho à parte; nada foi inventado.
+- **As tabelas não são executadas:** resumem o código (`processor.py`, `decision.py`,
+  `engine.py`, `handoffs.py`, `retention.py`), que continua sendo a fonte da verdade; cada tabela
+  diz a sua fonte. Executar DMN no produto seria mudar o motor, fora do pedido.
+- **Página /fluxo:** nova seção "Os 4 níveis" (pirâmide, AC-00 e a matriz de interfaces), "AC-04 ·
+  Proteção dos dados" e "Nível 3" (AC-02.3.1 e as quatro tabelas, desenhadas a partir de
+  `static/fluxo/arquitetura.json`, que a rota lê uma vez). Os arquivos mudaram de nome
+  (`AC-02.1-…`), e o visor abre os 14 desenhos.
+- **Sem dependência nova:** o pacote DMN já faz parte da biblioteca `danzeroum/bpmn`.
+- **Alternativas:** manter a numeração 00 a 08 e só acrescentar níveis (o código não diria o nível
+  nem o pai); desenhar as regras como gateways encadeados (o desenho cresce a cada regra e mistura
+  fluxo com regra); DMN executado pelo produto (muda o motor de decisão, risco sem pedido);
+  inventar desenhos para AC-01 e AC-03 sem a análise (regra de negócio sem fonte).
+

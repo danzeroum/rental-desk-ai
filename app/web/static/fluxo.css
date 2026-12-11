@@ -290,6 +290,33 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 .35em; border: 1px sol
 .final-codigo { font: 700 var(--t-sm)/1.4 var(--fonte-mono); color: var(--suave); }
 .vazio { padding: var(--e-4); text-align: center; color: var(--suave); border: 1px dashed var(--borda-forte); border-radius: var(--r-md); }
 
+/* ---------- níveis (D095): pirâmide, códigos, matriz de interfaces e tabelas DMN ---------- */
+.codigo { display: inline-block; padding: 0 .4em; border-radius: var(--r-sm); background: var(--acento-suave); color: var(--acento-texto);
+          font: 600 .85em/1.6 var(--fonte-mono); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.piramide { list-style: none; padding: 0; margin: var(--e-6) 0; display: grid; gap: var(--e-2); }
+.piramide-nivel { padding: var(--e-3) var(--e-4); border-radius: var(--r-md); border: 1px solid var(--borda); background: var(--superficie); text-align: center; }
+.piramide-0 { margin-inline: 30%; background: var(--acento); border-color: var(--acento); color: var(--acento-contraste); }
+.piramide-1 { margin-inline: 20%; background: color-mix(in srgb, var(--acento) 45%, var(--superficie)); }
+.piramide-2 { margin-inline: 10%; background: color-mix(in srgb, var(--acento) 18%, var(--superficie)); }
+.piramide-nivel p { margin: 0; }
+.piramide-num { font-weight: 700; }
+.piramide-pergunta { font-size: var(--t-sm); }
+.piramide-0 .piramide-pergunta { color: inherit; }
+.piramide-nivel .piramide-codigos { margin-top: var(--e-1); display: flex; flex-wrap: wrap; justify-content: center; gap: var(--e-1); }
+.interfaces, .dmn-tabela { width: 100%; border-collapse: collapse; background: var(--superficie); font-size: var(--t-sm); }
+.interfaces th, .interfaces td, .dmn-tabela th, .dmn-tabela td { padding: var(--e-2); border-bottom: 1px solid var(--borda); text-align: left; vertical-align: top; }
+.interfaces thead th, .dmn-tabela thead th { font-weight: 600; color: var(--suave); background: var(--superficie-2); }
+.interfaces td:nth-child(4), .interfaces td:nth-child(5), .interfaces td:nth-child(6) { min-width: 12rem; }
+.interfaces small { color: var(--suave); }
+.interfaces-nivel-3 th, .interfaces-nivel-3 td { background: color-mix(in srgb, var(--superficie-2) 50%, var(--superficie)); }
+.dmn { margin: var(--e-6) 0; }
+.dmn h4 { margin: 0 0 var(--e-2); font-size: var(--t-md); }
+.dmn-saida { background: var(--acento-suave); font-weight: 600; }
+.dmn-tabela thead th.dmn-saida { color: var(--acento-texto); background: var(--acento-suave); }
+.dmn-qualquer { color: var(--suave); font-style: italic; }
+.dmn-nota { color: var(--suave); min-width: 12rem; }
+.dmn-rodape { font-size: var(--t-sm); color: var(--suave); overflow-wrap: anywhere; }
+
 /* ---------- matriz ---------- */
 .matriz-rolagem { overflow-x: auto; margin: var(--e-4) 0 var(--e-2); border: 1px solid var(--borda); border-radius: var(--r-md); }
 .matriz { width: 100%; border-collapse: collapse; background: var(--superficie); font-size: var(--t-sm); }
@@ -417,6 +444,7 @@ kbd { display: inline-block; min-width: 1.5em; padding: 0 .35em; border: 1px sol
 }
 @media (max-width: 880px) {
   .cartoes.tres { grid-template-columns: minmax(0, 1fr); }
+  .piramide-0, .piramide-1, .piramide-2 { margin-inline: 0; }
   .simulador { grid-template-columns: minmax(0, 1fr); }
   .simulador-saida { position: static; }
 }

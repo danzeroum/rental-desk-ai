@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="Definitions_AC-04.2" targetNamespace="http://bpmn-react.io/bpmn" exporter="bpmn-react" exporterVersion="1.0.0">
+  <bpmn:message id="M_titular" name="Pedido do titular" />
+  <bpmn:collaboration id="Collaboration_AC-04.2">
+    <bpmn:participant id="Pool_imobiliaria" name="Imobiliária" processRef="AC-04.2" />
+    <bpmn:participant id="Pool_assistente" name="Assistente Certo" processRef="AC-04.2" />
+    <bpmn:messageFlow id="AC-04.2_f5" sourceRef="g_pede" targetRef="t_inicio" name="exclusão" />
+  </bpmn:collaboration>
+  <bpmn:process id="AC-04.2" name="AC-04.2 · Exclusão a pedido do titular" isExecutable="false">
+    <bpmn:extensionElements>
+      <bpmnr:diagram originalId="AC-04.2" description="O gestor executa no painel o pedido do hóspede de apagar os dados dele." />
+      <bpmnr:version versionId="a8b2e02e-3271-49dd-9078-560b3018e674" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.123Z" />
+    </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_AC-04.2">
+      <bpmn:lane id="L_gestor" name="Gestor">
+        <bpmn:flowNodeRef>g_inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g_pede</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>g_fim</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_painel" name="Painel (app)">
+        <bpmn:flowNodeRef>t_inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_apaga</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>t_fim</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="g_inicio" name="Titular pede exclusão" />
+    <bpmn:userTask id="g_pede" name="Executa a exclusão em Titulares">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Telefone do titular&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Pedido de exclusão&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:endEvent id="g_fim" name="Pedido feito" />
+    <bpmn:startEvent id="t_inicio" name="Pedido do titular registrado">
+      <bpmn:messageEventDefinition id="t_inicio_def" messageRef="M_titular" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="t_apaga" name="Apaga os dados e registra a eliminação">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Telefone do titular&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Contato, conversas e mensagens apagados; trilha sem dado pessoal&quot;" />
+        <bpmnr:property name="regra" value="&quot;RF21; o livro de eliminações é reaplicado depois de restaurar um backup&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="t_fim" name="Dados apagados (D10)" />
+    <bpmn:sequenceFlow id="AC-04.2_f1" sourceRef="g_inicio" targetRef="g_pede" />
+    <bpmn:sequenceFlow id="AC-04.2_f2" sourceRef="g_pede" targetRef="g_fim" />
+    <bpmn:sequenceFlow id="AC-04.2_f3" sourceRef="t_inicio" targetRef="t_apaga" />
+    <bpmn:sequenceFlow id="AC-04.2_f4" sourceRef="t_apaga" targetRef="t_fim" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_AC-04.2">
+      <bpmndi:BPMNShape id="Pool_imobiliaria_di" bpmnElement="Pool_imobiliaria" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="900" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_gestor_di" bpmnElement="L_gestor" isHorizontal="true">
+        <dc:Bounds x="30" y="0" width="870" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Pool_assistente_di" bpmnElement="Pool_assistente" isHorizontal="true">
+        <dc:Bounds x="0" y="180" width="900" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_painel_di" bpmnElement="L_painel" isHorizontal="true">
+        <dc:Bounds x="30" y="180" width="870" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_inicio_di" bpmnElement="g_inicio">
+        <dc:Bounds x="122" y="57" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_pede_di" bpmnElement="g_pede">
+        <dc:Bounds x="250" y="39" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="g_fim_di" bpmnElement="g_fim">
+        <dc:Bounds x="472" y="57" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_inicio_di" bpmnElement="t_inicio">
+        <dc:Bounds x="357" y="247" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_apaga_di" bpmnElement="t_apaga">
+        <dc:Bounds x="485" y="229" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="t_fim_di" bpmnElement="t_fim">
+        <dc:Bounds x="707" y="247" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="AC-04.2_f1_di" bpmnElement="AC-04.2_f1">
+        <di:waypoint x="158" y="75" />
+        <di:waypoint x="250" y="75" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f2_di" bpmnElement="AC-04.2_f2">
+        <di:waypoint x="380" y="75" />
+        <di:waypoint x="472" y="75" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f3_di" bpmnElement="AC-04.2_f3">
+        <di:waypoint x="393" y="265" />
+        <di:waypoint x="485" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f4_di" bpmnElement="AC-04.2_f4">
+        <di:waypoint x="615" y="265" />
+        <di:waypoint x="707" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.2_f5_di" bpmnElement="AC-04.2_f5">
+        <di:waypoint x="315" y="111" />
+        <di:waypoint x="315" y="265" />
+        <di:waypoint x="357" y="265" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

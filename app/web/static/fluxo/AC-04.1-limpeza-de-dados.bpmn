@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="Definitions_AC-04.1" targetNamespace="http://bpmn-react.io/bpmn" exporter="bpmn-react" exporterVersion="1.0.0">
+  <bpmn:collaboration id="Collaboration_AC-04.1">
+    <bpmn:participant id="Pool_assistente" name="Assistente Certo" processRef="AC-04.1" />
+  </bpmn:collaboration>
+  <bpmn:process id="AC-04.1" name="AC-04.1 · Limpeza de dados (retenção)" isExecutable="false">
+    <bpmn:extensionElements>
+      <bpmnr:diagram originalId="AC-04.1" description="Todo dia, contatos parados há mais de RETENTION_DAYS perdem nome e telefone, salvo disputa aberta." />
+      <bpmnr:version versionId="12e901a8-e0b7-46b8-9b02-58c0ea5432ca" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.119Z" />
+    </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_AC-04.1">
+      <bpmn:lane id="L_retencao" name="Scheduler: limpeza diária">
+        <bpmn:flowNodeRef>r_inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>r_busca</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>r_decide</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>r_acao</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>r_mantem</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>r_so_tel</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>r_tudo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>r_junta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>r_trilha</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>r_fim</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="r_inicio" name="Todo dia, de madrugada">
+      <bpmn:timerEventDefinition id="r_inicio_def">
+        <bpmn:timeCycle>R/P1D</bpmn:timeCycle>
+      </bpmn:timerEventDefinition>
+    </bpmn:startEvent>
+    <bpmn:dataStoreReference id="banco" name="Contatos, conversas e passagens">
+      <bpmn:extensionElements>
+        <bpmnr:meta type="dataStore" />
+      </bpmn:extensionElements>
+    </bpmn:dataStoreReference>
+    <bpmn:serviceTask id="r_busca" name="Lê os contatos de cada imobiliária">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Imobiliárias (menos as de demonstração)&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Contatos candidatos, até 500 por imobiliária por dia&quot;" />
+        <bpmnr:property name="regra" value="&quot;Papel da aplicação, com RLS&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false" />
+      <bpmn:dataInputAssociation id="AC-04.1_f11">
+        <bpmn:sourceRef>banco</bpmn:sourceRef>
+      </bpmn:dataInputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:businessRuleTask id="r_decide" name="Decide o que fazer com o contato (DMN-04.1)">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="decisionRef" value="&quot;DMN-04.1&quot;" />
+        <bpmnr:property name="entradas" value="&quot;Última atividade, passagem aberta, PARAR, anonimizado&quot;" />
+        <bpmnr:property name="saidas" value="&quot;O que fazer&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:multiInstanceLoopCharacteristics isSequential="false" />
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="r_acao" name="O que fazer?" />
+    <bpmn:endEvent id="r_mantem" name="Nada a fazer (no prazo ou disputa aberta)" />
+    <bpmn:serviceTask id="r_so_tel" name="Anonimiza e guarda só o telefone">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Contato com PARAR&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Telefone mantido para o PARAR continuar valendo&quot;" />
+        <bpmnr:property name="regra" value="&quot;D048&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="r_tudo" name="Anonimiza nome, telefone e texto">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Contato e mensagens&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Contato anonimizado (anonymized_at); texto mascarado; áudio apagado&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="r_junta" name="" />
+    <bpmn:serviceTask id="r_trilha" name="Registra na trilha">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Contagens por imobiliária&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Evento retention_applied na trilha, sem telefone&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="r_fim" name="Contatos anonimizados (D9)" />
+    <bpmn:sequenceFlow id="AC-04.1_f1" sourceRef="r_inicio" targetRef="r_busca" />
+    <bpmn:sequenceFlow id="AC-04.1_f2" sourceRef="r_busca" targetRef="r_decide" />
+    <bpmn:sequenceFlow id="AC-04.1_f3" sourceRef="r_decide" targetRef="r_acao" />
+    <bpmn:sequenceFlow id="AC-04.1_f4" sourceRef="r_acao" targetRef="r_mantem" name="nada" />
+    <bpmn:sequenceFlow id="AC-04.1_f5" sourceRef="r_acao" targetRef="r_so_tel" name="pediu PARAR" />
+    <bpmn:sequenceFlow id="AC-04.1_f6" sourceRef="r_acao" targetRef="r_tudo" name="anonimizar" />
+    <bpmn:sequenceFlow id="AC-04.1_f7" sourceRef="r_so_tel" targetRef="r_junta" />
+    <bpmn:sequenceFlow id="AC-04.1_f8" sourceRef="r_tudo" targetRef="r_junta" />
+    <bpmn:sequenceFlow id="AC-04.1_f9" sourceRef="r_junta" targetRef="r_trilha" />
+    <bpmn:sequenceFlow id="AC-04.1_f10" sourceRef="r_trilha" targetRef="r_fim" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_AC-04.1">
+      <bpmndi:BPMNShape id="Pool_assistente_di" bpmnElement="Pool_assistente" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="1443" height="330" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_retencao_di" bpmnElement="L_retencao" isHorizontal="true">
+        <dc:Bounds x="30" y="0" width="1413" height="330" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_inicio_di" bpmnElement="r_inicio">
+        <dc:Bounds x="122" y="147" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="banco_di" bpmnElement="banco">
+        <dc:Bounds x="290" y="20" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_busca_di" bpmnElement="r_busca">
+        <dc:Bounds x="250" y="129" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_decide_di" bpmnElement="r_decide">
+        <dc:Bounds x="425" y="129" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_acao_di" bpmnElement="r_acao">
+        <dc:Bounds x="640" y="140" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_mantem_di" bpmnElement="r_mantem">
+        <dc:Bounds x="822" y="37" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_so_tel_di" bpmnElement="r_so_tel">
+        <dc:Bounds x="775" y="119" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_tudo_di" bpmnElement="r_tudo">
+        <dc:Bounds x="775" y="229" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_junta_di" bpmnElement="r_junta">
+        <dc:Bounds x="990" y="185" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_trilha_di" bpmnElement="r_trilha">
+        <dc:Bounds x="1125" y="174" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="r_fim_di" bpmnElement="r_fim">
+        <dc:Bounds x="1347" y="192" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="AC-04.1_f1_di" bpmnElement="AC-04.1_f1">
+        <di:waypoint x="158" y="165" />
+        <di:waypoint x="250" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.1_f2_di" bpmnElement="AC-04.1_f2">
+        <di:waypoint x="380" y="165" />
+        <di:waypoint x="425" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.1_f3_di" bpmnElement="AC-04.1_f3">
+        <di:waypoint x="555" y="165" />
+        <di:waypoint x="640" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.1_f4_di" bpmnElement="AC-04.1_f4">
+        <di:waypoint x="665" y="140" />
+        <di:waypoint x="665" y="55" />
+        <di:waypoint x="822" y="55" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.1_f5_di" bpmnElement="AC-04.1_f5">
+        <di:waypoint x="665" y="140" />
+        <di:waypoint x="665" y="155" />
+        <di:waypoint x="775" y="155" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.1_f6_di" bpmnElement="AC-04.1_f6">
+        <di:waypoint x="665" y="190" />
+        <di:waypoint x="665" y="265" />
+        <di:waypoint x="775" y="265" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.1_f7_di" bpmnElement="AC-04.1_f7">
+        <di:waypoint x="905" y="155" />
+        <di:waypoint x="1015" y="155" />
+        <di:waypoint x="1015" y="185" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.1_f8_di" bpmnElement="AC-04.1_f8">
+        <di:waypoint x="905" y="265" />
+        <di:waypoint x="1015" y="265" />
+        <di:waypoint x="1015" y="235" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.1_f9_di" bpmnElement="AC-04.1_f9">
+        <di:waypoint x="1040" y="210" />
+        <di:waypoint x="1125" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.1_f10_di" bpmnElement="AC-04.1_f10">
+        <di:waypoint x="1255" y="210" />
+        <di:waypoint x="1347" y="210" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-04.1_f11_di" bpmnElement="AC-04.1_f11">
+        <di:waypoint x="315" y="70" />
+        <di:waypoint x="315" y="129" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

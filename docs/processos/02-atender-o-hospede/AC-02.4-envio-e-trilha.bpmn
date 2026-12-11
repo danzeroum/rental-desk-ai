@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="Definitions_AC-02.4" targetNamespace="http://bpmn-react.io/bpmn" exporter="bpmn-react" exporterVersion="1.0.0">
+  <bpmn:collaboration id="Collaboration_AC-02.4">
+    <bpmn:participant id="Pool_assistente" name="Assistente Certo" processRef="AC-02.4" />
+  </bpmn:collaboration>
+  <bpmn:process id="AC-02.4" name="AC-02.4 · Envio e trilha" isExecutable="false">
+    <bpmn:extensionElements>
+      <bpmnr:diagram originalId="AC-02.4" description="Envia a resposta (ou só registra, no modo sombra), grava a trilha encadeada e abre a passagem." />
+      <bpmnr:version versionId="25562710-5b0e-4ad6-9b6c-fd66d2da4295" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.085Z" />
+    </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_AC-02.4">
+      <bpmn:lane id="L_envio" name="Envio (worker)">
+        <bpmn:flowNodeRef>inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>nova</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>descarta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_descarta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>sombra</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>registra</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>envia</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>aceito</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_falha</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>grava_saida</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>junta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>persiste</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>tem_passagem</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>abre</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_passagem</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="inicio" name="Resultado do motor" />
+    <bpmn:exclusiveGateway id="nova" name="Chegou mensagem nova enquanto pensava?" />
+    <bpmn:serviceTask id="descarta" name="Descarta esta resposta; o lote é refeito">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Mensagem do hóspede mais nova que o lote&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Nada enviado; nova volta com tudo junto&quot;" />
+        <bpmnr:property name="regra" value="&quot;D062&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="fim_descarta" name="Resposta substituída" />
+    <bpmn:exclusiveGateway id="sombra" name="Imobiliária em modo sombra?" />
+    <bpmn:serviceTask id="registra" name="Registra a resposta que daria (shadow_response)">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Texto e decisão&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Registro para comparar; nada sai; nenhuma passagem real&quot;" />
+        <bpmnr:property name="regra" value="&quot;SPEC seção 11&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="envia" name="Envia a resposta pelo canal">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Texto, canal e credencial cifrada do número&quot;" />
+        <bpmnr:property name="saidas" value="&quot;wamid da mensagem enviada&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="aceito" name="Envio aceito?" />
+    <bpmn:endEvent id="fim_falha" name="Erro: lote liberado e retomado pela fila" />
+    <bpmn:serviceTask id="grava_saida" name="Grava a mensagem de saída e o audit_log">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Texto, wamid, extração, busca, validador, hash do snapshot&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Mensagem de saída e evento response_sent&quot;" />
+        <bpmnr:property name="regra" value="&quot;Regra 8 do CLAUDE.md: toda resposta enviada grava audit_log&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:dataOutputAssociation id="AC-02.4_f17">
+        <bpmn:targetRef>trilha</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:dataStoreReference id="trilha" name="audit_log (append-only, hash encadeado)">
+      <bpmn:extensionElements>
+        <bpmnr:meta type="dataStore" />
+      </bpmn:extensionElements>
+    </bpmn:dataStoreReference>
+    <bpmn:exclusiveGateway id="junta" name="" />
+    <bpmn:serviceTask id="persiste" name="Grava estado, extração, busca e intenção">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Resultado do motor&quot;" />
+        <bpmnr:property name="saidas" value="&quot;state_json, search_result, intenção&quot;" />
+      </bpmn:extensionElements>
+      <bpmn:dataOutputAssociation id="AC-02.4_f18">
+        <bpmn:targetRef>banco</bpmn:targetRef>
+      </bpmn:dataOutputAssociation>
+    </bpmn:serviceTask>
+    <bpmn:dataStoreReference id="banco" name="Postgres: conversa, buscas, passagens">
+      <bpmn:extensionElements>
+        <bpmnr:meta type="dataStore" />
+      </bpmn:extensionElements>
+    </bpmn:dataStoreReference>
+    <bpmn:exclusiveGateway id="tem_passagem" name="Passagem nova? (nunca em sombra)" />
+    <bpmn:serviceTask id="abre" name="Abre a passagem e liga o pré-agendamento">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Plano de passagem, pré-agendamento de visita&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Passagem aberta (se não há outra aberta pelo mesmo motivo)&quot;" />
+        <bpmnr:property name="regra" value="&quot;D078&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="fim_passagem" name="Passagem despachada (AC-02.5)" />
+    <bpmn:endEvent id="fim" name="Volta concluída" />
+    <bpmn:textAnnotation id="nota_status" name="Depois a Meta devolve o status (enviada, entregue, lida, falhou) pelo webhook (AC-02.1)." />
+    <bpmn:sequenceFlow id="AC-02.4_f1" sourceRef="inicio" targetRef="nova" />
+    <bpmn:sequenceFlow id="AC-02.4_f2" sourceRef="nova" targetRef="descarta" name="sim" />
+    <bpmn:sequenceFlow id="AC-02.4_f3" sourceRef="nova" targetRef="sombra" name="não" />
+    <bpmn:sequenceFlow id="AC-02.4_f4" sourceRef="descarta" targetRef="fim_descarta" />
+    <bpmn:sequenceFlow id="AC-02.4_f5" sourceRef="sombra" targetRef="registra" name="sim" />
+    <bpmn:sequenceFlow id="AC-02.4_f6" sourceRef="sombra" targetRef="envia" name="não" />
+    <bpmn:sequenceFlow id="AC-02.4_f7" sourceRef="envia" targetRef="aceito" />
+    <bpmn:sequenceFlow id="AC-02.4_f8" sourceRef="aceito" targetRef="grava_saida" name="sim" />
+    <bpmn:sequenceFlow id="AC-02.4_f9" sourceRef="aceito" targetRef="fim_falha" name="não" />
+    <bpmn:sequenceFlow id="AC-02.4_f10" sourceRef="registra" targetRef="junta" />
+    <bpmn:sequenceFlow id="AC-02.4_f11" sourceRef="grava_saida" targetRef="junta" />
+    <bpmn:sequenceFlow id="AC-02.4_f12" sourceRef="junta" targetRef="persiste" />
+    <bpmn:sequenceFlow id="AC-02.4_f13" sourceRef="persiste" targetRef="tem_passagem" />
+    <bpmn:sequenceFlow id="AC-02.4_f14" sourceRef="tem_passagem" targetRef="abre" name="sim" />
+    <bpmn:sequenceFlow id="AC-02.4_f15" sourceRef="tem_passagem" targetRef="fim" name="não" />
+    <bpmn:sequenceFlow id="AC-02.4_f16" sourceRef="abre" targetRef="fim_passagem" />
+    <bpmn:association id="AC-02.4_f19" sourceRef="envia" targetRef="nota_status" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_AC-02.4">
+      <bpmndi:BPMNShape id="Pool_assistente_di" bpmnElement="Pool_assistente" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="1968" height="440" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_envio_di" bpmnElement="L_envio" isHorizontal="true">
+        <dc:Bounds x="30" y="0" width="1938" height="440" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="inicio_di" bpmnElement="inicio">
+        <dc:Bounds x="122" y="202" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="nova_di" bpmnElement="nova">
+        <dc:Bounds x="290" y="195" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="descarta_di" bpmnElement="descarta">
+        <dc:Bounds x="425" y="44" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_descarta_di" bpmnElement="fim_descarta">
+        <dc:Bounds x="647" y="62" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="sombra_di" bpmnElement="sombra">
+        <dc:Bounds x="465" y="195" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="registra_di" bpmnElement="registra">
+        <dc:Bounds x="600" y="124" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="envia_di" bpmnElement="envia">
+        <dc:Bounds x="600" y="244" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="aceito_di" bpmnElement="aceito">
+        <dc:Bounds x="815" y="255" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_falha_di" bpmnElement="fim_falha">
+        <dc:Bounds x="822" y="352" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="grava_saida_di" bpmnElement="grava_saida">
+        <dc:Bounds x="950" y="244" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="trilha_di" bpmnElement="trilha">
+        <dc:Bounds x="990" y="335" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="junta_di" bpmnElement="junta">
+        <dc:Bounds x="1165" y="195" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="persiste_di" bpmnElement="persiste">
+        <dc:Bounds x="1300" y="184" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="banco_di" bpmnElement="banco">
+        <dc:Bounds x="1340" y="55" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="tem_passagem_di" bpmnElement="tem_passagem">
+        <dc:Bounds x="1515" y="195" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="abre_di" bpmnElement="abre">
+        <dc:Bounds x="1650" y="274" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_passagem_di" bpmnElement="fim_passagem">
+        <dc:Bounds x="1872" y="292" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_di" bpmnElement="fim">
+        <dc:Bounds x="1697" y="162" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="nota_status_di" bpmnElement="nota_status">
+        <dc:Bounds x="405" y="338" width="170" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="AC-02.4_f1_di" bpmnElement="AC-02.4_f1">
+        <di:waypoint x="158" y="220" />
+        <di:waypoint x="290" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f2_di" bpmnElement="AC-02.4_f2">
+        <di:waypoint x="315" y="195" />
+        <di:waypoint x="315" y="80" />
+        <di:waypoint x="425" y="80" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f3_di" bpmnElement="AC-02.4_f3">
+        <di:waypoint x="340" y="220" />
+        <di:waypoint x="465" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f4_di" bpmnElement="AC-02.4_f4">
+        <di:waypoint x="555" y="80" />
+        <di:waypoint x="647" y="80" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f5_di" bpmnElement="AC-02.4_f5">
+        <di:waypoint x="490" y="195" />
+        <di:waypoint x="490" y="160" />
+        <di:waypoint x="600" y="160" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f6_di" bpmnElement="AC-02.4_f6">
+        <di:waypoint x="490" y="245" />
+        <di:waypoint x="490" y="280" />
+        <di:waypoint x="600" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f7_di" bpmnElement="AC-02.4_f7">
+        <di:waypoint x="730" y="280" />
+        <di:waypoint x="815" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f8_di" bpmnElement="AC-02.4_f8">
+        <di:waypoint x="865" y="280" />
+        <di:waypoint x="950" y="280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f9_di" bpmnElement="AC-02.4_f9">
+        <di:waypoint x="840" y="305" />
+        <di:waypoint x="840" y="352" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f10_di" bpmnElement="AC-02.4_f10">
+        <di:waypoint x="730" y="160" />
+        <di:waypoint x="1190" y="160" />
+        <di:waypoint x="1190" y="195" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f11_di" bpmnElement="AC-02.4_f11">
+        <di:waypoint x="1080" y="280" />
+        <di:waypoint x="1190" y="280" />
+        <di:waypoint x="1190" y="245" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f12_di" bpmnElement="AC-02.4_f12">
+        <di:waypoint x="1215" y="220" />
+        <di:waypoint x="1300" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f13_di" bpmnElement="AC-02.4_f13">
+        <di:waypoint x="1430" y="220" />
+        <di:waypoint x="1515" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f14_di" bpmnElement="AC-02.4_f14">
+        <di:waypoint x="1540" y="245" />
+        <di:waypoint x="1540" y="310" />
+        <di:waypoint x="1650" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f15_di" bpmnElement="AC-02.4_f15">
+        <di:waypoint x="1540" y="195" />
+        <di:waypoint x="1540" y="180" />
+        <di:waypoint x="1697" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f16_di" bpmnElement="AC-02.4_f16">
+        <di:waypoint x="1780" y="310" />
+        <di:waypoint x="1872" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f17_di" bpmnElement="AC-02.4_f17">
+        <di:waypoint x="1015" y="316" />
+        <di:waypoint x="1015" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f18_di" bpmnElement="AC-02.4_f18">
+        <di:waypoint x="1365" y="184" />
+        <di:waypoint x="1365" y="105" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.4_f19_di" bpmnElement="AC-02.4_f19">
+        <di:waypoint x="600" y="280" />
+        <di:waypoint x="537" y="280" />
+        <di:waypoint x="537" y="322" />
+        <di:waypoint x="490" y="322" />
+        <di:waypoint x="490" y="338" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

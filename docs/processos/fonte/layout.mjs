@@ -12,7 +12,7 @@ const SIZES = {
   intermediateThrowEvent: [36, 36], boundaryEvent: [36, 36],
   exclusiveGateway: [50, 50], parallelGateway: [50, 50], eventBasedGateway: [50, 50],
   inclusiveGateway: [50, 50],
-  subProcess: [140, 80], dataObject: [36, 50], dataStore: [50, 50], textAnnotation: [170, 64],
+  subProcess: [150, 84], callActivity: [150, 84], dataObject: [36, 50], dataStore: [50, 50], textAnnotation: [170, 64],
 };
 
 export function diagramBuilder(core, { id, name, description }) {
@@ -56,7 +56,7 @@ export function diagramBuilder(core, { id, name, description }) {
   function build() {
     const diagram = createDiagram({ id, name, description, createdBy: 'assistente-certo' });
     diagram.version.semanticVersion = '1.0.0';
-    diagram.version.changeSummary = 'Modelo do atendimento (docs/processos/ANALISE.md)';
+    diagram.version.changeSummary = 'Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)';
     if (messages.length) {
       diagram.definitions = { messages: [...messages], signals: [], errors: [], escalations: [] };
     }
@@ -129,6 +129,16 @@ export const at = (lane, col, dy = 0, extra = {}) => ({ lane, col, dy, ...extra 
 /** Propriedades de documentação de uma atividade (viram bpmnr:property no XML). */
 export const io = (entradas, saidas, regra) => ({
   entradas, saidas, ...(regra ? { regra } : {}),
+});
+
+/** Caixa [+] que chama o processo do nível abaixo (call activity com o código no calledElement). */
+export const chama = (codigo, entradas, saidas, regra) => ({
+  calledElement: codigo, ...io(entradas, saidas, regra),
+});
+
+/** Tarefa de regra ligada a uma tabela de decisão DMN (decisionRef = código da tabela). */
+export const regra = (dmn, entradas, saidas, nota) => ({
+  decisionRef: dmn, ...io(entradas, saidas, nota),
 });
 
 /** Evento de mensagem que referencia uma mensagem nomeada. */

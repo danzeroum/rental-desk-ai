@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="Definitions_AC-02.8" targetNamespace="http://bpmn-react.io/bpmn" exporter="bpmn-react" exporterVersion="1.0.0">
+  <bpmn:message id="M_volta" name="Hóspede volta a escrever" />
+  <bpmn:collaboration id="Collaboration_AC-02.8">
+    <bpmn:participant id="Pool_assistente" name="Assistente Certo" processRef="AC-02.8" />
+  </bpmn:collaboration>
+  <bpmn:process id="AC-02.8" name="AC-02.8 · Conversa parada" isExecutable="false">
+    <bpmn:extensionElements>
+      <bpmnr:diagram originalId="AC-02.8" description="O hóspede teve a resposta e não escreveu mais: o que acontece com a conversa." />
+      <bpmnr:version versionId="3fb5b8e0-7ae8-4583-a5be-888ae341e325" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.111Z" />
+    </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_AC-02.8">
+      <bpmn:lane id="L_conversa" name="Conversa">
+        <bpmn:flowNodeRef>inicio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>espera</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>volta_cedo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_cedo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>janela</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fecha_janela</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>espera_longa</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>volta_tarde</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_tarde</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>prazo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>fim_parada</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="inicio" name="Última resposta enviada" />
+    <bpmn:eventBasedGateway id="espera" name="Hóspede escreve de novo?" />
+    <bpmn:intermediateCatchEvent id="volta_cedo" name="Volta a escrever em até 24 h">
+      <bpmn:messageEventDefinition id="volta_cedo_def" messageRef="M_volta" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="fim_cedo" name="Mesma conversa, com o estado salvo (AC-02.1)" />
+    <bpmn:intermediateCatchEvent id="janela" name="24 h sem mensagem do hóspede">
+      <bpmn:timerEventDefinition id="janela_def">
+        <bpmn:timeDuration>PT24H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="fecha_janela" name="Janela de 24 h fecha (só template)">
+      <bpmn:extensionElements>
+        <bpmnr:meta />
+        <bpmnr:property name="entradas" value="&quot;Hora da última mensagem do hóspede&quot;" />
+        <bpmnr:property name="saidas" value="&quot;Nenhuma mensagem ativa; o assistente não puxa conversa&quot;" />
+        <bpmnr:property name="regra" value="&quot;Mensagem ativa exige consentimento e template aprovado&quot;" />
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:eventBasedGateway id="espera_longa" name="Ainda pode voltar" />
+    <bpmn:intermediateCatchEvent id="volta_tarde" name="Volta a escrever depois">
+      <bpmn:messageEventDefinition id="volta_tarde_def" messageRef="M_volta" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="fim_tarde" name="Mesma conversa; datas vencidas descartadas (AC-02.1)" />
+    <bpmn:intermediateCatchEvent id="prazo" name="RETENTION_DAYS sem atividade (padrão 180)">
+      <bpmn:timerEventDefinition id="prazo_def">
+        <bpmn:timeDuration>P180D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="fim_parada" name="Elegível à limpeza de dados (AC-04.1)" />
+    <bpmn:textAnnotation id="nota_medida" name="Nenhum registro de &quot;fim&quot;: sem passagem, o produto não mede quem parou de responder (ANALISE.md, item 8)." />
+    <bpmn:sequenceFlow id="AC-02.8_f1" sourceRef="inicio" targetRef="espera" />
+    <bpmn:sequenceFlow id="AC-02.8_f2" sourceRef="espera" targetRef="volta_cedo" />
+    <bpmn:sequenceFlow id="AC-02.8_f3" sourceRef="espera" targetRef="janela" />
+    <bpmn:sequenceFlow id="AC-02.8_f4" sourceRef="volta_cedo" targetRef="fim_cedo" />
+    <bpmn:sequenceFlow id="AC-02.8_f5" sourceRef="janela" targetRef="fecha_janela" />
+    <bpmn:sequenceFlow id="AC-02.8_f6" sourceRef="fecha_janela" targetRef="espera_longa" />
+    <bpmn:sequenceFlow id="AC-02.8_f7" sourceRef="espera_longa" targetRef="volta_tarde" />
+    <bpmn:sequenceFlow id="AC-02.8_f8" sourceRef="espera_longa" targetRef="prazo" />
+    <bpmn:sequenceFlow id="AC-02.8_f9" sourceRef="volta_tarde" targetRef="fim_tarde" />
+    <bpmn:sequenceFlow id="AC-02.8_f10" sourceRef="prazo" targetRef="fim_parada" />
+    <bpmn:association id="AC-02.8_f11" sourceRef="nota_medida" targetRef="fim_parada" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_AC-02.8">
+      <bpmndi:BPMNShape id="Pool_assistente_di" bpmnElement="Pool_assistente" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="1510" height="300" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_conversa_di" bpmnElement="L_conversa" isHorizontal="true">
+        <dc:Bounds x="30" y="0" width="1480" height="300" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="inicio_di" bpmnElement="inicio">
+        <dc:Bounds x="122" y="132" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="espera_di" bpmnElement="espera">
+        <dc:Bounds x="290" y="125" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="volta_cedo_di" bpmnElement="volta_cedo">
+        <dc:Bounds x="472" y="52" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_cedo_di" bpmnElement="fim_cedo">
+        <dc:Bounds x="647" y="52" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="janela_di" bpmnElement="janela">
+        <dc:Bounds x="472" y="172" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fecha_janela_di" bpmnElement="fecha_janela">
+        <dc:Bounds x="600" y="154" width="130" height="72" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="espera_longa_di" bpmnElement="espera_longa">
+        <dc:Bounds x="815" y="165" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="volta_tarde_di" bpmnElement="volta_tarde">
+        <dc:Bounds x="997" y="92" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_tarde_di" bpmnElement="fim_tarde">
+        <dc:Bounds x="1172" y="92" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="prazo_di" bpmnElement="prazo">
+        <dc:Bounds x="997" y="212" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="fim_parada_di" bpmnElement="fim_parada">
+        <dc:Bounds x="1172" y="212" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="nota_medida_di" bpmnElement="nota_medida">
+        <dc:Bounds x="1280" y="198" width="170" height="64" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="AC-02.8_f1_di" bpmnElement="AC-02.8_f1">
+        <di:waypoint x="158" y="150" />
+        <di:waypoint x="290" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.8_f2_di" bpmnElement="AC-02.8_f2">
+        <di:waypoint x="340" y="150" />
+        <di:waypoint x="406" y="150" />
+        <di:waypoint x="406" y="70" />
+        <di:waypoint x="472" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.8_f3_di" bpmnElement="AC-02.8_f3">
+        <di:waypoint x="340" y="150" />
+        <di:waypoint x="406" y="150" />
+        <di:waypoint x="406" y="190" />
+        <di:waypoint x="472" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.8_f4_di" bpmnElement="AC-02.8_f4">
+        <di:waypoint x="508" y="70" />
+        <di:waypoint x="647" y="70" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.8_f5_di" bpmnElement="AC-02.8_f5">
+        <di:waypoint x="508" y="190" />
+        <di:waypoint x="600" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.8_f6_di" bpmnElement="AC-02.8_f6">
+        <di:waypoint x="730" y="190" />
+        <di:waypoint x="815" y="190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.8_f7_di" bpmnElement="AC-02.8_f7">
+        <di:waypoint x="865" y="190" />
+        <di:waypoint x="931" y="190" />
+        <di:waypoint x="931" y="110" />
+        <di:waypoint x="997" y="110" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.8_f8_di" bpmnElement="AC-02.8_f8">
+        <di:waypoint x="865" y="190" />
+        <di:waypoint x="931" y="190" />
+        <di:waypoint x="931" y="230" />
+        <di:waypoint x="997" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.8_f9_di" bpmnElement="AC-02.8_f9">
+        <di:waypoint x="1033" y="110" />
+        <di:waypoint x="1172" y="110" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.8_f10_di" bpmnElement="AC-02.8_f10">
+        <di:waypoint x="1033" y="230" />
+        <di:waypoint x="1172" y="230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="AC-02.8_f11_di" bpmnElement="AC-02.8_f11">
+        <di:waypoint x="1280" y="230" />
+        <di:waypoint x="1208" y="230" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

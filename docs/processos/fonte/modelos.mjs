@@ -1,34 +1,37 @@
-// Modelos BPMN do atendimento (docs/processos/ANALISE.md). Um arquivo por processo: o nível 0
-// (ponta a ponta) chama os subprocessos recolhidos, e cada subprocesso tem o seu arquivo.
+// Modelos BPMN do atendimento (docs/processos/ANALISE.md), nível 1 (AC-02, ponta a ponta) e
+// nível 2 (AC-02.1 a AC-02.8). O ponta a ponta chama cada subprocesso por uma caixa [+] (call
+// activity com `calledElement` = código do processo), e cada subprocesso tem o seu arquivo
+// (D093, D095). Regras com muitas condições ficam em tabelas DMN (decisoes.mjs), ligadas por
+// `decisionRef` a uma tarefa de regra.
 // Convenções: `io(entradas, saídas, regra)` documenta cada atividade (vira bpmnr:property);
 // objetos e depósitos de dados ligados por associação de dados mostram o que entra e o que sai.
-import { at, diagramBuilder, io, msg, timer, timerAbstrato } from './layout.mjs';
+import { at, chama, diagramBuilder, io, msg, regra, timer, timerAbstrato } from './layout.mjs';
 
 // Rotas fixas para os fluxos que o roteamento automático embaralha.
 // vh: sai por cima ou por baixo da origem, sobe ou desce até a altura do destino e entra pela esquerda.
-const vh = (a, b) => (c) => {
+export const vh = (a, b) => (c) => {
   const s = c(a), t = c(b);
   return [{ x: s.cx, y: t.cy < s.cy ? s.t : s.b }, { x: s.cx, y: t.cy }, { x: t.l, y: t.cy }];
 };
 // hv: sai pela direita da origem, segue até a coluna do destino e entra por cima ou por baixo.
-const hv = (a, b) => (c) => {
+export const hv = (a, b) => (c) => {
   const s = c(a), t = c(b);
   return [{ x: s.r, y: s.cy }, { x: t.cx, y: s.cy }, { x: t.cx, y: t.cy > s.cy ? t.t : t.b }];
 };
 // laco: volta para trás passando na altura `dy` (relativa à origem); sai e entra pelo mesmo lado.
-const laco = (a, b, dy) => (c) => {
+export const laco = (a, b, dy) => (c) => {
   const s = c(a), t = c(b), y = s.cy + dy;
   const sy = dy < 0 ? s.t : s.b, ty = dy < 0 ? t.t : t.b;
   return [{ x: s.cx, y: sy }, { x: s.cx, y }, { x: t.cx, y }, { x: t.cx, y: ty }];
 };
 
 // ---------------------------------------------------------------------------------------------
-// 00 · Atendimento de ponta a ponta
+// AC-02 · Atendimento de ponta a ponta (nível 1)
 // ---------------------------------------------------------------------------------------------
 function pontaAPonta(core) {
   const d = diagramBuilder(core, {
-    id: 'P00_atendimento',
-    name: '00 · Atendimento de ponta a ponta',
+    id: 'AC-02',
+    name: 'AC-02 · Atendimento de ponta a ponta',
     description: 'Da primeira mensagem do hóspede ao desfecho da conversa, inclusive a esquecida.',
   });
   d.message('M_hospede', 'Mensagem do hóspede')
@@ -67,23 +70,23 @@ function pontaAPonta(core) {
   // Assistente Certo · recepção e resposta
   d.node('a_inicio', 'startEvent', 'Mensagem recebida', at('L_resposta', 1), msg('M_hospede'))
     .node('a_junta', 'exclusiveGateway', '', at('L_resposta', 2))
-    .node('a_sp1', 'subProcess', '1 · Recepção da mensagem', at('L_resposta', 3), io(
+    .node('a_sp1', 'callActivity', 'AC-02.1 · Recepção da mensagem', at('L_resposta', 3), chama('AC-02.1',
       'Evento do webhook da Meta', 'Mensagem gravada e lote na fila'))
-    .node('a_sp2', 'subProcess', '2 · Portões de atendimento', at('L_resposta', 4), io(
+    .node('a_sp2', 'callActivity', 'AC-02.2 · Portões de atendimento', at('L_resposta', 4), chama('AC-02.2',
       'Lote de mensagens da conversa', 'Lote em texto para o motor, ou tratado sem resposta'))
     .node('a_responde', 'exclusiveGateway', 'Responder?', at('L_resposta', 5))
     .node('a_fim_sem', 'endEvent', 'Gravada sem resposta (D7, D8)', at('L_resposta', 5, 85))
-    .node('a_sp3', 'subProcess', '3 · Motor de resposta', at('L_resposta', 6), io(
+    .node('a_sp3', 'callActivity', 'AC-02.3 · Motor de resposta', at('L_resposta', 6), chama('AC-02.3',
       'Mensagens sem dado pessoal, estado, catálogo aprovado', 'Texto, estado novo, passagem a abrir'))
-    .node('a_sp4', 'subProcess', '4 · Envio e trilha', at('L_resposta', 7), io(
+    .node('a_sp4', 'callActivity', 'AC-02.4 · Envio e trilha', at('L_resposta', 7), chama('AC-02.4',
       'Resultado do motor', 'Mensagem enviada, audit_log, passagem criada'))
     .node('a_passou', 'exclusiveGateway', 'Abriu passagem?', at('L_resposta', 8))
     .node('a_espera', 'eventBasedGateway', 'Espera o hóspede', at('L_resposta', 9))
     .node('a_nova', 'intermediateCatchEvent', 'Nova mensagem do hóspede', at('L_resposta', 10, -60), msg('M_hospede'))
     .node('a_silencio', 'intermediateCatchEvent', 'Hóspede não escreve mais', at('L_resposta', 10, 40), timer('duration', 'PT24H'))
-    .node('a_sp8', 'subProcess', '8 · Conversa parada e retenção', at('L_resposta', 11, 40), io(
-      'Conversa sem mensagem nova', 'Nada no curto prazo; anonimização depois do prazo'))
-    .node('a_fim_parada', 'endEvent', 'Conversa parada (D1, D2, D9)', at('L_resposta', 12, 40))
+    .node('a_sp8', 'callActivity', 'AC-02.8 · Conversa parada', at('L_resposta', 11, 40), chama('AC-02.8',
+      'Conversa sem mensagem nova', 'Mesma conversa se o hóspede voltar; depois do prazo, limpeza de dados (AC-04.1)'))
+    .node('a_fim_parada', 'endEvent', 'Conversa parada (D1, D2); com o tempo, limpeza (AC-04)', at('L_resposta', 12, 40))
     .seq('a_inicio', 'a_junta')
     .seq('a_junta', 'a_sp1')
     .seq('a_sp1', 'a_sp2')
@@ -103,13 +106,13 @@ function pontaAPonta(core) {
     .seq('a_sp8', 'a_fim_parada');
 
   // Assistente Certo · passagem
-  d.node('p_sp5', 'subProcess', '5 · Passagem e escalonamento', at('L_passagem', 9), io(
+  d.node('p_sp5', 'callActivity', 'AC-02.5 · Passagem e escalonamento', at('L_passagem', 9), chama('AC-02.5',
       'Passagem (motivo, resumo, imóvel)', 'Passagem assumida ou ainda aberta'))
     .node('p_visita', 'exclusiveGateway', 'Pedido de visita?', at('L_passagem', 10))
-    .node('p_sp6', 'subProcess', '6 · Visita', at('L_passagem', 11, -55), io(
+    .node('p_sp6', 'callActivity', 'AC-02.6 · Visita', at('L_passagem', 11, -55), chama('AC-02.6',
       'Horário escolhido pelo hóspede', 'Visita confirmada, recusada ou vencida'))
     .node('p_junta', 'exclusiveGateway', '', at('L_passagem', 12))
-    .node('p_sp7', 'subProcess', '7 · Atendimento humano e desfecho', at('L_passagem', 13), io(
+    .node('p_sp7', 'callActivity', 'AC-02.7 · Atendimento humano e desfecho', at('L_passagem', 13), chama('AC-02.7',
       'Passagem assumida', 'Desfecho: fechou, perdeu ou pendente'))
     .node('p_fim', 'endEvent', 'Passagem tratada (D3–D6)', at('L_passagem', 14))
     .seq('a_passou', 'p_sp5', 'sim')
@@ -170,12 +173,12 @@ function pontaAPonta(core) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// 01 · Recepção da mensagem
+// AC-02.1 · Recepção da mensagem
 // ---------------------------------------------------------------------------------------------
 function recepcao(core) {
   const d = diagramBuilder(core, {
-    id: 'P01_recepcao',
-    name: '01 · Recepção da mensagem',
+    id: 'AC-02.1',
+    name: 'AC-02.1 · Recepção da mensagem',
     description: 'Webhook oficial: assinatura, tipo de evento, gravação idempotente, anti-abuso e debounce.',
   });
   d.message('M_webhook', 'Evento do webhook da Meta');
@@ -253,12 +256,12 @@ function recepcao(core) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// 02 · Portões de atendimento
+// AC-02.2 · Portões de atendimento
 // ---------------------------------------------------------------------------------------------
 function portoes(core) {
   const d = diagramBuilder(core, {
-    id: 'P02_portoes',
-    name: '02 · Portões de atendimento',
+    id: 'AC-02.2',
+    name: 'AC-02.2 · Portões de atendimento',
     description: 'O worker reserva o lote e decide se a conversa recebe resposta; áudio vira texto.',
   });
   d.pool('Pool_assistente', 'Assistente Certo', [
@@ -276,23 +279,25 @@ function portoes(core) {
     .node('voltar', 'serviceTask', 'Religa o atendimento', at('L_proc', 3, -85), io(
       'VOLTAR de quem tinha saído', 'Opt-out desfeito; a mensagem segue para resposta'))
     .node('comando', 'serviceTask', 'Trata o comando da equipe (1, 2 ou ajuda)', at('L_proc', 3, 95), io(
-      'Mensagem de corretor ou gestor ao número da imobiliária', 'Passagem assumida, visita confirmada ou recusada (SP5, SP6)'))
+      'Mensagem de corretor ou gestor ao número da imobiliária', 'Passagem assumida, visita confirmada ou recusada (AC-02.5, AC-02.6)'))
     .node('fim_comando', 'endEvent', 'Comando tratado', at('L_proc', 4, 95))
     .node('reset', 'serviceTask', 'Fecha a conversa e confirma', at('L_proc', 3, 185), io(
       '/reset de chat do Telegram autorizado', 'Conversa fechada; a próxima abre outra', 'D065: só testes e demonstração'))
     .node('fim_reset', 'endEvent', 'Conversa reiniciada', at('L_proc', 4, 185))
     .node('junta', 'exclusiveGateway', '', at('L_proc', 4))
-    .node('portao', 'exclusiveGateway', 'Algum portão fechado?', at('L_proc', 5))
-    .node('nota_portoes', 'textAnnotation', 'Ordem: imobiliária pausada; fora de "atendendo" ou "sombra"; opt-out; conversa com humano (muted_until); anti-abuso; canal desligado.', at('L_proc', 5, -175))
-    .node('sem_resposta', 'serviceTask', 'Marca o lote como tratado, sem responder', at('L_proc', 6, -95), io(
+    .node('confere', 'businessRuleTask', 'Confere os portões (DMN-02.2)', at('L_proc', 5), regra('DMN-02.2',
+      'Imobiliária (pausada, situação), contato (PARAR, excesso), conversa (equipe), canal', 'Responder ou não, e o motivo'))
+    .node('nota_portoes', 'textAnnotation', 'Regras dos portões na tabela DMN-02.2 (nível 3): imobiliária pausada ou inativa, PARAR, equipe na conversa, canal desligado, excesso.', at('L_proc', 5, -175))
+    .node('portao', 'exclusiveGateway', 'Responder?', at('L_proc', 6))
+    .node('sem_resposta', 'serviceTask', 'Marca o lote como tratado, sem responder', at('L_proc', 7, -95), io(
       'Lote e motivo do portão', 'Mensagens gravadas e tratadas; motivo no log'))
-    .node('fim_sem', 'endEvent', 'Sem resposta (D8)', at('L_proc', 7, -95))
-    .node('audio', 'exclusiveGateway', 'Tem áudio?', at('L_proc', 6))
-    .node('midia', 'dataObject', 'Áudio (mídia da Meta)', at('L_ia', 6))
-    .node('transcreve', 'serviceTask', 'Transcreve; o áudio é apagado depois', at('L_ia', 7), io(
+    .node('fim_sem', 'endEvent', 'Sem resposta (D8)', at('L_proc', 8, -95))
+    .node('audio', 'exclusiveGateway', 'Tem áudio?', at('L_proc', 7))
+    .node('midia', 'dataObject', 'Áudio (mídia da Meta)', at('L_ia', 7))
+    .node('transcreve', 'serviceTask', 'Transcreve; o áudio é apagado depois', at('L_ia', 8), io(
       'Áudio baixado da Meta', 'Texto; falha marcada para pedir que escreva', 'API sem uso para treino'))
-    .node('junta_audio', 'exclusiveGateway', '', at('L_proc', 8))
-    .node('fim_ok', 'endEvent', 'Lote em texto para o motor (SP3)', at('L_proc', 9))
+    .node('junta_audio', 'exclusiveGateway', '', at('L_proc', 9))
+    .node('fim_ok', 'endEvent', 'Lote em texto para o motor (AC-02.3)', at('L_proc', 10))
     .seq('inicio', 'reserva')
     .seq('reserva', 'quem')
     .seq('quem', 'parar', 'PARAR', vh('quem', 'parar'))
@@ -304,9 +309,10 @@ function portoes(core) {
     .seq('voltar', 'junta', '', hv('voltar', 'junta'))
     .seq('comando', 'fim_comando')
     .seq('reset', 'fim_reset')
-    .seq('junta', 'portao')
-    .seq('portao', 'sem_resposta', 'sim', vh('portao', 'sem_resposta'))
-    .seq('portao', 'audio', 'não')
+    .seq('junta', 'confere')
+    .seq('confere', 'portao')
+    .seq('portao', 'sem_resposta', 'não', vh('portao', 'sem_resposta'))
+    .seq('portao', 'audio', 'sim')
     .seq('sem_resposta', 'fim_sem')
     .seq('audio', 'transcreve', 'sim', vh('audio', 'transcreve'))
     .seq('audio', 'junta_audio', 'não')
@@ -314,17 +320,17 @@ function portoes(core) {
     .seq('junta_audio', 'fim_ok')
     .data('banco', 'reserva')
     .data('midia', 'transcreve')
-    .note('portao', 'nota_portoes');
+    .note('confere', 'nota_portoes');
   return d;
 }
 
 // ---------------------------------------------------------------------------------------------
-// 03 · Motor de resposta
+// AC-02.3 · Motor de resposta
 // ---------------------------------------------------------------------------------------------
 function motor(core) {
   const d = diagramBuilder(core, {
-    id: 'P03_motor',
-    name: '03 · Motor de resposta',
+    id: 'AC-02.3',
+    name: 'AC-02.3 · Motor de resposta',
     description: 'Uma volta da conversa: atalhos, extração pela IA, decisão e busca pelo código, texto por template e validador.',
   });
   d.pool('Pool_assistente', 'Assistente Certo', [
@@ -348,14 +354,14 @@ function motor(core) {
     .node('estado', 'dataObject', 'Estado da conversa', at('L_motor', 4, R2))
     .node('mescla', 'serviceTask', 'Mescla no estado da conversa', at('L_motor', 4), io(
       'Extração e state_json', 'Estado novo (datas, pessoas, filtros, imóvel em foco)', 'Código, nunca a IA'))
-    .node('decide', 'businessRuleTask', 'Decide a próxima ação', at('L_motor', 5), io(
+    .node('decide', 'businessRuleTask', 'Decide a próxima ação (DMN-02.3)', at('L_motor', 5), regra('DMN-02.3',
       'Extração, estado, data de hoje, modalidades, região atendida', 'Ação e estado',
       'decision.py; gatilhos de passagem do SPEC seção 7, item 6'))
     .node('acao', 'exclusiveGateway', 'Ação', at('L_motor', 6))
     .node('catalogo', 'dataStore', 'Catálogo aprovado', at('L_motor', 6, R1))
-    .node('busca', 'serviceTask', 'Busca, ranking e cálculo (até 3 opções)', at('L_motor', 7, R2), io(
+    .node('busca', 'callActivity', 'AC-02.3.1 · Busca e cota até 3 opções', at('L_motor', 7, R2), chama('AC-02.3.1',
       'Pedido, catálogo aprovado, tarifas, pacotes, bloqueios', 'Opções com estimativa e marcas',
-      'RF06, RF07; dados com mais de 24 h: disponibilidade a confirmar'))
+      'RF06, RF07; venda e locação anual: preço do cadastro'))
     .node('cards', 'serviceTask', 'Monta os cards por template', at('L_motor', 8, R2), io(
       'Opções', 'Cards com valores, datas, códigos e o aviso legal', 'RF08: só o template escreve números'))
     .node('texto', 'serviceTask', 'Monta a resposta por template', at('L_motor', 7), io(
@@ -379,7 +385,7 @@ function motor(core) {
     .node('junta_fim', 'exclusiveGateway', '', at('L_motor', 14))
     .node('apresenta', 'serviceTask', 'Apresentação e aviso de privacidade', at('L_motor', 15), io(
       'Texto final; é a primeira resposta da conversa?', 'Texto com "assistente virtual" e link do aviso', 'RF02'))
-    .node('fim', 'endEvent', 'Resultado: texto, estado e passagem (SP4)', at('L_motor', 16))
+    .node('fim', 'endEvent', 'Resultado: texto, estado e passagem (AC-02.4)', at('L_motor', 16))
     .seq('inicio', 'atalho')
     .seq('atalho', 'responde_atalho', 'sim', vh('atalho', 'responde_atalho'))
     .seq('atalho', 'extrai', 'não', vh('atalho', 'extrai'))
@@ -421,12 +427,12 @@ function motor(core) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// 04 · Envio e trilha
+// AC-02.4 · Envio e trilha
 // ---------------------------------------------------------------------------------------------
 function envio(core) {
   const d = diagramBuilder(core, {
-    id: 'P04_envio',
-    name: '04 · Envio e trilha',
+    id: 'AC-02.4',
+    name: 'AC-02.4 · Envio e trilha',
     description: 'Envia a resposta (ou só registra, no modo sombra), grava a trilha encadeada e abre a passagem.',
   });
   d.pool('Pool_assistente', 'Assistente Certo', [{ id: 'L_envio', label: 'Envio (worker)', height: 440 }]);
@@ -453,9 +459,9 @@ function envio(core) {
     .node('tem_passagem', 'exclusiveGateway', 'Passagem nova? (nunca em sombra)', at('L_envio', 8))
     .node('abre', 'serviceTask', 'Abre a passagem e liga o pré-agendamento', at('L_envio', 9, 90), io(
       'Plano de passagem, pré-agendamento de visita', 'Passagem aberta (se não há outra aberta pelo mesmo motivo)', 'D078'))
-    .node('fim_passagem', 'endEvent', 'Passagem despachada (SP5)', at('L_envio', 10, 90))
+    .node('fim_passagem', 'endEvent', 'Passagem despachada (AC-02.5)', at('L_envio', 10, 90))
     .node('fim', 'endEvent', 'Volta concluída', at('L_envio', 9, -40))
-    .node('nota_status', 'textAnnotation', 'Depois a Meta devolve o status (enviada, entregue, lida, falhou) pelo webhook (SP1).', at('L_envio', 2, 150))
+    .node('nota_status', 'textAnnotation', 'Depois a Meta devolve o status (enviada, entregue, lida, falhou) pelo webhook (AC-02.1).', at('L_envio', 2, 150))
     .seq('inicio', 'nova')
     .seq('nova', 'descarta', 'sim', vh('nova', 'descarta'))
     .seq('nova', 'sombra', 'não')
@@ -479,12 +485,12 @@ function envio(core) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// 05 · Passagem ao corretor e escalonamento
+// AC-02.5 · Passagem ao corretor e escalonamento
 // ---------------------------------------------------------------------------------------------
 function passagem(core) {
   const d = diagramBuilder(core, {
-    id: 'P05_passagem',
-    name: '05 · Passagem ao corretor e escalonamento',
+    id: 'AC-02.5',
+    name: 'AC-02.5 · Passagem ao corretor e escalonamento',
     description: 'Aviso ao corretor da vez, rodízio a cada 10 min, alerta aos 15 min, aviso ao hóspede aos 60 min.',
   });
   d.message('M_aviso', 'Aviso de passagem')
@@ -500,7 +506,7 @@ function passagem(core) {
   d.node('inicio', 'startEvent', 'Passagem aberta', at('L_worker', 0))
     .node('horario', 'exclusiveGateway', 'Dentro do horário dos corretores?', at('L_worker', 1))
     .node('fila', 'serviceTask', 'Põe na fila até a abertura do plantão', at('L_worker', 2, -70), io(
-      'Horário dos corretores', 'clock_started_at na próxima abertura', 'O hóspede já soube quando voltam (SP3)'))
+      'Horário dos corretores', 'clock_started_at na próxima abertura', 'O hóspede já soube quando voltam (AC-02.3)'))
     .node('abertura', 'intermediateCatchEvent', 'Abertura do plantão', at('L_worker', 3, -70), timerAbstrato())
     .node('junta', 'exclusiveGateway', '', at('L_worker', 4))
     .node('avisa', 'sendTask', 'Avisa o corretor da vez e copia o gestor', at('L_worker', 5), io(
@@ -509,7 +515,7 @@ function passagem(core) {
     .node('assumiu', 'intermediateCatchEvent', 'Assumida: 1, painel ou eco', at('L_worker', 6), msg('M_assumiu'))
     .node('silencia', 'serviceTask', 'Silencia a conversa por 24 h', at('L_worker', 7), io(
       'Quem assumiu, por onde', 'Passagem assumida; muted_until = agora + 24 h; status humano', 'RF11'))
-    .node('fim', 'endEvent', 'Passagem assumida (SP7)', at('L_worker', 8))
+    .node('fim', 'endEvent', 'Passagem assumida (AC-02.7)', at('L_worker', 8))
     .seq('inicio', 'horario')
     .seq('horario', 'fila', 'não', vh('horario', 'fila'))
     .seq('horario', 'junta', 'sim')
@@ -521,8 +527,8 @@ function passagem(core) {
     .seq('silencia', 'fim');
 
   d.node('ciclo', 'startEvent', 'Ciclo do escalonamento', at('L_sched', 0, -60), timer('cycle', 'R/PT60S'))
-    .node('mede', 'serviceTask', 'Mede o tempo de cada passagem', at('L_sched', 1, -60), {
-      ...io('Passagens abertas, horário dos corretores', 'Minutos comerciais desde o aviso', 'RF12: fora do horário o relógio para'),
+    .node('mede', 'businessRuleTask', 'Confere os prazos de cada passagem (DMN-02.5)', at('L_sched', 1, -60), {
+      ...regra('DMN-02.5', 'Passagens abertas, horário dos corretores', 'Ações vencidas', 'RF12: fora do horário o relógio para'),
       marker: 'parallelMultiInstance',
     })
     .node('tempo', 'inclusiveGateway', 'Que prazo venceu?', at('L_sched', 2, -60))
@@ -581,12 +587,12 @@ function passagem(core) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// 06 · Visita
+// AC-02.6 · Visita
 // ---------------------------------------------------------------------------------------------
 function visita(core) {
   const d = diagramBuilder(core, {
-    id: 'P06_visita',
-    name: '06 · Visita (pré-agendamento)',
+    id: 'AC-02.6',
+    name: 'AC-02.6 · Visita (pré-agendamento)',
     description: 'Oferta de horários livres, escolha do hóspede, confirmação ou recusa do corretor, nova oferta e vencimento.',
   });
   d.message('M_escolha', 'Horário escolhido pelo hóspede')
@@ -684,12 +690,12 @@ function visita(core) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// 07 · Atendimento humano, devolução e desfecho
+// AC-02.7 · Atendimento humano, devolução e desfecho
 // ---------------------------------------------------------------------------------------------
 function atendimentoHumano(core) {
   const d = diagramBuilder(core, {
-    id: 'P07_atendimento_humano',
-    name: '07 · Atendimento humano, devolução e desfecho',
+    id: 'AC-02.7',
+    name: 'AC-02.7 · Atendimento humano, devolução e desfecho',
     description: 'A equipe atende pelo app; o assistente fica em silêncio até a devolução ou o fim do prazo; o desfecho é marcado no painel.',
   });
   d.message('M_hospede', 'Mensagem do hóspede')
@@ -712,7 +718,7 @@ function atendimentoHumano(core) {
     .node('nota_prazo', 'textAnnotation', '24 h ao assumir por 1 ou painel; prazo da imobiliária (30 min a 24 h) no eco. Vale mesmo com o corretor ainda conversando pelo app.', at('L_conversa', 2, 100))
     .node('junta_volta', 'exclusiveGateway', '', at('L_conversa', 6))
     .node('volta', 'serviceTask', 'O assistente volta a responder', at('L_conversa', 7), io(
-      'Fim do silêncio', 'Próxima mensagem do hóspede vai ao motor (SP2, SP3)'))
+      'Fim do silêncio', 'Próxima mensagem do hóspede vai ao motor (AC-02.2, AC-02.3)'))
     .node('fim', 'endEvent', 'Conversa com o assistente', at('L_conversa', 8))
     .seq('inicio', 'silencio')
     .seq('silencio', 'junta')
@@ -769,35 +775,30 @@ function atendimentoHumano(core) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// 08 · Conversa parada (esquecida) e retenção
+// AC-02.8 · Conversa parada (esquecida)
 // ---------------------------------------------------------------------------------------------
 function conversaParada(core) {
   const d = diagramBuilder(core, {
-    id: 'P08_conversa_parada',
-    name: '08 · Conversa parada (esquecida) e retenção',
-    description: 'O hóspede teve a resposta e não escreveu mais: o que acontece com a conversa e com os dados.',
+    id: 'AC-02.8',
+    name: 'AC-02.8 · Conversa parada',
+    description: 'O hóspede teve a resposta e não escreveu mais: o que acontece com a conversa.',
   });
-  d.message('M_volta', 'Hóspede volta a escrever')
-    .message('M_titular', 'Pedido do titular');
-  d.pool('Pool_assistente', 'Assistente Certo', [
-    { id: 'L_conversa', label: 'Conversa', height: 270 },
-    { id: 'L_retencao', label: 'Scheduler: retenção diária', height: 260 },
-    { id: 'L_painel', label: 'Painel (app)', height: 130 },
-  ]).pool('Pool_imobiliaria', 'Imobiliária', [{ id: 'L_gestor', label: 'Gestor', height: 130 }]);
+  d.message('M_volta', 'Hóspede volta a escrever');
+  d.pool('Pool_assistente', 'Assistente Certo', [{ id: 'L_conversa', label: 'Conversa', height: 300 }]);
 
   d.node('inicio', 'startEvent', 'Última resposta enviada', at('L_conversa', 0))
     .node('espera', 'eventBasedGateway', 'Hóspede escreve de novo?', at('L_conversa', 1))
     .node('volta_cedo', 'intermediateCatchEvent', 'Volta a escrever em até 24 h', at('L_conversa', 2, -80), msg('M_volta'))
-    .node('fim_cedo', 'endEvent', 'Mesma conversa, com o estado salvo (SP1)', at('L_conversa', 3, -80))
+    .node('fim_cedo', 'endEvent', 'Mesma conversa, com o estado salvo (AC-02.1)', at('L_conversa', 3, -80))
     .node('janela', 'intermediateCatchEvent', '24 h sem mensagem do hóspede', at('L_conversa', 2, 40), timer('duration', 'PT24H'))
     .node('fecha_janela', 'serviceTask', 'Janela de 24 h fecha (só template)', at('L_conversa', 3, 40), io(
       'Hora da última mensagem do hóspede', 'Nenhuma mensagem ativa; o assistente não puxa conversa',
       'Mensagem ativa exige consentimento e template aprovado'))
     .node('espera_longa', 'eventBasedGateway', 'Ainda pode voltar', at('L_conversa', 4, 40))
     .node('volta_tarde', 'intermediateCatchEvent', 'Volta a escrever depois', at('L_conversa', 5, -40), msg('M_volta'))
-    .node('fim_tarde', 'endEvent', 'Mesma conversa; datas vencidas descartadas (SP1)', at('L_conversa', 6, -40))
+    .node('fim_tarde', 'endEvent', 'Mesma conversa; datas vencidas descartadas (AC-02.1)', at('L_conversa', 6, -40))
     .node('prazo', 'intermediateCatchEvent', 'RETENTION_DAYS sem atividade (padrão 180)', at('L_conversa', 5, 80), timer('duration', 'P180D'))
-    .node('fim_parada', 'endEvent', 'Conversa parada: entra na retenção (D1, D2)', at('L_conversa', 6, 80))
+    .node('fim_parada', 'endEvent', 'Elegível à limpeza de dados (AC-04.1)', at('L_conversa', 6, 80))
     .node('nota_medida', 'textAnnotation', 'Nenhum registro de "fim": sem passagem, o produto não mede quem parou de responder (ANALISE.md, item 8).', at('L_conversa', 7, 80))
     .seq('inicio', 'espera')
     .seq('espera', 'volta_cedo')
@@ -810,58 +811,17 @@ function conversaParada(core) {
     .seq('volta_tarde', 'fim_tarde')
     .seq('prazo', 'fim_parada')
     .note('nota_medida', 'fim_parada');
-
-  d.node('r_inicio', 'startEvent', 'Todo dia, de madrugada', at('L_retencao', 0), timer('cycle', 'R/P1D'))
-    .node('r_busca', 'serviceTask', 'Acha contatos vencidos (por imobiliária)', at('L_retencao', 1), {
-      ...io('Última atividade das conversas', 'Contatos vencidos', 'Papel da aplicação, com RLS'),
-      marker: 'parallelMultiInstance',
-    })
-    .node('r_aberta', 'exclusiveGateway', 'Passagem aberta ou assumida?', at('L_retencao', 2))
-    .node('r_mantem', 'endEvent', 'Mantém o contato (disputa aberta)', at('L_retencao', 3, -90))
-    .node('r_parar', 'exclusiveGateway', 'Pediu PARAR?', at('L_retencao', 3, 20))
-    .node('r_so_tel', 'serviceTask', 'Anonimiza e guarda só o telefone', at('L_retencao', 4, -55), io(
-      'Contato com opt-out', 'Telefone mantido para o PARAR continuar valendo', 'D048'))
-    .node('r_tudo', 'serviceTask', 'Anonimiza nome, telefone e texto', at('L_retencao', 4, 85), io(
-      'Contato e mensagens', 'Contato anonimizado (anonymized_at); texto mascarado'))
-    .node('r_junta', 'exclusiveGateway', '', at('L_retencao', 5, 20))
-    .node('r_trilha', 'serviceTask', 'Registra na trilha', at('L_retencao', 6, 20), io(
-      'Contagens por imobiliária', 'Evento na trilha, sem telefone'))
-    .node('r_fim', 'endEvent', 'Contato anonimizado (D9)', at('L_retencao', 7, 20))
-    .seq('r_inicio', 'r_busca')
-    .seq('r_busca', 'r_aberta')
-    .seq('r_aberta', 'r_mantem', 'sim')
-    .seq('r_aberta', 'r_parar', 'não')
-    .seq('r_parar', 'r_so_tel', 'sim')
-    .seq('r_parar', 'r_tudo', 'não')
-    .seq('r_so_tel', 'r_junta')
-    .seq('r_tudo', 'r_junta')
-    .seq('r_junta', 'r_trilha')
-    .seq('r_trilha', 'r_fim');
-
-  d.node('t_inicio', 'startEvent', 'Pedido do titular registrado', at('L_painel', 1), msg('M_titular'))
-    .node('t_apaga', 'serviceTask', 'Apaga os dados e registra a eliminação', at('L_painel', 2), io(
-      'Telefone do titular', 'Dados apagados; audit_log fica sem dado pessoal', 'RF21; replay_erasures depois de restaurar backup'))
-    .node('t_fim', 'endEvent', 'Dados apagados (D10)', at('L_painel', 3))
-    .node('g_inicio', 'startEvent', 'Titular pede exclusão', at('L_gestor', 0))
-    .node('g_pede', 'userTask', 'Executa a exclusão em Titulares', at('L_gestor', 1), io(
-      'Telefone do titular', 'Pedido de exclusão'))
-    .node('g_fim', 'endEvent', 'Pedido feito', at('L_gestor', 2))
-    .seq('t_inicio', 't_apaga')
-    .seq('t_apaga', 't_fim')
-    .seq('g_inicio', 'g_pede')
-    .seq('g_pede', 'g_fim')
-    .msg('g_pede', 't_inicio', 'exclusão');
   return d;
 }
 
 export const MODELOS = {
-  '00-atendimento-ponta-a-ponta.bpmn': pontaAPonta,
-  '01-recepcao-da-mensagem.bpmn': recepcao,
-  '02-portoes-de-atendimento.bpmn': portoes,
-  '03-motor-de-resposta.bpmn': motor,
-  '04-envio-e-trilha.bpmn': envio,
-  '05-passagem-e-escalonamento.bpmn': passagem,
-  '06-visita.bpmn': visita,
-  '07-atendimento-humano-e-desfecho.bpmn': atendimentoHumano,
-  '08-conversa-parada-e-retencao.bpmn': conversaParada,
+  'AC-02': pontaAPonta,
+  'AC-02.1': recepcao,
+  'AC-02.2': portoes,
+  'AC-02.3': motor,
+  'AC-02.4': envio,
+  'AC-02.5': passagem,
+  'AC-02.6': visita,
+  'AC-02.7': atendimentoHumano,
+  'AC-02.8': conversaParada,
 };

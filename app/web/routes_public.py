@@ -1,5 +1,5 @@
 """Páginas de produto (RF31): central de ajuda, termos, política de privacidade, status e o mapa
-dos processos do atendimento em BPMN (/fluxo, D094).
+dos processos do atendimento em BPMN e DMN, em níveis (/fluxo, D094, D095).
 
 Públicas (sem login). Os textos ficam em `app/web/content` (Markdown) e são lidos uma vez.
 A página de status diz só se cada parte está funcionando, sem detalhe interno.
@@ -8,6 +8,7 @@ A página de status diz só se cada parte está funcionando, sem detalhe interno
 from __future__ import annotations
 
 import asyncio
+import json
 from functools import cache
 from pathlib import Path
 from typing import Any, Final
@@ -25,12 +26,21 @@ router = APIRouter()
 CONTENT: Final = WEB_DIR / "content"
 HELP_ORDER: Final = ("primeiros-passos", "planilha", "calendarios", "passagens", "perguntas")
 PAGES: Final = {"termos": "termos.md", "politica-de-privacidade": "politica-de-privacidade.md"}
+# Gerado por docs/processos/fonte/pagina.mjs: níveis, catálogo e tabelas de decisão (D095).
+ARQUITETURA: Final = WEB_DIR / "static" / "fluxo" / "arquitetura.json"
 
 
 @cache
 def _page(path: Path) -> tuple[str, str]:
     source = path.read_text(encoding="utf-8")
     return title_of(source), to_html(source)
+
+
+@cache
+def _architecture() -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(ARQUITETURA.read_text(encoding="utf-8"))
+    data["por_codigo"] = {p["codigo"]: p for p in data["catalogo"]}
+    return data
 
 
 def _help_pages() -> list[tuple[str, str]]:
@@ -65,8 +75,8 @@ async def product_page(request: Request) -> Response:
 
 @router.get("/fluxo", response_class=HTMLResponse)
 async def flow_page(request: Request) -> Response:
-    """Os processos do atendimento em BPMN, explicados para quem nunca viu BPMN (D094)."""
-    return render(request, "public/fluxo.html")
+    """Os processos em níveis (BPMN e DMN), explicados para quem nunca viu BPMN (D094, D095)."""
+    return render(request, "public/fluxo.html", {"arq": _architecture()})
 
 
 async def _service_alive(redis: Any, service: str) -> str:

@@ -1,7 +1,8 @@
-"""Página pública /fluxo (D094): os processos do atendimento em BPMN explicados para quem nunca
-viu BPMN. Confere que os 9 desenhos originais (.svg e .bpmn) estão servidos, que cada peça citada
-nos passos existe no desenho, que a página cumpre a CSP (nada embutido), tem prévia `og:*` e não
-promete o que o produto não faz (SPEC seção 1)."""
+"""Página pública /fluxo (D094, D095): os processos em níveis (BPMN e DMN) explicados para quem
+nunca viu BPMN. Confere que os 14 desenhos originais (.svg e .bpmn) e as 4 tabelas (.dmn) estão
+servidos, que cada peça citada nos passos existe no desenho, que toda caixa [+] e toda tarefa de
+regra leva a um processo do catálogo, que a página cumpre a CSP (nada embutido), tem prévia `og:*`
+e não promete o que o produto não faz (SPEC seção 1)."""
 
 from __future__ import annotations
 
@@ -20,18 +21,30 @@ from tests.integration.panel_client import PanelClient, panel_client
 pytestmark = pytest.mark.integration
 SITE = "https://assistentecerto.com"
 FLUXOS = (
-    "00-atendimento-ponta-a-ponta",
-    "01-recepcao-da-mensagem",
-    "02-portoes-de-atendimento",
-    "03-motor-de-resposta",
-    "04-envio-e-trilha",
-    "05-passagem-e-escalonamento",
-    "06-visita",
-    "07-atendimento-humano-e-desfecho",
-    "08-conversa-parada-e-retencao",
+    "AC-00-cadeia-de-valor",
+    "AC-02-atendimento-ponta-a-ponta",
+    "AC-02.1-recepcao-da-mensagem",
+    "AC-02.2-portoes-de-atendimento",
+    "AC-02.3-motor-de-resposta",
+    "AC-02.3.1-buscar-e-cotar",
+    "AC-02.4-envio-e-trilha",
+    "AC-02.5-passagem-e-escalonamento",
+    "AC-02.6-visita",
+    "AC-02.7-atendimento-humano-e-desfecho",
+    "AC-02.8-conversa-parada",
+    "AC-04-protecao-dos-dados",
+    "AC-04.1-limpeza-de-dados",
+    "AC-04.2-exclusao-a-pedido-do-titular",
 )
-SECOES = ("por-que", "como-ler", "viagem", "visao-geral", "simulador", "finais", "quem-faz",
-          "bom-saber", "glossario", "memorizar", "perguntas", "como-foi-feito")  # fmt: skip
+TABELAS = (
+    "DMN-02.2-portoes-de-silencio",
+    "DMN-02.3-proxima-acao",
+    "DMN-02.5-escalonamento",
+    "DMN-04.1-retencao-por-contato",
+)
+SECOES = ("por-que", "como-ler", "niveis", "viagem", "visao-geral", "simulador", "protecao",
+          "regras", "finais", "quem-faz", "bom-saber", "glossario", "memorizar", "perguntas",
+          "como-foi-feito")  # fmt: skip
 # Mesmas promessas proibidas da página inicial (test_landing): reserva, bloqueio de datas e sinal
 # são da equipe; a pausa por eco do app só existe com WHATSAPP_ECHO_MUTE ligado (D087/D090).
 NAO_PROMETE = ("pelo celular", "pausa automaticamente", "pré-reserva", "aguardando sinal",
@@ -62,7 +75,10 @@ def test_page_has_every_flow_and_section(page: str) -> None:
     for nome in FLUXOS:
         assert f"/static/fluxo/{nome}.svg?v=" in page, nome
         assert f'download="{nome}.bpmn"' in page, nome
-    assert page.count('class="em-uma-frase"') >= 20  # toda seção fecha com "Em uma frase"
+    for nome in TABELAS:
+        assert f'download="{nome}.dmn"' in page, nome
+    assert page.count('class="em-uma-frase"') >= 23  # toda seção fecha com "Em uma frase"
+    assert page.count('<article class="dmn"') == len(TABELAS)
     assert page.count('class="final" data-grupo=') == 10
 
 
@@ -73,8 +89,27 @@ def test_original_drawings_are_served_as_static_files(panel: PanelClient) -> Non
         assert "<script" not in svg.text and "style=" not in svg.text
         bpmn = panel.get(f"/static/fluxo/{nome}.bpmn")
         assert bpmn.status_code == 200 and "<bpmn:definitions" in bpmn.text
+    for nome in TABELAS:
+        dmn = panel.get(f"/static/fluxo/{nome}.dmn")
+        assert dmn.status_code == 200 and "<dmn:decisionTable" in dmn.text
     dados = panel.get("/static/fluxo/diagramas.json").json()
     assert sorted(dados) == sorted(FLUXOS)
+
+
+def test_every_call_and_rule_task_leads_to_the_catalog() -> None:
+    """Navegação entre níveis (D095): [+] chama processo do catálogo; regra aponta para tabela."""
+    pasta = WEB_DIR / "static" / "fluxo"
+    arq = json.loads((pasta / "arquitetura.json").read_text("utf-8"))
+    codigos = {p["codigo"]: p for p in arq["catalogo"]}
+    assert set(arq["decisoes"]) == {codigos[c]["codigo"] for c in codigos if c.startswith("DMN-")}
+    alcancados: set[str] = set()
+    for nome in FLUXOS:
+        xml = (pasta / f"{nome}.bpmn").read_text("utf-8")
+        alcancados |= set(re.findall(r'calledElement="([^"]+)"', xml))
+        alcancados |= set(re.findall(r'name="decisionRef" value="&quot;([^&]+)&quot;"', xml))
+    assert alcancados <= set(codigos)
+    filhos_com_desenho = {c for c, p in codigos.items() if p["pai"] and p["tipo"] != "bloco"}
+    assert filhos_com_desenho <= alcancados  # todo filho é alcançado por um [+] ou uma regra
 
 
 def test_every_highlighted_element_exists_in_its_drawing(page: str) -> None:

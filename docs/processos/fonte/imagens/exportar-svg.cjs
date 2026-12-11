@@ -1,11 +1,16 @@
 // Exporta o SVG desenhado pelo ViewerCanvas como arquivo autossuficiente (sem var(), sem classes).
 const { chromium } = require('playwright');
 const fs = require('fs');
+const path = require('path');
+// Lista os .bpmn de BPMN_DIR e das subpastas (uma pasta por bloco da arquitetura, D095).
+const listar = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+  e.isDirectory() ? listar(`${d}/${e.name}`) : e.name.endsWith('.bpmn') ? [`${d}/${e.name}`] : []);
 (async () => {
   const dir = process.env.BPMN_DIR, out = process.env.OUT, url = process.env.PLAY_URL || 'http://localhost:5173';
-  const files = fs.readdirSync(dir).filter(f => f.endsWith('.bpmn'));
+  const arquivos = listar(dir);
   const browser = await chromium.launch();
-  for (const f of files) {
+  for (const arquivo of arquivos) {
+    const f = path.basename(arquivo);
     const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
     await page.goto(`${url}/render.html?f=${f}`);
     await page.waitForFunction(() => window.__size, null, { timeout: 10000 });
