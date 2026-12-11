@@ -29,6 +29,7 @@ from app.core.crypto import Keyring
 from app.core.logging import get_logger
 from app.core.rls import tenant_session
 from app.domain import notices
+from app.domain.escalation import EscalationStep, escalation_steps
 from app.domain.hours import BusinessHours, InvalidHoursError
 from app.domain.rotation import Broker, next_in_cycle, pick_for_new
 from app.domain.simulation import is_simulated_phone
@@ -59,9 +60,6 @@ from app.workers.visits import (
     within_whatsapp_window,
 )
 
-ROTATE_AFTER: Final = timedelta(minutes=10)
-ALERT_AFTER: Final = timedelta(minutes=15)
-GUEST_AFTER: Final = timedelta(minutes=60)
 MUTE_FOR: Final = timedelta(hours=24)
 ASSUME_WORDS: Final = frozenset({"1", "assumir", "assumo"})
 DECLINE_WORDS: Final = frozenset({"2", "recusar", "recuso", "outro horario", "outro horário"})
@@ -189,17 +187,25 @@ class HandoffService:
     async def _escalate_one(
         self, tenant_id: uuid.UUID, handoff: Handoff, hours: BusinessHours, now: datetime
     ) -> int:
+        notified_at = handoff.notified_at if handoff.assigned_to is not None else None
+        elapsed = hours.elapsed(handoff.clock_started_at or now, now)
+        steps = escalation_steps(
+            notified=notified_at is not None,
+            since_notice=hours.elapsed(notified_at, now) if notified_at else timedelta(0),
+            since_start=elapsed,
+            manager_alerted=handoff.manager_alerted_at is not None,
+            guest_notified=handoff.guest_notified_at is not None,
+        )
         actions = 0
-        started = handoff.clock_started_at or now
-        if handoff.assigned_to is None or handoff.notified_at is None:
-            actions += await self._notify_next(tenant_id, handoff.id, first=True)
-        elif hours.elapsed(handoff.notified_at, now) >= ROTATE_AFTER:
-            actions += await self._notify_next(tenant_id, handoff.id, first=False)
-        elapsed = hours.elapsed(started, now)
-        if elapsed >= ALERT_AFTER and handoff.manager_alerted_at is None:
-            actions += await self._alert(tenant_id, handoff.id, elapsed)
-        if elapsed >= GUEST_AFTER and handoff.guest_notified_at is None:
-            actions += await self._tell_guest_to_wait(tenant_id, handoff.id)
+        for step in steps:
+            if step is EscalationStep.NOTIFY_FIRST:
+                actions += await self._notify_next(tenant_id, handoff.id, first=True)
+            elif step is EscalationStep.ROTATE:
+                actions += await self._notify_next(tenant_id, handoff.id, first=False)
+            elif step is EscalationStep.ALERT:
+                actions += await self._alert(tenant_id, handoff.id, elapsed)
+            else:
+                actions += await self._tell_guest_to_wait(tenant_id, handoff.id)
         return actions
 
     # --- Envios -----------------------------------------------------------------------

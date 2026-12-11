@@ -7,11 +7,16 @@
 // Política de acerto: F (first) = vale a primeira regra que casar, de cima para baixo;
 // R (rule order) = valem todas as regras que casarem, na ordem.
 
+import { ext, feel, v } from './parametros.mjs';
+
 const sim = 'true';
 const nao = 'false';
 const qq = '-';
 const txt = (s) => `"${s}"`;
 const um = (...valores) => valores.map(txt).join(', ');
+// Tentativas *anteriores* sem entender: a passagem sai quando esta for a última permitida
+// (anteriores + 1 >= MAX_CLARIFICATION_ATTEMPTS), por isso o limite menos um.
+const ANTES_DO_LIMITE = feel('>=', 'MAX_CLARIFICATION_ATTEMPTS', -1);
 
 export const DECISOES = {
   'DMN-02.2': {
@@ -38,7 +43,7 @@ export const DECISOES = {
       [[qq, qq, sim, qq, qq, qq], [nao, txt('contato pediu PARAR')]],
       [[qq, qq, qq, sim, qq, qq], [nao, txt('alguém da equipe está na conversa')]],
       [[qq, qq, qq, qq, nao, qq], [nao, txt('canal desligado no painel')]],
-      [[qq, qq, qq, qq, qq, sim], [nao, txt('excesso de mensagens: 10 minutos de silêncio')]],
+      [[qq, qq, qq, qq, qq, sim], [nao, txt(`excesso de mensagens: ${ext('RATE_LIMIT_SILENCE')} de silêncio`)]],
       [[qq, qq, qq, qq, qq, qq], [sim, txt('todos os portões abertos')], 'Em modo sombra a resposta é montada mas não sai (AC-02.4).'],
     ],
   },
@@ -65,7 +70,7 @@ export const DECISOES = {
       ['motivo', 'Motivo da passagem', 'string'],
     ],
     regras: [
-      [[nao, '>= 1', qq, qq, qq, qq, qq, qq, qq], [txt('passagem'), txt('duas tentativas sem entender')]],
+      [[nao, ANTES_DO_LIMITE, qq, qq, qq, qq, qq, qq, qq], [txt('passagem'), txt(`${v('MAX_CLARIFICATION_ATTEMPTS')} tentativas sem entender`)]],
       [[nao, qq, qq, qq, qq, qq, qq, qq, qq], [txt('perguntar o que falta'), txt('')]],
       [[qq, qq, txt('fora do escopo'), qq, qq, qq, qq, qq, qq], [txt('resposta fixa: fora do escopo'), txt('')], 'Sem corretor (D055).'],
       [[qq, qq, txt('captação'), qq, qq, qq, qq, qq, qq], [txt('passagem'), txt('anunciar, administrar ou investir')]],
@@ -77,10 +82,10 @@ export const DECISOES = {
       [[qq, qq, qq, qq, qq, qq, nao, qq, qq], [txt('resposta fixa: modalidades atendidas'), txt('')]],
       [[qq, qq, qq, qq, qq, txt('temporada'), qq, sim, qq], [txt('perguntar as datas de novo'), txt('')], 'As datas vencidas são descartadas.'],
       [[qq, qq, txt('pergunta sobre imóvel'), qq, sim, qq, qq, qq, qq], [txt('responder o atributo'), txt('')], 'Atributo vazio: "vou confirmar com o corretor" (RF09).'],
-      [[qq, '>= 1', txt('pergunta sobre imóvel'), qq, nao, qq, qq, qq, qq], [txt('passagem'), txt('duas tentativas sem entender')], 'Segunda vez sem saber de qual imóvel se fala.'],
+      [[qq, ANTES_DO_LIMITE, txt('pergunta sobre imóvel'), qq, nao, qq, qq, qq, qq], [txt('passagem'), txt(`${v('MAX_CLARIFICATION_ATTEMPTS')} tentativas sem entender`)], 'Segunda vez sem saber de qual imóvel se fala.'],
       [[qq, qq, txt('pergunta sobre imóvel'), qq, nao, qq, qq, qq, qq], [txt('perguntar qual é o imóvel'), txt('')], 'Nada em foco nem citado: pergunta a referência (conta uma tentativa).'],
       [[qq, qq, qq, qq, qq, qq, qq, qq, nao], [txt('buscar'), txt('')], 'AC-02.3.1.'],
-      [[qq, '>= 1', qq, qq, qq, qq, qq, qq, sim], [txt('passagem'), txt('duas tentativas sem entender')], 'Só quando a mensagem não trouxe dado novo nem foi conversa.'],
+      [[qq, ANTES_DO_LIMITE, qq, qq, qq, qq, qq, qq, sim], [txt('passagem'), txt(`${v('MAX_CLARIFICATION_ATTEMPTS')} tentativas sem entender`)], 'Só quando a mensagem não trouxe dado novo nem foi conversa.'],
       [[qq, qq, qq, qq, qq, qq, qq, qq, sim], [txt('perguntar o que falta'), txt('')]],
     ],
   },
@@ -88,8 +93,8 @@ export const DECISOES = {
   'DMN-02.5': {
     id: 'D_escalonamento',
     nome: 'Escalonamento da passagem sem resposta',
-    fonte: 'app/workers/handoffs.py (_escalate_one: ROTATE_AFTER, ALERT_AFTER, GUEST_AFTER)',
-    descricao: 'Roda a cada minuto para cada passagem aberta. Os minutos contam só no horário da equipe (RF12). Valem todas as regras que casarem.',
+    fonte: 'app/domain/escalation.py (escalation_steps), executada por app/workers/handoffs.py',
+    descricao: `Roda a cada ${ext('ESCALATION_EVERY')} para cada passagem aberta. Os minutos contam só no horário da equipe (RF12). Valem todas as regras que casarem.`,
     hitPolicy: 'R',
     entradas: [
       ['avisado', 'Algum corretor já foi avisado', 'boolean'],
@@ -101,9 +106,9 @@ export const DECISOES = {
     saidas: [['acao', 'Ação', 'string']],
     regras: [
       [[nao, qq, qq, qq, qq], [txt('avisar o corretor da vez no rodízio')]],
-      [[sim, '>= 10', qq, qq, qq], [txt('passar ao próximo corretor do rodízio')], 'De novo a cada 10 minutos.'],
-      [[qq, qq, '>= 15', nao, qq], [txt('alertar o gestor (WhatsApp) e o operador (e-mail)')], 'Uma vez.'],
-      [[qq, qq, '>= 60', qq, nao], [txt('avisar o hóspede da demora, com previsão e telefone')], 'Uma vez. No WhatsApp, só dentro da janela de 24 horas; fora dela o aviso fica retido, sem marcar o hóspede como avisado, e o cartão da passagem avisa a equipe (D096).'],
+      [[sim, feel('>=', 'ROTATE_AFTER'), qq, qq, qq], [txt('passar ao próximo corretor do rodízio')], `De novo a cada ${ext('ROTATE_AFTER')}.`],
+      [[qq, qq, feel('>=', 'ALERT_AFTER'), nao, qq], [txt('alertar o gestor (WhatsApp) e o operador (e-mail)')], 'Uma vez.'],
+      [[qq, qq, feel('>=', 'GUEST_AFTER'), qq, nao], [txt('avisar o hóspede da demora, com previsão e telefone')], `Uma vez. No WhatsApp, só dentro da janela de ${ext('WHATSAPP_WINDOW')}; fora dela o aviso fica retido, sem marcar o hóspede como avisado, e o cartão da passagem avisa a equipe (D096).`],
     ],
   },
 

@@ -5,6 +5,8 @@
 // volta do XML, validação, lint e soundness, e confere a navegação entre níveis: toda caixa [+]
 // chama um processo do catálogo, toda tarefa de regra aponta para uma tabela, e todo filho do
 // catálogo é alcançado pelo pai. Escreve também docs/processos/CATALOGO.md.
+// Grava docs/processos/contrato.json com a assinatura do parametros.json usado (D098): o teste de
+// coerência confere que os desenhos foram gerados com os números atuais do código.
 // Sai com código 1 se houver erro.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -14,6 +16,7 @@ import { MODELOS_ARQUITETURA } from './arquitetura.mjs';
 import { CATALOGO, NIVEIS, caminho, porCodigo } from './catalogo.mjs';
 import { DECISOES } from './decisoes.mjs';
 import { MODELOS } from './modelos.mjs';
+import { ASSINATURA } from './parametros.mjs';
 
 const lib = process.env.BPMN_LIB;
 if (!lib) {
@@ -148,6 +151,11 @@ for (const p of CATALOGO) {
 }
 
 writeFileSync(join(raiz, 'CATALOGO.md'), catalogoMarkdown(), 'utf8');
+writeFileSync(join(raiz, 'contrato.json'), `${JSON.stringify({
+  gerado_por: 'docs/processos/fonte/gerar.mjs',
+  parametros_sha256: ASSINATURA,
+  processos: CATALOGO.filter((p) => p.arquivo).map((p) => `${caminho(p)}.${p.tipo === 'dmn' ? 'dmn' : 'bpmn'}`),
+}, null, 2)}\n`, 'utf8');
 for (const erro of erros) console.error(`ERRO ${erro}`);
 console.log(erros.length ? `${erros.length} erros` : 'Arquitetura gerada sem erros.');
 process.exit(erros.length ? 1 : 0);

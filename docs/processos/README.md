@@ -18,6 +18,44 @@ esquecida (o hóspede teve a resposta e não escreveu mais). A arquitetura em n�
 - **`fonte/`**: o gerador. Não edite `.bpmn`, `.dmn` nem `CATALOGO.md` à mão: a próxima geração
   apaga a mudança.
 
+## Números e contrato com o código (D098)
+
+Modelagem e código andam juntos: mudou o motor, muda o desenho na mesma entrega, e vice-versa.
+Duas amarras, conferidas por `tests/unit/test_processos_coerencia.py` (roda em `make test`):
+
+1. **Números vêm do código.** Prazos, limites e contagens (rodízio de 10 min, janela de 24 h,
+   3 opções, 180 dias…) moram no código; `app/processos.py` lista de onde vem cada um e grava
+   `parametros.json`, que o gerador lê pelos ajudantes de `fonte/parametros.mjs`:
+   `n('ROTATE_AFTER')` → "10 min", `ext(...)` → "10 minutos", `iso(...)` → `PT10M`,
+   `feel('>=', ...)` → `>= 10`, `v(...)` → 10. Os modelos não têm número digitado à mão (o teste
+   procura número com unidade, duração ISO, comparação FEEL e ordinal nas fontes); a exceção é o
+   ciclo diário `R/P1D`. O gerador grava em `contrato.json` o SHA-256 do `parametros.json` usado, e
+   o teste confere que é o atual. Na página `/fluxo`, todo número com unidade precisa ser um
+   parâmetro naquela grandeza (exemplos e tempo de leitura ficam numa lista com o motivo).
+2. **Estrutura casa com os enums do motor.** `CONTRATO` em `app/processos.py` liga cada valor de
+   `SkipReason`, `Action`, `HandoffReason` e `EscalationStep` à regra DMN ou ao nó BPMN que o
+   desenha. Valor novo no código sem lugar no desenho, lugar apagado do desenho, ou regra de tabela
+   sem valor no código: o teste falha e diz o que fazer. A tabela DMN-02.5 é executada contra
+   `app/domain/escalation.py` em todos os limites (um minuto antes, no minuto e depois).
+
+Regras numéricas: tempo guardado em segundos e mostrado na unidade do desenho; `relogio`
+"comercial" conta só no horário da equipe, "corrido" é o relógio de parede; `tipo` diz se o
+valor é fixo no código, padrão de variável de ambiente ou ajuste da imobiliária (o desenho mostra
+o padrão); "a partir de" é `>=` e "mais de" é `>` na célula FEEL; coluna de "tentativas
+anteriores" usa o máximo menos um (`feel('>=', 'MAX_CLARIFICATION_ATTEMPTS', -1)`).
+
+Mudou um número ou um caminho no código:
+
+```bash
+make processos
+```
+
+Isso regrava `parametros.json`; depois regenere os desenhos (seção “Regenerar”) e, se algum
+rótulo visível mudou, as imagens e a página `/fluxo`. Commit de código, `parametros.json`,
+`contrato.json` e desenhos juntos. Limite conhecido: dois parâmetros com o mesmo valor (10 min de
+rodízio e 10 min de silêncio) não se distinguem no teste da página `/fluxo`; o teste do
+`parametros.json` e os modelos gerados pegam a mudança, e o texto da página é revisado junto.
+
 ## Os níveis
 
 | Nível | Nome | Pergunta | Regra de desenho |
@@ -44,8 +82,9 @@ esquecida (o hóspede teve a resposta e não escreveu mais). A arquitetura em n�
 - Os desfechos (D1 a D10) usam os códigos da seção 4 de `ANALISE.md`.
 - O WhatsApp (Meta) não tem pool própria: as mensagens entre hóspede, assistente e equipe passam
   por ele, e isso aparece nos rótulos dos fluxos de mensagem.
-- Prazos que vêm de configuração (abertura do plantão, validade do pré-agendamento) ficam como
-  temporizador sem expressão fixa; os fixos têm expressão ISO 8601 (`PT24H`, `R/PT60S`, `P180D`).
+- Prazos que vêm de configuração por imobiliária (abertura do plantão, validade do
+  pré-agendamento) ficam como temporizador sem expressão fixa; os demais têm expressão ISO 8601
+  (`PT24H`, `R/PT60S`, `P180D`) gerada de `parametros.json`.
 - Nas tabelas DMN, as células estão em FEEL: `-` vale qualquer valor. Política `F`: vale a primeira
   regra que casar; `R`: valem todas as que casarem, na ordem.
 
@@ -57,6 +96,7 @@ esquecida (o hóspede teve a resposta e não escreveu mais). A arquitetura em n�
 | `modelos.mjs` | Os desenhos do atendimento: AC-02 e AC-02.1 a AC-02.8 |
 | `arquitetura.mjs` | AC-00, AC-04, AC-04.1, AC-04.2 e AC-02.3.1 |
 | `decisoes.mjs` | As tabelas DMN (entradas, saídas, política e regras em FEEL) |
+| `parametros.mjs` | Lê `../parametros.json` e dá os ajudantes `n`, `v`, `ext`, `iso` e `feel` (D098) |
 | `layout.mjs` | Montagem do diagrama em grade (raias, colunas, rotas) e os atalhos `chama` e `regra` |
 | `gerar.mjs` | Gera os arquivos, confere tudo e escreve `CATALOGO.md` |
 | `pagina.mjs` | Leva os arquivos para a página `/fluxo` |
@@ -89,7 +129,7 @@ O gerador:
    informação, valida as células (`validateDecisionTable`) e relê o XML.
 3. Confere a navegação: toda caixa [+] chama um código do catálogo, toda tarefa de regra aponta para
    uma tabela e todo processo com pai é alcançado pelo desenho do pai.
-4. Escreve `CATALOGO.md`.
+4. Escreve `CATALOGO.md` e `contrato.json` (assinatura do `parametros.json` usado).
 
 Sai com erro se algo falhar.
 

@@ -1,0 +1,24 @@
+{
+  "gerado_por": "docs/processos/fonte/gerar.mjs",
+  "parametros_sha256": "e8cbc2419c454f4c1933e1bb768edb8273f1b126524039bf094bf4a80a391fca",
+  "processos": [
+    "00-cadeia-de-valor/AC-00-cadeia-de-valor.bpmn",
+    "02-atender-o-hospede/AC-02-atendimento-ponta-a-ponta.bpmn",
+    "02-atender-o-hospede/AC-02.1-recepcao-da-mensagem.bpmn",
+    "02-atender-o-hospede/AC-02.2-portoes-de-atendimento.bpmn",
+    "02-atender-o-hospede/DMN-02.2-portoes-de-silencio.dmn",
+    "02-atender-o-hospede/AC-02.3-motor-de-resposta.bpmn",
+    "02-atender-o-hospede/DMN-02.3-proxima-acao.dmn",
+    "02-atender-o-hospede/AC-02.3.1-buscar-e-cotar.bpmn",
+    "02-atender-o-hospede/AC-02.4-envio-e-trilha.bpmn",
+    "02-atender-o-hospede/AC-02.5-passagem-e-escalonamento.bpmn",
+    "02-atender-o-hospede/DMN-02.5-escalonamento.dmn",
+    "02-atender-o-hospede/AC-02.6-visita.bpmn",
+    "02-atender-o-hospede/AC-02.7-atendimento-humano-e-desfecho.bpmn",
+    "02-atender-o-hospede/AC-02.8-conversa-parada.bpmn",
+    "04-proteger-os-dados/AC-04-protecao-dos-dados.bpmn",
+    "04-proteger-os-dados/AC-04.1-limpeza-de-dados.bpmn",
+    "04-proteger-os-dados/DMN-04.1-retencao-por-contato.dmn",
+    "04-proteger-os-dados/AC-04.2-exclusao-a-pedido-do-titular.bpmn"
+  ]
+}

@@ -16,7 +16,7 @@
   <bpmn:process id="AC-02.6" name="AC-02.6 · Visita (pré-agendamento)" isExecutable="false">
     <bpmn:extensionElements>
       <bpmnr:diagram originalId="AC-02.6" description="Oferta de horários livres, escolha do hóspede, confirmação ou recusa do corretor, nova oferta e vencimento." />
-      <bpmnr:version versionId="149900e0-d8c6-445c-9cf8-6603f6108a8f" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T00:37:59.098Z" />
+      <bpmnr:version versionId="ecde2743-a284-4824-89e2-22d2ae0b9a49" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T04:37:23.340Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_AC-02.6">
       <bpmn:lane id="L_agenda" name="Conversa e agenda (worker)">
@@ -81,7 +81,7 @@
       <bpmn:extensionElements>
         <bpmnr:meta />
         <bpmnr:property name="entradas" value="&quot;Horários livres&quot;" />
-        <bpmnr:property name="saidas" value="&quot;\&quot;1) qui 17/12 às 10h, 2) …\&quot;&quot;" />
+        <bpmnr:property name="saidas" value="&quot;\&quot;1) qui 17/12 às 10:00, 2) …\&quot;&quot;" />
       </bpmn:extensionElements>
     </bpmn:sendTask>
     <bpmn:intermediateCatchEvent id="escolhe" name="Hóspede escolhe (lido sem IA)">

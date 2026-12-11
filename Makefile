@@ -77,7 +77,7 @@ restore-drill: ## Exercício de restauração (RTO): restaura o último backup n
 	$(COMPOSE) exec -T backup restore-backup "$(or $(FILE),latest)"
 
 # --- Desenvolvimento ----------------------------------------------------------
-.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa golden golden-live shellcheck security load
+.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa processos golden golden-live shellcheck security load
 dev: ## Instala as dependências locais (uv)
 	uv sync --frozen
 
@@ -120,6 +120,9 @@ verificar-rapido: ## Verificação sem banco: lint, mapa, unidade e conjunto de 
 
 mapa: ## Regenera docs/agentes/MAPA-GERADO.md a partir do código
 	$(UV) python -m scripts.mapa_do_repositorio
+
+processos: ## Regrava docs/processos/parametros.json com os números do código (D098)
+	$(UV) python -m app.processos
 
 test-deps-down:
 	$(TEST_COMPOSE) down -v

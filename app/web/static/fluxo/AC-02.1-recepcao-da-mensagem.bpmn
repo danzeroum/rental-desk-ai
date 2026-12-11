@@ -7,7 +7,7 @@
   <bpmn:process id="AC-02.1" name="AC-02.1 · Recepção da mensagem" isExecutable="false">
     <bpmn:extensionElements>
       <bpmnr:diagram originalId="AC-02.1" description="Webhook oficial: tamanho, assinatura, JSON, tipo de evento, número da imobiliária, gravação idempotente, cota da imobiliária, limite por contato e debounce." />
-      <bpmnr:version versionId="f679dfd1-6031-4899-bd54-4a3f720f6b4f" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T04:03:24.432Z" />
+      <bpmnr:version versionId="bdcf5ead-b51b-453e-be05-e4b66161316e" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T04:37:23.302Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_AC-02.1">
       <bpmn:lane id="L_webhook" name="Webhook (app)">
@@ -140,7 +140,7 @@
         <bpmnr:meta />
         <bpmnr:property name="entradas" value="&quot;Mensagens do contato no último minuto&quot;" />
         <bpmnr:property name="saidas" value="&quot;Dentro, passou agora ou já em silêncio&quot;" />
-        <bpmnr:property name="regra" value="&quot;RF20: mais de 15 por minuto&quot;" />
+        <bpmnr:property name="regra" value="&quot;RF20: mais de 15 mensagens por minuto&quot;" />
       </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:exclusiveGateway id="limite" name="Limite do contato" />

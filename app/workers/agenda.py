@@ -246,7 +246,7 @@ async def offer_slots(
     *,
     property_code: str | None,
     now: datetime,
-    count: int = 3,
+    count: int = agenda.OFFER_COUNT,
     calendars: CalendarSync | None = None,
     exclude: Iterable[datetime] = (),
 ) -> list[Slot]:

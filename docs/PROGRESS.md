@@ -29,9 +29,20 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Arquitetura de processos em níveis, com DMN (D095) | ✅ concluído | PR próprio | documentação e site |
 | Avaliação cruzada desenho × motor (D096) | ✅ concluído | mesmo PR da D095 | código, documentação e site |
 | Cores das telas no padrão Danzeroum (D097) | ✅ concluído | mesmo PR da D095 | painel, página inicial e site |
+| Desenhos de processo amarrados ao motor (D098) | ✅ concluído | mesmo PR da D095 | código, documentação e testes |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Desenhos de processo amarrados ao motor (D098) — concluído em 11/12/2026
+
+- `app/processos.py`: os 21 números dos desenhos lidos do código e gravados em
+  `docs/processos/parametros.json`; contrato de estrutura entre enums do motor e regras/nós.
+- `app/domain/escalation.py`: regra do escalonamento pura, usada pelo worker e executada contra a
+  DMN-02.5. Modelos sem número digitado (`fonte/parametros.mjs`); `contrato.json` com a assinatura.
+- Testes: `tests/unit/test_processos_coerencia.py` (17 casos, conferidos com mutações: prazo
+  mudado, `>=` trocado por `>`, valor novo de enum).
+- Depende de humano: nada.
 
 ## Cores no padrão Danzeroum (D097) — 11/12/2026
 

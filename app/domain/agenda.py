@@ -31,6 +31,8 @@ EXPIRED: Final = "expired"
 BOOKING_STATUSES: Final = (HOLD, CONFIRMED, CANCELLED, EXPIRED)
 ACTIVE_STATUSES: Final = frozenset({HOLD, CONFIRMED})
 MAX_REOFFERS: Final = 5
+OFFER_COUNT: Final = 3
+"""Horários oferecidos ao cliente de uma vez (o primeiro de cada dia, em dias diferentes)."""
 
 
 @dataclass(frozen=True)
@@ -167,7 +169,7 @@ def busy_intervals(
     return [*blocks, *(Interval(b.start, b.end) for b in bookings if b.blocks(now))]
 
 
-def offer(slots: Sequence[Slot], count: int = 3) -> list[Slot]:
+def offer(slots: Sequence[Slot], count: int = OFFER_COUNT) -> list[Slot]:
     """Poucos horários para o cliente escolher: o primeiro de cada dia, em dias diferentes; se
     faltarem dias, completa com os seguintes mais cedo."""
     chosen: list[Slot] = []

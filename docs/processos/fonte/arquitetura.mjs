@@ -3,6 +3,7 @@
 // cotação (nível 3). Os do atendimento (AC-02 e AC-02.x) estão em modelos.mjs.
 import { at, chama, diagramBuilder, io, msg, regra, timer } from './layout.mjs';
 import { hv, vh } from './modelos.mjs';
+import { n, v } from './parametros.mjs';
 
 // ---------------------------------------------------------------------------------------------
 // AC-00 · Cadeia de valor (nível 0): só blocos, sem decisão nem tarefa
@@ -225,15 +226,15 @@ function buscarECotar(core) {
     .node('b_cabe', 'exclusiveGateway', 'Alguma cabe no orçamento?', at('L_busca', 4, 115))
     .node('b_dentro', 'serviceTask', 'Fica só com as que cabem', at('L_busca', 5, 70), io(
       'Casas cotadas', 'Casas com total até o orçamento'))
-    .node('b_acima', 'serviceTask', 'Pega as 3 mais próximas acima', at('L_busca', 5, 160), io(
-      'Casas cotadas', 'Até 3 casas marcadas "acima do orçamento"'))
+    .node('b_acima', 'serviceTask', `Pega as ${v('MAX_OFFERS')} mais próximas acima`, at('L_busca', 5, 160), io(
+      'Casas cotadas', `Até ${v('MAX_OFFERS')} casas marcadas "acima do orçamento"`))
     .node('b_junta', 'exclusiveGateway', '', at('L_busca', 6))
     .node('b_ordena', 'serviceTask', 'Ordena as casas', at('L_busca', 7), io(
       'Casas', 'Lista ordenada',
       'Sem marcas antes de com marcas; menor folga de capacidade; menor total; código. Pedido por preço: pelo total'))
-    .node('b_tres', 'serviceTask', 'Fica com as 3 primeiras', at('L_busca', 8), io(
-      'Lista ordenada; datas atualizadas há até 24 h?', 'Até 3 opções; dados vencidos: "disponibilidade a confirmar"', 'RF13'))
-    .node('b_fim', 'endEvent', 'Até 3 opções cotadas (cards em AC-02.3)', at('L_busca', 9))
+    .node('b_tres', 'serviceTask', `Fica com as ${v('MAX_OFFERS')} primeiras`, at('L_busca', 8), io(
+      `Lista ordenada; datas atualizadas há até ${n('FRESHNESS_LIMIT')}?`, `Até ${n('MAX_OFFERS')}; dados vencidos: "disponibilidade a confirmar"`, 'RF13'))
+    .node('b_fim', 'endEvent', `Até ${n('MAX_OFFERS')} cotadas (cards em AC-02.3)`, at('L_busca', 9))
     .seq('b_inicio', 'b_sem_dado')
     .seq('b_sem_dado', 'b_cada')
     .seq('b_cada', 'b_orcamento')

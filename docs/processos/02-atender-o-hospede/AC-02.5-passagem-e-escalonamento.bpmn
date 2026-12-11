@@ -15,8 +15,8 @@
   </bpmn:collaboration>
   <bpmn:process id="AC-02.5" name="AC-02.5 · Passagem ao corretor e escalonamento" isExecutable="false">
     <bpmn:extensionElements>
-      <bpmnr:diagram originalId="AC-02.5" description="Aviso ao corretor da vez, rodízio a cada 10 min, alerta aos 15 min, aviso ao hóspede aos 60 min." />
-      <bpmnr:version versionId="49639f85-6e39-47b9-847d-e9b157bd2b98" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T04:03:24.468Z" />
+      <bpmnr:diagram originalId="AC-02.5" description="Aviso ao corretor da vez, rodízio a cada 10 min, alerta aos 15 min, aviso ao hóspede aos 60 min (minutos comerciais)." />
+      <bpmnr:version versionId="4a9c1455-1ef3-4ff2-a152-68a2b830894a" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T04:37:23.335Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_AC-02.5">
       <bpmn:lane id="L_worker" name="Worker">

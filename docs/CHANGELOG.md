@@ -15,6 +15,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   se o hóspede voltar a escrever.
 
 ### Documentação
+- D098: desenhos de processo amarrados ao motor: os números vêm do código
+  (`docs/processos/parametros.json`, `make processos`), cada caminho do motor tem regra ou nó no
+  desenho, e a tabela de escalonamento é executada contra o código nos testes.
 - D096: desenhos conferidos contra o motor e corrigidos (recepção, motor, próxima ação,
   atendimento humano e exclusão a pedido do titular).
 - D095: processos em níveis 0 a 3 com código hierárquico (`AC-02.3.1`), cadeia de valor, proteção

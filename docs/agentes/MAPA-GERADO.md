@@ -84,6 +84,7 @@
 | `app/domain/catalog.py` | Catálogo aprovado da imobiliária: imóveis, tarifas e bloqueios. Puro, sem I/O. |
 | `app/domain/cues.py` | Mensagens de conversa que não são pedido de imóvel (D080). Puro, sem I/O. |
 | `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
+| `app/domain/escalation.py` | Escalonamento da passagem sem resposta (RF12): a regra, pura e sem I/O. |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
 | `app/domain/filters.py` | Edição dos filtros dita pelo cliente (D080). Puro, sem I/O. |
 | `app/domain/handoff_card.py` | Cartão de passagem no painel (D071): tempo de espera, canal, link do WhatsApp, estimativa da |
@@ -165,6 +166,7 @@
 |---|---|
 | `app/onboarding.py` | Criação de imobiliária (tarefa global do operador, SPEC seção 6). |
 | `app/piloto.py` | Conferência antes do piloto (D090): configuração, banco, marca e prontidão da imobiliária. |
+| `app/processos.py` | Contrato entre o código e os desenhos de processo (D098): os números. |
 | `app/sales_demo.py` | Kit de demonstração para vendas: "Imobiliária Maré Alta" e "Pousada Recanto da Enseada". |
 
 ### `app/scheduler/`
@@ -472,6 +474,7 @@
 | `tests/unit/test_painel_acessibilidade.py` | Fase 0 do redesenho (WCAG 2.1 AA): contraste dos tokens do painel nos temas claro e escuro e |
 | `tests/unit/test_phones.py` | — |
 | `tests/unit/test_piloto_conferencia.py` | Conferência antes do piloto (D090), partes sem banco: marca antiga, ativos da marca v3, |
+| `tests/unit/test_processos_coerencia.py` | Coerência entre o código e os desenhos de processo (D098). |
 | `tests/unit/test_reminder.py` | — |
 | `tests/unit/test_report.py` | — |
 | `tests/unit/test_retention.py` | — |
@@ -609,6 +612,7 @@
 | `make verificar` | Verificação completa de entrega, igual ao CI (lint, mapa, migrações, testes, ouro) |
 | `make verificar-rapido` | Verificação sem banco: lint, mapa, unidade e conjunto de ouro |
 | `make mapa` | Regenera docs/agentes/MAPA-GERADO.md a partir do código |
+| `make processos` | Regrava docs/processos/parametros.json com os números do código (D098) |
 | `make test-deps-down` | — |
 | `make golden` | Conjunto de ouro com o FakeLLM determinístico |
 | `make golden-live` | Compara modelos no conjunto de ouro (LLM_API_KEY; Maritaca: LLM_PROVIDER=openai_compatible MODELS=S5,sabiazinho-4) |

@@ -598,7 +598,7 @@
      ],
      "saidas": [
       "\"passagem\"",
-      "\"duas tentativas sem entender\""
+      "\"2 tentativas sem entender\""
      ],
      "nota": ""
     },
@@ -814,7 +814,7 @@
      ],
      "saidas": [
       "\"passagem\"",
-      "\"duas tentativas sem entender\""
+      "\"2 tentativas sem entender\""
      ],
      "nota": "Segunda vez sem saber de qual imóvel se fala."
     },
@@ -868,7 +868,7 @@
      ],
      "saidas": [
       "\"passagem\"",
-      "\"duas tentativas sem entender\""
+      "\"2 tentativas sem entender\""
      ],
      "nota": "Só quando a mensagem não trouxe dado novo nem foi conversa."
     },
@@ -894,8 +894,8 @@
   },
   "DMN-02.5": {
    "nome": "Escalonamento da passagem sem resposta",
-   "descricao": "Roda a cada minuto para cada passagem aberta. Os minutos contam só no horário da equipe (RF12). Valem todas as regras que casarem.",
-   "fonte": "app/workers/handoffs.py (_escalate_one: ROTATE_AFTER, ALERT_AFTER, GUEST_AFTER)",
+   "descricao": "Roda a cada 60 segundos para cada passagem aberta. Os minutos contam só no horário da equipe (RF12). Valem todas as regras que casarem.",
+   "fonte": "app/domain/escalation.py (escalation_steps), executada por app/workers/handoffs.py",
    "politica": "R",
    "entradas": [
     "Algum corretor já foi avisado",

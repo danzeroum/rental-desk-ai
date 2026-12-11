@@ -6,6 +6,7 @@
 // Convenções: `io(entradas, saídas, regra)` documenta cada atividade (vira bpmnr:property);
 // objetos e depósitos de dados ligados por associação de dados mostram o que entra e o que sai.
 import { at, chama, diagramBuilder, io, msg, regra, timer, timerAbstrato } from './layout.mjs';
+import { iso, n, v } from './parametros.mjs';
 
 // Rotas fixas para os fluxos que o roteamento automático embaralha.
 // vh: sai por cima ou por baixo da origem, sobe ou desce até a altura do destino e entra pela esquerda.
@@ -83,7 +84,7 @@ function pontaAPonta(core) {
     .node('a_passou', 'exclusiveGateway', 'Abriu passagem?', at('L_resposta', 8))
     .node('a_espera', 'eventBasedGateway', 'Espera o hóspede', at('L_resposta', 9))
     .node('a_nova', 'intermediateCatchEvent', 'Nova mensagem do hóspede', at('L_resposta', 10, -60), msg('M_hospede'))
-    .node('a_silencio', 'intermediateCatchEvent', 'Hóspede não escreve mais', at('L_resposta', 10, 40), timer('duration', 'PT24H'))
+    .node('a_silencio', 'intermediateCatchEvent', 'Hóspede não escreve mais', at('L_resposta', 10, 40), timer('duration', iso('WHATSAPP_WINDOW')))
     .node('a_sp8', 'callActivity', 'AC-02.8 · Conversa parada', at('L_resposta', 11, 40), chama('AC-02.8',
       'Conversa sem mensagem nova', 'Mesma conversa se o hóspede voltar; depois do prazo, limpeza de dados (AC-04.1)'))
     .node('a_fim_parada', 'endEvent', 'Conversa parada (D1, D2); com o tempo, limpeza (AC-04)', at('L_resposta', 12, 40))
@@ -138,7 +139,7 @@ function pontaAPonta(core) {
     .seq('c_desfecho', 'c_fim')
     .node('g_inicio', 'startEvent', 'Cópia do aviso e alertas', at('L_gestor', 9), msg('M_copia'))
     .node('g_acompanha', 'userTask', 'Acompanha pelo painel', at('L_gestor', 10), io(
-      'Cópia do aviso, alerta de 15 min', 'Passagem assumida ou conversa devolvida'))
+      `Cópia do aviso, alerta de ${n('ALERT_AFTER')}`, 'Passagem assumida ou conversa devolvida'))
     .node('g_fim', 'endEvent', 'Acompanhou', at('L_gestor', 11))
     .seq('g_inicio', 'g_acompanha')
     .seq('g_acompanha', 'g_fim');
@@ -206,7 +207,7 @@ function recepcao(core) {
       'Mensagem enviada pela equipe pelo app (coexistência)', 'Mensagem da equipe na conversa'))
     .node('eco_mudo', 'exclusiveGateway', 'WHATSAPP_ECHO_MUTE ligado?', at('L_webhook', 7, E))
     .node('silencia', 'serviceTask', 'Silencia a conversa (passagem assumida)', at('L_webhook', 8, E), io(
-      'Prazo de silêncio da imobiliária (30 min a 24 h)', 'muted_until; passagem assumida por eco',
+      `Prazo de silêncio da imobiliária (${n('TAKEOVER_MIN')} a ${n('TAKEOVER_MAX')})`, 'muted_until; passagem assumida por eco',
       'D087: só depois do teste de coexistência'))
     .node('eco_junta', 'exclusiveGateway', '', at('L_webhook', 9, E))
     .node('fim_eco', 'endEvent', 'Eco registrado', at('L_webhook', 10, E))
@@ -224,14 +225,14 @@ function recepcao(core) {
     .node('cota_ok', 'exclusiveGateway', 'Cota estourada?', at('L_fila', 10, -80))
     .node('fim_cota', 'endEvent', 'Guardada sem agendar e sem aviso', at('L_fila', 10, 60))
     .node('contato', 'serviceTask', 'Conta as mensagens do contato', at('L_fila', 11, -80), io(
-      'Mensagens do contato no último minuto', 'Dentro, passou agora ou já em silêncio', 'RF20: mais de 15 por minuto'))
+      'Mensagens do contato no último minuto', 'Dentro, passou agora ou já em silêncio', `RF20: mais de ${n('RATE_LIMIT_PER_MINUTE')} por minuto`))
     .node('limite', 'exclusiveGateway', 'Limite do contato', at('L_fila', 12, -80))
     .node('fim_ja', 'endEvent', 'Guardada, sem resposta (já em silêncio)', at('L_fila', 12, 60))
-    .node('aviso', 'sendTask', 'Avisa uma vez e silencia por 10 min', at('L_fila', 13, -80), io(
+    .node('aviso', 'sendTask', `Avisa uma vez e silencia por ${n('RATE_LIMIT_SILENCE')}`, at('L_fila', 13, -80), io(
       'Contato que acabou de passar do limite', 'Aviso único na fila prioritária; contato em silêncio'))
     .node('fim_silencio', 'endEvent', 'Contato em silêncio', at('L_fila', 14, -80))
     .node('redis', 'dataStore', 'Redis: debounce e filas', at('L_fila', 14, 10))
-    .node('agenda', 'serviceTask', 'Agenda o lote (6 s; máx. 20 s)', at('L_fila', 13, 95), io(
+    .node('agenda', 'serviceTask', `Agenda o lote (${n('DEBOUNCE_QUIET')}; máx. ${n('DEBOUNCE_MAX')})`, at('L_fila', 13, 95), io(
       'Conversa e horário da mensagem', 'Lote agendado; contato novo vai à fila prioritária',
       'RF05 (debounce), RF20 (prioridade do contato novo)'))
     .node('fim_fila', 'endEvent', 'Lote na fila; 200 à Meta', at('L_fila', 15, 95))
@@ -393,15 +394,15 @@ function motor(core) {
       'decision.py; fora da região (D079) e orçamento ambíguo depois da tabela'))
     .node('acao', 'exclusiveGateway', 'Ação', at('L_motor', 8))
     .node('busca', 'callActivity', 'AC-02.3.1 · Busca e cota casas de temporada', at('L_motor', 9, -240), chama('AC-02.3.1',
-      'Pedido de temporada, catálogo aprovado, tarifas, pacotes, bloqueios', 'Até 3 opções com estimativa e marcas', 'RF06, RF07'))
+      'Pedido de temporada, catálogo aprovado, tarifas, pacotes, bloqueios', `Até ${n('MAX_OFFERS')} com estimativa e marcas`, 'RF06, RF07'))
     .node('busca_anuncios', 'serviceTask', 'Busca venda e locação anual', at('L_motor', 9, -140), io(
-      'Pedido de venda ou locação anual, cadastro aprovado', 'Até 3 imóveis com o preço do cadastro',
+      'Pedido de venda ou locação anual, cadastro aprovado', `Até ${v('MAX_OFFERS')} imóveis com o preço do cadastro`,
       'D064: sem cálculo por noite; busca parcial (sem critério) mostra opções sem frases da IA'))
     .node('cota_foco', 'serviceTask', 'Cota o imóvel em foco, sem nova busca', at('L_motor', 9, -40), io(
       'Código citado ou imóvel em foco, datas e pessoas novas', 'Card do imóvel com o valor calculado',
       'D068: sem frases da IA; não cai em "confirmo com o corretor"'))
     .node('texto', 'serviceTask', 'Monta a resposta por template', at('L_motor', 9, 50), io(
-      'Ação: perguntar o que falta, qual imóvel, atributo, regra, informação, não achou', 'Texto por template, sem IA',
+      'Ação: perguntar o que falta, qual imóvel, atributo, regra, informação, não achou, agradecimento com o pedido completo', 'Texto por template, sem IA',
       'RF09: atributo vazio → vou confirmar com o corretor'))
     .node('fixa', 'serviceTask', 'Resposta fixa (fora do atendimento)', at('L_motor', 9, 140), io(
       'Fora de escopo, fora da região ou modalidade não atendida', 'Texto fixo, sem passagem', 'D055, D079'))
@@ -463,11 +464,11 @@ function motor(core) {
     .seq('junta_frases', 'frases')
     .seq('frases', 'valida', '', hv('frases', 'valida'))
     .seq('valida', 'passou')
-    .seq('passou', 'junta_frases', 'não (1ª vez)', (c) => {
+    .seq('passou', 'junta_frases', 'não (tenta de novo)', (c) => {
       const s = c('passou'), t = c('junta_frases'), y = c('frases').b + 22;
       return [{ x: s.cx, y: s.b }, { x: s.cx, y }, { x: t.cx, y }, { x: t.cx, y: t.b }];
     })
-    .seq('passou', 'frase_fixa', 'não (2ª vez)', vh('passou', 'frase_fixa'))
+    .seq('passou', 'frase_fixa', `não (${v('MAX_WRITER_ATTEMPTS')}ª vez)`, vh('passou', 'frase_fixa'))
     .seq('passou', 'junta_busca_fim', 'sim')
     .seq('frase_fixa', 'junta_busca_fim', '', hv('frase_fixa', 'junta_busca_fim'))
     .seq('sem_resultado', 'junta_decisao', '', hv('sem_resultado', 'junta_decisao'))
@@ -552,14 +553,14 @@ function passagem(core) {
   const d = diagramBuilder(core, {
     id: 'AC-02.5',
     name: 'AC-02.5 · Passagem ao corretor e escalonamento',
-    description: 'Aviso ao corretor da vez, rodízio a cada 10 min, alerta aos 15 min, aviso ao hóspede aos 60 min.',
+    description: `Aviso ao corretor da vez, rodízio a cada ${n('ROTATE_AFTER')}, alerta aos ${n('ALERT_AFTER')}, aviso ao hóspede aos ${n('GUEST_AFTER')} (minutos comerciais).`,
   });
   d.message('M_aviso', 'Aviso de passagem')
     .message('M_alerta', 'Cópia e alertas ao gestor')
     .message('M_assumiu', 'Passagem assumida');
   d.pool('Pool_assistente', 'Assistente Certo', [
     { id: 'L_worker', label: 'Worker', height: 230 },
-    { id: 'L_sched', label: 'Scheduler (a cada 60 s)', height: 380 },
+    { id: 'L_sched', label: `Scheduler (a cada ${n('ESCALATION_EVERY')})`, height: 380 },
   ]).pool('Pool_imobiliaria', 'Imobiliária', [
     { id: 'L_corretor', label: 'Corretor de plantão', height: 150 },
     { id: 'L_gestor', label: 'Gestor (e operador)', height: 150 },
@@ -574,8 +575,8 @@ function passagem(core) {
       'Resumo, motivo, imóvel, rodízio do plantão, consentimentos', 'Template de aviso; "responda 1 para assumir"',
       'RF29: sem consentimento registrado, ninguém recebe'))
     .node('assumiu', 'intermediateCatchEvent', 'Assumida: 1, painel ou eco', at('L_worker', 6), msg('M_assumiu'))
-    .node('silencia', 'serviceTask', 'Silencia a conversa por 24 h', at('L_worker', 7), io(
-      'Quem assumiu, por onde', 'Passagem assumida; muted_until = agora + 24 h; status humano', 'RF11'))
+    .node('silencia', 'serviceTask', `Silencia a conversa por ${n('MUTE_FOR')}`, at('L_worker', 7), io(
+      'Quem assumiu, por onde', `Passagem assumida; muted_until = agora + ${n('MUTE_FOR')}; status humano`, 'RF11'))
     .node('fim', 'endEvent', 'Passagem assumida (AC-02.7)', at('L_worker', 8))
     .seq('inicio', 'horario')
     .seq('horario', 'fila', 'não', vh('horario', 'fila'))
@@ -587,27 +588,27 @@ function passagem(core) {
     .seq('assumiu', 'silencia')
     .seq('silencia', 'fim');
 
-  d.node('ciclo', 'startEvent', 'Ciclo do escalonamento', at('L_sched', 0, -60), timer('cycle', 'R/PT60S'))
+  d.node('ciclo', 'startEvent', 'Ciclo do escalonamento', at('L_sched', 0, -60), timer('cycle', `R/${iso('ESCALATION_EVERY')}`))
     .node('mede', 'businessRuleTask', 'Confere os prazos de cada passagem (DMN-02.5)', at('L_sched', 1, -60), {
       ...regra('DMN-02.5', 'Passagens abertas, horário dos corretores', 'Ações vencidas', 'RF12: fora do horário o relógio para'),
       marker: 'parallelMultiInstance',
     })
     .node('tempo', 'inclusiveGateway', 'Que prazo venceu?', at('L_sched', 2, -60))
     .node('proximo', 'sendTask', 'Passa ao próximo corretor do rodízio', at('L_sched', 3, -150), io(
-      'A cada 10 min sem assumir', 'Aviso ao próximo de plantão'))
+      `A cada ${n('ROTATE_AFTER')} sem assumir`, 'Aviso ao próximo de plantão'))
     .node('alerta', 'sendTask', 'Alerta o gestor e o operador', at('L_sched', 3, -60), io(
-      'Aos 15 min, uma vez', 'Alerta com o resumo (WhatsApp ao gestor, e-mail ao operador)'))
+      `Aos ${n('ALERT_AFTER')}, uma vez`, 'Alerta com o resumo (WhatsApp ao gestor, e-mail ao operador)'))
     .node('espera', 'sendTask', 'Avisa o hóspede da demora', at('L_sched', 3, 30), io(
-      'Aos 60 min, uma vez', '"Nossos corretores estão com muitos atendimentos…" com previsão e telefone',
-      'D096: fora da janela de 24 h do WhatsApp o aviso fica retido, o cartão no painel avisa a equipe e ele sai se o hóspede voltar a escrever'))
+      `Aos ${n('GUEST_AFTER')}, uma vez`, '"Nossos corretores estão com muitos atendimentos…" com previsão e telefone',
+      `D096: fora da janela de ${n('WHATSAPP_WINDOW')} do WhatsApp o aviso fica retido, o cartão no painel avisa a equipe e ele sai se o hóspede voltar a escrever`))
     .node('nada', 'endEvent', 'Nenhum prazo vencido', at('L_sched', 3, 120))
     .node('junta_ciclo', 'inclusiveGateway', '', at('L_sched', 4, -60))
     .node('fim_ciclo', 'endEvent', 'Ciclo concluído', at('L_sched', 4, -60, { dx: 75 }))
     .seq('ciclo', 'mede')
     .seq('mede', 'tempo')
     .seq('tempo', 'proximo', '10, 20, 30… min', vh('tempo', 'proximo'))
-    .seq('tempo', 'alerta', '15 min')
-    .seq('tempo', 'espera', '60 min', vh('tempo', 'espera'))
+    .seq('tempo', 'alerta', n('ALERT_AFTER'))
+    .seq('tempo', 'espera', n('GUEST_AFTER'), vh('tempo', 'espera'))
     .seq('tempo', 'nada', 'nenhum', vh('tempo', 'nada'))
     .seq('proximo', 'junta_ciclo', '', hv('proximo', 'junta_ciclo'))
     .seq('alerta', 'junta_ciclo')
@@ -620,7 +621,7 @@ function passagem(core) {
     .node('c_fim', 'endEvent', 'Assumiu', at('L_corretor', 7))
     .node('g_aviso', 'startEvent', 'Cópia ou alerta', at('L_gestor', 5, 0, { dx: -60 }), msg('M_alerta'))
     .node('g_painel', 'userTask', 'Assume pelo painel ou cobra a equipe', at('L_gestor', 6), io(
-      'Cópia do aviso, alerta de 15 min', 'Passagem assumida pelo painel'))
+      `Cópia do aviso, alerta de ${n('ALERT_AFTER')}`, 'Passagem assumida pelo painel'))
     .node('g_fim', 'endEvent', 'Acompanhou', at('L_gestor', 7))
     .seq('c_aviso', 'c_assume')
     .seq('c_assume', 'c_fim')
@@ -635,7 +636,7 @@ function passagem(core) {
       const s = c('proximo'), t = c('c_aviso'), x = t.l - 20;
       return [{ x: s.r, y: s.cy - 22 }, { x, y: s.cy - 22 }, { x, y: t.cy }, { x: t.l, y: t.cy }];
     })
-    .msg('alerta', 'g_aviso', 'alerta 15 min', (c) => {
+    .msg('alerta', 'g_aviso', `alerta ${n('ALERT_AFTER')}`, (c) => {
       const s = c('alerta'), t = c('g_aviso'), x = t.l - 45;
       return [{ x: s.r, y: s.cy + 30 }, { x, y: s.cy + 30 }, { x, y: t.cy }, { x: t.l, y: t.cy }];
     })
@@ -663,7 +664,7 @@ function visita(core) {
     .message('M_combinar', 'Combinar a visita com o hóspede');
   d.pool('Pool_assistente', 'Assistente Certo', [
     { id: 'L_agenda', label: 'Conversa e agenda (worker)', height: 380 },
-    { id: 'L_sched', label: 'Scheduler (a cada 5 min)', height: 120 },
+    { id: 'L_sched', label: `Scheduler (a cada ${n('HOLD_EXPIRY_EVERY')})`, height: 120 },
   ]).pool('Pool_imobiliaria', 'Imobiliária', [
     { id: 'L_corretor', label: 'Corretor', height: 230 },
     { id: 'L_gestor', label: 'Gestor', height: 130 },
@@ -672,10 +673,10 @@ function visita(core) {
     .node('junta', 'exclusiveGateway', '', at('L_agenda', 1))
     .node('agendas', 'dataStore', 'Agenda interna e Google Agenda', at('L_agenda', 2, -140))
     .node('livres', 'serviceTask', 'Busca horários livres de verdade', at('L_agenda', 2), io(
-      'Agenda interna, free/busy do Google, horários recusados', 'Até 3 horários livres',
+      'Agenda interna, free/busy do Google, horários recusados', `Até ${n('VISIT_SLOTS')} livres`,
       'Google fora do ar: cai na agenda interna'))
     .node('ha', 'exclusiveGateway', 'Há horário livre?', at('L_agenda', 3))
-    .node('oferece', 'sendTask', 'Oferece até 3 horários', at('L_agenda', 4), io('Horários livres', '"1) qui 17/12 às 10h, 2) …"'))
+    .node('oferece', 'sendTask', `Oferece até ${n('VISIT_SLOTS')}`, at('L_agenda', 4), io('Horários livres', '"1) qui 17/12 às 10:00, 2) …"'))
     .node('escolhe', 'intermediateCatchEvent', 'Hóspede escolhe (lido sem IA)', at('L_agenda', 5), msg('M_escolha'))
     .node('hold', 'serviceTask', 'Pré-agenda e liga à passagem', at('L_agenda', 6), io(
       'Horário escolhido', 'Pré-agendamento (hold) ligado à passagem de visita', 'D085: o assistente nunca confirma sozinho'))
@@ -684,7 +685,7 @@ function visita(core) {
     .node('confirma', 'serviceTask', 'Confirma e cria o evento no Google Agenda', at('L_agenda', 9, -120), io(
       'Pré-agendamento, corretor', 'Visita confirmada; evento externo, se conectado'))
     .node('avisa_hospede', 'sendTask', 'Avisa o hóspede da visita confirmada', at('L_agenda', 10, -120), io(
-      'Visita confirmada', 'Mensagem ao hóspede', 'WhatsApp: só dentro da janela de 24 h, senão o painel avisa o corretor'))
+      'Visita confirmada', 'Mensagem ao hóspede', `WhatsApp: só dentro da janela de ${n('WHATSAPP_WINDOW')}, senão o painel avisa o corretor`))
     .node('fim_confirmada', 'endEvent', 'Visita confirmada', at('L_agenda', 11, -120))
     .node('recusou', 'intermediateCatchEvent', 'Corretor recusa o horário', at('L_agenda', 8, 0, { dx: 45 }), msg('M_recusa'))
     .node('libera', 'serviceTask', 'Libera o horário (e o evento externo)', at('L_agenda', 9, 0, { dx: 20 }), io(
@@ -775,8 +776,8 @@ function atendimentoHumano(core) {
     .node('guarda', 'serviceTask', 'Grava sem responder', at('L_conversa', 5, -100), io(
       'Mensagem do hóspede', 'Mensagem tratada sem resposta (portão "conversa com humano")'))
     .node('devolvida', 'intermediateCatchEvent', 'Gestor ou corretor devolve pelo painel', at('L_conversa', 5, 100, { dx: 90 }), msg('M_devolve'))
-    .node('prazo', 'intermediateCatchEvent', 'Vence o silêncio', at('L_conversa', 4, 0), timer('duration', 'PT24H'))
-    .node('nota_prazo', 'textAnnotation', '24 h ao assumir por 1 ou painel; prazo da imobiliária (30 min a 24 h) no eco. Vale mesmo com o corretor ainda conversando pelo app.', at('L_conversa', 2, 100))
+    .node('prazo', 'intermediateCatchEvent', 'Vence o silêncio', at('L_conversa', 4, 0), timer('duration', iso('MUTE_FOR')))
+    .node('nota_prazo', 'textAnnotation', `${n('MUTE_FOR')} ao assumir por 1 ou painel; prazo da imobiliária (${n('TAKEOVER_MIN')} a ${n('TAKEOVER_MAX')}) no eco. Vale mesmo com o corretor ainda conversando pelo app.`, at('L_conversa', 2, 100))
     .node('junta_volta', 'exclusiveGateway', '', at('L_conversa', 6))
     .node('volta', 'serviceTask', 'O assistente volta a responder', at('L_conversa', 7), io(
       'Fim do silêncio', 'Próxima mensagem do hóspede vai ao motor (AC-02.2, AC-02.3)'))
@@ -861,16 +862,16 @@ function conversaParada(core) {
 
   d.node('inicio', 'startEvent', 'Última resposta enviada', at('L_conversa', 0))
     .node('espera', 'eventBasedGateway', 'Hóspede escreve de novo?', at('L_conversa', 1))
-    .node('volta_cedo', 'intermediateCatchEvent', 'Volta a escrever em até 24 h', at('L_conversa', 2, -80), msg('M_volta'))
+    .node('volta_cedo', 'intermediateCatchEvent', `Volta a escrever em até ${n('WHATSAPP_WINDOW')}`, at('L_conversa', 2, -80), msg('M_volta'))
     .node('fim_cedo', 'endEvent', 'Mesma conversa, com o estado salvo (AC-02.1)', at('L_conversa', 3, -80))
-    .node('janela', 'intermediateCatchEvent', '24 h sem mensagem do hóspede', at('L_conversa', 2, 40), timer('duration', 'PT24H'))
-    .node('fecha_janela', 'serviceTask', 'Janela de 24 h fecha (só template)', at('L_conversa', 3, 40), io(
+    .node('janela', 'intermediateCatchEvent', `${n('WHATSAPP_WINDOW')} sem mensagem do hóspede`, at('L_conversa', 2, 40), timer('duration', iso('WHATSAPP_WINDOW')))
+    .node('fecha_janela', 'serviceTask', `Janela de ${n('WHATSAPP_WINDOW')} fecha (só template)`, at('L_conversa', 3, 40), io(
       'Hora da última mensagem do hóspede', 'Nenhuma mensagem ativa; o assistente não puxa conversa',
       'Mensagem ativa exige consentimento e template aprovado'))
     .node('espera_longa', 'eventBasedGateway', 'Ainda pode voltar', at('L_conversa', 4, 40))
     .node('volta_tarde', 'intermediateCatchEvent', 'Volta a escrever depois', at('L_conversa', 5, -40), msg('M_volta'))
     .node('fim_tarde', 'endEvent', 'Mesma conversa; datas vencidas descartadas (AC-02.1)', at('L_conversa', 6, -40))
-    .node('prazo', 'intermediateCatchEvent', 'RETENTION_DAYS sem atividade (padrão 180)', at('L_conversa', 5, 80), timer('duration', 'P180D'))
+    .node('prazo', 'intermediateCatchEvent', `RETENTION_DAYS sem atividade (padrão ${v('RETENTION_DAYS')})`, at('L_conversa', 5, 80), timer('duration', iso('RETENTION_DAYS')))
     .node('fim_parada', 'endEvent', 'Elegível à limpeza de dados (AC-04.1)', at('L_conversa', 6, 80))
     .node('nota_medida', 'textAnnotation', 'Nenhum registro de "fim": sem passagem, o produto não mede quem parou de responder (ANALISE.md, item 8).', at('L_conversa', 7, 80))
     .seq('inicio', 'espera')

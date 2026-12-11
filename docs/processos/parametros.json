@@ -1,0 +1,155 @@
+{
+  "parametros": {
+    "ALERT_AFTER": {
+      "fonte": "app/domain/escalation.py",
+      "relogio": "comercial",
+      "segundos": 900,
+      "tipo": "fixo",
+      "unidade": "min",
+      "valor": 15
+    },
+    "DEBOUNCE_MAX": {
+      "fonte": "app/core/config.py:DEBOUNCE_MAX_SECONDS",
+      "segundos": 20,
+      "tipo": "padrão (variável de ambiente)",
+      "unidade": "s",
+      "valor": 20
+    },
+    "DEBOUNCE_QUIET": {
+      "fonte": "app/core/config.py:DEBOUNCE_QUIET_SECONDS",
+      "segundos": 6,
+      "tipo": "padrão (variável de ambiente)",
+      "unidade": "s",
+      "valor": 6
+    },
+    "ESCALATION_EVERY": {
+      "fonte": "app/scheduler/app.py:ESCALATION_EVERY_SECONDS",
+      "segundos": 60,
+      "tipo": "fixo",
+      "unidade": "s",
+      "valor": 60
+    },
+    "FRESHNESS_LIMIT": {
+      "fonte": "app/domain/search.py",
+      "relogio": "corrido",
+      "segundos": 86400,
+      "tipo": "fixo",
+      "unidade": "h",
+      "valor": 24
+    },
+    "GUEST_AFTER": {
+      "fonte": "app/domain/escalation.py",
+      "relogio": "comercial",
+      "segundos": 3600,
+      "tipo": "fixo",
+      "unidade": "min",
+      "valor": 60
+    },
+    "HOLD_EXPIRY_EVERY": {
+      "fonte": "app/scheduler/app.py:HOLD_EXPIRY_EVERY_SECONDS",
+      "segundos": 300,
+      "tipo": "fixo",
+      "unidade": "min",
+      "valor": 5
+    },
+    "MAX_CLARIFICATION_ATTEMPTS": {
+      "fonte": "app/domain/decision.py",
+      "tipo": "fixo",
+      "unidade": "tentativas",
+      "valor": 2
+    },
+    "MAX_OFFERS": {
+      "fonte": "app/domain/search.py",
+      "tipo": "fixo",
+      "unidade": "opções",
+      "valor": 3
+    },
+    "MAX_REOFFERS": {
+      "fonte": "app/domain/agenda.py:Settings.max_reoffers",
+      "tipo": "ajuste da imobiliária",
+      "unidade": "vezes",
+      "valor": 2
+    },
+    "MAX_WRITER_ATTEMPTS": {
+      "fonte": "app/workers/engine.py",
+      "tipo": "fixo",
+      "unidade": "tentativas",
+      "valor": 2
+    },
+    "MUTE_FOR": {
+      "fonte": "app/workers/handoffs.py",
+      "relogio": "corrido",
+      "segundos": 86400,
+      "tipo": "fixo",
+      "unidade": "h",
+      "valor": 24
+    },
+    "RATE_LIMIT_PER_MINUTE": {
+      "fonte": "app/core/config.py:RATE_LIMIT_PER_MINUTE",
+      "tipo": "padrão (variável de ambiente)",
+      "unidade": "mensagens",
+      "valor": 15
+    },
+    "RATE_LIMIT_SILENCE": {
+      "fonte": "app/core/config.py:RATE_LIMIT_SILENCE_SECONDS",
+      "relogio": "corrido",
+      "segundos": 600,
+      "tipo": "padrão (variável de ambiente)",
+      "unidade": "min",
+      "valor": 10
+    },
+    "RETENTION_BATCH": {
+      "fonte": "app/workers/retention.py",
+      "tipo": "fixo",
+      "unidade": "contatos",
+      "valor": 500
+    },
+    "RETENTION_DAYS": {
+      "fonte": "app/core/config.py:RETENTION_DAYS",
+      "relogio": "corrido",
+      "segundos": 15552000,
+      "tipo": "padrão (variável de ambiente)",
+      "unidade": "dias",
+      "valor": 180
+    },
+    "ROTATE_AFTER": {
+      "fonte": "app/domain/escalation.py",
+      "relogio": "comercial",
+      "segundos": 600,
+      "tipo": "fixo",
+      "unidade": "min",
+      "valor": 10
+    },
+    "TAKEOVER_MAX": {
+      "fonte": "app/workers/ingest.py:TAKEOVER_CHOICES",
+      "relogio": "corrido",
+      "segundos": 86400,
+      "tipo": "ajuste da imobiliária",
+      "unidade": "h",
+      "valor": 24
+    },
+    "TAKEOVER_MIN": {
+      "fonte": "app/workers/ingest.py:TAKEOVER_CHOICES",
+      "relogio": "corrido",
+      "segundos": 1800,
+      "tipo": "ajuste da imobiliária",
+      "unidade": "min",
+      "valor": 30
+    },
+    "VISIT_SLOTS": {
+      "fonte": "app/domain/agenda.py",
+      "tipo": "fixo",
+      "unidade": "horários",
+      "valor": 3
+    },
+    "WHATSAPP_WINDOW": {
+      "fonte": "app/workers/visits.py",
+      "relogio": "corrido",
+      "segundos": 86400,
+      "tipo": "fixo",
+      "unidade": "h",
+      "valor": 24
+    }
+  },
+  "versao": 1
+}

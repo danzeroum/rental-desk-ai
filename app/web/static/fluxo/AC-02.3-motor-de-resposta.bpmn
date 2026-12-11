@@ -6,7 +6,7 @@
   <bpmn:process id="AC-02.3" name="AC-02.3 · Motor de resposta" isExecutable="false">
     <bpmn:extensionElements>
       <bpmnr:diagram originalId="AC-02.3" description="Uma volta da conversa (engine.py): áudio sem texto, atalhos, extração pela IA, resposta antes da decisão, decisão e busca pelo código, texto por template; a IA só escreve abertura e fechamento dos cards de busca." />
-      <bpmnr:version versionId="c50704d1-4f23-4c27-8869-bd22f67a4d2d" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T04:03:24.448Z" />
+      <bpmnr:version versionId="51b30bab-4d32-4e40-b272-3c2f99d2bcfd" semanticVersion="1.0.0" status="draft" changeSummary="Arquitetura de processos em níveis (docs/processos/CATALOGO.md, D095)" createdBy="assistente-certo" createdAt="2026-12-11T04:37:23.319Z" />
     </bpmn:extensionElements>
     <bpmn:laneSet id="LaneSet_AC-02.3">
       <bpmn:lane id="L_motor" name="Motor (código)">
@@ -157,7 +157,7 @@
     <bpmn:serviceTask id="texto" name="Monta a resposta por template">
       <bpmn:extensionElements>
         <bpmnr:meta />
-        <bpmnr:property name="entradas" value="&quot;Ação: perguntar o que falta, qual imóvel, atributo, regra, informação, não achou&quot;" />
+        <bpmnr:property name="entradas" value="&quot;Ação: perguntar o que falta, qual imóvel, atributo, regra, informação, não achou, agradecimento com o pedido completo&quot;" />
         <bpmnr:property name="saidas" value="&quot;Texto por template, sem IA&quot;" />
         <bpmnr:property name="regra" value="&quot;RF09: atributo vazio → vou confirmar com o corretor&quot;" />
       </bpmn:extensionElements>
@@ -270,7 +270,7 @@
     <bpmn:sequenceFlow id="AC-02.3_f29" sourceRef="junta_frases" targetRef="frases" />
     <bpmn:sequenceFlow id="AC-02.3_f30" sourceRef="frases" targetRef="valida" />
     <bpmn:sequenceFlow id="AC-02.3_f31" sourceRef="valida" targetRef="passou" />
-    <bpmn:sequenceFlow id="AC-02.3_f32" sourceRef="passou" targetRef="junta_frases" name="não (1ª vez)" />
+    <bpmn:sequenceFlow id="AC-02.3_f32" sourceRef="passou" targetRef="junta_frases" name="não (tenta de novo)" />
     <bpmn:sequenceFlow id="AC-02.3_f33" sourceRef="passou" targetRef="frase_fixa" name="não (2ª vez)" />
     <bpmn:sequenceFlow id="AC-02.3_f34" sourceRef="passou" targetRef="junta_busca_fim" name="sim" />
     <bpmn:sequenceFlow id="AC-02.3_f35" sourceRef="frase_fixa" targetRef="junta_busca_fim" />

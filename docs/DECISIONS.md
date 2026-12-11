@@ -2496,3 +2496,40 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Alternativas:** usar `#bd4e1c` como acento (passa por pouco no fundo e falha com texto claro
   no hover); refazer o logo nas cores Danzeroum (fora do pedido); trazer IBM Plex hospedada no
   próprio servidor (arquivo de fonte novo, sem pedido para isso).
+
+## D098 · Modelagem e código andam juntos: números e caminhos dos desenhos amarrados ao motor
+
+- **Contexto:** pedido do produto (11/12/2026): integrar os desenhos BPMN/DMN ao motor com uma regra
+  que obrigue a mudar um quando o outro muda, com atenção às questões numéricas. Até aqui os
+  números (10 min, 24 h, 3 opções, 180 dias…) estavam digitados à mão nos modelos e a coerência
+  dependia de revisão (a D096 achou seis divergências assim).
+- **Decisão:**
+  - **Números só no código.** `app/processos.py` lista os 21 parâmetros que aparecem nos desenhos,
+    lidos dos módulos (constantes, padrões de `Settings`, escolhas da imobiliária) e grava
+    `docs/processos/parametros.json` (`make processos`). Os modelos usam os ajudantes de
+    `fonte/parametros.mjs` (`n`, `v`, `ext`, `iso`, `feel`); o gerador grava em
+    `docs/processos/contrato.json` o SHA-256 do arquivo usado.
+  - **Regras numéricas:** tempo em segundos, mostrado na unidade do desenho; relógio comercial
+    (escalonamento) ou corrido (janela, silêncio, retenção); valor fixo × padrão de variável de
+    ambiente × ajuste da imobiliária (o desenho mostra o padrão); "a partir de" = `>=` e "mais de"
+    = `>` na célula FEEL; contagem de tentativas *anteriores* = máximo − 1; duração ISO 8601 gerada.
+  - **Contrato de estrutura:** `CONTRATO` liga cada valor de `SkipReason`, `Action`,
+    `HandoffReason` e `EscalationStep` à regra DMN ou ao nó BPMN que o desenha; `SAIDAS` confere o
+    sentido inverso (regra de tabela sem valor no código); `HISTORICOS` guarda o que o código só
+    lê (`HandoffReason.out_of_scope`, D055).
+  - **Tabela executada:** a regra do escalonamento saiu de `handoffs.py` para a função pura
+    `app/domain/escalation.py:escalation_steps`, e o teste roda a DMN-02.5 (XML gravado) contra ela
+    nos limites de cada prazo. `agenda.OFFER_COUNT` virou constante nomeada.
+  - **Teste único** `tests/unit/test_processos_coerencia.py` (em `make test`): arquivo × código,
+    desenhos × arquivo, nenhum número com unidade digitado nas fontes, página `/fluxo` só com
+    números que são parâmetros (exemplos listados com motivo), enums × desenhos nos dois sentidos e
+    DMN-02.5 × código. Cada falha diz o que fazer. Regra registrada no `CLAUDE.md`.
+- **Limite conhecido:** na página `/fluxo`, dois parâmetros com o mesmo valor (10 min de rodízio e
+  de silêncio; quatro de 24 h) não se distinguem; a página é texto explicativo com quiz e
+  simulador, e trocá-la por variáveis custaria a legibilidade do modelo. Os modelos gerados e o
+  teste do `parametros.json` pegam a mudança.
+- **Alternativas:** executar os BPMN num motor de workflow (Camunda, Zeebe: dependência pesada e
+  reescrita do worker, contra o "sem microsserviços"); gerar o código a partir dos modelos (o
+  código é a fonte da verdade do SPEC); só revisar à mão (já falhou na D096); avaliar todas as
+  tabelas DMN em FEEL completo (biblioteca nova; a DMN-02.5 é a única com prazo numérico, as
+  outras são cobertas pelo contrato de estrutura).

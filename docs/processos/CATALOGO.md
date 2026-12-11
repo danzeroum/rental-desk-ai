@@ -90,7 +90,7 @@ Política: **F** (vale a primeira regra que casar). Usada por AC-02.3. Fonte: `a
 
 | # | Extração da IA válida | Tentativas anteriores sem entender | Intenção | Imóvel citado | Há imóvel em foco (citado ou o último da conversa) | Modalidade do pedido | Modalidade atendida pela imobiliária | Data de entrada já passou | Falta dado para buscar | **Ação** | **Motivo da passagem** | Nota |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | `false` | `>= 1` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `"passagem"` | `"duas tentativas sem entender"` |  |
+| 1 | `false` | `>= 1` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `"passagem"` | `"2 tentativas sem entender"` |  |
 | 2 | `false` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `"perguntar o que falta"` | `""` |  |
 | 3 | `-` | `-` | `"fora do escopo"` | `-` | `-` | `-` | `-` | `-` | `-` | `"resposta fixa: fora do escopo"` | `""` | Sem corretor (D055). |
 | 4 | `-` | `-` | `"captação"` | `-` | `-` | `-` | `-` | `-` | `-` | `"passagem"` | `"anunciar, administrar ou investir"` |  |
@@ -102,17 +102,17 @@ Política: **F** (vale a primeira regra que casar). Usada por AC-02.3. Fonte: `a
 | 10 | `-` | `-` | `-` | `-` | `-` | `-` | `false` | `-` | `-` | `"resposta fixa: modalidades atendidas"` | `""` |  |
 | 11 | `-` | `-` | `-` | `-` | `-` | `"temporada"` | `-` | `true` | `-` | `"perguntar as datas de novo"` | `""` | As datas vencidas são descartadas. |
 | 12 | `-` | `-` | `"pergunta sobre imóvel"` | `-` | `true` | `-` | `-` | `-` | `-` | `"responder o atributo"` | `""` | Atributo vazio: "vou confirmar com o corretor" (RF09). |
-| 13 | `-` | `>= 1` | `"pergunta sobre imóvel"` | `-` | `false` | `-` | `-` | `-` | `-` | `"passagem"` | `"duas tentativas sem entender"` | Segunda vez sem saber de qual imóvel se fala. |
+| 13 | `-` | `>= 1` | `"pergunta sobre imóvel"` | `-` | `false` | `-` | `-` | `-` | `-` | `"passagem"` | `"2 tentativas sem entender"` | Segunda vez sem saber de qual imóvel se fala. |
 | 14 | `-` | `-` | `"pergunta sobre imóvel"` | `-` | `false` | `-` | `-` | `-` | `-` | `"perguntar qual é o imóvel"` | `""` | Nada em foco nem citado: pergunta a referência (conta uma tentativa). |
 | 15 | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `false` | `"buscar"` | `""` | AC-02.3.1. |
-| 16 | `-` | `>= 1` | `-` | `-` | `-` | `-` | `-` | `-` | `true` | `"passagem"` | `"duas tentativas sem entender"` | Só quando a mensagem não trouxe dado novo nem foi conversa. |
+| 16 | `-` | `>= 1` | `-` | `-` | `-` | `-` | `-` | `-` | `true` | `"passagem"` | `"2 tentativas sem entender"` | Só quando a mensagem não trouxe dado novo nem foi conversa. |
 | 17 | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `-` | `true` | `"perguntar o que falta"` | `""` |  |
 
 ### DMN-02.5 · Escalonamento da passagem sem resposta
 
-Roda a cada minuto para cada passagem aberta. Os minutos contam só no horário da equipe (RF12). Valem todas as regras que casarem.
+Roda a cada 60 segundos para cada passagem aberta. Os minutos contam só no horário da equipe (RF12). Valem todas as regras que casarem.
 
-Política: **R** (valem todas as regras que casarem, na ordem). Usada por AC-02.5. Fonte: `app/workers/handoffs.py (_escalate_one: ROTATE_AFTER, ALERT_AFTER, GUEST_AFTER)`.
+Política: **R** (valem todas as regras que casarem, na ordem). Usada por AC-02.5. Fonte: `app/domain/escalation.py (escalation_steps), executada por app/workers/handoffs.py`.
 
 | # | Algum corretor já foi avisado | Minutos comerciais desde o último aviso | Minutos comerciais desde o início do relógio | Gestor já alertado | Hóspede já avisado da demora | **Ação** | Nota |
 |---|---|---|---|---|---|---|---|

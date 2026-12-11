@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <dmn:definitions xmlns:dmn="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="DMN-02.5" name="DMN-02.5 · Escalonamento da passagem sem resposta" namespace="http://bpmn-react.io/dmn" exporter="bpmn-react" exporterVersion="1.0.0">
   <dmn:extensionElements>
-    <bpmnr:diagram originalId="DMN-02.5" description="Roda a cada minuto para cada passagem aberta. Os minutos contam só no horário da equipe (RF12). Valem todas as regras que casarem." />
-    <bpmnr:version versionId="94699d24-cfcf-4af5-a659-cf33ce7e8f65" semanticVersion="1.0.0" status="draft" changeSummary="Regra de AC-02.5; fonte: app/workers/handoffs.py (_escalate_one: ROTATE_AFTER, ALERT_AFTER, GUEST_AFTER)" createdBy="assistente-certo" createdAt="2026-12-11T04:03:24.472Z" />
+    <bpmnr:diagram originalId="DMN-02.5" description="Roda a cada 60 segundos para cada passagem aberta. Os minutos contam só no horário da equipe (RF12). Valem todas as regras que casarem." />
+    <bpmnr:version versionId="e2df5124-6956-4628-b893-f11f940f39a0" semanticVersion="1.0.0" status="draft" changeSummary="Regra de AC-02.5; fonte: app/domain/escalation.py (escalation_steps), executada por app/workers/handoffs.py" createdBy="assistente-certo" createdAt="2026-12-11T04:37:23.338Z" />
   </dmn:extensionElements>
   <dmn:decision id="D_escalonamento" name="Escalonamento da passagem sem resposta">
     <dmn:extensionElements>
-      <bpmnr:property name="fonte" value="&quot;app/workers/handoffs.py (_escalate_one: ROTATE_AFTER, ALERT_AFTER, GUEST_AFTER)&quot;" />
+      <bpmnr:property name="fonte" value="&quot;app/domain/escalation.py (escalation_steps), executada por app/workers/handoffs.py&quot;" />
     </dmn:extensionElements>
     <dmn:informationRequirement id="req_avisado">
       <dmn:requiredInput href="#dado_avisado" />

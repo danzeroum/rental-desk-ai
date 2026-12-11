@@ -10,6 +10,8 @@
 //   3 · Instrução de trabalho ou regra: o passo a passo de uma tarefa ou a tabela de decisão (DMN).
 // Código: AC-<bloco>[.<subprocesso>[.<instrução>]]; tabelas de decisão: DMN-<processo que usa>.
 
+import { n } from './parametros.mjs';
+
 export const NIVEIS = {
   0: { nome: 'Cadeia de valor', pergunta: 'Quais são os grandes blocos do serviço?' },
   1: { nome: 'Ponta a ponta', pergunta: 'Como os blocos e os participantes se conectam?' },
@@ -98,7 +100,7 @@ export const CATALOGO = [
     nome: 'Buscar e cotar casas de temporada', pai: 'AC-02.3',
     gatilho: 'Pedido completo de temporada (datas e pessoas)',
     entradas: ['Pedido', 'Catálogo aprovado, tarifas, pacotes e bloqueios'],
-    saidas: ['Até 3 opções com o valor estimado e as marcas'],
+    saidas: [`Até ${n('MAX_OFFERS')} com o valor estimado e as marcas`],
     executor: 'Worker (search.py e pricing.py)',
   },
   {

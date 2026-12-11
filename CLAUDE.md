@@ -58,6 +58,12 @@ docs/           # SPEC.md, PROGRESS.md, DECISIONS.md, runbook.md, verificacao-co
 - Mantenha funções curtas, nomes descritivos, sem duplicação. O pacote `domain/` não importa nada de I/O.
 - Testes cobrem limites: período que cruza tarifas, pacote parcial, mínimo de noites, check-in = check-out, capacidade exata, dados com 24 h e 1 min.
 
+## Modelagem e código andam juntos (D098)
+
+- Os desenhos de `docs/processos/` (BPMN e DMN) descrevem o motor. Mudou prazo, limite, contagem ou caminho no código, muda o desenho no mesmo PR, e vice-versa.
+- Números só no código: declare em `app/processos.py`, rode `make processos` e regenere os desenhos (`docs/processos/README.md`). Nunca digite número nos modelos; use `n()`, `v()`, `ext()`, `iso()` e `feel()` de `fonte/parametros.mjs`.
+- Valor novo em `SkipReason`, `Action`, `HandoffReason` ou `EscalationStep` exige o lugar no desenho e a ligação em `CONTRATO`. `tests/unit/test_processos_coerencia.py` cobra tudo isso.
+
 ## Não faça
 
 - Não adicione dependências pesadas sem registrar em `DECISIONS.md`.

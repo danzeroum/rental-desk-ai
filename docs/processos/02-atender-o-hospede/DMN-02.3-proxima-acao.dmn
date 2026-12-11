@@ -2,7 +2,7 @@
 <dmn:definitions xmlns:dmn="https://www.omg.org/spec/DMN/20191111/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20191111/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:bpmnr="http://bpmn-react.io/schema/1.0" id="DMN-02.3" name="DMN-02.3 · Próxima ação do motor" namespace="http://bpmn-react.io/dmn" exporter="bpmn-react" exporterVersion="1.0.0">
   <dmn:extensionElements>
     <bpmnr:diagram originalId="DMN-02.3" description="A IA só entrega a extração; esta tabela, executada pelo código, escolhe a ação. Imóvel citado: &quot;não achado&quot; quando citou um que não está na conversa. Casos finos ficam no código: temporada presumida pelas datas (D080), busca parcial em venda e locação (D064), política de pet (D067) e agradecimento com o pedido completo. Depois da tabela, buscar, responder ou passagem comercial que citam cidade fora da região viram resposta fixa de fora da região (D079)." />
-    <bpmnr:version versionId="43e695a9-4102-4e14-9cf0-059afff80e61" semanticVersion="1.0.0" status="draft" changeSummary="Regra de AC-02.3; fonte: app/domain/decision.py (decide) e app/workers/engine.py (fora da região)" createdBy="assistente-certo" createdAt="2026-12-11T04:03:24.455Z" />
+    <bpmnr:version versionId="739b1e4e-ac4c-434f-b3d1-3b84b93bb4da" semanticVersion="1.0.0" status="draft" changeSummary="Regra de AC-02.3; fonte: app/domain/decision.py (decide) e app/workers/engine.py (fora da região)" createdBy="assistente-certo" createdAt="2026-12-11T04:37:23.324Z" />
   </dmn:extensionElements>
   <dmn:decision id="D_proxima_acao" name="Próxima ação do motor">
     <dmn:extensionElements>
@@ -115,7 +115,7 @@
           <dmn:text>"passagem"</dmn:text>
         </dmn:outputEntry>
         <dmn:outputEntry id="r1_o1">
-          <dmn:text>"duas tentativas sem entender"</dmn:text>
+          <dmn:text>"2 tentativas sem entender"</dmn:text>
         </dmn:outputEntry>
       </dmn:rule>
       <dmn:rule id="r2">
@@ -544,7 +544,7 @@
           <dmn:text>"passagem"</dmn:text>
         </dmn:outputEntry>
         <dmn:outputEntry id="r13_o1">
-          <dmn:text>"duas tentativas sem entender"</dmn:text>
+          <dmn:text>"2 tentativas sem entender"</dmn:text>
         </dmn:outputEntry>
       </dmn:rule>
       <dmn:rule id="r14">
@@ -652,7 +652,7 @@
           <dmn:text>"passagem"</dmn:text>
         </dmn:outputEntry>
         <dmn:outputEntry id="r16_o1">
-          <dmn:text>"duas tentativas sem entender"</dmn:text>
+          <dmn:text>"2 tentativas sem entender"</dmn:text>
         </dmn:outputEntry>
       </dmn:rule>
       <dmn:rule id="r17">
