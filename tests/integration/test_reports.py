@@ -57,7 +57,10 @@ async def test_weekly_report(world: World, ops_engine: AsyncEngine) -> None:
     await add_member(world.app, world.tenant, "Bia", "+5513988880002", MemberRole.CORRETOR)
     # O banco carimba `created_at` com a hora real: o relógio do teste acompanha.
     world.clock.now = datetime.now(TIMEZONE)
-    await world.say("Quero uma casa para 6 pessoas de 10/12 a 15/12")
+    # Datas sempre no futuro: datas fixas viram passado e a busca some (sem valor oferecido).
+    check_in = world.clock.now.date() + timedelta(days=20)
+    check_out = check_in + timedelta(days=5)
+    await world.say(f"Quero uma casa para 6 pessoas de {check_in:%d/%m} a {check_out:%d/%m}")
     await world.say("Quero falar com um corretor", sender=f"5511{uuid.uuid4().int % 10**9:09d}")
     today = world.clock.now.date()
     world.clock.now = datetime.combine(
