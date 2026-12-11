@@ -1,0 +1,204 @@
+/// Balões da linha do tempo. Diferença visual clara entre quem fala:
+/// cliente (à esquerda, superfície), Assistente IA (à direita, superfície 2 com selo "IA"),
+/// equipe (à direita, navy com nome) e sistema (centralizado, discreto).
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/format.dart';
+import '../../core/theme/farol.dart';
+import '../../data/models.dart';
+import 'inbox_controllers.dart';
+
+class DayDivider extends StatelessWidget {
+  const DayDivider(this.label, {super.key});
+  final String label;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: Esp.e3),
+        child: Center(
+          child: Text(label,
+              style: TextStyle(
+                  fontSize: 12, color: context.farol.suave, fontWeight: FontWeight.w600)),
+        ),
+      );
+}
+
+class MessageBubble extends StatelessWidget {
+  const MessageBubble({super.key, required this.message});
+  final ChatMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.farol;
+    final m = message;
+    if (m.sender == SenderType.system) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: Esp.e2),
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: Esp.e3, vertical: Esp.e1),
+            decoration: BoxDecoration(
+              color: t.superficie2,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(m.text,
+                textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: t.suave)),
+          ),
+        ),
+      );
+    }
+    final incoming = m.sender == SenderType.lead;
+    final (bg, fg, label, icon) = switch (m.sender) {
+      SenderType.lead => (t.superficie, t.texto, null, null),
+      SenderType.assistant => (t.superficie2, t.texto, 'Assistente IA', Icons.smart_toy_outlined),
+      _ => (
+          t.acento,
+          t.acentoContraste,
+          m.viaBusinessApp
+              ? '${m.senderName ?? 'Equipe'} · pelo app do WhatsApp'
+              : (m.senderName ?? 'Equipe'),
+          Icons.person_outline
+        ),
+    };
+    return _Frame(
+      incoming: incoming,
+      semantics: '${incoming ? 'Cliente' : label}: ${m.text}',
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(Esp.e3, Esp.e2, Esp.e3, Esp.e2),
+        decoration: BoxDecoration(
+          color: bg,
+          border: incoming ? Border.all(color: t.borda) : null,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(Esp.rLg),
+            topRight: const Radius.circular(Esp.rLg),
+            bottomLeft: Radius.circular(incoming ? 2 : Esp.rLg),
+            bottomRight: Radius.circular(incoming ? Esp.rLg : 2),
+          ),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (label != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 14, color: fg.withValues(alpha: .8)),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(label,
+                      style: TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w700, color: fg.withValues(alpha: .85))),
+                ),
+              ]),
+            ),
+          if (m.kind == 'property_card' || m.kind == 'template')
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Text(m.kind == 'template' ? 'Template aprovado' : 'Ficha do imóvel',
+                  style: TextStyle(fontSize: 11, color: fg.withValues(alpha: .75))),
+            ),
+          Text(m.text, style: TextStyle(color: fg)),
+          const SizedBox(height: 2),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(timeSp(m.createdAt), style: TextStyle(fontSize: 11, color: fg.withValues(alpha: .7))),
+            if (!incoming && m.delivery != null) ...[
+              const SizedBox(width: 4),
+              _DeliveryIcon(m.delivery!, fg),
+            ],
+          ]),
+          if (m.delivery == DeliveryStatus.failed)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('Não entregue: ${m.deliveryError ?? 'erro no canal'}',
+                  style: TextStyle(fontSize: 12, color: t.erroSuave, fontWeight: FontWeight.w600)),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+class _DeliveryIcon extends StatelessWidget {
+  const _DeliveryIcon(this.status, this.fg);
+  final DeliveryStatus status;
+  final Color fg;
+  @override
+  Widget build(BuildContext context) {
+    final (icon, tip) = switch (status) {
+      DeliveryStatus.pending => (Icons.schedule, 'Enviando'),
+      DeliveryStatus.sent => (Icons.check, 'Enviada'),
+      DeliveryStatus.delivered => (Icons.done_all, 'Entregue'),
+      DeliveryStatus.read => (Icons.done_all, 'Lida'),
+      DeliveryStatus.failed => (Icons.error_outline, 'Falhou'),
+      DeliveryStatus.simulated => (Icons.science_outlined, 'Simulada'),
+    };
+    return Tooltip(message: tip, child: Icon(icon, size: 14, color: fg.withValues(alpha: .8)));
+  }
+}
+
+class _Frame extends StatelessWidget {
+  const _Frame({required this.incoming, required this.child, required this.semantics});
+  final bool incoming;
+  final Widget child;
+  final String semantics;
+  @override
+  Widget build(BuildContext context) {
+    final max = MediaQuery.sizeOf(context).width * .78;
+    return Semantics(
+      label: semantics,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Align(
+          alignment: incoming ? Alignment.centerLeft : Alignment.centerRight,
+          child: ConstrainedBox(constraints: BoxConstraints(maxWidth: max.clamp(240, 560)), child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// Mensagem ainda na fila local (enviando ou com falha para tentar de novo).
+class OutgoingBubble extends StatelessWidget {
+  const OutgoingBubble({
+    super.key,
+    required this.message,
+    required this.onRetry,
+    required this.onDiscard,
+  });
+  final OutgoingMessage message;
+  final VoidCallback onRetry, onDiscard;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.farol;
+    return _Frame(
+      incoming: false,
+      semantics: 'Sua mensagem: ${message.text}',
+      child: Container(
+        padding: const EdgeInsets.all(Esp.e3),
+        decoration: BoxDecoration(
+          color: message.failed ? t.erroSuave : t.acentoSuave,
+          borderRadius: BorderRadius.circular(Esp.rLg),
+          border: Border.all(color: message.failed ? t.erro : t.borda),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(message.text, style: TextStyle(color: t.texto)),
+          const SizedBox(height: 4),
+          if (!message.failed)
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.schedule, size: 14, color: t.suave),
+              const SizedBox(width: 4),
+              Text('Enviando…', style: TextStyle(fontSize: 11, color: t.suave)),
+            ])
+          else ...[
+            Text(message.error!, key: const Key('erro-envio'),
+                style: TextStyle(fontSize: 12, color: t.erro)),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              TextButton(onPressed: onDiscard, child: const Text('Descartar')),
+              TextButton(onPressed: onRetry, child: const Text('Tentar de novo')),
+            ]),
+          ],
+        ]),
+      ),
+    );
+  }
+}

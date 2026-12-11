@@ -1,0 +1,235 @@
+/// Estado das Passagens (lista com abas e contadores) e da Conversa (histórico, envio com
+/// fila local, ações de assumir/desfecho/devolver). Mensagens só em memória (LGPD).
+library;
+
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/providers.dart';
+import '../../app/realtime.dart';
+import '../../core/errors.dart';
+import '../../data/models.dart';
+
+// ------------------------------------------------------------------ lista
+
+class HandoffFilterController extends Notifier<HandoffFilter> {
+  @override
+  HandoffFilter build() => HandoffFilter.abertas;
+  void select(HandoffFilter f) => state = f;
+}
+
+final handoffFilterProvider =
+    NotifierProvider<HandoffFilterController, HandoffFilter>(HandoffFilterController.new);
+
+const _listEvents = {
+  AppEvent.handoffCreated,
+  AppEvent.handoffUpdated,
+  AppEvent.messageNew,
+  AppEvent.tenantStatus,
+};
+
+final handoffPageProvider = FutureProvider<HandoffPage>((ref) async {
+  final filter = ref.watch(handoffFilterProvider);
+  final sub = ref
+      .watch(realtimeProvider)
+      .stream
+      .where((e) => _listEvents.contains(e.type))
+      .listen((_) => ref.invalidateSelf());
+  ref.onDispose(sub.cancel);
+  return ref.watch(apiProvider).handoffs(filter);
+});
+
+/// Passagens abertas (selo na navegação).
+final openCountProvider = Provider<int>((ref) {
+  return ref.watch(handoffPageProvider).value?.counts.abertas ?? 0;
+});
+
+// ------------------------------------------------------------------ conversa
+
+class OutgoingMessage {
+  const OutgoingMessage({
+    required this.clientId,
+    required this.text,
+    required this.createdAt,
+    this.error,
+  });
+  final String clientId, text;
+  final DateTime createdAt;
+
+  /// Erro do envio (mensagem fica na tela para tentar de novo, sem perder o texto).
+  final String? error;
+  bool get failed => error != null;
+
+  OutgoingMessage withError(String? e) =>
+      OutgoingMessage(clientId: clientId, text: text, createdAt: createdAt, error: e);
+}
+
+class ConversationView {
+  const ConversationView({
+    required this.detail,
+    required this.messages,
+    required this.hasMore,
+    this.outbox = const [],
+  });
+  final ConversationDetail detail;
+  final List<ChatMessage> messages;
+  final bool hasMore;
+  final List<OutgoingMessage> outbox;
+
+  ConversationView copyWith({
+    ConversationDetail? detail,
+    List<ChatMessage>? messages,
+    bool? hasMore,
+    List<OutgoingMessage>? outbox,
+  }) =>
+      ConversationView(
+        detail: detail ?? this.detail,
+        messages: messages ?? this.messages,
+        hasMore: hasMore ?? this.hasMore,
+        outbox: outbox ?? this.outbox,
+      );
+}
+
+String newClientId() {
+  final r = Random.secure();
+  return List.generate(16, (_) => r.nextInt(16).toRadixString(16)).join();
+}
+
+class ConversationController extends AsyncNotifier<ConversationView> {
+  ConversationController(this.conversationId);
+  final String conversationId;
+
+  @override
+  Future<ConversationView> build() async {
+    final sub = ref.watch(realtimeProvider).stream.where((e) {
+      return e.conversationId == conversationId &&
+          (e.type == AppEvent.messageNew || e.type == AppEvent.handoffUpdated);
+    }).listen((_) => unawaited(refresh()));
+    ref.onDispose(sub.cancel);
+    return _load(const []);
+  }
+
+  Future<ConversationView> _load(List<OutgoingMessage> outbox) async {
+    final api = ref.read(apiProvider);
+    final results = await Future.wait([
+      api.conversation(conversationId),
+      api.messages(conversationId),
+    ]);
+    final page = results[1] as MessagePage;
+    return ConversationView(
+      detail: results[0] as ConversationDetail,
+      messages: page.items,
+      hasMore: page.hasMore,
+      outbox: outbox,
+    );
+  }
+
+  Future<void> refresh() async {
+    final outbox = state.value?.outbox ?? const <OutgoingMessage>[];
+    try {
+      final view = await _load(outbox);
+      if (ref.mounted) state = AsyncData(view);
+    } on ApiException catch (e, st) {
+      if (ref.mounted && state.value == null) state = AsyncError(e, st);
+    }
+  }
+
+  Future<void> loadOlder() async {
+    final view = state.value;
+    if (view == null || !view.hasMore || view.messages.isEmpty) return;
+    final page = await ref
+        .read(apiProvider)
+        .messages(conversationId, beforeId: view.messages.first.id);
+    if (!ref.mounted) return;
+    state = AsyncData(view.copyWith(
+      messages: [...page.items, ...view.messages],
+      hasMore: page.hasMore,
+    ));
+  }
+
+  void _setOutbox(List<OutgoingMessage> outbox) {
+    final view = state.value;
+    if (view != null && ref.mounted) state = AsyncData(view.copyWith(outbox: outbox));
+  }
+
+  /// Envio com eco imediato na tela; falha fica marcada para "Tentar de novo".
+  Future<void> sendText(String text, {String? retryClientId}) async {
+    final view = state.value;
+    if (view == null) return;
+    final clientId = retryClientId ?? newClientId();
+    final item = OutgoingMessage(
+      clientId: clientId,
+      text: text,
+      createdAt: ref.read(clockProvider)(),
+    );
+    _setOutbox([...view.outbox.where((o) => o.clientId != clientId), item]);
+    try {
+      await ref.read(apiProvider).sendText(conversationId, text, clientId: clientId);
+      if (!ref.mounted) return;
+      _setOutbox([...state.value!.outbox.where((o) => o.clientId != clientId)]);
+      await refresh();
+    } on ApiException catch (e) {
+      if (!ref.mounted) return;
+      _setOutbox([
+        for (final o in state.value!.outbox) o.clientId == clientId ? o.withError(e.message) : o,
+      ]);
+      if (e.code == ErrorCodes.whatsappWindowExpired ||
+          e.code == ErrorCodes.handoffNotAssumed ||
+          e.code == ErrorCodes.tenantOutOfService) {
+        await refresh();
+      }
+    }
+  }
+
+  Future<void> retry(String clientId) async {
+    final item = state.value?.outbox.where((o) => o.clientId == clientId).firstOrNull;
+    if (item != null) await sendText(item.text, retryClientId: clientId);
+  }
+
+  void discard(String clientId) =>
+      _setOutbox([...?state.value?.outbox.where((o) => o.clientId != clientId)]);
+
+  Future<T> _mutate<T>(Future<T> Function() run) async {
+    final result = await run();
+    ref.invalidate(handoffPageProvider);
+    if (ref.mounted) await refresh();
+    return result;
+  }
+
+  Future<void> sendTemplate(String name) =>
+      _mutate(() => ref.read(apiProvider).sendTemplate(conversationId, name));
+
+  Future<void> sendPropertyCard(String code) =>
+      _mutate(() => ref.read(apiProvider).sendPropertyCard(conversationId, code));
+
+  Future<void> assume() async {
+    final h = state.value?.detail.handoff;
+    if (h == null) return;
+    await _mutate(() => ref.read(apiProvider).assume(h.id));
+  }
+
+  Future<void> setOutcome(Outcome outcome, {String? notes}) async {
+    final h = state.value?.detail.handoff;
+    if (h == null) return;
+    await _mutate(() => ref.read(apiProvider).setOutcome(h.id, outcome, notes: notes));
+  }
+
+  Future<void> reassign(String userId) async {
+    final h = state.value?.detail.handoff;
+    if (h == null) return;
+    await _mutate(() => ref.read(apiProvider).reassign(h.id, userId));
+  }
+
+  Future<void> returnToAssistant() =>
+      _mutate(() => ref.read(apiProvider).returnToAssistant(conversationId));
+}
+
+final conversationProvider = AsyncNotifierProvider.autoDispose
+    .family<ConversationController, ConversationView, String>(ConversationController.new);
+
+final templatesProvider =
+    FutureProvider.autoDispose.family<List<MessageTemplate>, String>((ref, conversationId) {
+  return ref.watch(apiProvider).templates(conversationId);
+});
