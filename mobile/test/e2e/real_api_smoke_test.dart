@@ -4,6 +4,7 @@
 /// `scripts/app-smoke.sh` na raiz do repositório:
 ///
 ///   login 3 etapas → passagens → assumir → enviar com client_id (repetido = mesma mensagem)
+///   → imagem (multipart, sem EXIF, lida de volta com Bearer; arquivo falso → 415)
 ///   → evento SSE `mensagem.nova` → gestor encerra a sessão → bloqueio imediato (SSE + 401).
 library;
 
@@ -112,6 +113,32 @@ void main() {
         clientId: clientId,
       );
       expect(again.id, sent.id); // idempotente: repetir não reenvia
+
+      // D101: imagem pelo mesmo caminho (o servidor reescreve o arquivo sem metadados).
+      final png = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      );
+      const imageClient = '0b9f2e64-3c1d-4f6e-9a7b-2d8c4e5f6a71';
+      final picture = await corretor.sendImage(
+        assumed.conversationId,
+        png,
+        clientId: imageClient,
+        caption: 'Fachada',
+      );
+      expect(picture.kind, 'image');
+      expect(picture.image!.url, '/api/v1/app/midias/${picture.image!.id}');
+      final repeated = await corretor.sendImage(assumed.conversationId, png, clientId: imageClient);
+      expect(repeated.id, picture.id);
+      final bytes = await corretor.imageBytes(picture.image!.id);
+      expect(bytes.sublist(0, 8), png.sublist(0, 8)); // PNG de volta, reescrito no servidor
+      await expectLater(
+        corretor.sendImage(
+          assumed.conversationId,
+          Uint8List.fromList(utf8.encode('<html><script>alert(1)</script>')),
+          clientId: '7c2d1e0f-4b3a-4c5d-8e6f-1a2b3c4d5e6f',
+        ),
+        throwsA(isA<ApiException>().having((e) => e.status, 'status', 415)),
+      );
 
       Future<void> waitFor(bool Function() ok) async {
         final deadline = DateTime.now().add(const Duration(seconds: 15));

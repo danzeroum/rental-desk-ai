@@ -23,6 +23,9 @@ abstract final class ErrorCodes {
   static const whatsappWindowExpired = 'WHATSAPP_WINDOW_EXPIRED';
   static const channelSendFailed = 'CHANNEL_SEND_FAILED';
   static const validation = 'VALIDATION_ERROR';
+  static const mediaTooLarge = 'MEDIA_TOO_LARGE';
+  static const mediaUnsupportedType = 'MEDIA_UNSUPPORTED_TYPE';
+  static const mediaPurged = 'MEDIA_PURGED';
   static const conflict = 'CONFLICT';
   static const network = 'NETWORK_ERROR';
   static const server = 'SERVER_ERROR';
@@ -58,5 +61,8 @@ String defaultMessageFor(String code) => switch (code) {
   ErrorCodes.tenantOutOfService =>
     'A imobiliária está fora de serviço. O app está em modo somente leitura.',
   ErrorCodes.sessionRevoked => 'Sua sessão foi encerrada. Entre de novo.',
+  ErrorCodes.mediaTooLarge => 'A imagem passa de 5 MB. Escolha uma menor.',
+  ErrorCodes.mediaUnsupportedType => 'Envie uma foto JPEG, PNG ou WebP.',
+  ErrorCodes.mediaPurged => 'Imagem removida pela política de retenção.',
   _ => 'Algo deu errado. Tente de novo em instantes.',
 };

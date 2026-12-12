@@ -4,12 +4,14 @@ library;
 
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../app/realtime.dart';
 import '../../core/errors.dart';
+import '../../data/app_api.dart';
 import '../../data/models.dart';
 
 // ------------------------------------------------------------------ lista
@@ -55,16 +57,22 @@ class OutgoingMessage {
     required this.text,
     required this.createdAt,
     this.error,
+    this.image,
   });
+
+  /// Texto, ou a legenda da imagem.
   final String clientId, text;
   final DateTime createdAt;
+
+  /// D101: bytes da foto só em memória, até sair (ou ser descartada).
+  final Uint8List? image;
 
   /// Erro do envio (mensagem fica na tela para tentar de novo, sem perder o texto).
   final String? error;
   bool get failed => error != null;
 
   OutgoingMessage withError(String? e) =>
-      OutgoingMessage(clientId: clientId, text: text, createdAt: createdAt, error: e);
+      OutgoingMessage(clientId: clientId, text: text, createdAt: createdAt, error: e, image: image);
 }
 
 class ConversationView {
@@ -158,7 +166,28 @@ class ConversationController extends AsyncNotifier<ConversationView> {
   }
 
   /// Envio com eco imediato na tela; falha fica marcada para "Tentar de novo".
-  Future<void> sendText(String text, {String? retryClientId}) async {
+  Future<void> sendText(String text, {String? retryClientId}) => _queue(
+    text,
+    retryClientId,
+    null,
+    (api, clientId) => api.sendText(conversationId, text, clientId: clientId),
+  );
+
+  /// D101: foto com legenda opcional, pela mesma fila (o mesmo `client_id` no reenvio: o
+  /// servidor não duplica).
+  Future<void> sendImage(Uint8List bytes, {String? caption, String? retryClientId}) => _queue(
+    caption?.trim() ?? '',
+    retryClientId,
+    bytes,
+    (api, clientId) => api.sendImage(conversationId, bytes, clientId: clientId, caption: caption),
+  );
+
+  Future<void> _queue(
+    String text,
+    String? retryClientId,
+    Uint8List? image,
+    Future<ChatMessage> Function(AppApi api, String clientId) send,
+  ) async {
     final view = state.value;
     if (view == null) return;
     final clientId = retryClientId ?? newClientId();
@@ -166,10 +195,11 @@ class ConversationController extends AsyncNotifier<ConversationView> {
       clientId: clientId,
       text: text,
       createdAt: ref.read(clockProvider)(),
+      image: image,
     );
     _setOutbox([...view.outbox.where((o) => o.clientId != clientId), item]);
     try {
-      await ref.read(apiProvider).sendText(conversationId, text, clientId: clientId);
+      await send(ref.read(apiProvider), clientId);
       if (!ref.mounted) return;
       _setOutbox([...state.value!.outbox.where((o) => o.clientId != clientId)]);
       await refresh();
@@ -188,7 +218,13 @@ class ConversationController extends AsyncNotifier<ConversationView> {
 
   Future<void> retry(String clientId) async {
     final item = state.value?.outbox.where((o) => o.clientId == clientId).firstOrNull;
-    if (item != null) await sendText(item.text, retryClientId: clientId);
+    if (item == null) return;
+    final image = item.image;
+    if (image != null) {
+      await sendImage(image, caption: item.text, retryClientId: clientId);
+    } else {
+      await sendText(item.text, retryClientId: clientId);
+    }
   }
 
   void discard(String clientId) =>
@@ -231,6 +267,12 @@ class ConversationController extends AsyncNotifier<ConversationView> {
 
 final conversationProvider = AsyncNotifierProvider.autoDispose
     .family<ConversationController, ConversationView, String>(ConversationController.new);
+
+/// D101: bytes de uma imagem do chat, pelo endpoint autenticado. `autoDispose`: saiu da tela,
+/// saiu da memória; nada vai para disco.
+final chatImageProvider = FutureProvider.autoDispose.family<Uint8List, String>((ref, imageId) {
+  return ref.watch(apiProvider).imageBytes(imageId);
+});
 
 final templatesProvider = FutureProvider.autoDispose.family<List<MessageTemplate>, String>((
   ref,

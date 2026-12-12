@@ -2,6 +2,8 @@
 /// Assumir, janela de 24 h do WhatsApp, envio, ficha de imóvel, desfecho e devolver à IA.
 library;
 
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../core/errors.dart';
 import '../../core/format.dart';
+import '../../core/media.dart';
+import '../../core/photo_picker.dart';
 import '../../core/theme/farol.dart';
 import '../../core/widgets/common.dart';
 import '../../data/models.dart';
@@ -348,6 +352,62 @@ class _BottomBarState extends ConsumerState<_BottomBar> {
     await _ctrl.sendText(text);
   }
 
+  /// D101: escolhe a foto, confere tipo e tamanho no aparelho (o servidor confere de novo),
+  /// mostra a prévia com legenda e só então envia.
+  Future<void> _attach() async {
+    final picker = ref.read(photoPickerProvider);
+    final source = picker.hasCamera ? await _askSource() : PhotoSource.gallery;
+    if (source == null || !mounted) return;
+    final Uint8List? bytes;
+    try {
+      bytes = await picker.pick(source);
+    } on Exception {
+      if (mounted) {
+        showApiError(
+          context,
+          const ApiException(
+            ErrorCodes.validation,
+            'Não foi possível abrir as fotos. Confira a permissão do app nos ajustes.',
+          ),
+        );
+      }
+      return;
+    }
+    if (bytes == null || !mounted) return;
+    final problem = imageProblem(bytes);
+    if (problem != null) {
+      showApiError(context, ApiException(ErrorCodes.validation, problem));
+      return;
+    }
+    final caption = await showImagePreview(context, bytes);
+    if (caption == null || !mounted) return;
+    await _ctrl.sendImage(bytes, caption: caption);
+  }
+
+  Future<PhotoSource?> _askSource() => showModalBottomSheet<PhotoSource>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            key: const Key('foto-galeria'),
+            leading: const Icon(Icons.photo_library_outlined),
+            title: const Text('Escolher da galeria'),
+            onTap: () => Navigator.pop(sheet, PhotoSource.gallery),
+          ),
+          ListTile(
+            key: const Key('foto-camera'),
+            leading: const Icon(Icons.photo_camera_outlined),
+            title: const Text('Tirar foto'),
+            onTap: () => Navigator.pop(sheet, PhotoSource.camera),
+          ),
+        ],
+      ),
+    ),
+  );
+
   Future<void> _assume() async {
     setState(() => _busy = true);
     await widget.run(context, _ctrl.assume, ok: 'Você assumiu a conversa.');
@@ -406,6 +466,12 @@ class _BottomBarState extends ConsumerState<_BottomBar> {
       child = Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          IconButton(
+            key: const Key('anexar'),
+            tooltip: 'Anexar imagem',
+            onPressed: _attach,
+            icon: const Icon(Icons.attach_file),
+          ),
           Expanded(
             child: TextField(
               key: const Key('campo-mensagem'),
@@ -443,6 +509,72 @@ class _BottomBarState extends ConsumerState<_BottomBar> {
       ),
     );
   }
+}
+
+/// Prévia da foto antes de enviar. Devolve a legenda (pode ser vazia) ou `null` se cancelar.
+Future<String?> showImagePreview(BuildContext context, Uint8List bytes) =>
+    showDialog<String>(context: context, builder: (_) => _ImagePreview(bytes));
+
+class _ImagePreview extends StatefulWidget {
+  const _ImagePreview(this.bytes);
+  final Uint8List bytes;
+  @override
+  State<_ImagePreview> createState() => _ImagePreviewState();
+}
+
+class _ImagePreviewState extends State<_ImagePreview> {
+  final _caption = TextEditingController();
+
+  @override
+  void dispose() {
+    _caption.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Enviar imagem'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(Esp.rMd),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280),
+              child: Image.memory(
+                widget.bytes,
+                key: const Key('previa-imagem'),
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+          const SizedBox(height: Esp.e3),
+          TextField(
+            key: const Key('legenda'),
+            controller: _caption,
+            maxLength: maxCaptionLength,
+            maxLines: 3,
+            minLines: 1,
+            decoration: const InputDecoration(labelText: 'Legenda (opcional)'),
+          ),
+          Text(
+            'Localização e dados da câmera são removidos antes do envio.',
+            style: TextStyle(fontSize: 12, color: context.farol.suave),
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+      FilledButton(
+        key: const Key('enviar-imagem'),
+        onPressed: () => Navigator.pop(context, _caption.text.trim()),
+        child: const Text('Enviar'),
+      ),
+    ],
+  );
 }
 
 /// Abre a conversa a partir de qualquer tela (ex.: agenda → chat do cliente).

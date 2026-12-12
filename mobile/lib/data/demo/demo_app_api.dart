@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import '../../core/errors.dart';
 import '../app_api.dart';
@@ -145,6 +146,17 @@ class DemoAppApi implements AppApi {
   @override
   Future<ChatMessage> sendPropertyCard(String conversationId, String propertyCode) =>
       _auth((a) => server.sendPropertyCard(a, conversationId, propertyCode));
+
+  @override
+  Future<ChatMessage> sendImage(
+    String conversationId,
+    Uint8List bytes, {
+    required String clientId,
+    String? caption,
+  }) => _auth((a) => server.sendImage(a, conversationId, bytes, clientId, caption: caption));
+
+  @override
+  Future<Uint8List> imageBytes(String imageId) => _auth((a) => server.imageBytes(a, imageId));
 
   @override
   Future<List<MessageTemplate>> templates(String conversationId) =>

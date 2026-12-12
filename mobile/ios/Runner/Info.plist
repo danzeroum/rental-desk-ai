@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Para você escolher fotos dos imóveis e enviar ao cliente na conversa. Localização e dados da câmera são removidos antes do envio.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Para você fotografar o imóvel e enviar ao cliente na conversa. Localização e dados da câmera são removidos antes do envio.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

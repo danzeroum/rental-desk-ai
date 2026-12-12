@@ -69,6 +69,45 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
+      - name: Prontidão Apple (D101) — textos de permissão, mínimos e entitlements
+        # Roda no Linux a cada PR: o job da Apple é manual e não pode ser o primeiro a acusar
+        # falta de texto de permissão (a App Store rejeita) ou mínimo menor que o dos plugins.
+        run: |
+          python3 - <<'PY'
+          import plistlib, re, sys
+          def plist(path):
+              with open(path, "rb") as f:
+                  return plistlib.load(f)
+          problems = []
+          ios = plist("ios/Runner/Info.plist")
+          mac = plist("macos/Runner/Info.plist")
+          for key in ("NSPhotoLibraryUsageDescription", "NSCameraUsageDescription"):
+              if not str(ios.get(key, "")).strip():
+                  problems.append(f"ios/Runner/Info.plist sem {key}")
+          if not str(mac.get("NSPhotoLibraryUsageDescription", "")).strip():
+              problems.append("macos/Runner/Info.plist sem NSPhotoLibraryUsageDescription")
+          for name in ("DebugProfile", "Release"):
+              ent = plist(f"macos/Runner/{name}.entitlements")
+              for key in ("com.apple.security.network.client",
+                          "com.apple.security.files.user-selected.read-only"):
+                  if ent.get(key) is not True:
+                      problems.append(f"macos/Runner/{name}.entitlements sem {key}")
+          minimums = {"ios": ("ios", "15.0", "IPHONEOS_DEPLOYMENT_TARGET"),
+                      "osx": ("macos", "12.0", "MACOSX_DEPLOYMENT_TARGET")}
+          for platform, (folder, need, setting) in minimums.items():
+              podfile = open(f"{folder}/Podfile").read()
+              found = re.search(rf"^platform :{platform}, '([0-9.]+)'", podfile, re.M)
+              if not found or found.group(1) != need:
+                  problems.append(f"{folder}/Podfile: platform :{platform} deve ser {need}")
+              project = open(f"{folder}/Runner.xcodeproj/project.pbxproj").read()
+              targets = set(re.findall(rf"{setting} = ([0-9.]+);", project))
+              if targets != {need}:
+                  problems.append(f"{folder}: {setting} {sorted(targets)} (esperado {need})")
+          if problems:
+              print("\n".join(f"::error::{p}" for p in problems))
+              sys.exit(1)
+          print("Prontidão Apple ok: iOS 15.0, macOS 12.0, textos e entitlements presentes.")
+          PY
 
   e2e:
     name: Ponta a ponta contra o backend real
@@ -217,6 +256,12 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: Textos de permissão e entitlements válidos (plutil)
+        run: |
+          plutil -lint ios/Runner/Info.plist macos/Runner/Info.plist \
+            macos/Runner/DebugProfile.entitlements macos/Runner/Release.entitlements
+          plutil -extract NSPhotoLibraryUsageDescription raw ios/Runner/Info.plist
+          plutil -extract NSCameraUsageDescription raw ios/Runner/Info.plist
       - name: Firebase (só se os segredos existirem; sem eles, build sem push)
         env:
           IOS_PLIST_BASE64: ${{ secrets.FIREBASE_IOS_PLIST_BASE64 }}

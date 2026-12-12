@@ -255,6 +255,13 @@ class _VisitCard extends StatelessWidget {
               ].join(' · '),
               style: TextStyle(color: t.suave),
             ),
+            // D101: endereço exato só para a equipe (o cliente vê só o bairro).
+            if (v.address != null)
+              Text(
+                [v.address!, ?v.postalCode].join(' · CEP '),
+                key: const Key('endereco-visita'),
+                style: TextStyle(color: t.suave, fontSize: 13),
+              ),
             if (v.holdExpiresAt != null)
               Text(
                 'Confirme até ${dateTimeSp(v.holdExpiresAt!)} para não perder o horário.',

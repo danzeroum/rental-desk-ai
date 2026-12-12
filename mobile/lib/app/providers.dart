@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/photo_picker.dart';
 import '../core/config.dart';
 import '../core/push.dart';
 import '../core/storage/secure_store.dart';
@@ -29,6 +30,9 @@ final demoServerProvider = Provider<DemoServer>(
 final demoLatencyProvider = Provider<Duration>((_) => const Duration(milliseconds: 250));
 
 /// Trocado em `main.dart` pelo resultado de `createPushService` (FCM ou sem push).
+/// Seletor de fotos do chat (D101); os testes trocam por um falso.
+final photoPickerProvider = Provider<PhotoPicker>((_) => DevicePhotoPicker());
+
 final pushServiceProvider = Provider<PushService>((_) => const NoPushService());
 
 /// Avisos de "sessão encerrada pelo servidor" (refresh recusado, acesso revogado).

@@ -5,6 +5,8 @@
 /// Toda falha vira [ApiException] com código estruturado (`core/errors.dart`).
 library;
 
+import 'dart:typed_data';
+
 import 'models.dart';
 
 abstract interface class AppApi {
@@ -32,6 +34,19 @@ abstract interface class AppApi {
   Future<ChatMessage> sendText(String conversationId, String text, {required String clientId});
   Future<ChatMessage> sendTemplate(String conversationId, String templateName);
   Future<ChatMessage> sendPropertyCard(String conversationId, String propertyCode);
+
+  /// D101: foto (JPEG, PNG ou WebP, até 5 MB) com legenda opcional. O servidor confere os
+  /// magic bytes, tira EXIF/GPS e aplica as mesmas regras do texto (janela, PARAR, papel).
+  Future<ChatMessage> sendImage(
+    String conversationId,
+    Uint8List bytes, {
+    required String clientId,
+    String? caption,
+  });
+
+  /// Bytes da imagem pelo endpoint autenticado. Ficam só em memória: nada de cache em disco.
+  /// Expurgada → [ApiException] `MEDIA_PURGED` (410).
+  Future<Uint8List> imageBytes(String imageId);
   Future<List<MessageTemplate>> templates(String conversationId);
   Future<ConversationDetail> returnToAssistant(String conversationId);
 

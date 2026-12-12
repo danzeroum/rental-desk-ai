@@ -3,9 +3,14 @@
 /// equipe (à direita, navy com nome) e sistema (centralizado, discreto).
 library;
 
+import 'dart:typed_data';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/errors.dart';
 import '../../core/format.dart';
+import '../../core/media.dart';
 import '../../core/theme/farol.dart';
 import '../../data/models.dart';
 import 'inbox_controllers.dart';
@@ -67,7 +72,9 @@ class MessageBubble extends StatelessWidget {
     };
     return _Frame(
       incoming: incoming,
-      semantics: '${incoming ? 'Cliente' : label}: ${m.text}',
+      semantics:
+          '${incoming ? 'Cliente' : label}: '
+          '${m.image == null ? m.text : 'imagem${m.text.isEmpty ? '' : ', ${m.text}'}'}',
       child: Container(
         padding: const EdgeInsets.fromLTRB(Esp.e3, Esp.e2, Esp.e3, Esp.e2),
         decoration: BoxDecoration(
@@ -112,7 +119,12 @@ class MessageBubble extends StatelessWidget {
                   style: TextStyle(fontSize: 11, color: fg.withValues(alpha: .75)),
                 ),
               ),
-            Text(m.text, style: TextStyle(color: fg)),
+            if (m.image != null)
+              Padding(
+                padding: EdgeInsets.only(bottom: m.text.isEmpty ? 2 : Esp.e1),
+                child: ChatImageView(image: m.image!, fg: fg),
+              ),
+            if (m.text.isNotEmpty) Text(m.text, style: TextStyle(color: fg)),
             const SizedBox(height: 2),
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -140,6 +152,98 @@ class MessageBubble extends StatelessWidget {
       ),
     );
   }
+}
+
+/// D101: imagem pelo endpoint autenticado, só em memória (sem cache em disco). Expurgada pela
+/// retenção → aviso no lugar.
+class ChatImageView extends ConsumerWidget {
+  const ChatImageView({super.key, required this.image, required this.fg});
+  final ChatImage image;
+  final Color fg;
+
+  static const _size = 220.0;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (image.expired) {
+      return _ImageNotice(purgedImageNotice, fg, key: const Key('imagem-expirada'));
+    }
+    final bytes = ref.watch(chatImageProvider(image.id));
+    return switch (bytes) {
+      AsyncValue(value: final data?) => GestureDetector(
+        key: Key('imagem-${image.id}'),
+        onTap: () => _open(context, data),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(Esp.rMd),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: _size, maxWidth: _size),
+            child: Image.memory(data, fit: BoxFit.cover, gaplessPlayback: true),
+          ),
+        ),
+      ),
+      AsyncValue(error: final ApiException e) when e.code == ErrorCodes.mediaPurged => _ImageNotice(
+        purgedImageNotice,
+        fg,
+        key: const Key('imagem-expirada'),
+      ),
+      AsyncValue(:final error?) when error is ApiException => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: _ImageNotice('Não foi possível abrir a imagem.', fg)),
+          IconButton(
+            tooltip: 'Carregar de novo',
+            icon: Icon(Icons.refresh, color: fg),
+            onPressed: () => ref.invalidate(chatImageProvider(image.id)),
+          ),
+        ],
+      ),
+      _ => SizedBox.square(
+        dimension: 96,
+        child: Center(child: CircularProgressIndicator(color: fg, strokeWidth: 2)),
+      ),
+    };
+  }
+
+  void _open(BuildContext context, Uint8List data) => showDialog<void>(
+    context: context,
+    builder: (_) => Dialog(
+      insetPadding: const EdgeInsets.all(Esp.e3),
+      child: Stack(
+        children: [
+          InteractiveViewer(child: Image.memory(data)),
+          Positioned(
+            top: 4,
+            right: 4,
+            child: IconButton.filledTonal(
+              tooltip: 'Fechar',
+              icon: const Icon(Icons.close),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ImageNotice extends StatelessWidget {
+  const _ImageNotice(this.text, this.fg, {super.key});
+  final String text;
+  final Color fg;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(Icons.image_not_supported_outlined, size: 18, color: fg.withValues(alpha: .8)),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(
+          text,
+          style: TextStyle(fontStyle: FontStyle.italic, color: fg.withValues(alpha: .85)),
+        ),
+      ),
+    ],
+  );
 }
 
 class _DeliveryIcon extends StatelessWidget {
@@ -203,7 +307,7 @@ class OutgoingBubble extends StatelessWidget {
     final t = context.farol;
     return _Frame(
       incoming: false,
-      semantics: 'Sua mensagem: ${message.text}',
+      semantics: message.image == null ? 'Sua mensagem: ${message.text}' : 'Sua imagem',
       child: Container(
         padding: const EdgeInsets.all(Esp.e3),
         decoration: BoxDecoration(
@@ -214,7 +318,15 @@ class OutgoingBubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Text(message.text, style: TextStyle(color: t.texto)),
+            if (message.image != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(Esp.rMd),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 160, maxWidth: 160),
+                  child: Image.memory(message.image!, fit: BoxFit.cover),
+                ),
+              ),
+            if (message.text.isNotEmpty) Text(message.text, style: TextStyle(color: t.texto)),
             const SizedBox(height: 4),
             if (!message.failed)
               Row(

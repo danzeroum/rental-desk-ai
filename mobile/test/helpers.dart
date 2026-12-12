@@ -2,11 +2,15 @@
 /// armazenamento em memória e push falso. Nada sai para a rede.
 library;
 
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:assistente_certo/app/app.dart';
 import 'package:assistente_certo/app/providers.dart';
 import 'package:assistente_certo/app/router.dart';
 import 'package:assistente_certo/data/models.dart';
 import 'package:assistente_certo/core/config.dart';
+import 'package:assistente_certo/core/photo_picker.dart';
 import 'package:assistente_certo/core/push.dart';
 import 'package:assistente_certo/core/storage/secure_store.dart';
 import 'package:assistente_certo/data/demo/demo_app_api.dart';
@@ -29,6 +33,25 @@ class TestClock {
   void advance(Duration d) => now = now.add(d);
 }
 
+/// PNG 1×1 válido (magic bytes certos) para os testes de imagem.
+final tinyPng = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+);
+
+/// Seletor de fotos falso: devolve [next] (ou `null` = desistiu) e conta as chamadas.
+class FakePhotoPicker implements PhotoPicker {
+  Uint8List? next;
+  @override
+  bool hasCamera = false;
+  final sources = <PhotoSource>[];
+
+  @override
+  Future<Uint8List?> pick(PhotoSource source) async {
+    sources.add(source);
+    return next;
+  }
+}
+
 const phone = Size(390, 844);
 const desktop = Size(1366, 900);
 
@@ -36,13 +59,15 @@ class TestEnv {
   TestEnv({TestClock? clock})
     : clock = clock ?? TestClock(),
       store = MemorySecureStore(),
-      push = FakePushService() {
+      push = FakePushService(),
+      picker = FakePhotoPicker() {
     server = DemoServer(clock: this.clock.call);
   }
 
   final TestClock clock;
   final MemorySecureStore store;
   final FakePushService push;
+  final FakePhotoPicker picker;
   late final DemoServer server;
 
   List<Override> get overrides => [
@@ -52,6 +77,7 @@ class TestEnv {
     demoServerProvider.overrideWithValue(server),
     demoLatencyProvider.overrideWithValue(Duration.zero),
     pushServiceProvider.overrideWithValue(push),
+    photoPickerProvider.overrideWithValue(picker),
   ];
 
   ProviderContainer container() => ProviderContainer(overrides: overrides, retry: (_, _) => null);
