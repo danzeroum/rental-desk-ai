@@ -116,10 +116,15 @@ def can_see_conversation(*, is_manager: bool, assumed_by_me: bool) -> bool:
     return is_manager or assumed_by_me
 
 
+INVALID_CHARACTER: Final = "A mensagem tem um caractere inválido. Apague e escreva de novo."
+
+
 def text_problem(text: str) -> str | None:
     """Texto livre do app: não vazio e até 4096 caracteres (limite da Cloud API)."""
     if not text.strip():
         return "Escreva a mensagem antes de enviar."
+    if "\x00" in text:  # o Postgres recusa; antes virava erro 500
+        return INVALID_CHARACTER
     if len(text) > MAX_TEXT:
         return f"Mensagem longa demais (máximo de {MAX_TEXT} caracteres)."
     return None
