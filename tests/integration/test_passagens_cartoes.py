@@ -112,11 +112,13 @@ async def test_other_broker_gets_403_and_nothing_changes(
     panel.post(f"/painel/passagens/{handoff_id}/assumir")
     panel.post("/sair")
     panel.login(other_email)  # cada usuário entra uma vez: o cliente de teste guarda um TOTP só
-    # Ninguém assumiu: corretor não fecha passagem aberta.
+    # Ninguém assumiu: corretor não fecha passagem aberta (409, mesma regra do app, D100).
     open_refused = panel.post(f"/painel/passagens/{still_open}/desfecho", {"outcome": "won"})
-    assert open_refused.status_code == 403
+    assert open_refused.status_code == 409
     page = panel.get("/painel/passagens").text
-    assert "Assumida por Corretor" in page and PHONE not in page and "wa.me" not in page
+    # D100: corretor vê a fila aberta e as dele; a passagem da colega nem aparece.
+    assert str(handoff_id) not in page and str(still_open) in page
+    assert PHONE not in page and "wa.me" not in page
     assert "Como terminou?" not in page
     for value in ("won", "lost", "pending"):
         refused = panel.post(f"/painel/passagens/{handoff_id}/desfecho", {"outcome": value})
@@ -255,4 +257,5 @@ async def test_empty_state(panel: PanelClient, team: Team) -> None:
     panel.login(team.gestor_email)
     page = panel.get("/painel/passagens").text
     assert 'class="vazio"' in page and "Nenhuma passagem esperando" in page
-    assert '<a href="?show=abertas" aria-current="page">' in page
+    # D100: link absoluto, porque a fila também é servida em /painel/passagens/{id} e /fila
+    assert '<a href="/painel/passagens?show=abertas" aria-current="page">' in page

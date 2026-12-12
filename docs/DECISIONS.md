@@ -2681,7 +2681,8 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - **Desfecho:** passagem aberta dá 409 ("Assuma a passagem antes") e a encerrada com
     Fechou/Perdeu não muda mais (409), como no app.
   - **Conflito ao assumir** diz quem assumiu antes; passagem de outra imobiliária dá 404 (RLS),
-    não 409.
+    não 409. Quem chega atrasado recebe o cartão atual (sem telefone nem wa.me) com o aviso,
+    mesmo sendo agora de colega: é a única exceção ao filtro da fila.
 - **Tempo real no painel:** o laço SSE do app foi extraído para `app/workers/live_events.py`
   (assinatura de `app:events:<tenant_id>`, só os 6 tipos válidos, `: ping` a cada 20 s, filtro
   por papel com a mesma regra das rotas, assinatura aberta e fechada dentro do laço da

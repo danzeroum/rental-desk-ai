@@ -9,7 +9,7 @@ from typing import Any, Final
 
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, Response
-from sqlalchemy import func, select
+from sqlalchemy import func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import TIMEZONE
@@ -256,8 +256,10 @@ async def _options(
 
 
 async def _handoff_rows(
-    ctx: TenantContext, show: str, *, only: uuid.UUID | None = None
+    ctx: TenantContext, show: str, *, only: uuid.UUID | None = None, conflict: bool = False
 ) -> list[dict[str, Any]]:
+    """`conflict`: quem chegou atrasado ao assumir vê o cartão atual (sem telefone) com o aviso,
+    mesmo sendo de colega; fora disso, corretor só vê abertas e as dele (D100)."""
     query = (
         select(
             Handoff, Contact.phone_e164, AppUser.display_name, Contact.opted_out_at,
@@ -266,7 +268,7 @@ async def _handoff_rows(
         .join(Conversation, Conversation.id == Handoff.conversation_id)
         .join(Contact, Contact.id == Conversation.contact_id)
         .outerjoin(AppUser, AppUser.id == Handoff.assumed_by)
-        .where(visible_to(ctx))  # corretor: abertas e as dele (D100); gestor: todas
+        .where(true() if conflict and only else visible_to(ctx))
         .order_by(Handoff.created_at.desc())
         .limit(HANDOFF_PAGE)
     )  # fmt: skip
@@ -435,7 +437,7 @@ async def assume(request: Request, handoff_id: uuid.UUID, ctx: TenantCtx) -> Res
         return await assumed_pane(ctx, handoff_id, conflict=conflict, partial=htmx)
     if not htmx:
         return redirect("/painel/passagens")
-    rows = await _handoff_rows(ctx, "todas", only=handoff_id)
+    rows = await _handoff_rows(ctx, "todas", only=handoff_id, conflict=conflict is not None)
     if not rows:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Passagem não encontrada.")
     return render(
