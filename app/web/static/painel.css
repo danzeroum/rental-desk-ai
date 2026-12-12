@@ -646,3 +646,11 @@ dialog.confirmar form label { display: flex; }
   .mesa:not(.com-conversa) .mesa-conversa { display: none; }
   .mesa.com-conversa .voltar-fila { display: inline-flex; }
 }
+
+/* Imagens no chat (D101): anexo discreto no compositor, prévia local e imagem na linha do tempo
+   (servida só pelo endpoint autenticado). Expurgada: só o aviso. */
+.compositor .anexo summary { cursor: pointer; color: var(--suave); display: inline-flex; gap: var(--e-1); align-items: center; }
+.compositor .anexo form { display: grid; gap: var(--e-2); margin-top: var(--e-2); }
+.anexo-previa { max-width: 12rem; max-height: 12rem; border-radius: var(--r-md); border: 1px solid var(--borda); object-fit: contain; }
+.linha-tempo .fala-imagem img { display: block; max-width: min(100%, 18rem); max-height: 18rem; border-radius: var(--r-md); object-fit: contain; }
+.linha-tempo .fala-imagem.expirada { display: inline-flex; gap: var(--e-1); align-items: center; font-style: italic; color: var(--suave); }

@@ -10,9 +10,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, File, Form, Query, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func
 
@@ -29,6 +30,7 @@ from app.api.app.views import (
     message_json,
     visible_to,
 )
+from app.api.media_http import image_response, read_capped
 from app.models import Handoff
 from app.models.enums import HandoffOutcome
 from app.workers.conversation_desk import Actor, ConversationView, Desk
@@ -151,7 +153,10 @@ async def messages(
     ctx: Ctx, conversation_id: uuid.UUID, before_id: uuid.UUID | None = None
 ) -> dict[str, Any]:
     page = await desk(ctx).messages(conversation_id, before_id)
-    return {"items": [message_json(m, page.names) for m in page.items], "has_more": page.has_more}
+    return {
+        "items": [message_json(m, page.names, page.media.get(m.id)) for m in page.items],
+        "has_more": page.has_more,
+    }
 
 
 class SendIn(BaseModel):
@@ -169,8 +174,8 @@ class SendIn(BaseModel):
 
 
 async def _message_out(ctx: AppContext, message_id: uuid.UUID) -> dict[str, Any]:
-    message, names = await desk(ctx).message(message_id)
-    return message_json(message, names)
+    message, names, image = await desk(ctx).message(message_id)
+    return message_json(message, names, image)
 
 
 @router.post("/conversas/{conversation_id}/mensagens")
@@ -183,6 +188,29 @@ async def send(ctx: Ctx, conversation_id: uuid.UUID, body: SendIn) -> dict[str, 
             raise ApiError("VALIDATION_ERROR", "`client_id` é obrigatório para texto.")
         message_id = await service.send_text(conversation_id, body.text or "", body.client_id)
     return await _message_out(ctx, message_id)
+
+
+@router.post("/conversas/{conversation_id}/mensagens/imagem")
+async def send_image(
+    ctx: Ctx,
+    conversation_id: uuid.UUID,
+    file: Annotated[UploadFile, File()],
+    client_id: Annotated[uuid.UUID, Form()],
+    caption: Annotated[str | None, Form(max_length=2000)] = None,
+) -> dict[str, Any]:
+    """D101: multipart com `file`, `client_id` e `caption` opcional. 413/415 no envelope."""
+    content = await read_capped(file)
+    message_id = await desk(ctx).send_image(conversation_id, content, caption, client_id)
+    return await _message_out(ctx, message_id)
+
+
+@router.get("/midias/{media_id}")
+async def media_file(ctx: Ctx, media_id: uuid.UUID) -> Response:
+    """D101: a imagem só por aqui (Bearer + RLS + o papel que lê a conversa), sem cache."""
+    found = await desk(ctx).media_file(media_id)
+    if found.record.purged_at is not None:
+        raise ApiError("MEDIA_PURGED")
+    return image_response(found.content, found.record.mime_type)
 
 
 @router.get("/conversas/{conversation_id}/templates")

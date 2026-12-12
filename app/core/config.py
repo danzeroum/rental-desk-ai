@@ -173,6 +173,11 @@ class Settings(BaseSettings):
     erasure_ledger_path: str | None = None
     """Livro de eliminações (fora do banco, num volume próprio). Obrigatório em produção."""
 
+    # Imagens do chat (D101): pasta do `LocalMediaStorage` (no docker-compose, o volume `media`)
+    # e quantos dias a imagem fica guardada antes do expurgo automático.
+    media_storage_dir: str = "var/media"
+    media_retention_days: int = Field(default=90, ge=1, le=3650)
+
     @property
     def is_production_like(self) -> bool:
         return self.env in {Environment.STAGING, Environment.PRODUCTION}

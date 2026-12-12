@@ -2703,3 +2703,123 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - WebSocket (mais peças no proxy sem necessidade);
   - polling do HTMX a cada N segundos (atraso e carga);
   - SPA (proibido pelo CLAUDE.md).
+
+## D101 · Imagem no chat com LGPD (sem EXIF, retenção, acesso autenticado) e endereço privado do imóvel
+
+> O pedido chamou esta decisão de "D099", mas D099 (push FCM) e D100 (chat no painel) já
+> existiam; ela entra como **D101**.
+
+- **Problema:** a equipe queria mandar foto ao cliente pela conversa (fachada, vista, planta)
+  pelo app e pelo painel. Foto de celular carrega GPS, aparelho e data no EXIF; guardar e servir
+  imagem abre risco de URL pública, cache no aparelho e retenção sem fim. A agenda de visitas só
+  tinha bairro: o corretor precisava do endereço exato, que o cliente não pode receber antes da
+  confirmação.
+- **Escolha (decisões fechadas do produto):**
+  - **Só a equipe envia imagem.** Imagem que chega do cliente continua como antes (não é
+    guardada). Tipos: `image/jpeg`, `image/png` e `image/webp`, até **5 MB**, conferidos pelos
+    **magic bytes** (`app/domain/media.py`, puro). Extensão e `Content-Type` do envio são
+    ignorados: um `.jpg` com HTML ou script dá **415** `MEDIA_UNSUPPORTED_TYPE`; acima do limite,
+    **413** `MEDIA_TOO_LARGE` (exatos 5 MB passam).
+  - **Sem metadados:** antes de gravar ou despachar, o servidor decodifica com Pillow (só os
+    três formatos, bomba de descompressão vira erro, teto de 40 MP), aplica a orientação do EXIF
+    e **reescreve só os pixels** (JPEG qualidade 88, PNG e WebP). EXIF (GPS, câmera, data), XMP,
+    ICC e textos do PNG não sobrevivem; transparência sim. O arquivo que vai para a Meta, para o
+    Telegram e para o disco é o mesmo, já limpo. Dependência nova: **Pillow 13**
+    (`pillow>=13,<14`; a 12.x tem avisos de segurança corrigidos na 13.0), a biblioteca de imagem de referência em Python, com rodas prontas para a
+    imagem Docker; alternativas: `exiftool` (binário externo e só remove, não valida) e
+    remoção manual de segmentos (não cobre WebP/PNG nem bombas).
+  - **Uma só regra de envio:** `Desk.send_image` (`app/workers/conversation_desk.py`), usada pelo
+    app (`POST /api/v1/app/conversas/{id}/mensagens/imagem`, multipart `file`, `caption?`,
+    `client_id`) e pelo painel (`POST /painel/conversas/{id}/imagem`, cookie + CSRF). Mesma
+    ordem e mesmos códigos do texto:
+    1. `client_id` repetido devolve a mesma mensagem;
+    2. RBAC: corretor só na conversa que assumiu, senão 403; o gestor recebe 409
+       `HANDOFF_NOT_ASSUMED` em passagem aberta;
+    3. fora de serviço: 403 `TENANT_OUT_OF_SERVICE`;
+    4. implantação ou sombra: 409 `TENANT_NOT_ACTIVE`;
+    5. PARAR: 409;
+    6. janela de 24 h do WhatsApp: 422 `WHATSAPP_WINDOW_EXPIRED`;
+    7. legenda de até 1.024 caracteres;
+    8. magic bytes e 5 MB;
+    9. limpeza.
+
+    Depois vêm: gravação, despacho, `audit_log` (`app_image_sent` / `panel_image_sent` com
+    `media_id`, `sha256`, tipo e tamanho; nada de telefone ou nome) e o evento `mensagem.nova`.
+    O registro da mídia entra na mesma transação da mensagem. Falha do canal fica como
+    mensagem com falha (rastreável, com a mídia). Qualquer outro erro apaga o arquivo gravado.
+  - **Canais:**
+    - WhatsApp: Cloud API, `POST /{phone_id}/media` e depois mensagem `type: image`.
+    - Telegram: `sendPhoto`.
+    - Chat do site e simulador: só registram. O visitante vê a imagem pela rota
+      `GET /api/webchat/{chave}/midias/{id}`, autenticada pela sessão do visitante e
+      restrita às conversas dele.
+  - **Armazenamento:**
+    - Interface `MediaStorage` com `LocalMediaStorage` em `MEDIA_STORAGE_DIR`
+      (`/var/lib/rentaldesk/media`, volume `media` no compose).
+    - Uma pasta por imobiliária, chave `<tenant>/<uuid>.<ext>`, conferida contra o tenant da
+      sessão (sem `..`, sem caminho absoluto).
+    - Gravação atômica, arquivo 0600, pasta 0700, usuário `app` (uid 10001).
+    - `MemoryMediaStorage` nos testes. Trocar por objeto (S3/R2) é uma implementação nova da
+      interface.
+  - **Acesso:** nunca há URL pública.
+    - Rotas: `GET /api/v1/app/midias/{id}` (Bearer) e `GET /painel/midias/{id}` (cookie). Ambas
+      usam FORCE RLS (`conversation_media` com `tenant_isolation`) e a mesma regra de quem lê a
+      conversa.
+    - Respostas: outra imobiliária recebe 404; colega corretor, 403; expurgada, 410
+      `MEDIA_PURGED`.
+    - Cabeçalhos: `Cache-Control: private, no-store, max-age=0`, `Pragma: no-cache`,
+      `X-Content-Type-Options: nosniff` e `Cross-Origin-Resource-Policy: same-origin`.
+    - Fora de serviço, a leitura continua; só o envio para.
+    - O app guarda os bytes só em memória (provider `autoDispose`, sem cache em disco) e apaga
+      a cópia temporária do seletor no Android/iOS.
+  - **Retenção:** `MEDIA_RETENTION_DAYS` (padrão **90**, de 1 a 3650).
+    - O job `expurgo_midias` roda a cada hora no scheduler, no padrão de sempre: o papel de
+      operação lista só os ids das imobiliárias com imagem vencida, e cada uma é limpa pelo papel
+      da aplicação sob RLS, sem `BYPASSRLS`, com `FOR UPDATE SKIP LOCKED`.
+    - O job apaga o arquivo e marca `purged_at`. A mensagem e o `audit_log` ficam, e o job grava
+      `media_purged` com a contagem (no log, só números).
+    - App, painel e chat do site mostram "Imagem removida pela política de retenção".
+    - A eliminação do titular (LGPD) e a limpeza das demonstrações apagam também os arquivos das
+      conversas.
+  - **Endereço do imóvel:**
+    - Colunas opcionais `endereco` e `cep` na aba Imóveis. Planilhas antigas importam sem
+      mudança e com o mesmo hash do catálogo: campos vazios ficam fora do hash, logo não há nova
+      aprovação (RF27). O CEP é normalizado para `NNNNN-NNN`; um CEP inválido é erro na célula.
+    - O endereço **nunca** entra em ficha, card ou resposta ao cliente (templates Jinja
+      inalterados) e nunca passa pelo LLM.
+    - A equipe o vê na agenda do painel e do app (`/visitas` com `address` e `postal_code`) e no
+      catálogo do app.
+    - `maps_query` = `"{endereço}, {bairro}, {CEP}"`; sem endereço, cai no `"{título},
+      {bairro}"` que já existia.
+    - **Divergência com o pedido:** o pedido falava em `"{endereco}, {bairro}, {cidade}"`, mas a
+      planilha não tem coluna de cidade (cada imobiliária atua numa cidade). O CEP faz a
+      desambiguação no mapa. Coluna de cidade fica para quando houver imobiliária com mais de
+      uma cidade.
+  - **Migração 0025:**
+    - Cria `conversation_media` com RLS ENABLE + FORCE e a política `tenant_isolation`, mais os
+      índices de tenant, mensagem única e vencidas.
+    - Acrescenta `property.address` e `property.postal_code`.
+    - O `downgrade` volta para a 0024 sob FORCE RLS (testado com dados), mas **não apaga os
+      arquivos do disco**: antes de descer, esvazie `MEDIA_STORAGE_DIR` (runbook).
+  - **Painel:**
+    - Botão discreto "Anexar imagem" com prévia local (`blob:`), legenda e o aviso "Localização
+      e dados da câmera são removidos antes do envio". A linha do tempo mostra a imagem ou o
+      aviso de expirada.
+    - Somente leitura quando fora de serviço. Funciona sem JS (multipart + PRG).
+    - CSP `img-src 'self' data: blob:`, só para a prévia.
+  - **Apple:**
+    - Textos de permissão em português (`NSPhotoLibraryUsageDescription`,
+      `NSCameraUsageDescription`).
+    - Podfiles com mínimos iOS 15.0 (firebase_messaging, image_picker_ios) e macOS 12.0
+      (file_selector_macos).
+    - Entitlement `files.user-selected.read-only` no macOS.
+    - O CI confere tudo isso no Linux a cada PR, porque o job da Apple é manual. O seletor é o
+      `image_picker` oficial (flutter.dev).
+- **Fora de escopo:**
+  - imagem recebida do cliente;
+  - vídeo e documento;
+  - armazenamento em objeto;
+  - antivírus. A reescrita dos pixels já descarta qualquer carga embutida.
+- **Backup:** o `make backup` cobre o banco, não o volume `media`. Imagens são temporárias
+  (90 dias) e regeráveis pelo corretor; restaurar um backup antigo deixa mensagens apontando
+  para arquivos ausentes, que aparecem como "não foi possível abrir" até o expurgo marcá-las.

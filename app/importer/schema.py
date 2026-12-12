@@ -135,6 +135,23 @@ IMOVEIS: Final = Sheet(
             "IPTU por mês, em reais (se a prefeitura cobra por ano, divida por 12).",
         ),
         _attr("mobiliado", "É mobiliado"),
+        Column(
+            "endereco",
+            Kind.TEXT,
+            False,
+            "Rua e número (opcional). Só a equipe vê e o mapa da visita usa; o cliente vê o "
+            "bairro.",
+            max_length=200,
+            aliases=("endereco_completo", "logradouro", "rua_e_numero"),
+        ),
+        Column(
+            "cep",
+            Kind.TEXT,
+            False,
+            "CEP (opcional), ex.: 88000-000. Só para a equipe e o mapa da visita.",
+            max_length=12,
+            aliases=("codigo_postal",),
+        ),
     ),
 )
 

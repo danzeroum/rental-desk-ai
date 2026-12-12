@@ -66,7 +66,8 @@ templates.env.globals["url_absoluta"] = url_absoluta
 
 SECURITY_HEADERS: Final = {
     "Content-Security-Policy": (
-        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+        # D101: `blob:` só para a prévia local da imagem escolhida antes de enviar.
+        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; "
         # D089: "Conectar Google Agenda" é um POST que termina na autorização do Google.
         "form-action 'self' https://accounts.google.com; frame-ancestors 'none'; "
         "base-uri 'none'"

@@ -27,6 +27,7 @@ API_BASE_URL: Final = "https://api.telegram.org"
 TIMEOUT_SECONDS: Final = 15.0
 MAX_ATTEMPTS: Final = 3
 MAX_TEXT: Final = 4096
+TELEGRAM_CAPTION_LIMIT: Final = 1024
 """Limite do Telegram por mensagem; texto maior vai em partes."""
 MAX_SECRET: Final = 256
 START_COMMAND: Final = "/start"
@@ -183,6 +184,12 @@ class TelegramGateway(Protocol):
         """Envia (em partes, se preciso) e devolve o `message_id` da última parte."""
         ...
 
+    async def send_photo(
+        self, token: str, chat_id: int, content: bytes, mime_type: str, caption: str | None
+    ) -> int:
+        """D101: foto (já sem metadados) com legenda opcional; devolve o `message_id`."""
+        ...
+
 
 def _description(response: httpx2.Response) -> str:
     try:
@@ -205,11 +212,14 @@ class BotApiGateway:
         self._base_url = base_url.rstrip("/")
         self._transport, self._sleep, self._timeout = transport, sleep, timeout
 
-    async def _call(self, token: str, method: str, payload: dict[str, Any]) -> Any:
+    async def _call(
+        self, token: str, method: str, payload: dict[str, Any],
+        files: dict[str, tuple[str, bytes, str]] | None = None,
+    ) -> Any:  # fmt: skip
         delay = 0.5
         url = f"{self._base_url}/bot{token}/{method}"
         for attempt in range(1, MAX_ATTEMPTS + 1):
-            error = await self._attempt(url, method, payload)
+            error = await self._attempt(url, method, payload, files)
             if isinstance(error, GatewayError):
                 log.warning(
                     "telegram_api_erro", method=method, attempt=attempt, status=error.status,
@@ -223,13 +233,21 @@ class BotApiGateway:
             return error
         raise GatewayError("tentativas esgotadas", retryable=True)  # pragma: no cover
 
-    async def _attempt(self, url: str, method: str, payload: dict[str, Any]) -> Any:
-        """Resultado da Bot API, ou o `GatewayError` (nunca com a URL, que leva o token)."""
+    async def _attempt(
+        self, url: str, method: str, payload: dict[str, Any],
+        files: dict[str, tuple[str, bytes, str]] | None = None,
+    ) -> Any:  # fmt: skip
+        """Resultado da Bot API, ou o `GatewayError` (nunca com a URL, que leva o token).
+        Com `files`, vai como multipart (campos de `payload` viram texto)."""
         try:
             async with httpx2.AsyncClient(
                 transport=self._transport, timeout=self._timeout
             ) as client:
-                response = await client.post(url, json=payload)
+                if files:
+                    form = {key: str(value) for key, value in payload.items()}
+                    response = await client.post(url, data=form, files=files)
+                else:
+                    response = await client.post(url, json=payload)
         except httpx2.TransportError as exc:
             return GatewayError(f"falha de rede no {method}: {type(exc).__name__}", retryable=True)
         if response.status_code >= 400:  # noqa: PLR2004
@@ -272,6 +290,21 @@ class BotApiGateway:
             message_id = int(result["message_id"]) if isinstance(result, dict) else 0
         return message_id
 
+    async def send_photo(
+        self, token: str, chat_id: int, content: bytes, mime_type: str, caption: str | None
+    ) -> int:
+        payload: dict[str, Any] = {"chat_id": chat_id}
+        if caption:
+            payload["caption"] = caption[:TELEGRAM_CAPTION_LIMIT]
+        extension = mime_type.rsplit("/", 1)[-1]
+        result = await self._call(
+            token,
+            "sendPhoto",
+            payload,
+            files={"photo": (f"imagem.{extension}", content, mime_type)},
+        )
+        return int(result["message_id"]) if isinstance(result, dict) else 0
+
 
 # --- Dublê ------------------------------------------------------------------------------
 
@@ -281,6 +314,7 @@ class SentTelegram:
     token: str = field(repr=False)
     chat_id: int
     text: str
+    photo: bytes | None = field(default=None, repr=False)
 
 
 @dataclass
@@ -317,8 +351,19 @@ class FakeTelegramGateway:
         self._next_id += 1
         return self._next_id
 
+    async def send_photo(
+        self, token: str, chat_id: int, content: bytes, mime_type: str, caption: str | None
+    ) -> int:
+        self._check()
+        self.sent.append(SentTelegram(token, chat_id, caption or "", content))
+        self._next_id += 1
+        return self._next_id
+
     def texts_to(self, chat_id: int) -> list[str]:
-        return [s.text for s in self.sent if s.chat_id == chat_id]
+        return [s.text for s in self.sent if s.chat_id == chat_id and s.photo is None]
+
+    def photos_to(self, chat_id: int) -> list[SentTelegram]:
+        return [s for s in self.sent if s.chat_id == chat_id and s.photo is not None]
 
 
 def mask_chat_id(chat_id: int) -> str:

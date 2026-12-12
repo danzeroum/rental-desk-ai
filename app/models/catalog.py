@@ -140,6 +140,11 @@ class Property(TenantScoped, Base):
     iptu_cents: Mapped[int | None] = mapped_column(BigInteger)
     """IPTU por mês."""
     furnished: Mapped[bool | None] = mapped_column(Boolean)
+    address: Mapped[str | None] = mapped_column(String(200))
+    """D101: endereço (rua e número) da planilha, opcional. Só a equipe vê e o mapa da visita
+    usa; ficha e respostas ao cliente seguem só com o bairro."""
+    postal_code: Mapped[str | None] = mapped_column(String(9))
+    """D101: CEP opcional (`00000-000`), só para a equipe e o mapa da visita."""
 
     def to_data(self) -> PropertyData:
         """Linha do banco → dado puro do domínio (busca, cartões, hash do catálogo)."""
@@ -155,7 +160,7 @@ class Property(TenantScoped, Base):
             property_type=PropertyType(self.property_type) if self.property_type else None,
             sale_price_cents=self.sale_price_cents, monthly_rent_cents=self.monthly_rent_cents,
             condo_fee_cents=self.condo_fee_cents, iptu_cents=self.iptu_cents,
-            furnished=self.furnished,
+            furnished=self.furnished, address=self.address, postal_code=self.postal_code,
         )  # fmt: skip
 
 

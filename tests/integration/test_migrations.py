@@ -1,6 +1,7 @@
 """Migrações: modelos e banco sem divergência; ida e volta limpas."""
 
 import uuid
+from typing import Any
 
 import psycopg
 import pytest
@@ -8,6 +9,7 @@ from alembic import command
 from alembic.config import Config
 
 from tests.conftest import TEST_DATABASE_MIGRATION_URL, TEST_DATABASE_OPS_URL, TEST_DATABASE_URL
+from tests.factories import create_tenant, create_user, seed_tenant_data
 
 pytestmark = pytest.mark.integration
 
@@ -110,3 +112,49 @@ def test_app_sessions_migration_goes_down_and_up_with_data(alembic_config: Confi
         ).fetchone()
     assert forced == [("app_device", True, True), ("app_session", True, True)]
     assert duty == ("online",)
+
+
+async def test_media_and_address_migration_goes_down_and_up_with_data(
+    alembic_config: Config, app_sessions: Any, ops_sessions: Any
+) -> None:
+    """D101: a 0025 desce para a 0024 com imagem registrada e endereço preenchido (FORCE RLS na
+    tabela nova: o dono também passa pela política) e sobe de novo, com RLS forçado."""
+    tenant_id = await create_tenant(ops_sessions, "Migração Mídia")
+    await seed_tenant_data(app_sessions, tenant_id, await create_user(app_sessions))
+    with psycopg.connect(TEST_DATABASE_URL) as app, app.transaction():
+        app.execute("SELECT set_config('app.current_tenant_id', %s, true)", (str(tenant_id),))
+        app.execute(
+            "UPDATE property SET address = 'Rua das Flores, 123', postal_code = '11680-000' "
+            "WHERE tenant_id = %s",
+            (tenant_id,),
+        )
+        media = app.execute(
+            "SELECT count(*) FROM conversation_media WHERE tenant_id = %s", (tenant_id,)
+        ).fetchone()
+    assert media == (1,)
+    command.downgrade(alembic_config, "0024")
+    with psycopg.connect(TEST_DATABASE_OPS_URL) as ops:
+        tables = ops.execute(
+            "SELECT count(*) FROM pg_class WHERE relname = 'conversation_media'"
+        ).fetchone()
+        columns = ops.execute(
+            "SELECT count(*) FROM information_schema.columns WHERE table_name = 'property' "
+            "AND column_name IN ('address', 'postal_code')"
+        ).fetchone()
+    assert tables == (0,)
+    assert columns == (0,)
+    command.upgrade(alembic_config, "0025")
+    with psycopg.connect(TEST_DATABASE_OPS_URL) as ops:
+        forced = ops.execute(
+            "SELECT relrowsecurity, relforcerowsecurity FROM pg_class "
+            "WHERE relname = 'conversation_media'"
+        ).fetchone()
+        policies = ops.execute(
+            "SELECT count(*) FROM pg_policies WHERE tablename = 'conversation_media'"
+        ).fetchone()
+    assert forced == (True, True)
+    assert policies == (1,)
+    command.upgrade(alembic_config, "head")
+    with psycopg.connect(TEST_DATABASE_URL) as app, app.transaction():
+        app.execute("SELECT set_config('app.current_tenant_id', %s, true)", (str(uuid.uuid4()),))
+        assert app.execute("SELECT count(*) FROM conversation_media").fetchone() == (0,)

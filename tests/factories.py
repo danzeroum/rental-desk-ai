@@ -23,6 +23,7 @@ from app.models import (
     Consent,
     Contact,
     Conversation,
+    ConversationMedia,
     DataSnapshot,
     Handoff,
     Intent,
@@ -150,6 +151,14 @@ async def seed_tenant_data(
                     external_id=f"wamid.{uuid.uuid4().hex}",
                     body="Casa para 12 no Réveillon",
                 ),
+                image := Message(
+                    tenant_id=tenant_id,
+                    conversation_id=conversation.id,
+                    direction=Direction.OUTBOUND,
+                    kind=MessageKind.IMAGE,
+                    external_id=f"wamid.{uuid.uuid4().hex}",
+                    body="",
+                ),
                 Intent(
                     tenant_id=tenant_id,
                     conversation_id=conversation.id,
@@ -221,6 +230,11 @@ async def seed_tenant_data(
             # Google Agenda do corretor (D089): tokens cifrados de mentira.
             CalendarConnection(tenant_id=tenant_id, resource_id=resource.id,
                                access_token_enc=b"x", token_expires_at=now, scopes="s"),
+            # Imagem no chat (D101): só o registro (o arquivo não importa ao isolamento).
+            ConversationMedia(tenant_id=tenant_id, conversation_id=conversation.id,
+                              message_id=image.id, storage_key=f"{tenant_id}/{uuid.uuid4()}.jpg",
+                              mime_type="image/jpeg", size_bytes=10, sha256="0" * 64,
+                              expires_at=now + timedelta(days=90)),
         ])  # fmt: skip
         ids.update(resource_id=resource.id)
     return ids

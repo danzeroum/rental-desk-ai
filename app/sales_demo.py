@@ -18,6 +18,7 @@ from sqlalchemy import delete, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.adapters.demo_gateway import DemoOutbox
+from app.adapters.media_storage import MediaStorage
 from app.core.config import TIMEZONE
 from app.core.crypto import Keyring
 from app.core.logging import get_logger
@@ -27,6 +28,7 @@ from app.importer.sales_demo import SALES_DEMOS, DemoAgency
 from app.models import AppUser, Consent, Contact, Tenant, TenantMember
 from app.models.enums import ConsentPurpose, MemberRole
 from app.onboarding import create_tenant, slugify
+from app.workers.media_purge import delete_files, media_keys
 
 ALL_DAY: Final = {str(day): [["00:00", "23:59"]] for day in range(7)}
 DEMO_CHANNEL_TOKEN: Final = "demo-sem-envio"  # noqa: S105 - não é segredo: o DemoGateway não envia
@@ -136,9 +138,10 @@ def purge_due(now: datetime) -> bool:
 
 async def purge_sales_demos(
     redis: Redis, ops_engine: AsyncEngine, app: async_sessionmaker[AsyncSession], *,
-    now: datetime,
+    now: datetime, storage: MediaStorage | None = None,
 ) -> int:  # fmt: skip
-    """Uma vez por dia: apaga visitantes e conversas das imobiliárias demo e as telas no Redis."""
+    """Uma vez por dia: apaga visitantes e conversas das imobiliárias demo e as telas no Redis
+    (e as imagens do chat delas no disco, D101)."""
     if not purge_due(now):
         return 0
     day = now.astimezone(TIMEZONE).date().isoformat()
@@ -146,15 +149,16 @@ async def purge_sales_demos(
         return 0
     deleted = 0
     for tenant_id in await demo_tenants(ops_engine):
-        deleted += await purge_contacts(app, tenant_id, now)
+        deleted += await purge_contacts(app, tenant_id, now, storage)
     screens = await DemoOutbox(redis).clear_all()
     log.info("demo_limpa", contatos=deleted, telas=screens)
     return deleted
 
 
 async def purge_contacts(
-    app: async_sessionmaker[AsyncSession], tenant_id: uuid.UUID, now: datetime
-) -> int:
+    app: async_sessionmaker[AsyncSession], tenant_id: uuid.UUID, now: datetime,
+    storage: MediaStorage | None = None,
+) -> int:  # fmt: skip
     """Apaga os visitantes da demo (contatos, conversas e mensagens em cascata) e renova as
     datas: numa demonstração ninguém confirma as datas às 9h, e sem isso, depois de 24 h, os
     cartões passariam a dizer que a disponibilidade não foi atualizada."""
@@ -163,7 +167,10 @@ async def purge_contacts(
         if tenant is None or not tenant.is_demo:
             return 0
         tenant.availability_updated_at = now
+        keys = await media_keys(session)
         deleted = await session.scalars(
             delete(Contact).where(Contact.tenant_id == tenant_id).returning(Contact.id)
         )
-        return len(deleted.all())
+        count = len(deleted.all())
+        await delete_files(storage, tenant_id, keys)
+        return count

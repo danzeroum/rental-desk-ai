@@ -9,7 +9,7 @@ from datetime import date
 from enum import StrEnum
 from typing import Any
 
-from app.domain.catalog import BlockData, PropertyData, RateData
+from app.domain.catalog import PRIVATE_FIELDS, BlockData, PropertyData, RateData
 
 
 class Severity(StrEnum):
@@ -55,7 +55,7 @@ class WorkbookData:
     def canonical(self) -> dict[str, Any]:
         """Representação estável (ordenada) para o hash do snapshot."""
         return {
-            "properties": sorted((asdict(p) for p in self.properties), key=lambda p: p["code"]),
+            "properties": sorted((_hashable(p) for p in self.properties), key=lambda p: p["code"]),
             "rates": sorted(
                 (asdict(r) for r in self.rates),
                 key=lambda r: (r["property_code"], r["start_date"]),
@@ -78,6 +78,15 @@ class WorkbookData:
             self.canonical(), default=_json_default, ensure_ascii=False, sort_keys=True
         )
         return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def _hashable(prop: PropertyData) -> dict[str, Any]:
+    """D101: campos novos e vazios ficam fora (planilha antiga mantém o mesmo hash)."""
+    data = asdict(prop)
+    for name in PRIVATE_FIELDS:
+        if data.get(name) is None:
+            data.pop(name, None)
+    return data
 
 
 def _json_default(value: object) -> str:

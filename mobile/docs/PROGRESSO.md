@@ -9,10 +9,32 @@
 | 4 · Resultados, equipe/plantão, assistente/horário, canais | ✅ | |
 | 5 · LGPD no aparelho, PIN, CI | ✅ | assinatura e lojas dependem de contas (`distribuicao.md`) |
 | Push real (FCM) e endurecimento do piloto | ✅ | D099; fallback sem push enquanto não há Firebase |
+| Imagem na conversa, endereço na agenda, prontidão Apple | ✅ | D101; build iOS/macOS é manual no CI (`workflow_dispatch`) |
 | Piloto com uma imobiliária | ⏳ | pronto para começar; ativar o push e publicar nas lojas dependem de contas |
 
-Testes: 230 (unidade + telas) + 1 ponta a ponta contra o backend real (pulado sem
+Testes: 248 (unidade + telas) + 1 ponta a ponta contra o backend real (pulado sem
 `E2E_API_BASE_URL`; roda no CI e com `make app-smoke`), `flutter analyze` sem avisos.
+
+## Imagem na conversa e endereço na agenda — 12/12/2026 (D101)
+
+- Conversa: botão "Anexar" (galeria; no celular também câmera, pelo `image_picker` oficial),
+  conferência de tipo (magic bytes) e 5 MB no aparelho, prévia com legenda e o aviso de que
+  localização e dados da câmera são removidos. O envio entra na mesma fila do texto: falhou →
+  "Tentar de novo" (mesmo `client_id`, sem duplicar) ou "Descartar". Sem anexo quando a
+  imobiliária está fora de serviço, a janela de 24 h fechou ou a passagem não é sua.
+- Imagens recebidas do servidor: `GET /midias/{id}` com Bearer, bytes **só em memória**
+  (`chatImageProvider` `autoDispose`, sem cache em disco); a cópia temporária do seletor é
+  apagada no Android/iOS. Expirada (retenção de 90 dias ou 410) → "Imagem removida pela
+  política de retenção".
+- `HttpAppApi.sendImage` (multipart; renovação do token reenvia uma cópia do formulário) e
+  `imageBytes`; `DemoServer` com as mesmas regras (415/413/422, papel, estados, janela,
+  `client_id`, expurgo).
+- Agenda: endereço e CEP do imóvel (só equipe); "Abrir no mapa" usa o endereço.
+- Apple: `NSPhotoLibraryUsageDescription`/`NSCameraUsageDescription` em português, Podfiles
+  com iOS 15.0 e macOS 12.0 (mínimos de firebase_messaging, image_picker_ios e
+  file_selector_macos), entitlement `files.user-selected.read-only` no macOS. O job "Análise e
+  testes" confere tudo isso no Linux; o build iOS/macOS roda pelo "Run workflow" do GitHub
+  Actions.
 
 ## Push real (FCM) — 11/12/2026 (D099)
 

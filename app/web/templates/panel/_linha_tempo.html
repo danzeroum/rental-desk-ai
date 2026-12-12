@@ -6,7 +6,11 @@
   {% for m in p.timeline %}
   <li class="fala {{ m.side }}{% if m.failed %} falhou{% endif %}" id="msg-{{ m.id }}">
     <span class="fala-autor">{{ m.author }}{% if m.template %} · modelo aprovado{% endif %}</span>
-    <span class="fala-texto">{{ m.text }}</span>
+    {% if m.image %}
+      {% if m.image.expired %}<span class="fala-imagem expirada">{{ icone_aviso("info") }}{{ m.image.notice }}</span>
+      {% else %}<a class="fala-imagem" href="{{ m.image.url }}" target="_blank" rel="noopener"><img src="{{ m.image.url }}" alt="Imagem enviada na conversa" loading="lazy"></a>{% endif %}
+    {% endif %}
+    {% if m.text %}<span class="fala-texto">{{ m.text }}</span>{% endif %}
     <span class="meta">{{ m.time }}
       {%- if m.failed %} · <span class="selo erro">Não entregue</span>{% if m.error %} <span class="dica">{{ m.error }}</span>{% endif %}
       {%- elif m.simulated %} · simulada{% endif %}</span>

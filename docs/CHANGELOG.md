@@ -6,6 +6,22 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D101: imagem na conversa (app e painel), com LGPD.
+  - JPEG, PNG ou WebP até 5 MB, conferidos pelos magic bytes (arquivo falso → 415; acima do
+    limite → 413).
+  - Localização, câmera e demais metadados removidos no servidor antes de gravar ou enviar
+    (WhatsApp, Telegram, chat do site).
+  - Rotas autenticadas sem cache (`/api/v1/app/midias/{id}`, `/painel/midias/{id}`), nunca URL
+    pública; no app, só em memória.
+  - Mesmas regras do texto: assumir, janela de 24 h, PARAR, fora de serviço, implantação/sombra,
+    `client_id` idempotente, `audit_log` sem PII.
+  - Retenção `MEDIA_RETENTION_DAYS` (90 dias) com o job `expurgo_midias` e aviso "Imagem
+    removida pela política de retenção".
+  - Painel: anexar com prévia e legenda; app: galeria/câmera, prévia, tentar de novo/descartar.
+- D101: colunas opcionais `endereco` e `cep` na planilha. Só a equipe vê, na agenda do painel e
+  do app; o link "Abrir no mapa" usa o endereço. O cliente continua vendo só o bairro.
+- App: textos de permissão de fotos e câmera (iOS/macOS), Podfiles com os mínimos dos plugins e
+  checagem de prontidão Apple no CI.
 - D100: chat embutido nas Passagens do painel.
   - Layout dividido: fila e conversa lado a lado, ou empilhadas no celular.
   - Histórico separado em cliente, assistente, equipe e respostas pelo app do WhatsApp Business.
@@ -17,6 +33,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   - Mesma mesa de regras do app móvel (`app/workers/conversation_desk.py`).
 
 ### Corrigido
+- Upload pelo painel: o formulário multipart do Starlette não era reconhecido como arquivo
+  (achado pelos testes do D101 antes de ir ao ar).
 - Teste do backup (`tests/system/test_backup_restore.py`) no Postgres de teste sem Docker:
   `scripts/test-deps-local.sh` define a senha de teste do superusuário, igual ao
   `docker-compose.test.yml`.

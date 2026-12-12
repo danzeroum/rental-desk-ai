@@ -4,8 +4,8 @@
 # Sobe a API local (uvicorn) apontando para o Postgres/Redis de TESTE, cria uma imobiliária com
 # gestor, corretor e uma passagem (scripts/app_smoke.py) e roda o teste Flutter
 # mobile/test/e2e/real_api_smoke_test.dart com o HttpAppApi de verdade:
-#   login 3 etapas → passagens → assumir → enviar com client_id → evento SSE → gestor encerra a
-#   sessão → bloqueio imediato.
+#   login 3 etapas → passagens → assumir → enviar com client_id → imagem (D101) → evento SSE →
+#   gestor encerra a sessão → bloqueio imediato.
 #
 # Pré-requisitos: bash scripts/test-deps-local.sh (Postgres e Redis de teste), uv e flutter.
 # Uso:
@@ -37,6 +37,7 @@ export DATABASE_URL="${TEST_DATABASE_URL:-postgresql://rentaldesk_app:app_pw@loc
 export DATABASE_OPS_URL="${TEST_DATABASE_OPS_URL:-postgresql://rentaldesk_ops:ops_pw@localhost:55432/rentaldesk_test}"
 export DATABASE_MIGRATION_URL="${TEST_DATABASE_MIGRATION_URL:-postgresql://rentaldesk_owner:owner_pw@localhost:55432/rentaldesk_test}"
 export REDIS_URL="${TEST_REDIS_URL_SMOKE:-redis://localhost:56379/14}"
+export MEDIA_STORAGE_DIR="${work}/media" # imagens do chat (D101): somem com o diretório temporário
 
 cd "${root}"
 echo "== migrações (banco de teste)"

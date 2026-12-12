@@ -171,7 +171,7 @@ Itens **não** aceitos das revisões: fixar um modelo de IA específico no códi
 
 ### Tabelas (todas as de negócio com `tenant_id` + RLS)
 
-`tenant`, `user` (papel: operador | gestor | corretor; implementado como `app_user` + `tenant_member`, ver DECISIONS D011), `property`, `rate`, `block`, `data_snapshot`, `contact`, `conversation` (inclui `state_json`, `muted_until`, `status`), `message`, `intent`, `search_result`, `handoff` (inclui `outcome`, `assumed_at`, `assumed_by`), `resource`, `availability_rule` e `booking` (agenda de visitas, 1.1, D085), `audit_log` (append-only, `prev_hash` + `hash`), `privacy_notice` (versionado), `weekly_report`, `consent` (opt-in do gestor/corretor para mensagens ativas).
+`tenant`, `user` (papel: operador | gestor | corretor; implementado como `app_user` + `tenant_member`, ver DECISIONS D011), `property`, `rate`, `block`, `data_snapshot`, `contact`, `conversation` (inclui `state_json`, `muted_until`, `status`), `message`, `intent`, `search_result`, `handoff` (inclui `outcome`, `assumed_at`, `assumed_by`), `resource`, `availability_rule` e `booking` (agenda de visitas, 1.1, D085), `conversation_media` (imagem enviada pela equipe na conversa, D101), `audit_log` (append-only, `prev_hash` + `hash`), `privacy_notice` (versionado), `weekly_report`, `consent` (opt-in do gestor/corretor para mensagens ativas).
 
 RLS: `SET LOCAL app.current_tenant_id` no início de cada transação; política `tenant_id = current_setting('app.current_tenant_id')::uuid`. O papel de banco da aplicação **não** tem `BYPASSRLS`. Tarefas globais do operador usam papel separado e explícito.
 
@@ -248,7 +248,7 @@ RLS: `SET LOCAL app.current_tenant_id` no início de cada transação; política
 
 ## 8. Planilha modelo (.xlsx, 4 abas, com validação de células)
 
-1. **Imoveis**: `codigo`, `titulo_curto`, `bairro_ou_modulo`, `link_fotos`, `capacidade_max`, `quartos`, `suites`, `banheiros`, `vagas`, `piscina`, `aceita_pet`, `permite_festa`, `ar_quartos`, `wifi`, `churrasqueira`, `distancia_praia_m`, `observacoes_publicas`, `modalidades` (Temporada, Locação anual, Venda; vazio = Temporada), `tipo`, `valor_venda`, `aluguel_mensal`, `condominio_mensal`, `iptu_mensal`, `mobiliado`. Atributos: Sim / Não / vazio (vazio = desconhecido). `capacidade_max` é obrigatória só para temporada; venda exige `valor_venda` e locação anual `aluguel_mensal`. A aba **Tarifas** só é necessária para temporada.
+1. **Imoveis**: `codigo`, `titulo_curto`, `bairro_ou_modulo`, `link_fotos`, `capacidade_max`, `quartos`, `suites`, `banheiros`, `vagas`, `piscina`, `aceita_pet`, `permite_festa`, `ar_quartos`, `wifi`, `churrasqueira`, `distancia_praia_m`, `observacoes_publicas`, `modalidades` (Temporada, Locação anual, Venda; vazio = Temporada), `tipo`, `valor_venda`, `aluguel_mensal`, `condominio_mensal`, `iptu_mensal`, `mobiliado`, `endereco` e `cep` (opcionais, D101: só para a equipe e o link do mapa da agenda; nunca vão ao cliente nem ao LLM; planilha sem essas colunas continua válida). Atributos: Sim / Não / vazio (vazio = desconhecido). `capacidade_max` é obrigatória só para temporada; venda exige `valor_venda` e locação anual `aluguel_mensal`. A aba **Tarifas** só é necessária para temporada.
 2. **Tarifas**: `codigo`, `primeira_noite`, `ultima_noite`, `diaria`, `minimo_noites`, `pacote_nome`, `pacote_valor`, `pacote_fechado` (Sim/Não), `taxa_limpeza`. As duas datas são noites **incluídas** (Réveillon com entrada em 28/12 e saída em 02/01: `primeira_noite` 28/12, `ultima_noite` 01/01).
 3. **Bloqueios**: `codigo`, `entrada`, `saida`. São as datas do hóspede; no dia da `saida` a casa já fica livre para nova entrada.
 
@@ -265,6 +265,8 @@ O sistema gera o arquivo modelo (`make template` e botão no painel).
 - Bases legais propostas: atendimento = procedimentos preliminares de contrato a pedido do titular; métricas agregadas = legítimo interesse; mensagens ativas ao gestor/corretor = consentimento registrado em `consent`.
 - Dados sensíveis espontâneos (saúde, acessibilidade, religião): não estruturar, mascarar em log, não usar. Crianças: só a quantidade.
 - **Retenção (configurável por classe)**: áudio bruto apagado após transcrição; mensagens com nome/telefone anonimizados após 180 dias sem disputa aberta; `audit_log` + snapshot mantidos por 5 anos (prazo a confirmar com advogado); logs técnicos 30 dias. Rotina diária executa e registra.
+- **Imagem no chat (D101)**: só a equipe envia (JPEG, PNG ou WebP até 5 MB, tipo pelos magic bytes). O servidor remove EXIF/GPS/câmera reescrevendo os pixels antes de gravar ou despachar; o arquivo fica numa pasta por imobiliária e só sai por rota autenticada (FORCE RLS + papel, `Cache-Control: private, no-store`), nunca por URL pública; o app guarda os bytes só em memória. Retenção `MEDIA_RETENTION_DAYS` (padrão 90 dias): o arquivo é apagado, a mensagem e o `audit_log` ficam e a conversa mostra "Imagem removida pela política de retenção". A eliminação do titular apaga também as imagens.
+- **Endereço do imóvel (D101)**: ficha, card e resposta ao cliente mostram só o bairro (e a cidade da imobiliária); o endereço exato e o CEP são só da equipe.
 - Incidente: detectar → conter → avaliar → avisar controladora em até 24 h → registrar.
 - Aviso de privacidade versionado e imutável por versão.
 

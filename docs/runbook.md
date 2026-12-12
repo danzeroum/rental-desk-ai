@@ -451,6 +451,40 @@ Ollama). Para a imobiliária responder, ela precisa estar **atendendo** (não em
 - Trilha do que a equipe enviou pelo painel: `panel_message_sent`, `panel_template_sent`,
   `panel_property_card_sent` e `handoff_reassigned` (`via=panel`).
 
+## Imagens no chat e endereço do imóvel (D101)
+
+- A equipe envia **foto** ao cliente pela conversa no app ("Anexar") e no painel ("Anexar
+  imagem"): JPEG, PNG ou WebP até 5 MB, com legenda opcional. O servidor confere o tipo pelos
+  primeiros bytes, **remove localização e dados da câmera** e só então grava e envia. Valem as
+  mesmas regras do texto: assumir antes, janela de 24 h, PARAR, implantação/sombra não enviam,
+  suspensa/arquivada só leem.
+- **Variáveis:**
+  - `MEDIA_STORAGE_DIR`: pasta das imagens. Na VPS o compose já fixa
+    `/var/lib/rentaldesk/media` no volume `media`; não precisa ir para o `.env`.
+  - `MEDIA_RETENTION_DAYS` (padrão 90): depois disso o job `expurgo_midias` (de hora em hora,
+    no scheduler) apaga o arquivo; a conversa mostra "Imagem removida pela política de
+    retenção" e a trilha (`audit_log`) fica. Log: `midias_expurgadas` com a contagem.
+- **Implantar numa instalação que já existe** (migração 0025, volume novo):
+  1. `git pull` na `main`;
+  2. se quiser outro prazo, `MEDIA_RETENTION_DAYS=<dias>` no `.env` (de 1 a 3650);
+  3. `make migrate` (constrói a imagem nova e aplica a 0025: tabela `conversation_media` com
+     FORCE RLS e as colunas `endereco`/`cep` do imóvel);
+  4. `make up` (sobe a versão nova e cria o volume `media`);
+  5. confira: `make ps` (todos `healthy`) e, no painel, anexe uma foto numa conversa de teste.
+- **Voltar a migração** (raro; a versão anterior funciona com a 0025 aplicada): o banco volta
+  limpo, mas **os arquivos do volume ficam**. Antes, esvazie o volume e depois desça:
+  `docker compose --project-directory . -f deploy/docker-compose.yml --env-file .env run --rm --entrypoint sh app -c 'rm -rf /var/lib/rentaldesk/media/*'`
+  e `docker compose --project-directory . -f deploy/docker-compose.yml --env-file .env --profile tools run --rm migrate alembic downgrade 0024`.
+- **Backup:** `make backup` cobre o banco, não o volume `media` (as imagens são temporárias).
+  Depois de restaurar um backup antigo, imagens sem arquivo aparecem como "não foi possível
+  abrir" e o expurgo as marca no vencimento.
+- **Endereço do imóvel:** colunas opcionais `endereco` e `cep` na aba Imóveis da planilha
+  (planilhas antigas continuam valendo, sem nova aprovação). O endereço aparece só para a
+  equipe, na agenda do painel e do app, e entra no link "Abrir no mapa". Fichas e respostas ao
+  cliente mostram só o bairro. CEP inválido aparece como erro na célula.
+- Trilha: `app_image_sent`, `panel_image_sent` (com `media_id` e `sha256`, sem telefone ou
+  nome), `media_purged` e `subject_erased` com o número de imagens apagadas.
+
 ## Situação da imobiliária e modo sombra
 
 Implantação → **modo sombra** → atendendo, em **Painel → Situação** (gestor ou operador como suporte).

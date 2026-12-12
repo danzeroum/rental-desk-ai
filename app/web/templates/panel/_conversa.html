@@ -117,6 +117,26 @@
         </div>
         <p class="aviso erro" role="alert" data-erro-rede hidden></p>
       </form>
+      <details class="anexo">
+        <summary>{{ icone("anexo") }} Anexar imagem</summary>
+        <form method="post" action="/painel/conversas/{{ p.conversation_id }}/imagem" enctype="multipart/form-data" data-anexo
+              hx-post="/painel/conversas/{{ p.conversation_id }}/imagem" hx-encoding="multipart/form-data"
+              hx-target="#conversa" hx-swap="innerHTML">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="show" value="{{ p.show }}">
+          <input type="hidden" name="client_id" value="{{ p.image_client_id }}">
+          <label for="imagem-{{ p.conversation_id }}">Imagem (JPG, PNG ou WebP, até 5 MB)</label>
+          <input id="imagem-{{ p.conversation_id }}" type="file" name="imagem" required
+                 accept="image/jpeg,image/png,image/webp" data-anexo-arquivo>
+          <img class="anexo-previa" alt="Prévia da imagem escolhida" data-anexo-previa hidden>
+          <label for="legenda-{{ p.conversation_id }}">Legenda (opcional)</label>
+          <input id="legenda-{{ p.conversation_id }}" name="legenda" maxlength="1024" autocomplete="off">
+          <div class="acoes">
+            <span class="dica">Localização e dados da câmera são removidos antes do envio.</span>
+            <button class="secundario">{{ icone("enviar") }} Enviar imagem</button>
+          </div>
+          <p class="aviso erro" role="alert" data-anexo-erro hidden></p>
+        </form>
+      </details>
       <form method="post" action="/painel/conversas/{{ p.conversation_id }}/ficha" class="ficha"
             hx-post="/painel/conversas/{{ p.conversation_id }}/ficha" hx-target="#conversa" hx-swap="innerHTML">
         <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="show" value="{{ p.show }}">

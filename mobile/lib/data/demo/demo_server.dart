@@ -8,9 +8,11 @@ library;
 
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
 import '../../core/errors.dart';
 import '../../core/format.dart';
+import '../../core/media.dart';
 import '../models.dart';
 import 'demo_seed.dart';
 
@@ -24,6 +26,9 @@ const demoTotpCode = '123456';
 const demoPassword = 'demo1234';
 const maxFailedLogins = 5;
 const maxMessageLength = 4096;
+
+/// Retenção das imagens do chat (D101): `MEDIA_RETENTION_DAYS=90` no servidor.
+const imageRetention = Duration(days: 90);
 
 class DemoUser {
   DemoUser(this.id, this.name, this.email, {this.isOperator = false});
@@ -128,8 +133,17 @@ class DemoProperty {
     this.acceptsPets = false,
     this.beachMeters,
     this.notes,
+    this.address,
+    this.postalCode,
   });
   final String tenantId, code, title, neighborhood, typeLabel;
+
+  /// D101: endereço exato e CEP, só para a equipe e o link do mapa.
+  final String? address, postalCode;
+
+  /// Igual a `maps_query` do servidor: endereço + bairro + CEP; sem endereço, título + bairro.
+  String get mapsQuery =>
+      address == null ? '$title, $neighborhood' : [address!, neighborhood, ?postalCode].join(', ');
   final int bedrooms, maxGuests, dailyCents;
   final bool hasPool, acceptsPets;
   final int? beachMeters;
@@ -150,6 +164,16 @@ class DemoBlock {
   final DateTime start, end;
   final String source;
   final String? note;
+}
+
+/// Imagem guardada na memória da demonstração, por imobiliária (como o disco segregado do
+/// servidor). [bytes] some quando a retenção vence.
+class DemoImage {
+  DemoImage(this.id, this.tenantId, this.conversationId, this.mimeType, this.bytes, this.expiresAt);
+  final String id, tenantId, conversationId, mimeType;
+  Uint8List? bytes;
+  final DateTime expiresAt;
+  bool get purged => bytes == null;
 }
 
 class _Session {
@@ -720,7 +744,13 @@ class DemoServer {
     }
   }
 
-  ChatMessage _deliver(Caller c, DemoConversation conv, String text, {String kind = 'text'}) {
+  ChatMessage _deliver(
+    Caller c,
+    DemoConversation conv,
+    String text, {
+    String kind = 'text',
+    ChatImage? image,
+  }) {
     final now = clock();
     final failed = conv.failSends;
     final m = ChatMessage(
@@ -732,6 +762,7 @@ class DemoServer {
       senderName: c.user.name,
       delivery: failed ? DeliveryStatus.failed : DeliveryStatus.sent,
       deliveryError: failed ? 'O cliente bloqueou o bot do Telegram.' : null,
+      image: image,
     );
     conv.messages.add(m);
     conv
@@ -764,6 +795,96 @@ class DemoServer {
     }
     _requireWindow(conv);
     return _clientIds['${c.tenant.id}:$clientId'] = _deliver(c, conv, clean);
+  }
+
+  final images = <String, DemoImage>{};
+
+  /// D101: mesmas regras do texto (papel, estado, PARAR, janela de 24 h, `client_id`), mais
+  /// tipo pelos magic bytes e 5 MB. A demonstração não reescreve a imagem (o servidor tira o
+  /// EXIF); ela só fica na memória.
+  ChatMessage sendImage(
+    String? access,
+    String conversationId,
+    Uint8List bytes,
+    String clientId, {
+    String? caption,
+  }) {
+    final (c, conv) = _replyGuard(access, conversationId);
+    final previous = _clientIds['${c.tenant.id}:$clientId'];
+    if (previous != null) return previous;
+    final text = (caption ?? '').trim();
+    if (text.length > maxCaptionLength) {
+      throw _err(422, ErrorCodes.validation, 'Legenda longa demais (até 1.024 caracteres).');
+    }
+    _requireWindow(conv);
+    if (bytes.isEmpty) throw _err(422, ErrorCodes.validation, 'A imagem está vazia.');
+    if (bytes.length > maxImageBytes) {
+      throw _err(413, ErrorCodes.mediaTooLarge, 'A imagem passa de 5 MB. Escolha uma menor.');
+    }
+    final mime = sniffImage(bytes);
+    if (mime == null) {
+      throw _err(415, ErrorCodes.mediaUnsupportedType, 'Envie uma foto JPEG, PNG ou WebP.');
+    }
+    final id = newId('img');
+    images[id] = DemoImage(
+      id,
+      c.tenant.id,
+      conv.id,
+      mime,
+      Uint8List.fromList(bytes),
+      clock().add(imageRetention),
+    );
+    final image = ChatImage(
+      id: id,
+      mimeType: mime,
+      sizeBytes: bytes.length,
+      url: '/api/v1/app/midias/$id',
+    );
+    return _clientIds['${c.tenant.id}:$clientId'] = _deliver(
+      c,
+      conv,
+      text,
+      kind: 'image',
+      image: image,
+    );
+  }
+
+  /// Bytes da imagem: só quem lê a conversa; outra imobiliária → 404; expurgada → 410.
+  Uint8List imageBytes(String? access, String imageId) {
+    final c = authorize(access);
+    final image = images[imageId];
+    if (image == null || image.tenantId != c.tenant.id) {
+      throw _err(404, ErrorCodes.notFound, 'Imagem não encontrada.');
+    }
+    _conversation(c, image.conversationId);
+    final bytes = image.bytes;
+    if (bytes == null) {
+      throw _err(410, ErrorCodes.mediaPurged, '$purgedImageNotice.');
+    }
+    return bytes;
+  }
+
+  /// Rotina de retenção (no servidor, o job `expurgo_midias`): apaga os bytes vencidos e marca
+  /// a mensagem como expirada. Devolve quantas imagens saíram.
+  int purgeExpiredImages() {
+    final now = clock();
+    final byTenant = <String, int>{};
+    for (final image in images.values) {
+      if (image.purged || now.isBefore(image.expiresAt)) continue;
+      image.bytes = null;
+      byTenant.update(image.tenantId, (n) => n + 1, ifAbsent: () => 1);
+      final conv = conversations[image.conversationId];
+      if (conv == null) continue;
+      final index = conv.messages.indexWhere((m) => m.image?.id == image.id);
+      if (index < 0) continue;
+      final m = conv.messages[index];
+      conv.messages[index] = ChatMessage.fromJson({
+        ...m.toJson(),
+        'image': {...m.image!.toJson(), 'expired': true},
+      });
+    }
+    byTenant.forEach((tenant, n) => _log('media_purged', tenant, {'images': n}));
+    return byTenant.values.fold(0, (a, b) => a + b);
   }
 
   List<MessageTemplate> templates(String? access, String conversationId) {
@@ -847,7 +968,9 @@ class DemoServer {
       propertyCode: v.propertyCode,
       propertyTitle: p?.title,
       neighborhood: p?.neighborhood,
-      mapsQuery: p == null ? null : '${p.neighborhood}, Ubatuba - SP',
+      mapsQuery: p?.mapsQuery,
+      address: p?.address,
+      postalCode: p?.postalCode,
       holdExpiresAt: v.status == VisitStatus.hold
           ? v.startsAt.subtract(const Duration(hours: 2))
           : null,
@@ -925,6 +1048,8 @@ class DemoServer {
     priceLabel: 'Diárias a partir de ${brl(p.dailyCents)}',
     modalities: const ['temporada'],
     highlights: p.highlights,
+    address: p.address,
+    postalCode: p.postalCode,
   );
 
   DemoProperty _property(Caller c, String code) {

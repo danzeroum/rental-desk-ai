@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Final
 
-from app.domain.catalog import PropertyType, parse_property_type
+from app.domain.catalog import PropertyType, parse_property_type, postal_code
 from app.domain.modality import DEFAULT_MODALITIES, InvalidModalityError, Modality, parse_list
 from app.importer.cells import (
     CellError,
@@ -170,12 +170,22 @@ def _properties(
             condo_fee_cents=_opt_int(values["condominio_mensal"]),
             iptu_cents=_opt_int(values["iptu_mensal"]),
             furnished=_opt_bool(values["mobiliado"]),
+            address=_opt_str(values["endereco"]),
+            postal_code=_postal_code(row, values),
         )
         found[code] = (prop, raw.number)
         _warn_capacity(prop, raw.number, issues)
     if not seen:
         issues.error(IMOVEIS.name, "nenhuma casa cadastrada: preencha ao menos uma linha")
     return found, set(seen)
+
+
+def _postal_code(row: _Row, values: dict[str, object]) -> str | None:
+    try:
+        return postal_code(_opt_str(values["cep"]))
+    except ValueError as exc:
+        row._fail("cep", str(exc))
+        return None
 
 
 def _modalities(row: _Row, values: dict[str, object]) -> tuple[Modality, ...]:

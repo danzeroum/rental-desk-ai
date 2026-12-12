@@ -15,10 +15,11 @@ regra mora nelas: as regras puras estão em `app/domain/app_rules.py`.
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Final
 
@@ -26,12 +27,13 @@ from redis.asyncio import Redis
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.adapters.media_storage import MediaStorage, MediaStorageError, storage_key
 from app.adapters.telegram import TelegramGateway
 from app.adapters.whatsapp import GatewayError, WhatsAppGateway
 from app.core.crypto import Keyring
 from app.core.masking import mask_pii
 from app.core.rls import tenant_session
-from app.domain import guest_templates
+from app.domain import guest_templates, media
 from app.domain.app_catalog import CatalogFilter, matches
 from app.domain.app_rules import (
     Denied,
@@ -47,7 +49,15 @@ from app.domain.app_rules import (
 from app.domain.modality import Modality
 from app.domain.render import render_brief
 from app.domain.simulation import SIMULATED_STATUS, is_simulated_phone, simulated_external_id
-from app.models import Contact, Conversation, Handoff, Message, Property, Tenant
+from app.models import (
+    Contact,
+    Conversation,
+    ConversationMedia,
+    Handoff,
+    Message,
+    Property,
+    Tenant,
+)
 from app.models.enums import Direction, HandoffOutcome, HandoffStatus, MessageKind, MessageOrigin
 from app.workers import takeover
 from app.workers.channel import ChannelMissingError, channel_for
@@ -56,6 +66,7 @@ from app.workers.handoffs import HandoffPermissionError, HandoffService, Handoff
 from app.workers.responder import (
     Author,
     Delivery,
+    OutboundImage,
     RecipientUnavailableError,
     deliver_reply,
     record_outbound,
@@ -74,6 +85,8 @@ MSG_CHANNEL_OFF: Final = "O canal desta conversa está desconectado."
 MSG_RECIPIENT_GONE: Final = "Este contato não recebe mais mensagens."
 MSG_OUTCOME_NOT_YOURS: Final = "Só quem assumiu a passagem ou o gestor marca o desfecho."
 MSG_MANAGER_ONLY: Final = "Só o gestor reatribui uma passagem."
+NOT_FOUND_MEDIA: Final = "Imagem não encontrada nesta imobiliária."
+DEFAULT_MEDIA_RETENTION_DAYS: Final = 90
 
 
 class DeskError(Exception):
@@ -129,6 +142,16 @@ class MessagePage:
     items: list[Message]
     names: dict[uuid.UUID, str]
     has_more: bool
+    media: dict[uuid.UUID, ConversationMedia] = field(default_factory=dict)
+    """D101: imagem de cada mensagem (pelo id da mensagem)."""
+
+
+@dataclass(frozen=True)
+class MediaFile:
+    """Imagem pronta para o endpoint autenticado; `content` vazio quando expurgada."""
+
+    record: ConversationMedia
+    content: bytes = field(repr=False)
 
 
 def sender_type(message: Message) -> str:
@@ -148,10 +171,13 @@ class Desk:
         self, *, sessions: async_sessionmaker[AsyncSession], gateway: WhatsAppGateway,
         keyring: Keyring, telegram: TelegramGateway | None, redis: Redis,
         handoffs: HandoffService, actor: Actor, now: datetime,
+        storage: MediaStorage | None = None,
+        media_retention_days: int = DEFAULT_MEDIA_RETENTION_DAYS,
     ) -> None:  # fmt: skip
         self.sessions, self.gateway, self.keyring = sessions, gateway, keyring
         self.telegram, self.redis, self.handoffs = telegram, redis, handoffs
         self.actor, self.now = actor, now
+        self.storage, self.media_retention_days = storage, media_retention_days
 
     @classmethod
     def from_state(cls, state: Any, actor: Actor, now: datetime) -> Desk:
@@ -160,6 +186,8 @@ class Desk:
             sessions=state.sessions, gateway=state.gateway, keyring=state.keyring,
             telegram=getattr(state, "telegram", None), redis=state.redis,
             handoffs=state.handoffs, actor=actor, now=now,
+            storage=getattr(state, "media", None),
+            media_retention_days=state.settings.media_retention_days,
         )  # fmt: skip
 
     @property
@@ -320,15 +348,19 @@ class Desk:
             names = await user_names(
                 session, {m.sent_by_user_id for m in page if m.sent_by_user_id}
             )
-        return MessagePage(page, names, len(rows) > PAGE)
+            files = await _media_of(session, [m.id for m in page])
+        return MessagePage(page, names, len(rows) > PAGE, files)
 
-    async def message(self, message_id: uuid.UUID) -> tuple[Message, dict[uuid.UUID, str]]:
+    async def message(
+        self, message_id: uuid.UUID
+    ) -> tuple[Message, dict[uuid.UUID, str], ConversationMedia | None]:
         async with self.db() as session:
             found = await session.get(Message, message_id)
             if found is None:
                 raise _refuse("NOT_FOUND", "Mensagem não encontrada nesta conversa.")
             names = await user_names(session, {self.actor.user_id})
-        return found, names
+            files = await _media_of(session, [found.id])
+        return found, names, files.get(found.id)
 
     def templates(self, conv: ConversationView) -> list[guest_templates.GuestTemplate]:
         return list(guest_templates.for_channel(conv.contact.channel))
@@ -368,7 +400,7 @@ class Desk:
 
     async def _failed(
         self, conv: ConversationView, text: str, exc: GatewayError, *, kind: str, author: Author,
-        event_type: str, extra: dict[str, str] | None = None,
+        event_type: str, extra: dict[str, str] | None = None, image: OutboundImage | None = None,
     ) -> uuid.UUID:  # fmt: skip
         """O canal recusou: a mensagem fica gravada como `failed`, com o motivo (sem PII)."""
         delivery = Delivery(f"{self.actor.via}-failed:{uuid.uuid4()}", "failed",
@@ -376,27 +408,93 @@ class Desk:
         return await record_outbound(
             self.sessions, self.actor.tenant_id, conv.conversation.id, text, delivery,
             now=self.now, event_type=event_type, audit_payload=self._audit(**(extra or {})),
-            snapshot_hash=None, audit_text=None, author=author, kind=kind,
+            snapshot_hash=None, audit_text=None, author=author, kind=kind, image=image,
         )  # fmt: skip
 
     async def _deliver(
-        self, conv: ConversationView, text: str, author: Author, event_type: str
-    ) -> uuid.UUID:
+        self, conv: ConversationView, text: str, author: Author, event_type: str,
+        image: OutboundImage | None = None,
+    ) -> uuid.UUID:  # fmt: skip
         try:
             _, message_id = await deliver_reply(
                 self.sessions, self.gateway, self.keyring, tenant_id=self.actor.tenant_id,
                 conversation_id=conv.conversation.id, text=text, event_type=event_type,
                 audit_payload=self._audit(), snapshot_hash=None, now=self.now,
-                telegram=self.telegram, author=author,
+                telegram=self.telegram, author=author, image=image,
             )  # fmt: skip
         except RecipientUnavailableError as exc:
             raise _refuse("CONFLICT", MSG_RECIPIENT_GONE) from exc
         except ChannelMissingError as exc:
             raise _refuse("CONFLICT", MSG_CHANNEL_OFF) from exc
         except GatewayError as exc:
-            return await self._failed(conv, text, exc, kind=MessageKind.TEXT.value, author=author,
-                                      event_type=event_type)  # fmt: skip
+            kind = MessageKind.IMAGE.value if image is not None else MessageKind.TEXT.value
+            return await self._failed(conv, text, exc, kind=kind, author=author,
+                                      event_type=event_type, image=image)  # fmt: skip
         return message_id
+
+    # --- Imagens (D101) -----------------------------------------------------------------------
+
+    def _media_storage(self) -> MediaStorage:
+        if self.storage is None:  # pragma: no cover - erro de montagem do processo
+            raise RuntimeError("MediaStorage não configurado neste processo")
+        return self.storage
+
+    async def send_image(
+        self, conversation_id: uuid.UUID, content: bytes, caption: str | None,
+        client_id: uuid.UUID,
+    ) -> uuid.UUID:  # fmt: skip
+        """Imagem da equipe ao cliente: mesma regra do texto livre (papel, situação da
+        imobiliária, janela de 24 h, `client_id`), depois o arquivo (tipo pelos magic bytes,
+        5 MB, sem EXIF/GPS), o disco e o canal. Repetir o `client_id` devolve a mesma mensagem."""
+        existing = await self._existing(conversation_id, client_id)
+        if existing is not None:
+            return existing
+        conv = await self.load(conversation_id)
+        caption = (caption or "").strip()
+        problem = media.caption_problem(caption)
+        if problem:
+            raise _refuse("VALIDATION_ERROR", problem)
+        self._check_reply(conv, freeform=True)
+        try:
+            clean = await asyncio.to_thread(media.sanitize, content)
+        except media.MediaRejectedError as exc:
+            raise DeskError(Denied(exc.code, exc.status, exc.message)) from exc
+        async with self._send_lock(client_id):
+            image = await self._store(clean)
+            try:
+                return await self._deliver(
+                    conv, caption, Author(self.actor.user_id, client_id=client_id),
+                    f"{self.actor.via}_image_sent", image=image,
+                )  # fmt: skip
+            except BaseException:
+                await self._media_storage().delete(self.actor.tenant_id, image.storage_key)
+                raise
+
+    async def _store(self, clean: media.CleanImage) -> OutboundImage:
+        media_id = uuid.uuid4()
+        key = storage_key(self.actor.tenant_id, media_id, clean.extension)
+        await self._media_storage().save(self.actor.tenant_id, key, clean.content)
+        return OutboundImage(
+            media_id=media_id, storage_key=key, mime_type=clean.mime_type, sha256=clean.sha256,
+            expires_at=media.expires_at(self.now, self.media_retention_days),
+            content=clean.content,
+        )  # fmt: skip
+
+    async def media_file(self, media_id: uuid.UUID) -> MediaFile:
+        """Imagem pelo endpoint autenticado: RLS (outra imobiliária não acha) e o mesmo papel
+        que lê a conversa (corretor só a da passagem dele). Expurgada: só o registro."""
+        async with self.db() as session:
+            record = await session.get(ConversationMedia, media_id)
+        if record is None:
+            raise _refuse("NOT_FOUND", NOT_FOUND_MEDIA)
+        await self.load(record.conversation_id)
+        if record.purged_at is not None:
+            return MediaFile(record, b"")
+        try:
+            content = await self._media_storage().load(self.actor.tenant_id, record.storage_key)
+        except MediaStorageError as exc:
+            raise _refuse("NOT_FOUND", NOT_FOUND_MEDIA) from exc
+        return MediaFile(record, content)
 
     async def send_text(
         self, conversation_id: uuid.UUID, text: str, client_id: uuid.UUID
@@ -523,3 +621,14 @@ class Desk:
                 )  # fmt: skip
         except takeover.TakeoverPermissionError as exc:
             raise _refuse("FORBIDDEN", str(exc)) from exc
+
+
+async def _media_of(
+    session: AsyncSession, message_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, ConversationMedia]:
+    if not message_ids:
+        return {}
+    rows = await session.scalars(
+        select(ConversationMedia).where(ConversationMedia.message_id.in_(message_ids))
+    )
+    return {row.message_id: row for row in rows}

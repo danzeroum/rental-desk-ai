@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
@@ -11,7 +11,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.telegram import TelegramGateway, outbound_id
-from app.adapters.whatsapp import GatewayError, WhatsAppGateway
+from app.adapters.whatsapp import GatewayError, Media, WhatsAppGateway
 from app.core import app_events
 from app.core.audit import append_audit
 from app.core.crypto import Keyring
@@ -20,7 +20,7 @@ from app.core.masking import mask_pii
 from app.core.rls import tenant_session
 from app.domain.callback import returns_here, without_return_here
 from app.domain.simulation import SIMULATED_STATUS, is_simulated_phone, simulated_external_id
-from app.models import Contact, Conversation, Message, TenantChannel
+from app.models import Contact, Conversation, ConversationMedia, Message, TenantChannel
 from app.models.enums import Direction, MessageKind, MessageOrigin
 from app.workers.channel import ChannelMissingError, channel_for
 from app.workers.channels import (
@@ -56,6 +56,27 @@ class Delivery:
     channel_id: uuid.UUID | None = None
     """Canal da imobiliária (Telegram ou site) cujo `last_outbound_at` avança."""
     channel: str | None = None
+
+
+@dataclass(frozen=True)
+class OutboundImage:
+    """D101: imagem já sem metadados e já gravada no `MediaStorage`, pronta para sair."""
+
+    media_id: uuid.UUID
+    storage_key: str
+    mime_type: str
+    sha256: str
+    expires_at: datetime
+    content: bytes = field(repr=False)
+
+    @property
+    def size_bytes(self) -> int:
+        return len(self.content)
+
+    def audit(self) -> dict[str, Any]:
+        """O que vai para a trilha: ids, tipo, tamanho e hash; nunca o conteúdo."""
+        return {"media_id": str(self.media_id), "mime_type": self.mime_type,
+                "size_bytes": self.size_bytes, "sha256": self.sha256}  # fmt: skip
 
 
 async def send_reply(
@@ -96,6 +117,7 @@ async def deliver_reply(
     audit_text: str | None = None,
     telegram: TelegramGateway | None = None,
     author: Author | None = None,
+    image: OutboundImage | None = None,
 ) -> tuple[str, uuid.UUID]:
     """Envia `text` pelo canal do hóspede, grava a mensagem de saída e o evento de auditoria.
     Devolve o id externo.
@@ -111,7 +133,8 @@ async def deliver_reply(
     visitante busca (`GET /api/webchat/.../mensagens`).
 
     Devolve o id externo e o id da mensagem gravada. Com `author` (app móvel, D098), a
-    mensagem fica com a origem, a pessoa e o `client_id` do envio.
+    mensagem fica com a origem, a pessoa e o `client_id` do envio. Com `image` (D101), sai a
+    imagem e `text` é a legenda (pode ser vazia).
     """
     async with tenant_session(sessions, tenant_id) as session:
         contact = await session.scalar(
@@ -142,15 +165,22 @@ async def deliver_reply(
     if web_channel is not None:
         delivery = Delivery(f"web-out:{uuid.uuid4()}", "sent", channel_id=web_channel, channel=WEB)
     elif target is not None:
-        delivery = await _send_telegram(telegram, target, text)
+        delivery = await _send_telegram(telegram, target, text, image)
     elif channel is None:
         delivery = Delivery(simulated_external_id(), SIMULATED_STATUS, simulated=True)
     else:
-        delivery = Delivery(await gateway.send_text(channel, (phone or "").removeprefix("+"), text))
+        to = (phone or "").removeprefix("+")
+        external = (
+            await gateway.send_image(channel, to, Media(image.content, image.mime_type), text)
+            if image is not None
+            else await gateway.send_text(channel, to, text)
+        )
+        delivery = Delivery(external)
     message_id = await record_outbound(
         sessions, tenant_id, conversation_id, text, delivery, now=now, event_type=event_type,
         audit_payload=audit_payload, snapshot_hash=snapshot_hash, audit_text=audit_text,
-        author=author,
+        author=author, image=image,
+        kind=MessageKind.IMAGE.value if image is not None else MessageKind.TEXT.value,
     )  # fmt: skip
     if delivery.status == "failed":
         log.warning("entrega_falhou", channel=delivery.channel, motivo=delivery.error)
@@ -162,12 +192,18 @@ async def deliver_reply(
 
 
 async def _send_telegram(
-    telegram: TelegramGateway | None, target: TelegramTarget, text: str
-) -> Delivery:
+    telegram: TelegramGateway | None, target: TelegramTarget, text: str,
+    image: OutboundImage | None = None,
+) -> Delivery:  # fmt: skip
     if telegram is None:
         raise ChannelMissingError("gateway do Telegram não configurado neste processo")
     try:
-        message_id = await telegram.send_message(target.token, target.chat_id, text)
+        if image is not None:
+            message_id = await telegram.send_photo(
+                target.token, target.chat_id, image.content, image.mime_type, text or None
+            )
+        else:
+            message_id = await telegram.send_message(target.token, target.chat_id, text)
     except GatewayError as exc:
         if exc.retryable:
             raise
@@ -193,8 +229,10 @@ async def record_outbound(
     audit_text: str | None,
     author: Author | None = None,
     kind: str = MessageKind.TEXT.value,
+    image: OutboundImage | None = None,
 ) -> uuid.UUID:
-    """Grava a mensagem de saída, avança a conversa, audita e avisa o app (D098)."""
+    """Grava a mensagem de saída, avança a conversa, audita e avisa o app (D098). Com `image`
+    (D101), grava também a `conversation_media` ligada à mensagem, na mesma transação."""
     async with tenant_session(sessions, tenant_id) as session:
         message = Message(
             tenant_id=tenant_id,
@@ -212,6 +250,15 @@ async def record_outbound(
         )
         session.add(message)
         await session.flush()
+        if image is not None:
+            session.add(ConversationMedia(
+                id=image.media_id, tenant_id=tenant_id, conversation_id=conversation_id,
+                message_id=message.id, storage_key=image.storage_key, mime_type=image.mime_type,
+                size_bytes=image.size_bytes, sha256=image.sha256, expires_at=image.expires_at,
+            ))  # fmt: skip
+            extra_media: dict[str, Any] = image.audit()
+        else:
+            extra_media = {}
         await session.execute(
             update(Conversation)
             .where(Conversation.id == conversation_id)
@@ -240,6 +287,7 @@ async def record_outbound(
                 "text": text if audit_text is None else audit_text,
                 "external_id": delivery.external_id,
                 **extra,
+                **extra_media,
             },
         )
         app_events.emit(session, app_events.AppEvent(

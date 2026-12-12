@@ -20,8 +20,8 @@ from app.domain.handoff_card import can_contact, can_set_outcome
 from app.domain.lifecycle import OUT_OF_SERVICE
 from app.domain.notices import reason_label, summary_text
 from app.domain.simulation import is_simulated_phone
-from app.models import AppUser, Booking, Message, Tenant, TenantMember
-from app.models.enums import MessageOrigin
+from app.models import AppUser, Booking, ConversationMedia, Message, Tenant, TenantMember
+from app.models.enums import MessageKind, MessageOrigin
 from app.workers.channels import guest_label
 from app.workers.conversation_desk import sender_type
 from app.workers.handoff_views import (
@@ -131,11 +131,32 @@ def handoff_json(
 # --- Mensagens ------------------------------------------------------------------------------
 
 
-def message_json(message: Message, names: dict[uuid.UUID, str]) -> dict[str, Any]:
+MEDIA_PATH = "/api/v1/app/midias/{id}"
+
+
+def image_json(image: ConversationMedia | None) -> dict[str, Any] | None:
+    """D101: a imagem da mensagem, sempre pelo endpoint autenticado (nunca URL pública)."""
+    if image is None:
+        return None
+    return {
+        "id": str(image.id), "mime_type": image.mime_type, "size_bytes": image.size_bytes,
+        "url": MEDIA_PATH.format(id=image.id), "expired": image.purged_at is not None,
+    }  # fmt: skip
+
+
+def _kind(message: Message) -> str:
+    if message.kind == MessageKind.TEMPLATE:
+        return "template"
+    return "image" if message.kind == MessageKind.IMAGE else "text"
+
+
+def message_json(
+    message: Message, names: dict[uuid.UUID, str], image: ConversationMedia | None = None
+) -> dict[str, Any]:
     return {
         "id": str(message.id), "sender_type": sender_type(message),
         "text": message.body or message.transcript or "", "created_at": iso(message.created_at),
-        "kind": "template" if message.kind == "template" else "text",
+        "kind": _kind(message), "image": image_json(image),
         "sender_name": names.get(message.sent_by_user_id) if message.sent_by_user_id else None,
         "delivery_status": message.delivery_status, "delivery_error": message.delivery_error,
         "via_business_app": message.origin == MessageOrigin.BUSINESS_APP,

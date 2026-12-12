@@ -184,6 +184,7 @@ def _fill(wb: Workbook, data: WorkbookData | None) -> None:
                 TYPE_LABELS[p.property_type] if p.property_type else None,
                 _reais(p.sale_price_cents), _reais(p.monthly_rent_cents),
                 _reais(p.condo_fee_cents), _reais(p.iptu_cents), _yes_no(p.furnished),
+                p.address, p.postal_code,
             ]
             for p in data.properties
     ])  # fmt: skip

@@ -17,6 +17,13 @@ void main() {
     expect(find.text('Minhas'), findsNothing); // filtro só do gestor
   });
 
+  testWidgets('endereço exato da planilha aparece para a equipe (D101)', (tester) async {
+    await pumpLoggedIn(tester, corretor);
+    await tapText(tester, 'Agenda');
+    expect(find.byKey(const Key('endereco-visita')), findsOneWidget);
+    expect(find.text('Rua Guarani, 120, ap. 32 · CEP 11680-000'), findsOneWidget);
+  });
+
   testWidgets('próximos 7 dias inclui as visitas seguintes', (tester) async {
     final env = await pumpLoggedIn(tester, corretor);
     await tapText(tester, 'Agenda');

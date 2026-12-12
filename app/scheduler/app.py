@@ -15,6 +15,7 @@ from app.adapters.factory import (
     build_keyring,
     build_link_checker,
     build_mailer,
+    build_media_storage,
     build_sheet_source,
 )
 from app.core import app_events
@@ -39,6 +40,7 @@ from app.workers import agenda
 from app.workers.app_push import configure_app_events
 from app.workers.calendars import SYNC_EVERY_SECONDS, CalendarService
 from app.workers.handoffs import HandoffService
+from app.workers.media_purge import PURGE_EVERY_SECONDS, run_media_purge
 from app.workers.reminders import ReminderService, reminder_due
 from app.workers.reports import ReportService, report_due
 from app.workers.retention import RETENTION_CHECK_SECONDS, run_retention
@@ -159,8 +161,12 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
     async def recover() -> int:
         return await reschedule_stuck(ops_engine, queue)
 
+    media_storage = build_media_storage(settings)
+
     async def purge_demos() -> int:
-        return await purge_sales_demos(redis, ops_engine, sessions, now=datetime.now(UTC))
+        return await purge_sales_demos(
+            redis, ops_engine, sessions, now=datetime.now(UTC), storage=media_storage
+        )
 
     async def expire_holds() -> int:
         """D085: pré-agendamento vencido sem confirmação do corretor vira `expired`."""
@@ -174,6 +180,10 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
         return await run_retention(
             redis, ops_engine, sessions, now=datetime.now(UTC), days=settings.retention_days
         )
+
+    async def purge_media() -> int:
+        """D101: imagens do chat vencidas (MEDIA_RETENTION_DAYS) saem do disco."""
+        return await run_media_purge(ops_engine, sessions, media_storage, now=datetime.now(UTC))
 
     async def remind_all() -> int:
         return await send_daily_reminders(redis, ops_engine, reminders)
@@ -189,6 +199,7 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
         Job("planilha_google", SYNC_EVERY_SECONDS, sync_sheets),
         Job("limpeza_demo", DEMO_PURGE_CHECK_SECONDS, purge_demos),
         Job("retencao", RETENTION_CHECK_SECONDS, retain),
+        Job("expurgo_midias", PURGE_EVERY_SECONDS, purge_media),
         Job("pre_agendamentos", HOLD_EXPIRY_EVERY_SECONDS, expire_holds),
     ]
     scheduler = Scheduler(redis, jobs)

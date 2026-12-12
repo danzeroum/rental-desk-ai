@@ -18,13 +18,16 @@ from typing import Any, Final
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from sqlalchemy import select
+from starlette.datastructures import UploadFile
 
+from app.api.media_http import image_response, read_capped
 from app.core import app_events
 from app.core.logging import get_logger
+from app.domain import media
 from app.domain.app_rules import WHATSAPP_WINDOW, refusal
 from app.domain.handoff_card import channel_label
 from app.domain.simulation import is_simulated_phone
-from app.models import AppUser, Message, TenantMember
+from app.models import AppUser, ConversationMedia, Message, TenantMember
 from app.models.enums import MessageKind, MessageOrigin
 from app.web.common import SESSION_COOKIE, auth, local_time, redirect, render, verify_csrf
 from app.web.context import ManagerCtx, TenantContext, TenantCtx
@@ -49,8 +52,13 @@ AUTHOR_LABELS: Final = {
 MSG_SENT: Final = "Mensagem enviada."
 MSG_CARD_SENT: Final = "Ficha enviada."
 MSG_TEMPLATE_SENT: Final = "Modelo enviado."
+MSG_IMAGE_SENT: Final = "Imagem enviada."
 MSG_REASSIGNED: Final = "Passagem reatribuída."
 MSG_FAILED: Final = "O canal recusou a mensagem: ela ficou marcada como não entregue."
+NOTICES: Final = {
+    "enviada": MSG_SENT, "ficha": MSG_CARD_SENT, "modelo": MSG_TEMPLATE_SENT,
+    "imagem": MSG_IMAGE_SENT, "reatribuida": MSG_REASSIGNED, "falhou": MSG_FAILED,
+}  # fmt: skip
 
 
 def _show(raw: str) -> str:
@@ -67,7 +75,18 @@ def _uuid(raw: object, field: str) -> uuid.UUID:
 # --- Montagem da conversa aberta ----------------------------------------------------------------
 
 
-def _timeline_item(message: Message, names: dict[uuid.UUID, str], guest: str) -> dict[str, Any]:
+def _image(record: ConversationMedia | None) -> dict[str, Any] | None:
+    """D101: imagem pelo endpoint autenticado do painel; expurgada vira o aviso."""
+    if record is None:
+        return None
+    return {"url": f"/painel/midias/{record.id}", "expired": record.purged_at is not None,
+            "notice": media.PURGED_NOTICE}  # fmt: skip
+
+
+def _timeline_item(
+    message: Message, names: dict[uuid.UUID, str], guest: str,
+    record: ConversationMedia | None = None,
+) -> dict[str, Any]:  # fmt: skip
     kind = sender_type(message)
     side = {"lead": "cliente", "assistant": "ia"}.get(kind, "equipe")
     if message.origin == MessageOrigin.BUSINESS_APP:
@@ -82,6 +101,7 @@ def _timeline_item(message: Message, names: dict[uuid.UUID, str], guest: str) ->
         "template": message.kind == MessageKind.TEMPLATE.value,
         "failed": message.delivery_status == "failed", "error": message.delivery_error,
         "simulated": message.delivery_status == "simulated",
+        "image": _image(record),
     }  # fmt: skip
 
 
@@ -107,7 +127,9 @@ async def _conversation_part(
     muted = conv.conversation.muted_until
     return {
         "conv": conv,
-        "timeline": [_timeline_item(m, page.names, guest) for m in page.items],
+        "timeline": [
+            _timeline_item(m, page.names, guest, page.media.get(m.id)) for m in page.items
+        ],
         "has_more": page.has_more,
         "window": {
             "applies": window.applies, "open": window.can_send_freeform,
@@ -145,7 +167,7 @@ async def pane_context(
     return {
         "r": cards[0], "handoff_id": handoff_id, "conversation_id": row.handoff.conversation_id,
         "show": show, "outcomes": OUTCOME_LABELS, "notice": notice, "error": error,
-        "draft": draft, "client_id": client_id or uuid.uuid4(),
+        "draft": draft, "client_id": client_id or uuid.uuid4(), "image_client_id": uuid.uuid4(),
         "team": await _team(ctx) if ctx.is_manager else [],
         **part,
     }  # fmt: skip
@@ -212,9 +234,7 @@ async def queue_fragment(
 async def conversation_page(
     request: Request, handoff_id: uuid.UUID, ctx: TenantCtx, show: str = "abertas", ok: str = ""
 ) -> Response:
-    notices = {"enviada": MSG_SENT, "ficha": MSG_CARD_SENT, "modelo": MSG_TEMPLATE_SENT,
-               "reatribuida": MSG_REASSIGNED, "falhou": MSG_FAILED}  # fmt: skip
-    pane = await pane_context(ctx, handoff_id, show=_show(show), notice=notices.get(ok))
+    pane = await pane_context(ctx, handoff_id, show=_show(show), notice=NOTICES.get(ok))
     if pane["notice"] == MSG_FAILED:
         pane["notice"], pane["error"] = None, MSG_FAILED
     return await _page(ctx, _show(show), pane)
@@ -288,15 +308,14 @@ async def _act(
         return redirect(
             f"/painel/passagens/{handoff_id}?show={show}&ok={'falhou' if failed else ok}"
         )
-    notices = {"enviada": MSG_SENT, "ficha": MSG_CARD_SENT, "modelo": MSG_TEMPLATE_SENT}
     return await pane_response(
         ctx, handoff_id, partial=True, status_code=status.HTTP_200_OK, show=show,
-        notice=None if failed else notices[ok], error=MSG_FAILED if failed else None,
+        notice=None if failed else NOTICES[ok], error=MSG_FAILED if failed else None,
     )  # fmt: skip
 
 
 async def _failed(desk: Desk, message_id: uuid.UUID) -> bool:
-    message, _ = await desk.message(message_id)
+    message, _, _ = await desk.message(message_id)
     return message.delivery_status == "failed"
 
 
@@ -310,6 +329,30 @@ async def send_text(request: Request, conversation_id: uuid.UUID, ctx: TenantCtx
         return await desk.send_text(conversation_id, text, client_id)
 
     return await _act(request, ctx, conversation_id, form, action=action, ok="enviada")
+
+
+@router.post("/conversas/{conversation_id}/imagem")
+async def send_image(request: Request, conversation_id: uuid.UUID, ctx: TenantCtx) -> Response:
+    """D101: imagem (multipart, campo `imagem`) com legenda opcional, pela mesma regra do app."""
+    form = await verify_csrf(request)
+    client_id = _uuid(form.get("client_id"), "client_id")
+    upload = form.get("imagem")
+    content = await read_capped(upload) if isinstance(upload, UploadFile) else b""
+    caption = str(form.get("legenda", ""))[:2000]
+
+    async def action(desk: Desk) -> uuid.UUID:
+        return await desk.send_image(conversation_id, content, caption, client_id)
+
+    return await _act(request, ctx, conversation_id, form, action=action, ok="imagem")
+
+
+@router.get("/midias/{media_id}")
+async def media_file(media_id: uuid.UUID, ctx: TenantCtx) -> Response:
+    """D101: a imagem só por aqui (sessão + RLS + quem lê a conversa), sem cache nenhum."""
+    found = await (await panel_desk(ctx)).media_file(media_id)
+    if found.record.purged_at is not None:
+        raise HTTPException(status.HTTP_410_GONE, media.PURGED_NOTICE)
+    return image_response(found.content, found.record.mime_type)
 
 
 @router.post("/conversas/{conversation_id}/modelo")

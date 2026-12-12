@@ -10,11 +10,13 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
 import '../core/config.dart';
 import '../core/errors.dart';
+import '../core/media.dart';
 import '../core/network/sse.dart';
 import '../core/security/pii.dart';
 import '../core/storage/secure_store.dart';
@@ -59,6 +61,9 @@ ApiException toApiException(Object error) {
       403 => ErrorCodes.forbidden,
       404 => ErrorCodes.notFound,
       409 => ErrorCodes.conflict,
+      410 => ErrorCodes.mediaPurged,
+      413 => ErrorCodes.mediaTooLarge,
+      415 => ErrorCodes.mediaUnsupportedType,
       422 => ErrorCodes.validation,
       _ => ErrorCodes.server,
     };
@@ -95,6 +100,8 @@ class HttpAppApi implements AppApi {
             await _refreshOnce();
             request.extra['retried'] = true;
             request.headers['Authorization'] = 'Bearer ${tokens.access}';
+            // Multipart (imagem) não pode ser enviado duas vezes: o reenvio leva uma cópia.
+            if (request.data is FormData) request.data = (request.data as FormData).clone();
             handler.resolve(await _dio.fetch<dynamic>(request));
           } on ApiException {
             handler.next(error);
@@ -288,6 +295,48 @@ class HttpAppApi implements AppApi {
       data: {'property_code': propertyCode},
     ),
     (d) => ChatMessage.fromJson(_map(d)),
+  );
+
+  @override
+  Future<ChatMessage> sendImage(
+    String conversationId,
+    Uint8List bytes, {
+    required String clientId,
+    String? caption,
+  }) {
+    final mime = sniffImage(bytes) ?? 'application/octet-stream';
+    final name = 'imagem.${mime.split('/').last}';
+    return _call(
+      () => _dio.post<dynamic>(
+        '/conversas/$conversationId/mensagens/imagem',
+        data: FormData.fromMap({
+          'client_id': clientId,
+          if (caption != null && caption.trim().isNotEmpty) 'caption': caption.trim(),
+          'file': MultipartFile.fromBytes(
+            bytes,
+            filename: name,
+            contentType: DioMediaType.parse(mime),
+          ),
+        }),
+        options: Options(sendTimeout: const Duration(seconds: 60)),
+      ),
+      (d) => ChatMessage.fromJson(_map(d)),
+    );
+  }
+
+  /// Só pelo id, dentro da API (nunca seguimos uma URL de fora). Dio não tem cache em disco:
+  /// os bytes vivem só na memória de quem os mostra.
+  @override
+  Future<Uint8List> imageBytes(String imageId) => _call(
+    () => _dio.get<List<int>>(
+      '/midias/${Uri.encodeComponent(imageId)}',
+      options: Options(
+        responseType: ResponseType.bytes,
+        headers: {'Cache-Control': 'no-store'},
+        receiveTimeout: const Duration(seconds: 60),
+      ),
+    ),
+    (d) => Uint8List.fromList(d as List<int>),
   );
 
   @override

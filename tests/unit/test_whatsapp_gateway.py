@@ -217,3 +217,29 @@ async def test_error_without_json_body_still_raises() -> None:
     with pytest.raises(GatewayError) as info:
         await gateway(handler).send_text(CHANNEL, "5511999990000", "Olá")
     assert info.value.meta_code is None and str(info.value) == "API respondeu 400"
+
+
+async def test_send_image_uploads_bytes_and_never_sends_a_link() -> None:
+    """D101: a imagem (já limpa) sobe para a Cloud API (`/media`) e a mensagem leva só o id;
+    nenhuma URL nossa (privada, atrás de login) vai para a Meta."""
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        if request.url.path.endswith("/media"):
+            return httpx2.Response(200, json={"id": "media-777"})
+        return httpx2.Response(200, json={"messages": [{"id": "wamid.IMG"}]})
+
+    content = b"\xff\xd8\xff\xe0" + b"x" * 64
+    image = Media(content=content, mime_type="image/jpeg")
+    sent = await gateway(handler).send_image(CHANNEL, "5511999990000", image, "Fachada")
+    assert sent == "wamid.IMG"
+    upload, message = seen
+    assert str(upload.url) == f"{BASE}/123/media"
+    assert upload.headers["content-type"].startswith("multipart/form-data")
+    assert content in upload.content and b'name="messaging_product"' in upload.content
+    assert str(message.url) == f"{BASE}/123/messages"
+    body = json.loads(message.content)
+    assert body["type"] == "image"
+    assert body["image"] == {"id": "media-777", "caption": "Fachada"}
+    assert "link" not in message.content.decode() and "http" not in json.dumps(body["image"])

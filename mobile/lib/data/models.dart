@@ -391,6 +391,38 @@ enum DeliveryStatus {
       DeliveryStatus.values.where((s) => s.name == v).firstOrNull;
 }
 
+/// D101: imagem enviada pela equipe. Nunca há URL pública: [url] é o endpoint autenticado
+/// (Bearer) e os bytes ficam só em memória. Expurgada pela retenção → [expired] e sem bytes.
+class ChatImage {
+  const ChatImage({
+    required this.id,
+    required this.mimeType,
+    required this.sizeBytes,
+    required this.url,
+    this.expired = false,
+  });
+
+  factory ChatImage.fromJson(Map<String, dynamic> j) => ChatImage(
+    id: j['id'] as String,
+    mimeType: j['mime_type'] as String,
+    sizeBytes: j['size_bytes'] as int? ?? 0,
+    url: j['url'] as String,
+    expired: j['expired'] as bool? ?? false,
+  );
+
+  final String id, mimeType, url;
+  final int sizeBytes;
+  final bool expired;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'mime_type': mimeType,
+    'size_bytes': sizeBytes,
+    'url': url,
+    'expired': expired,
+  };
+}
+
 class ChatMessage {
   const ChatMessage({
     required this.id,
@@ -402,6 +434,7 @@ class ChatMessage {
     this.delivery,
     this.deliveryError,
     this.viaBusinessApp = false,
+    this.image,
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
@@ -414,6 +447,7 @@ class ChatMessage {
     delivery: DeliveryStatus.tryParse(j['delivery_status'] as String?),
     deliveryError: j['delivery_error'] as String?,
     viaBusinessApp: j['via_business_app'] as bool? ?? false,
+    image: j['image'] == null ? null : ChatImage.fromJson(j['image'] as Map<String, dynamic>),
   );
 
   final String id, text, kind;
@@ -425,6 +459,9 @@ class ChatMessage {
   /// Eco do app WhatsApp Business (coexistência): resposta da equipe fora do Assistente Certo.
   final bool viaBusinessApp;
 
+  /// Só em `kind == 'image'` (D101).
+  final ChatImage? image;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'sender_type': sender.name,
@@ -435,6 +472,7 @@ class ChatMessage {
     'delivery_status': delivery?.name,
     'delivery_error': deliveryError,
     'via_business_app': viaBusinessApp,
+    'image': image?.toJson(),
   };
 }
 
@@ -579,6 +617,8 @@ class Visit {
     this.propertyTitle,
     this.neighborhood,
     this.mapsQuery,
+    this.address,
+    this.postalCode,
     this.holdExpiresAt,
     this.conversationId,
     this.handoffId,
@@ -596,6 +636,8 @@ class Visit {
     propertyTitle: j['property_title'] as String?,
     neighborhood: j['neighborhood'] as String?,
     mapsQuery: j['maps_query'] as String?,
+    address: j['address'] as String?,
+    postalCode: j['postal_code'] as String?,
     holdExpiresAt: _dt(j['hold_expires_at']),
     conversationId: j['conversation_id'] as String?,
     handoffId: j['handoff_id'] as String?,
@@ -609,8 +651,12 @@ class Visit {
   final PersonRef broker;
   final String? propertyCode, propertyTitle, neighborhood;
 
-  /// Texto de busca no mapa (bairro + cidade): a planilha não tem endereço do imóvel.
+  /// Texto de busca no mapa: endereço + bairro + CEP quando a planilha tem endereço (D101);
+  /// senão título + bairro.
   final String? mapsQuery;
+
+  /// Endereço exato e CEP: só para a equipe (o cliente vê bairro e cidade).
+  final String? address, postalCode;
   final DateTime? holdExpiresAt;
   final String? conversationId, handoffId, guestName;
   final bool canAct;
@@ -625,6 +671,8 @@ class Visit {
     'property_title': propertyTitle,
     'neighborhood': neighborhood,
     'maps_query': mapsQuery,
+    'address': address,
+    'postal_code': postalCode,
     'hold_expires_at': _iso(holdExpiresAt),
     'conversation_id': conversationId,
     'handoff_id': handoffId,
@@ -646,6 +694,8 @@ class PropertySummary {
     this.priceLabel,
     this.modalities = const [],
     this.highlights = const [],
+    this.address,
+    this.postalCode,
   });
   factory PropertySummary.fromJson(Map<String, dynamic> j) => PropertySummary(
     code: j['code'] as String,
@@ -657,6 +707,8 @@ class PropertySummary {
     priceLabel: j['price_label'] as String?,
     modalities: ((j['modalities'] as List?) ?? const []).cast<String>(),
     highlights: ((j['highlights'] as List?) ?? const []).cast<String>(),
+    address: j['address'] as String?,
+    postalCode: j['postal_code'] as String?,
   );
   final String code, title;
   final String? neighborhood, typeLabel;
@@ -665,6 +717,9 @@ class PropertySummary {
   /// "Diárias a partir de R$ 650" — formatado pelo servidor a partir da planilha aprovada.
   final String? priceLabel;
   final List<String> modalities, highlights;
+
+  /// D101: endereço e CEP, só para a equipe.
+  final String? address, postalCode;
 
   Map<String, dynamic> toJson() => {
     'code': code,
@@ -676,6 +731,8 @@ class PropertySummary {
     'price_label': priceLabel,
     'modalities': modalities,
     'highlights': highlights,
+    'address': address,
+    'postal_code': postalCode,
   };
 }
 

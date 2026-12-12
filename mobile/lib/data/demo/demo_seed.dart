@@ -130,6 +130,8 @@ void seedDemoData(DemoServer s) {
       maxGuests: 6,
       dailyCents: 48000,
       beachMeters: 30,
+      address: 'Rua Guarani, 120, ap. 32',
+      postalCode: '11680-000',
     ),
     DemoProperty(
       tenantId: tenantRiviera,

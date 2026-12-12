@@ -40,6 +40,9 @@ CODES: Final[dict[str, tuple[int, str]]] = {
     "HANDOFF_NOT_ASSUMED": (409, "Assuma a passagem antes."),
     "WHATSAPP_WINDOW_EXPIRED": (422, "Passaram 24 h: só modelo aprovado pela Meta."),
     "VALIDATION_ERROR": (422, "Confira os dados enviados."),
+    "MEDIA_TOO_LARGE": (413, "A imagem passa de 5 MB. Envie uma foto menor."),
+    "MEDIA_UNSUPPORTED_TYPE": (415, "Envie uma imagem JPG, PNG ou WebP."),
+    "MEDIA_PURGED": (410, "Imagem removida pela política de retenção."),
     "CONFLICT": (409, "Não foi possível: a situação mudou. Atualize a tela."),
 }
 """Código → (HTTP, mensagem padrão). Nada fora desta tabela sai pela API do app."""
