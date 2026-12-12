@@ -5,10 +5,10 @@ Decisão de adoção: `docs/DECISIONS.md`, D104. Data: 12/12/2026.
 
 | Artefato | O que é |
 |---|---|
-| `docs/pse/laudo-pse.json` | laudo da rodada final sobre o commit `b4df9e5` (estática + Trabalho A ativo + navegador), validado contra `laudo-pse-1.0`, sem dado pessoal |
+| `docs/pse/laudo-pse.json` | laudo da rodada final sobre o commit `df2e7d5` (estática + Trabalho A ativo + navegador), validado contra `laudo-pse-1.0`, sem dado pessoal |
 | `docs/pse/resultado.sarif` | o mesmo laudo em SARIF 2.1.0 (`pse sarif`), validado contra o schema oficial |
 | `docs/pse/evidence-bundle.json` | `evidence-bundle/v1-draft` gerado por `pse/adapters/evidence_bundle_v1.py`. A rodada foi local (`local_execution: true`, máquina do agente, não runner de CI), e o adapter rebaixa todas as 58 asserções para `not_assessed`. É o comportamento correto do contrato: evidência local não vale como verde |
-| `docs/pse/evidence-context.json` | contexto do bundle: repositório, commit e árvore auditados (`b4df9e5`), hash do alvo e do escopo, e como cada um foi calculado |
+| `docs/pse/evidence-context.json` | contexto do bundle: repositório, commit e árvore auditados (`df2e7d5`), hash do alvo e do escopo, e como cada um foi calculado |
 | `docs/pse/triagem.yaml` | um item por achado, com classe, motivo e prova; lido pelo portão |
 | `docs/pse/model-card.yaml` | o que o LLM faz e o que **não** decide (E-07) |
 | `tests/qa/pse-config.yaml`, `tests/qa/catalog.yaml`, `tests/qa/consent-model.yaml` | configuração, catálogo vivo de dados pessoais, modelo de consentimento |
@@ -34,14 +34,23 @@ As camadas 2 a 4 precisam da API no ar e são reexecutadas na mão a cada audito
 
 ## 2. Antes → Depois
 
-| | Antes (código do PR #53) | Depois (este PR) |
-|---|---|---|
-| Achados | **64**: 4 CRÍTICO, 59 ALTO, 1 MÉDIO | **48**: 3 CRÍTICO, 44 ALTO, 1 MÉDIO |
-| Checks executados | 37 | 45 |
-| Indeterminados | 16 (8 de navegador, sem o Chromium apontado) | 8 (todos sem superfície no produto) |
-| Pulados (sem superfície) | 5 | 5 |
-| Veredito da suíte | violação (exit 10) | violação (exit 10): 3 CRÍTICOS de DPA aguardam ratificação humana |
-| Portão do projeto (`make pse-check`) | não existia | **verde**: 48 de 48 achados triados, com prova |
+| | Antes (código do PR #53) | PR #54 inicial (`5a2332b`) | Depois do ajuste de 12/12 (`df2e7d5`) |
+|---|---|---|---|
+| Achados | **64**: 4 CRÍTICO, 59 ALTO, 1 MÉDIO | **48**: 3 CRÍTICO, 44 ALTO, 1 MÉDIO | **48**: 3 CRÍTICO, 44 ALTO, 1 MÉDIO |
+| Checks executados | 37 | 45 | 45 |
+| Indeterminados | 16 (8 de navegador, sem o Chromium apontado) | 8 (sem superfície) | 8 (7 N/A e S-07 ratificado) |
+| Pulados (sem superfície) | 5 | 5 | 5 |
+| Aceites de risco ratificados | — | 0 de 15 (pendentes) | **15 de 15** (com prazo de revisão) |
+| Portão (`make pse-check`) | não existia | verde, 48/48 triados | verde: 48/48 triados, 0 órfãos, 0 aceites sem ratificação ou vencidos |
+
+O ajuste de 12/12 não mudou a contagem, e isso é o esperado:
+
+- `privacy_notice_id`, os prazos de guarda e o expurgo do `audit_log` nunca foram achados da
+  suíte. Eram pendências desta triagem.
+- O transcritor continua no manifesto porque roda em produção. `TRANSCRIBER_PROVIDER=fake` é
+  recusado em `app/core/config.py`, e todo áudio passa por `app/workers/processor.py`.
+- Os 3 CRÍTICOS de DPA são reais até os termos serem aceitos. Estão ratificados, mas não
+  silenciados.
 
 O "Antes" já usava os arquivos declaratórios novos (catálogo, manifesto, consentimento, model
 card), pois sem eles a suíte só devolve indeterminado. Os primeiros rascunhos vieram
@@ -66,9 +75,9 @@ Legenda:
 - **PASS**: executado, sem achado.
 - **FP**: falso positivo, com prova de código e teste em `triagem.yaml`.
 - **ACEITE**: aceite técnico sem risco ao titular.
-- **RISCO**: aceite de risco que **depende da sua ratificação**.
+
 - **N/A**: sem superfície no produto.
-- **LACUNA**: decisão de produto pendente.
+- **RISCO ratificado**: aceite de risco ratificado pelo dono do produto, com prazo de revisão (seção 7).
 
 Entre parênteses, o número de achados.
 
@@ -113,11 +122,11 @@ Entre parênteses, o número de achados.
 | S-01 | BOLA/IDOR — recurso de titular sem assertOwnership | PASS (0) | PASS (0) | PASS |
 | S-02 | Rate limit + paginacao por cursor (anti-extracao em massa) | FAIL (1) | PASS (0) | PASS |
 | S-03 | Erros e webhooks sem PII no payload | PASS (0) | PASS (0) | PASS |
-| S-04 | Manifesto de terceiros — host externo registrado com DPA | FAIL (34) | FAIL (33) | RISCO (3) + FP (30) |
+| S-04 | Manifesto de terceiros — host externo registrado com DPA | FAIL (34) | FAIL (33) | RISCO ratificado (3, go-live bloqueado) + FP (30) |
 | S-05 | Payload minimo de egresso — schema por destino, PII proibida | FAIL (12) | PASS (0) | PASS |
 | S-06 | Chave por parceiro — nenhuma API key global/hardcoded | PASS (0) | PASS (0) | PASS |
-| S-07 | Propagacao de finalidade (X-Purpose) + log de auditoria estruturado | INDET (0) | INDET (0) | LACUNA (ratificar) |
-| S-08 | Transferencia internacional exige base declarada no manifesto | FAIL (10) | FAIL (10) | RISCO |
+| S-07 | Propagacao de finalidade (X-Purpose) + log de auditoria estruturado | INDET (0) | INDET (0) | RISCO ratificado (v1.x, revisão 2027-06-12) |
+| S-08 | Transferencia internacional exige base declarada no manifesto | FAIL (10) | FAIL (10) | RISCO ratificado (revisão 2027-03-12) |
 | S-09 | Token sensivel persistido no cliente | PASS (0) | PASS (0) | PASS |
 | S-10 | Injecao de prompt (instrucao, invisivel, flooding) | PASS (0) | PASS (0) | PASS |
 | S-11 | Saida do modelo em sink perigoso sem validacao | PASS (0) | PASS (0) | PASS |
@@ -176,28 +185,25 @@ Entre parênteses, o número de achados.
   - S-12: não há contrato OpenAPI versionado.
   - S-22: a finalidade não entra pela requisição. Ver S-07.
 
-## 7. Itens para sua ratificação (não fiz merge por causa deles)
+## 7. Ratificações do dono do produto (12/12/2026)
 
-1. **DPA com 3 provedores obrigatórios (S-04 CRÍTICO ×3):** Meta (WhatsApp Cloud API), o
-   provedor de LLM e o de transcrição. O manifesto diz `dpa_signed: false` porque é o fato
-   (`docs/lancamento.md`, item 7). Para fechar: assinar ou aceitar os DPAs, guardar em
-   `docs/juridico/` e trocar para `dpa_signed: true` com `dpa_path`.
-2. **Transferência internacional (S-08 ×10):** provedores fora do Brasil sem base do Art. 33
-   declarada (cláusulas-padrão da ANPD, Res. CD/ANPD 19/2024). A política de privacidade já
-   informa a transferência. Para fechar: declarar `transfer_basis` no manifesto depois do
-   jurídico.
-3. **S-07 — finalidade por requisição:** a auditoria registra evento, ator e ids, mas não a
-   finalidade de cada leitura (não há `X-Purpose`). Decidir se a 1.x adota isso, o que também
-   destrava a S-22.
-4. **Prazos sem número no SPEC** (registrados no catálogo com `retention_years: 0` e nota):
-   - registro de consentimento revogado (guardado como prova, Art. 8º §2º);
-   - conta da equipe (`app_user`), enquanto durar o vínculo.
+Ratificado por **Daniel Lau Pereira Soares** em 2026-12-12. Registro em `docs/pse/triagem.yaml`,
+campo `ratificacao`, e em `docs/DECISIONS.md`, D105. O portão reprova aceite sem ratificação
+completa e, no `make pse-check`, aceite com prazo de revisão vencido.
 
-   Definir com o advogado.
-5. **`audit_log` sem expurgo automático:** o SPEC fala em 5 anos ("a confirmar com advogado"),
-   mas não há job que apague a trilha vencida. Hoje ela só cresce.
-6. **`conversation.privacy_notice_id` nunca é preenchido:** a versão do aviso viaja no link
-   enviado (RF02), mas a coluna fica nula. Decidir entre preencher e remover.
+| Aceite | Itens | Status | Revisão |
+|---|---|---|---|
+| DPA pendente (Meta WhatsApp, provedor de LLM, transcrição) | S-04 CRÍTICO ×3 | Temporário, **com condição bloqueante de go-live**: nenhum tráfego real da imobiliária piloto antes de `dpa_signed: true` com data e evidência no manifesto | **2027-01-11** |
+| Transferência internacional sem base do Art. 33 (Res. CD/ANPD 19/2024) | S-08 ×10 | Formal, com prazo. SCCs dos provedores e transparência no aviso de privacidade | **2027-03-12** |
+| Finalidade por requisição de leitura | S-07 (indeterminado) | Formal para a v1.x: cada rota tem finalidade única, inventariada no catálogo | **2027-06-12** |
+| `audit_log` sem expurgo automático | sem achado (`aceites_sem_achado`) | Formal para a v1.0: trilha sem PII (`test_bateria_lgpd.py`), prazo-alvo de 5 anos no SPEC §9 | **2027-06-12** |
+
+**Resolvido neste ajuste:**
+
+- **`conversation.privacy_notice_id`:** cada conversa nova grava a versão vigente do aviso,
+  provado por `tests/integration/test_privacy_notice_link.py`.
+- **Prazos de guarda:** opt-out, consentimento revogado e cadastro da equipe desligada ficam
+  com 5 anos (SPEC §9 e catálogo). Os expurgos automáticos estão planejados para a v1.x.
 
 ## 8. Como manter
 

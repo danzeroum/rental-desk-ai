@@ -4,9 +4,9 @@
   "suite_commit": "b5ed2a67b82c8a24f3764006b7ac1572a3314240",
   "subject": {
     "repository": "danzeroum/rental-desk-ai",
-    "commit": "b4df9e5b64303548e2ee38778f1eef970dc81e24",
-    "tree_hash": "d541e9a06b3cf94baed83f9d1f12c2b5cdd5be17",
-    "target_lock_hash": "sha256:042530ec283a571d89e584886b0053a4b893f4865c696baba2a3a6590f0337f3",
-    "scope_fingerprint": "sha256:8acb52995e6a5fc71c81ddf2bbb06c55b0d9e33ce961a42505b4e20a7943693c"
+    "commit": "df2e7d511d7fad0fff0b03a37fd1f1cd36b3b2bd",
+    "tree_hash": "7bcbb515a761b5daa2be9936d09979b6b25be354",
+    "target_lock_hash": "sha256:d1dac4b4e8fdf5b49a9408e3eb9c01359df0dff8be75ca2450fb197e8d535a68",
+    "scope_fingerprint": "sha256:d7b533268967a0644144686cfe02e5443177ef4871d41f45182978bcd41a1a9b"
   }
 }

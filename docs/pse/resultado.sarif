@@ -2734,6 +2734,16 @@
             {
               "level": "warning",
               "message": {
+                "text": "FORA DE ALCANCE — linguagem .sarif (linguagem nao reconhecida): 1 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".sarif (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
                 "text": "FORA DE ALCANCE — linguagem .mako (linguagem nao reconhecida): 1 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
               },
               "properties": {
@@ -2787,7 +2797,7 @@
       "properties": {
         "veredito": "violacao",
         "catalog_hash": "c5e0c2573812efdd8d07def79e700545102f69654bbd5c421acc320d4eeaeab0",
-        "repo_commit": "b4df9e5b64303548e2ee38778f1eef970dc81e24",
+        "repo_commit": "df2e7d511d7fad0fff0b03a37fd1f1cd36b3b2bd",
         "checks_executados": [
           "E-00",
           "E-04",

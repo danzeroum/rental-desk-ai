@@ -5,9 +5,9 @@
     "suite_version": "0.24.0",
     "schema_version": "laudo-pse-1.0",
     "catalog_hash": "c5e0c2573812efdd8d07def79e700545102f69654bbd5c421acc320d4eeaeab0",
-    "repo_commit": "b4df9e5b64303548e2ee38778f1eef970dc81e24",
-    "config_fingerprint": "8acb52995e6a5fc71c81ddf2bbb06c55b0d9e33ce961a42505b4e20a7943693c",
-    "timestamp_utc": "2026-12-12T12:22:15Z",
+    "repo_commit": "df2e7d511d7fad0fff0b03a37fd1f1cd36b3b2bd",
+    "config_fingerprint": "d7b533268967a0644144686cfe02e5443177ef4871d41f45182978bcd41a1a9b",
+    "timestamp_utc": "2026-12-12T13:04:03Z",
     "modo": "pse_active",
     "autorizacao": {
       "attested_by": "danzeroum (dono do repositorio; pedido de auditoria de 2026-12-12)",
@@ -165,7 +165,7 @@
     "lidos": [
       {
         "linguagem": "Python",
-        "arquivos": 428,
+        "arquivos": 429,
         "ferramenta": "ast (stdlib)"
       },
       {
@@ -190,7 +190,7 @@
       },
       {
         "linguagem": "JSON",
-        "arquivos": 6,
+        "arquivos": 9,
         "ferramenta": "PyYAML"
       },
       {
@@ -275,6 +275,10 @@
         "arquivos": 1
       },
       {
+        "linguagem": ".sarif (linguagem nao reconhecida)",
+        "arquivos": 1
+      },
+      {
         "linguagem": ".mako (linguagem nao reconhecida)",
         "arquivos": 1
       },
@@ -295,7 +299,7 @@
         "arquivos": 1
       }
     ],
-    "arquivos_fora_de_alcance": 158,
+    "arquivos_fora_de_alcance": 159,
     "arquivos_em_alcance_parcial": 0,
     "nota": "AUSENCIA DE ACHADO NAS LINGUAGENS ACIMA NAO E ATESTADO DE CONFORMIDADE: a suite nao tem parser para elas e nao leu nenhum desses arquivos. Este bloco existe porque um laudo silencioso sobre o que nao foi olhado e indistinguivel de um laudo que olhou e nao achou nada."
   },
@@ -506,7 +510,7 @@
       "presente": true
     },
     "observacao_de_rede": {
-      "url": "http://127.0.0.1:8772",
+      "url": "http://127.0.0.1:8773",
       "engine": "chromium",
       "observou": true,
       "motivo_de_ausencia": null,
@@ -522,7 +526,7 @@
           "sameSite": "Lax"
         }
       ],
-      "superficie_observada": "http://127.0.0.1:8772",
+      "superficie_observada": "http://127.0.0.1:8773",
       "nota_de_superficie": "Os checks dinamicos observaram ESTE endereco. Nenhuma outra rota da mesma origem foi carregada: ausencia de achado aqui nao diz nada sobre elas. Para cobrir outra superficie, rode de novo com `base_url` apontando para ela.",
       "artefato_declarado": "nao_declarado",
       "servidor_de_desenvolvimento": false,
@@ -1325,5 +1329,5 @@
       ]
     }
   ],
-  "duracao_s": 28.65
+  "duracao_s": 29.02
 }
