@@ -4,6 +4,7 @@ library;
 
 import 'dart:async';
 
+import 'package:assistente_certo/app/providers.dart';
 import 'package:assistente_certo/app/push_navigation.dart';
 import 'package:assistente_certo/core/push.dart';
 import 'package:assistente_certo/core/push_fcm.dart';
@@ -272,6 +273,33 @@ void main() {
       await pumpEventQueue();
       expect(env.server.devices, isEmpty); // sem sessão, nada é registrado
     });
+
+    test(
+      'gestor encerra as sessões: servidor apaga o aparelho; novo login registra de novo',
+      () async {
+        final c = env.container();
+        final auth = c.read(authControllerProvider.notifier);
+        await login();
+        await pumpEventQueue();
+        expect(env.server.devices.keys, ['fake-device-token']);
+
+        final rita = env.server.verifyTotp(
+          (env.server.login(gestor, demoPassword) as MfaRequired).mfaToken,
+          demoTotpCode,
+        ) as TokenPair;
+        env.server.revokeSessions(rita.accessToken, 'usr_carlos');
+        expect(env.server.devices, isEmpty); // D103: revogar leva junto o push da pessoa
+        c.read(sessionBusProvider).end(); // o que o `sessao.revogada` faz no app
+        await pumpEventQueue();
+        expect(c.read(authControllerProvider), isA<SignedOut>());
+
+        await auth.login(corretor, demoPassword);
+        await auth.verifyTotp(demoTotpCode);
+        await pumpEventQueue();
+        expect(env.server.devices.keys, ['fake-device-token']); // sem bloqueio residual
+        expect(env.server.devices['fake-device-token']?.$1, 'usr_carlos');
+      },
+    );
 
     test('sem permissão (token nulo): nada vai ao servidor', () async {
       env.push.token = null;

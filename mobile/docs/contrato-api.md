@@ -35,7 +35,7 @@ código com outro HTTP, campo faltando ou sobrando quebram o teste). Mudou aqui,
 | 401 | `INVALID_TOTP` | código do autenticador errado |
 | 401 | `MFA_EXPIRED` | passaram 5 min entre senha e código |
 | 401 | `REFRESH_INVALID` | refresh vencido ou desconhecido |
-| 401 | `REFRESH_REUSED` | refresh antigo reutilizado → família revogada |
+| 401 | `REFRESH_REUSED` | refresh antigo reutilizado → família revogada; sem outra sessão ativa da pessoa na imobiliária, os aparelhos de push dela ali são apagados (D103) |
 | 401 | `SESSION_REVOKED` | gestor encerrou as sessões / pessoa removida |
 | 401 | `UNAUTHENTICATED` | sem token ou token vencido (o app renova uma vez e repete) |
 | 403 | `FORBIDDEN` | papel sem acesso (corretor em rota de gestor, conversa de outro) |
@@ -60,9 +60,9 @@ código com outro HTTP, campo faltando ou sobrando quebram o teste). Mudou aqui,
 | `POST /auth/totp` (pública) | `{mfa_token, code}` | `TokenPair` **ou** `{tenant_choice_required: true, choice_token, tenants: [{id, name, role}]}` |
 | `POST /auth/escolher` (pública) | `{choice_token, tenant_id}` | `TokenPair` |
 | `POST /auth/refresh` (pública) | `{refresh_token}` | `TokenPair` (refresh **rotaciona**; o antigo deixa de valer) |
-| `POST /auth/logout` | `{refresh_token}` (opcional; vale quando o access já venceu) | `204` (revoga a família) |
+| `POST /auth/logout` | `{refresh_token}` (opcional; vale quando o access já venceu) | `204` (revoga a família; se era a última sessão ativa da pessoa na imobiliária, apaga os aparelhos de push que sobraram dela ali, D103) |
 | `GET /auth/me` | — | `Me` |
-| `POST /devices` | `{platform: android\|ios\|macos, token}` | `204` |
+| `POST /devices` | `{platform: android\|ios\|macos, token}` | `204`; depois de uma revogação, o próximo login registra de novo sem bloqueio |
 | `DELETE /devices` | `{token}` (no corpo: não aparece em log de acesso) | `204` |
 | `DELETE /devices/{token}` | — (forma antiga, mantida para apps já instalados) | `204` |
 
@@ -154,8 +154,8 @@ ficha e respostas ao cliente seguem com o bairro.
 | `GET /resultados?periodo=hoje\|7d\|30d` | todos | gestor: `scope: tenant` com `team`; corretor: `scope: me` |
 | `GET /equipe` | gestor | `[TeamMember]` |
 | `POST /equipe` `{name, email, role}` | gestor | convite pendente; e-mail pelo `Mailer` |
-| `DELETE /equipe/{user_id}` | gestor | revoga sessões e aparelhos |
-| `POST /equipe/{user_id}/sessoes/revogar` | gestor | evento `sessao.revogada` para a pessoa |
+| `DELETE /equipe/{user_id}` | gestor | revoga sessões e apaga os aparelhos de push da pessoa nesta imobiliária |
+| `POST /equipe/{user_id}/sessoes/revogar` | gestor | revoga as sessões e **apaga os aparelhos de push** da pessoa nesta imobiliária (D103; as de outra imobiliária ficam); evento `sessao.revogada` para a pessoa. Mesma regra do botão "Encerrar sessões do app" do painel |
 | `PUT /equipe/{user_id}/plantao` `{status}` | gestor | |
 | `PUT /me/plantao` `{status}` | todos | devolve `Me` |
 | `GET /configuracoes` | gestor | `{assistant_paused, assistant_name, broker_hours, human_takeover_minutes, channels}` |

@@ -17,6 +17,12 @@
       <td data-rotulo=""><div class="acoes">
         {% if m.role == "corretor" %}<a class="botao secundario" href="/painel/membros/{{ m.id }}/plantao">Editar plantão<span class="oculto"> de {{ m.name }}</span></a>{% endif %}
         {% if m.id != ctx.user_id %}
+        <form method="post" action="/painel/membros/{{ m.id }}/sessoes/encerrar"
+              data-confirmar="Encerrar as sessões do app de {{ m.name }}?"
+              data-confirmar-detalhe="O aplicativo sai na hora em todos os aparelhos e para de receber notificações. A pessoa continua na equipe e pode entrar de novo."
+              data-confirmar-botao="Encerrar sessões">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><button class="terciario">Encerrar sessões do app…<span class="oculto"> de {{ m.name }}</span></button>
+        </form>
         <form method="post" action="/painel/membros/{{ m.id }}/remover"
               data-confirmar="Remover {{ m.name }} da equipe?"
               data-confirmar-detalhe="A pessoa perde o acesso na hora e deixa de receber passagens. Dá para convidar de novo."

@@ -594,6 +594,47 @@ void main() {
       s.registerDevice(carlos.accessToken, 'android', 'tok-carlos');
       s.revokeSessions(signIn(gestor).accessToken, 'usr_carlos');
       expect(s.devices, isNot(contains('tok-carlos')));
+      expect(s.audit.last, containsPair('devices', 1));
+      expect(s.audit.last.toString(), isNot(contains('tok-carlos'))); // trilha só com a contagem
+    });
+
+    test('encerrar sessões numa imobiliária preserva a outra (pessoa em duas)', () {
+      final riviera = signIn(DemoAccounts.duasImobiliarias, tenant: tenantRiviera);
+      s.registerDevice(riviera.accessToken, 'android', 'tok-ana-riviera');
+      final mare = signIn(DemoAccounts.duasImobiliarias, tenant: tenantMare);
+      s.registerDevice(mare.accessToken, 'ios', 'tok-ana-mare');
+      s.revokeSessions(signIn(gestor).accessToken, 'usr_ana');
+      expect(s.devices.keys, ['tok-ana-mare']);
+      expect(() => s.me(riviera.accessToken), throwsA(apiError(ErrorCodes.sessionRevoked)));
+      expect(s.me(mare.accessToken).tenant.id, tenantMare);
+    });
+
+    test('replay sem outra sessão ativa apaga os aparelhos; com outra, preserva', () {
+      final old = signIn(corretor);
+      final current = signIn(corretor);
+      s.registerDevice(current.accessToken, 'android', 'tok-carlos');
+      s.refresh(old.refreshToken);
+      expect(() => s.refresh(old.refreshToken), throwsA(apiError(ErrorCodes.refreshReused)));
+      expect(s.devices, contains('tok-carlos')); // a sessão atual segue viva
+      s.logout(current.accessToken, null);
+      expect(s.devices, isEmpty); // última sessão encerrada: sem push órfão
+    });
+
+    test('replay da única sessão apaga os aparelhos', () {
+      final p1 = signIn(corretor);
+      s.registerDevice(p1.accessToken, 'android', 'tok-carlos');
+      s.refresh(p1.refreshToken);
+      expect(() => s.refresh(p1.refreshToken), throwsA(apiError(ErrorCodes.refreshReused)));
+      expect(s.devices, isEmpty);
+    });
+
+    test('depois de encerrado, entrar de novo registra o aparelho normalmente', () {
+      final carlos = signIn(corretor);
+      s.registerDevice(carlos.accessToken, 'android', 'tok-carlos');
+      s.revokeSessions(signIn(gestor).accessToken, 'usr_carlos');
+      final back = signIn(corretor);
+      s.registerDevice(back.accessToken, 'android', 'tok-carlos');
+      expect(s.devices['tok-carlos']?.$1, 'usr_carlos');
     });
 
     test('evento sessao.revogada vai só para a pessoa revogada', () async {
