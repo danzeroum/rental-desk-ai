@@ -511,6 +511,7 @@
 | `tests/unit/test_crypto.py` | — |
 | `tests/unit/test_db_url.py` | — |
 | `tests/unit/test_entrada_nul.py` | Bug achado pela bateria do piloto: byte nulo (`\x00`) no texto virava erro 500 (o Postgres |
+| `tests/unit/test_factories_slug.py` | O slug de teste não pode carregar dígitos: ele vai no link do aviso de privacidade da 1ª |
 | `tests/unit/test_fcm_push.py` | FCM HTTP v1 (D099): OAuth2 da conta de serviço, cache do token, payload sem PII, aparelho |
 | `tests/unit/test_google_calendar.py` | Cliente HTTP do Google Agenda (D089) com transporte de mentira: free/busy, erros de |
 | `tests/unit/test_google_sheet.py` | — |
