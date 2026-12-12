@@ -101,6 +101,8 @@ def _text_of(item: dict[str, Any]) -> str | None:
         text = reply.get("title")
     elif kind == "image":
         text = (item.get("image") or {}).get("caption")
+    if isinstance(text, str):
+        text = text.replace("\x00", "")  # NUL: o Postgres recusa e a Meta reenviaria sem fim
     return str(text)[:MAX_TEXT_CHARS] if isinstance(text, str) and text.strip() else None
 
 

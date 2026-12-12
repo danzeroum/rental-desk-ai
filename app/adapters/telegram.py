@@ -102,7 +102,7 @@ def parse_update(payload: Mapping[str, Any]) -> TelegramUpdate | None:
     text = message.get("text")
     if text is None and "photo" in message:
         text = message.get("caption")
-    text = text.strip() if isinstance(text, str) else None
+    text = text.replace("\x00", "").strip() if isinstance(text, str) else None
     if text and text.split("@", 1)[0].split(" ", 1)[0].lower() == START_COMMAND:
         text = START_COMMAND  # sem parâmetro (link de convite): o motor dá as boas-vindas, D062
     unsupported = None if text else next((k for k in UNSUPPORTED_KINDS if k in message), "other")

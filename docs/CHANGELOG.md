@@ -18,7 +18,27 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   - painel da demonstração só sem `API_BASE_URL`.
 - Corrigido: a mesma notificação não reabria a conversa depois de voltar à lista.
 
+### Corrigido
+- Texto com byte nulo (`\x00`) derrubava a requisição com erro 500 no app e no painel.
+  - Agora a equipe recebe "A mensagem tem um caractere inválido." (422), e a legenda da imagem
+    também.
+  - No texto do cliente (WhatsApp e Telegram), o caractere é removido antes de gravar.
+  - Achado pela bateria de validação do piloto.
+- A medição de cobertura perdia as linhas depois de cada `await session...` (SQLAlchemy
+  assíncrono troca de greenlet). Agora mede com `concurrency = ["greenlet", "thread"]`.
+
 ### Adicionado
+- Bateria de validação do piloto (`tests/integration/test_bateria_*.py`), com relatório em
+  `docs/AUDITORIA-TESTES-PILOTO.md`. Cobre:
+  - isolamento entre imobiliárias em todas as rotas do app e do painel;
+  - papéis e credenciais (Bearer x cookie);
+  - corrida app x painel ao assumir;
+  - janela de 24 h e PARAR ponta a ponta;
+  - prova de zero PII em logs, SSE e push;
+  - queda do canal e entradas hostis;
+  - escada de migrações com FORCE RLS;
+  - ciclo de vida da sessão;
+  - paridade das rotas do cliente Flutter com a API.
 - D102: imagem que o cliente manda pelo WhatsApp ou Telegram aparece na conversa do painel e do
   app.
   - O worker baixa pela API oficial e remove localização e dados da câmera, como na imagem

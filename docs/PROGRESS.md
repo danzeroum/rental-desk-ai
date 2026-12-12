@@ -32,6 +32,7 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Chat embutido nas Passagens do painel, com SSE (D100) | ✅ concluído | PR próprio | entra na próxima versão |
 | Imagem enviada no chat com LGPD e endereço privado do imóvel (D101) | ✅ concluído | danzeroum/rental-desk-ai#49 | entra na próxima versão |
 | Imagem recebida do cliente com LGPD (D102) | ✅ concluído | PR próprio | entra na próxima versão |
+| Bateria de validação do piloto (pilares 1–7) | ✅ concluído | PR próprio | testes |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
