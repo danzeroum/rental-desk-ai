@@ -228,7 +228,7 @@ async def test_send_photo_is_multipart_with_the_bytes_and_no_url() -> None:
 
     content = b"\x89PNG\r\n\x1a\n" + b"p" * 32
     gw = BotApiGateway(transport=httpx2.MockTransport(handler))
-    assert await gw.send_photo(TOKEN, "900000555", content, "image/png", "Vista") == 42
+    assert await gw.send_photo(TOKEN, 900000555, content, "image/png", "Vista") == 42
     (request,) = seen
     assert request.url.path.endswith("/sendPhoto")
     assert request.headers["content-type"].startswith("multipart/form-data")
