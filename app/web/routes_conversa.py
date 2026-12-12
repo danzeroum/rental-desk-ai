@@ -15,9 +15,10 @@ import uuid
 from collections.abc import Awaitable, Callable
 from typing import Any, Final
 
-from fastapi import APIRouter, HTTPException, Request, UploadFile, status
+from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from sqlalchemy import select
+from starlette.datastructures import UploadFile
 
 from app.api.media_http import image_response, read_capped
 from app.core import app_events

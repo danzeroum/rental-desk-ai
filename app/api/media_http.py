@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from typing import Final
 
-from fastapi import UploadFile
 from fastapi.responses import Response
+from starlette.datastructures import UploadFile
 
 from app.domain.media import MAX_BYTES
 

@@ -5,18 +5,20 @@ from __future__ import annotations
 
 import io
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 from PIL import Image, PngImagePlugin
 
 from app.adapters.media_storage import LocalMediaStorage, MediaStorageError, storage_key
-from app.domain import media
+from app.domain import catalog, media
 from app.domain.media import MediaRejectedError
 
 GPS_IFD = 0x8825
 MAKE, MODEL, ORIENTATION, DATETIME = 0x010F, 0x0110, 0x0112, 0x0132
+TODAY = date(2026, 11, 21)
 
 
 def _exif(**extra: int) -> Image.Exif:
@@ -37,7 +39,7 @@ def _photo(fmt: str = "JPEG", size: tuple[int, int] = (64, 32), **save: object) 
     return buffer.getvalue()
 
 
-def _metadata(content: bytes) -> tuple[Image.Exif, dict[str, object]]:
+def _metadata(content: bytes) -> tuple[Image.Exif, dict[Any, object]]:
     with Image.open(io.BytesIO(content)) as image:
         image.load()
         return image.getexif(), dict(image.info)
@@ -135,7 +137,8 @@ def test_transparent_png_keeps_alpha() -> None:
     image.save(buffer, format="PNG")
     clean = media.sanitize(buffer.getvalue())
     with Image.open(io.BytesIO(clean.content)) as reopened:
-        assert reopened.mode == "RGBA" and reopened.getpixel((0, 0))[3] == 0
+        pixel = reopened.getpixel((0, 0))
+        assert reopened.mode == "RGBA" and isinstance(pixel, tuple) and pixel[3] == 0
 
 
 def test_decompression_bomb_is_refused() -> None:
@@ -183,3 +186,81 @@ async def test_local_storage_refuses_path_traversal(tmp_path: Path, key: str) ->
     store = LocalMediaStorage(tmp_path)
     with pytest.raises(MediaStorageError):
         await store.save(tenant, key.format(t=tenant), b"x")
+
+
+# --- Endereço do imóvel na planilha (D101) ------------------------------------------------------
+
+
+def _drop_columns(content: bytes, *names: str) -> bytes:
+    """Planilha de antes do D101: a aba de imóveis sem as colunas novas."""
+    from openpyxl import load_workbook  # noqa: PLC0415 - só nestes testes
+
+    wb = load_workbook(io.BytesIO(content))
+    ws = wb["Imoveis"]
+    found = [cell.column for cell in ws[1] if str(cell.value or "").lower() in names]
+    for index in sorted((int(i or 0) for i in found), reverse=True):
+        ws.delete_cols(index)
+    out = io.BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+def _analyze(content: bytes) -> Any:
+    from app.importer.analyze import analyze_workbook  # noqa: PLC0415
+
+    return analyze_workbook(content, today=TODAY)
+
+
+def test_old_spreadsheet_without_address_imports_with_the_same_hash() -> None:
+    from app.importer.sample import build_sample  # noqa: PLC0415
+    from app.importer.workbook import build_workbook  # noqa: PLC0415
+
+    sample = build_sample(2026)
+    old = _analyze(_drop_columns(build_workbook(sample), "endereco", "cep"))
+    assert old.ok, [i.describe() for i in old.errors]
+    assert all(p.address is None and p.postal_code is None for p in old.data.properties)
+    assert old.data.catalog_hash() == sample.catalog_hash()  # nada a reaprovar (RF27)
+    assert all("address" not in p for p in old.data.canonical()["properties"])
+
+
+def test_address_and_cep_are_read_normalized_and_change_the_hash() -> None:
+    from dataclasses import replace  # noqa: PLC0415
+
+    from app.importer.sample import build_sample  # noqa: PLC0415
+    from app.importer.workbook import build_workbook  # noqa: PLC0415
+
+    sample = build_sample(2026)
+    first = replace(sample.properties[0], address="Rua das Flores, 123", postal_code="11680-000")
+    with_address = replace(sample, properties=[first, *sample.properties[1:]])
+    report = _analyze(build_workbook(with_address))
+    assert report.ok, [i.describe() for i in report.errors]
+    read = next(p for p in report.data.properties if p.code == first.code)
+    assert read.address == "Rua das Flores, 123" and read.postal_code == "11680-000"
+    assert report.data.catalog_hash() != sample.catalog_hash()
+    assert catalog.maps_query(read) == f"Rua das Flores, 123, {read.neighborhood}, 11680-000"
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("11680000", "11680-000"), ("11680-000", "11680-000"), (" 11.680-000 ", "11680-000")],
+)
+def test_postal_code_normalizes(raw: str, expected: str) -> None:
+    assert catalog.postal_code(raw) == expected
+
+
+@pytest.mark.parametrize("raw", ["1168000", "116800001", "CEP 11680", "abcde-fgh"])
+def test_invalid_postal_code_is_an_error_on_the_cep_column(raw: str) -> None:
+    from tests.unit.importer.test_validate import house, run  # noqa: PLC0415
+
+    report = run(imoveis=[house(cep=raw)])
+    assert not report.ok
+    assert any(i.column == "cep" for i in report.errors), [i.describe() for i in report.errors]
+
+
+def test_maps_query_falls_back_without_address() -> None:
+    from dataclasses import replace  # noqa: PLC0415
+
+    from app.importer.sample import build_sample  # noqa: PLC0415
+
+    prop = replace(build_sample(2026).properties[0], address=None, postal_code=None)
+    assert catalog.maps_query(prop) == f"{prop.title}, {prop.neighborhood}"
