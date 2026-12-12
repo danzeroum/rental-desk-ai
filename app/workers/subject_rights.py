@@ -22,14 +22,23 @@ from typing import Any
 from sqlalchemy import ColumnElement, and_, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.adapters.media_storage import MediaStorage
 from app.core.audit import append_audit
 from app.core.erasure_ledger import Erasure, ErasureLedger
 from app.core.logging import get_logger
 from app.core.rls import tenant_session
 from app.domain import webchat
-from app.models import AuditLog, Contact, Conversation, Handoff, Intent, Message
+from app.models import (
+    AuditLog,
+    Contact,
+    Conversation,
+    Handoff,
+    Intent,
+    Message,
+)
 from app.models.enums import HandoffStatus
 from app.workers.channels import TELEGRAM, TELEGRAM_SUBJECT_PREFIX, WEB
+from app.workers.media_purge import delete_files, media_keys
 
 log = get_logger(__name__)
 ERASED_MARK = "[apagado a pedido]"
@@ -184,23 +193,26 @@ async def export(session: AsyncSession, phone_e164: str) -> dict[str, Any] | Non
 
 async def erase(
     session: AsyncSession, *, tenant_id: uuid.UUID, phone_e164: str, user_id: uuid.UUID,
-    ledger: ErasureLedger, now: datetime,
+    ledger: ErasureLedger, now: datetime, storage: MediaStorage | None = None,
 ) -> SubjectSummary | None:  # fmt: skip
     """Apaga o titular. Grava antes no livro de eliminações (fora do banco), para a exclusão
-    valer também depois de restaurar um backup antigo."""
+    valer também depois de restaurar um backup antigo. As imagens das conversas dele (D101)
+    saem do disco também (o registro some em cascata com o contato)."""
     summary = await find(session, phone_e164)
     if summary is None:
         return None
     await ledger.append(Erasure(now, tenant_id, summary.contact_id))
     channel_prefixes = (TELEGRAM_SUBJECT_PREFIX, webchat.SUBJECT_PREFIX)
     phone = None if phone_e164.startswith(channel_prefixes) else phone_e164
+    keys = await media_keys(session, Conversation.contact_id == summary.contact_id)
     scrubbed = await _erase_contact(session, summary.contact_id, phone)
+    images = await delete_files(storage, tenant_id, keys)
     await append_audit(
         session, tenant_id=tenant_id, event_type="subject_erased",
         payload={
             "contact_id": str(summary.contact_id), "by": str(user_id),
             "conversations": summary.conversations, "messages": summary.messages,
-            "mentions_scrubbed": scrubbed,
+            "mentions_scrubbed": scrubbed, "images": images,
         },
     )  # fmt: skip
     log.info("titular_apagado", conversations=summary.conversations)

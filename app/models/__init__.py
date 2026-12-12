@@ -5,7 +5,15 @@ from app.models.app_session import AppDevice, AppSession
 from app.models.base import Base
 from app.models.catalog import Block, CalendarFeed, DataSnapshot, Property, Rate, SheetLink
 from app.models.compliance import AuditLog, Consent, PrivacyNotice, WeeklyReport
-from app.models.conversation import Contact, Conversation, Handoff, Intent, Message, SearchResult
+from app.models.conversation import (
+    Contact,
+    Conversation,
+    ConversationMedia,
+    Handoff,
+    Intent,
+    Message,
+    SearchResult,
+)
 from app.models.demo import DemoLink
 from app.models.tenant import (
     AppUser,
@@ -34,6 +42,7 @@ __all__ = [
     "Consent",
     "Contact",
     "Conversation",
+    "ConversationMedia",
     "DataSnapshot",
     "DemoLink",
     "Handoff",

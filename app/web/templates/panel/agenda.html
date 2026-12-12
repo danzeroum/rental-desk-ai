@@ -24,7 +24,9 @@
     {% for v in visits %}
     <tr>
       <td data-rotulo="Quando">{{ v.when }}</td>
-      <td data-rotulo="Imóvel">{{ v.property }}</td>
+      <td data-rotulo="Imóvel">{{ v.property }}
+        {%- if v.address %}<br><span class="dica">{{ v.address }}</span>{% endif %}
+        {%- if v.maps_url %}<br><a href="{{ v.maps_url }}" target="_blank" rel="noopener noreferrer">Abrir no mapa</a>{% endif %}</td>
       <td data-rotulo="Corretor">{{ v.broker }}</td>
       <td data-rotulo="Situação"><span>{% if v.hold %}<span class="selo alerta">Pré-agendada</span><br><span class="dica">vale até {{ v.expires }}</span>
         {% else %}<span class="selo ok">Confirmada</span>{% if v.google %}<br><span class="dica">no Google Agenda</span>{% endif %}{% endif %}</span></td>

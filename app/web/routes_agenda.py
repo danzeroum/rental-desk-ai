@@ -32,7 +32,8 @@ from app.core.logging import get_logger
 from app.domain import agenda as rules
 from app.domain import visit_chat
 from app.domain.calendar_sync import STATUS_LABELS, CalendarStatus
-from app.models import Booking, Handoff, Resource, Tenant, TenantMember
+from app.domain.catalog import PropertyData, maps_query
+from app.models import Booking, Handoff, Property, Resource, Tenant, TenantMember
 from app.web.common import local_time, redirect, render, safe_next, verify_csrf
 from app.web.context import ManagerCtx, TenantContext, TenantCtx
 from app.workers.agenda import AgendaError, sync_resources
@@ -42,6 +43,7 @@ from app.workers.visits import VisitOutcome, VisitService
 log = get_logger(__name__)
 router = APIRouter(prefix="/painel")
 
+MAPS_URL: Final = "https://www.google.com/maps/search/?api=1&query="
 STATE_PREFIX: Final = "rd:gcal:state:"
 STATE_SECONDS: Final = 600
 CALLBACK_PATH: Final = "/painel/agenda/google/retorno"
@@ -162,7 +164,9 @@ async def _visit_rows(session: AsyncSession, ctx: TenantContext) -> list[dict[st
         .order_by(Booking.starts_at)
     )  # fmt: skip
     rows = []
-    for booking, broker, owner in (await session.execute(query)).all():
+    found = (await session.execute(query)).all()
+    props = await _properties(session, ctx, {b.property_code for b, *_ in found if b.property_code})
+    for booking, broker, owner in found:
         hold = booking.status == rules.HOLD and (
             booking.hold_expires_at is None or booking.hold_expires_at > now
         )
@@ -174,14 +178,36 @@ async def _visit_rows(session: AsyncSession, ctx: TenantContext) -> list[dict[st
             and not await can_act(session, ctx, booking.id)
         ):
             continue
+        prop = props.get(booking.property_code or "")
+        query_text = maps_query(prop) if prop else None
         rows.append({
             "id": booking.id, "when": visit_chat.long_label(booking.starts_at),
             "property": booking.property_code or "—", "broker": broker,
+            "address": ", ".join(x for x in (prop.address, prop.postal_code) if x)
+            if prop else None,
+            "maps_url": MAPS_URL + quote(query_text, safe="") if query_text else None,
             "hold": hold, "google": booking.external_event_id is not None,
             "expires": local_time(booking.hold_expires_at, "%d/%m %H:%M") if hold else None,
             "handoff": booking.handoff_id,
         })  # fmt: skip
     return rows
+
+
+async def _properties(
+    session: AsyncSession, ctx: TenantContext, codes: set[str]
+) -> dict[str, PropertyData]:
+    """Imóveis das visitas no catálogo ativo (D101: endereço só para a equipe e o mapa)."""
+    if not codes:
+        return {}
+    snapshot_id = await session.scalar(
+        select(Tenant.active_snapshot_id).where(Tenant.id == ctx.tenant_id)
+    )
+    if snapshot_id is None:
+        return {}
+    rows = await session.scalars(
+        select(Property).where(Property.snapshot_id == snapshot_id, Property.code.in_(codes))
+    )
+    return {p.code: p.to_data() for p in rows}
 
 
 @router.get("/agenda", response_class=HTMLResponse)

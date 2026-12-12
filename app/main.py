@@ -18,6 +18,7 @@ from app.adapters.factory import (
     build_link_checker,
     build_llm,
     build_mailer,
+    build_media_storage,
     build_push,
     build_sheet_source,
     build_telegram,
@@ -111,6 +112,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             public_base_url=settings.public_base_url,
         )  # fmt: skip
         app.state.push = build_push(settings)
+        app.state.media = build_media_storage(settings)
         app_events.configure(app_events.RedisEventSink(app.state.redis, PushDispatcher(
             sessions=app.state.sessions, keyring=app.state.keyring, sender=app.state.push,
         )))  # fmt: skip

@@ -31,6 +31,8 @@ class SortOrder(StrEnum):
     PRICE_DESC = "price_desc"
 
 
+CEP_DIGITS: Final = 8
+
 TYPE_LABELS: Final = {
     PropertyType.CASA: "Casa",
     PropertyType.APARTAMENTO: "Apartamento",
@@ -86,6 +88,11 @@ class PropertyData:
     iptu_cents: int | None = None
     """IPTU por mês (o anual dividido por 12, como no anúncio de locação; D052)."""
     furnished: bool | None = None
+    address: str | None = None
+    """D101: rua e número (coluna opcional `endereco`). SÓ para a equipe e o mapa da visita:
+    nunca entra em ficha, resposta ao cliente ou texto para o LLM (protege o proprietário)."""
+    postal_code: str | None = None
+    """D101: CEP `00000-000` (coluna opcional `cep`), mesma regra do endereço."""
 
     def offers(self, modality: Modality) -> bool:
         return modality in self.modalities
@@ -129,3 +136,30 @@ class BlockData:
 
     def overlaps(self, start: date, end: date) -> bool:
         return self.start_date < end and start < self.end_date
+
+
+PRIVATE_FIELDS: Final = ("address", "postal_code")
+"""D101: campos só da equipe. Vazios, ficam fora do hash do catálogo (planilha antiga mantém o
+mesmo hash e não pede nova aprovação só por causa da coluna nova)."""
+
+
+def postal_code(text: str | None) -> str | None:
+    """CEP com 8 dígitos em qualquer formato (`88000000`, `88.000-000`) → `88000-000`.
+    `None` se vazio; `ValueError` se não tiver 8 dígitos."""
+    if text is None or not text.strip():
+        return None
+    digits = "".join(ch for ch in text if ch.isdigit())
+    if len(digits) != CEP_DIGITS or len(digits) != sum(ch.isalnum() for ch in text):
+        raise ValueError("CEP deve ter 8 dígitos, ex.: 88000-000")
+    return f"{digits[:5]}-{digits[5:]}"
+
+
+def maps_query(prop: PropertyData) -> str | None:
+    """Busca do mapa da visita (D101): com endereço, `endereço, bairro, CEP`; sem, o de antes
+    (`título, bairro`). O catálogo não tem cidade: o CEP desambigua quando existe."""
+    if prop.address:
+        parts: tuple[str | None, ...] = (prop.address, prop.neighborhood, prop.postal_code)
+    else:
+        parts = (prop.title, prop.neighborhood)
+    text = ", ".join(x for x in parts if x)
+    return text or None

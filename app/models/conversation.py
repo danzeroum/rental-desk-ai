@@ -8,6 +8,7 @@ from typing import Any
 
 from sqlalchemy import (
     CheckConstraint,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -255,3 +256,37 @@ class Handoff(TenantScoped, Timestamped, Base):
         UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="SET NULL")
     )
     notes: Mapped[str | None] = mapped_column(Text)
+
+
+class ConversationMedia(TenantScoped, Base):
+    """D101: imagem enviada pela equipe numa conversa. O arquivo fica no `MediaStorage` (fora
+    do banco, sem URL pública); aqui ficam a chave, o tipo, o tamanho, o hash e o prazo de
+    retenção. Expurgada (`purged_at`), a linha fica e a conversa mostra o aviso."""
+
+    __tablename__ = "conversation_media"
+    __table_args__ = (
+        CheckConstraint("mime_type IN ('image/jpeg', 'image/png', 'image/webp')", name="mime_type"),
+        CheckConstraint("size_bytes > 0", name="size_positive"),
+        Index("uq_conversation_media_message", "message_id", unique=True),
+        Index(
+            "ix_conversation_media_due",
+            "tenant_id",
+            "expires_at",
+            postgresql_where=text("purged_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[UuidPk]
+    conversation_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("conversation.id", ondelete="CASCADE")
+    )
+    message_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("message.id", ondelete="CASCADE")
+    )
+    storage_key: Mapped[str] = mapped_column(String(200))
+    mime_type: Mapped[str] = mapped_column(String(20))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[CreatedAt]

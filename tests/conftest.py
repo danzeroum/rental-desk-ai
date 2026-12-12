@@ -8,6 +8,8 @@ TEST_DATABASE_URL / TEST_DATABASE_ADMIN_URL / TEST_REDIS_URL
 from __future__ import annotations
 
 import os
+import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -38,6 +40,7 @@ def make_settings(**overrides: object) -> Settings:
         "database_url": TEST_DATABASE_URL,
         "redis_url": TEST_REDIS_URL,
         "health_timeout_seconds": 1.0,
+        "media_storage_dir": str(Path(tempfile.gettempdir()) / "rentaldesk-test-media"),
     }
     values.update(overrides)
     return Settings.model_validate(values)

@@ -64,6 +64,7 @@ STATUS: Final = {
     "NOT_FOUND": 404, "FORBIDDEN": 403, "CONFLICT": 409, "VALIDATION_ERROR": 422,
     "HANDOFF_ALREADY_ASSUMED": 409, "HANDOFF_NOT_ASSUMED": 409, "TENANT_OUT_OF_SERVICE": 403,
     "TENANT_NOT_ACTIVE": 409, "WHATSAPP_WINDOW_EXPIRED": 422,
+    "MEDIA_TOO_LARGE": 413, "MEDIA_UNSUPPORTED_TYPE": 415,
 }  # fmt: skip
 """HTTP de cada recusa da mesa de conversa (o mesmo do contrato do app)."""
 

@@ -118,6 +118,14 @@ class DemoGateway:
     async def fetch_media(self, channel: Channel, media_id: str) -> Media:
         raise GatewayError("a demonstração não recebe mídia", retryable=False, status=404)
 
+    async def send_image(
+        self, channel: Channel, to: str, image: Media, caption: str | None = None
+    ) -> str:
+        """A demonstração mostra só um aviso de texto (a imagem fica no painel da equipe)."""
+        text = f"[imagem] {caption}" if caption else "[imagem]"
+        await self.outbox.push(channel.phone_number_id, to, text, inbound=False)
+        return f"wamid.demo.{uuid.uuid4().hex}"
+
     async def phone_quality(self, channel: Channel) -> str:
         return "GREEN"
 
@@ -142,6 +150,11 @@ class RoutingGateway:
 
     async def fetch_media(self, channel: Channel, media_id: str) -> Media:
         return await self._pick(channel).fetch_media(channel, media_id)
+
+    async def send_image(
+        self, channel: Channel, to: str, image: Media, caption: str | None = None
+    ) -> str:
+        return await self._pick(channel).send_image(channel, to, image, caption)
 
     async def phone_quality(self, channel: Channel) -> str:
         return await self._pick(channel).phone_quality(channel)

@@ -18,6 +18,7 @@ from app.api.app.errors import ApiError
 from app.api.app.views import iso
 from app.core.config import TIMEZONE
 from app.domain import agenda as agenda_rules
+from app.domain.catalog import maps_query
 from app.models import AppUser, Booking, Contact, Conversation, Property, Resource, TenantMember
 from app.workers.agenda import AgendaError
 from app.workers.visits import VisitService
@@ -79,8 +80,9 @@ async def _visits(ctx: AppContext, *, start: datetime, end: datetime | None = No
             "property_code": booking.property_code,
             "property_title": prop.title if prop else None,
             "neighborhood": prop.neighborhood if prop else None,
-            "maps_query": ", ".join(x for x in (prop.title, prop.neighborhood) if x)
-            if prop else None,
+            "maps_query": maps_query(prop.to_data()) if prop else None,
+            "address": prop.address if prop else None,
+            "postal_code": prop.postal_code if prop else None,
             "hold_expires_at": iso(booking.hold_expires_at),
             "conversation_id": str(booking.conversation_id) if booking.conversation_id else None,
             "handoff_id": str(booking.handoff_id) if booking.handoff_id else None,

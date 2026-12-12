@@ -85,6 +85,13 @@ class WhatsAppGateway(Protocol):
 
     async def fetch_media(self, channel: Channel, media_id: str) -> Media: ...
 
+    async def send_image(
+        self, channel: Channel, to: str, image: Media, caption: str | None = None
+    ) -> str:
+        """D101: sobe a imagem (já sem metadados) para a Cloud API e manda a mensagem com ela.
+        Devolve o wamid."""
+        ...
+
     async def phone_quality(self, channel: Channel) -> str:
         """Qualidade do número na Meta: GREEN, YELLOW, RED ou UNKNOWN (RF23)."""
         ...
@@ -124,15 +131,18 @@ class CloudApiGateway:
         return httpx2.AsyncClient(transport=self._transport, timeout=TIMEOUT_SECONDS)
 
     async def _request(
-        self, method: str, url: str, channel: Channel, *, json: dict[str, Any] | None = None
-    ) -> httpx2.Response:
+        self, method: str, url: str, channel: Channel, *, json: dict[str, Any] | None = None,
+        files: dict[str, tuple[str, bytes, str]] | None = None,
+        data: dict[str, str] | None = None,
+    ) -> httpx2.Response:  # fmt: skip
         delay = 0.5
         for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
                 async with self._client() as client:
                     response = await client.request(
-                        method, url, json=json, headers=self._headers(channel)
-                    )
+                        method, url, json=json, files=files, data=data,
+                        headers=self._headers(channel),
+                    )  # fmt: skip
             except httpx2.TransportError as exc:
                 error = GatewayError(f"falha de rede: {type(exc).__name__}", retryable=True)
             else:
@@ -198,6 +208,34 @@ class CloudApiGateway:
         )
         return self._message_id(response)
 
+    async def send_image(
+        self, channel: Channel, to: str, image: Media, caption: str | None = None
+    ) -> str:
+        extension = image.mime_type.rsplit("/", 1)[-1]
+        upload = await self._request(
+            "POST", f"{self._base_url}/{channel.phone_number_id}/media", channel,
+            files={"file": (f"imagem.{extension}", image.content, image.mime_type)},
+            data={"messaging_product": "whatsapp", "type": image.mime_type},
+        )  # fmt: skip
+        try:
+            media_id = str(upload.json()["id"])
+        except (ValueError, KeyError, TypeError):
+            raise GatewayError("resposta da API sem ID da mídia", retryable=False) from None
+        body: dict[str, str] = {"id": media_id}
+        if caption:
+            body["caption"] = caption
+        payload = {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": to,
+            "type": "image",
+            "image": body,
+        }
+        response = await self._request(
+            "POST", f"{self._base_url}/{channel.phone_number_id}/messages", channel, json=payload
+        )
+        return self._message_id(response)
+
     @staticmethod
     def _message_id(response: httpx2.Response) -> str:
         try:
@@ -244,6 +282,7 @@ class SentMessage:
     external_id: str
     template: str | None = None
     params: tuple[str, ...] = ()
+    image: Media | None = None
 
 
 class FakeWhatsAppGateway:
@@ -284,13 +323,26 @@ class FakeWhatsAppGateway:
         self.sent.append(SentMessage(channel, to, " | ".join(clean), external_id, template, clean))
         return external_id
 
+    async def send_image(
+        self, channel: Channel, to: str, image: Media, caption: str | None = None
+    ) -> str:
+        if self.fail_with is not None:
+            raise self.fail_with
+        external_id = f"wamid.fake.{len(self.sent) + 1}"
+        self.sent.append(SentMessage(channel, to, caption or "", external_id, image=image))
+        return external_id
+
     @property
     def templates(self) -> list[SentMessage]:
         return [m for m in self.sent if m.template is not None]
 
     @property
     def texts(self) -> list[SentMessage]:
-        return [m for m in self.sent if m.template is None]
+        return [m for m in self.sent if m.template is None and m.image is None]
+
+    @property
+    def images(self) -> list[SentMessage]:
+        return [m for m in self.sent if m.image is not None]
 
     async def fetch_media(self, channel: Channel, media_id: str) -> Media:
         if media_id not in self.media:

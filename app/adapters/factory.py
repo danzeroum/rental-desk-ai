@@ -17,6 +17,7 @@ from app.adapters.http_fetch import FakeFetcher, Fetcher, HttpFetcher
 from app.adapters.link_checker import FakeLinkChecker, HttpLinkChecker, LinkChecker
 from app.adapters.llm import AnthropicLLMClient, LLMClient
 from app.adapters.mailer import FakeMailer, Mailer, SmtpMailer
+from app.adapters.media_storage import LocalMediaStorage, MediaStorage
 from app.adapters.ollama_llm import OllamaLLMClient
 from app.adapters.openai_compatible_llm import OpenAICompatibleLLMClient
 from app.adapters.push import FakePushSender, FcmPushSender, PushConfigError, PushSender
@@ -138,6 +139,11 @@ def build_push(settings: Settings) -> PushSender:
         raise
     log.info("push_fcm_ativo")
     return sender
+
+
+def build_media_storage(settings: Settings) -> MediaStorage:
+    """D101: imagens do chat no disco local (volume `media`), nunca servidas direto."""
+    return LocalMediaStorage(settings.media_storage_dir)
 
 
 def build_keyring(settings: Settings) -> Keyring:

@@ -37,6 +37,8 @@
     ".topo strong{flex:1}.fechar{border:0;background:transparent;color:#fff;font-size:22px;cursor:pointer;min-width:44px;min-height:44px}",
     ".lista{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#f4f7f8}",
     ".msg{max-width:85%;padding:8px 12px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}",
+    ".msg .imagem{display:block;max-width:100%;max-height:240px;border-radius:8px;margin-bottom:4px}",
+    ".msg .imagem-expirada{margin:0;font-style:italic;opacity:.75}",
     ".imobiliaria{align-self:flex-start;background:#fff;border:1px solid #d6e0e3}",
     ".voce{align-self:flex-end;background:#0b6e72;color:#fff}.voce a{color:#fff}",
     ".aviso{font-size:13px;color:#3c4f57;background:#fff;border:1px solid #d6e0e3;border-radius:10px;padding:10px}",
@@ -126,11 +128,33 @@
     });
   }
 
+  // Imagem da equipe (D101): buscada com a sessão no cabeçalho e mostrada por URL de blob, só
+  // em memória (nada de URL pública nem cache: o servidor manda no-store).
+  function imagem(bolha, info) {
+    if (info.expirada) {
+      bolha.appendChild(el("p", { "class": "imagem-expirada" }, "Imagem removida pela política de retenção"));
+      return;
+    }
+    if (!/^\/midias\/[0-9a-f-]{36}$/.test(info.caminho || "")) return;
+    var opcoes = { method: "GET", headers: { "X-Webchat-Sessao": estado.sessao || "" }, credentials: "omit", mode: "cors", cache: "no-store" };
+    fetch(api + info.caminho, opcoes).then(function (r) {
+      if (r.status === 410) { bolha.appendChild(el("p", { "class": "imagem-expirada" }, "Imagem removida pela política de retenção")); return null; }
+      return r.ok ? r.blob() : null;
+    }).then(function (blob) {
+      if (!blob || !/^image\/(jpeg|png|webp)$/.test(blob.type)) return;
+      var foto = el("img", { "class": "imagem", alt: "Imagem enviada pela imobiliária" });
+      foto.src = URL.createObjectURL(blob);
+      bolha.insertBefore(foto, bolha.firstChild);
+      lista.scrollTop = lista.scrollHeight;
+    }).catch(function () { /* sem conexão: a legenda continua */ });
+  }
+
   function acrescentar(m) {
     if (estado.vistos[m.id]) return;
     estado.vistos[m.id] = true;
     var bolha = el("div", { "class": "msg " + (m.de === "voce" ? "voce" : "imobiliaria") });
-    preencher(bolha, m.texto);
+    if (m.texto) preencher(bolha, m.texto);
+    if (m.imagem) imagem(bolha, m.imagem);
     lista.appendChild(bolha);
     lista.scrollTop = lista.scrollHeight;
   }

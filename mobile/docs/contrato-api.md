@@ -44,7 +44,10 @@ código com outro HTTP, campo faltando ou sobrando quebram o teste). Mudou aqui,
 | 409 | `TENANT_NOT_ACTIVE` | envio ao cliente em imobiliária em `onboarding` ou `shadow` |
 | 409 | `HANDOFF_ALREADY_ASSUMED` | outra pessoa assumiu antes (mensagem traz o nome) |
 | 409 | `HANDOFF_NOT_ASSUMED` | responder/desfecho sem ter assumido |
-| 422 | `WHATSAPP_WINDOW_EXPIRED` | texto livre no WhatsApp após 24 h da última mensagem do cliente |
+| 422 | `WHATSAPP_WINDOW_EXPIRED` | texto livre ou imagem no WhatsApp após 24 h da última mensagem do cliente |
+| 413 | `MEDIA_TOO_LARGE` | imagem com mais de 5 MB (D101) |
+| 415 | `MEDIA_UNSUPPORTED_TYPE` | arquivo que não é JPEG, PNG ou WebP pelos *magic bytes*, ou imagem corrompida (D101) |
+| 410 | `MEDIA_PURGED` | imagem já removida pela política de retenção (`MEDIA_RETENTION_DAYS`, D101) |
 | — | (`delivery_status: failed`) | o canal recusou a entrega: a mensagem fica gravada com `delivery_error` e o app mostra na bolha |
 | 422 | `VALIDATION_ERROR` | entrada inválida |
 | 409 | `CONFLICT` | estado não permite (passagem encerrada, datas já ocupadas, cliente pediu PARAR) |
@@ -82,6 +85,8 @@ channel_alert}, role: gestor|corretor, duty_status: online|pausa}`.
 | `GET /conversas/{id}/mensagens?before_id=` | idem | `{items: [ChatMessage], has_more}` (50 por página, ordem cronológica) |
 | `POST /conversas/{id}/mensagens` `{text, client_id}` | quem assumiu ou gestor | idempotente por `client_id` (UUID do app: repetir devolve a mesma mensagem, sem reenviar); máx. 4096 caracteres; `audit_log`; cliente que pediu PARAR → `409 CONFLICT` |
 | `POST /conversas/{id}/mensagens` `{template}` | idem | template aprovado; funciona com a janela fechada |
+| `POST /conversas/{id}/mensagens/imagem` (multipart: `file`, `client_id`, `caption?`) | quem assumiu ou gestor | D101: JPEG/PNG/WebP até 5 MB, conferido pelos *magic bytes*; EXIF/GPS/câmera removidos no servidor antes de gravar e enviar; mesma regra do texto (janela de 24 h, PARAR, `client_id` idempotente, `audit_log`); `413`/`415` no envelope. Devolve `ChatMessage` com `kind: image` |
+| `GET /midias/{id}` | quem pode ver a conversa | D101: os bytes da imagem (Bearer + RLS + papel), com `Cache-Control: private, no-store`. Nunca há URL pública. Expurgada: `410 MEDIA_PURGED`. O app guarda só em memória |
 | `GET /conversas/{id}/templates` | idem | `[{name, label, preview}]` só os aprovados para o canal |
 | `POST /conversas/{id}/fichas` `{property_code}` | idem | ficha montada por **template Jinja no servidor**, com o aviso de confirmação; vai ao cliente como texto (`kind: text`) e segue a janela de 24 h |
 | `POST /conversas/{id}/devolver-ia` | quem assumiu ou gestor | zera `muted_until` |
@@ -92,8 +97,13 @@ outcome?, notes?, opted_out, unread_count, option? {code, title, estimate_label}
 can_set_outcome, can_reply, simulated`.
 
 `ChatMessage`: `id, sender_type (lead|assistant|agent|system), text, created_at, kind
-(text|template), sender_name?, delivery_status? (pending|sent|delivered|read|failed|simulated),
-delivery_error?, via_business_app`.
+(text|template|image), image? {id, mime_type, size_bytes, url, expired}, sender_name?,
+delivery_status? (pending|sent|delivered|read|failed|simulated), delivery_error?,
+via_business_app`.
+
+`image` (D101) só vem em `kind: image`; `text` é a legenda (pode ser vazia). `url` é o caminho
+de `GET /midias/{id}` (relativo à base da API, sempre com o Bearer). `expired: true` = removida
+pela retenção: o app mostra "Imagem removida pela política de retenção" e não busca os bytes.
 
 `ConversationDetail`: `id, channel, status, guest_name, whatsapp_window, handoff?, muted_until?,
 guest_contact?, opted_out, can_reply, reply_block_reason?`.
@@ -110,14 +120,18 @@ guest_contact?, opted_out, can_reply, reply_block_reason?`.
 | `POST /visitas/{id}/recusar` | cancela o pré-agendamento e pede outro horário ao cliente (template) |
 
 `Visit`: `id, starts_at, ends_at, status (hold|confirmed|cancelled|expired), broker {id, name},
-property_code, property_title, neighborhood, maps_query, hold_expires_at?, conversation_id?,
-handoff_id?, guest_name?, can_act`.
+property_code, property_title, neighborhood, address?, postal_code?, maps_query,
+hold_expires_at?, conversation_id?, handoff_id?, guest_name?, can_act`.
+
+`maps_query` (D101): `"{endereço}, {bairro}, {CEP}"` quando a planilha tem a coluna opcional
+`endereco`; senão `"{título}, {bairro}"`, como antes. `address`/`postal_code` são só da equipe:
+ficha e respostas ao cliente seguem com o bairro.
 
 ## Catálogo e datas
 
 | Método e rota | Quem | Notas |
 |---|---|---|
-| `GET /imoveis?q=&bairro=&quartos_min=&valor_max_centavos=` | todos | busca sem acento; `{items, neighborhoods}` |
+| `GET /imoveis?q=&bairro=&quartos_min=&valor_max_centavos=` | todos | busca sem acento; `{items, neighborhoods}`; cada item traz `address?` e `postal_code?` (D101, só para a equipe) |
 | `GET /imoveis/{code}` | todos | `PropertyDetail` com `ficha_lines` (texto da ficha já renderizado) |
 | `GET /imoveis/{code}/disponibilidade?mes=AAAA-MM` | todos | `{code, month, days: [{date: "AAAA-MM-DD", status: "free"\|"blocked"}], blocks, stale, updated_at, can_block}` (um item por dia do mês, em ordem); `stale` = datas não conferidas há mais de 24 h |
 | `POST /imoveis/{code}/bloqueios` `{start_date, end_date, note}` | gestor | fim exclusivo; `409` se sobrepõe; `422` se fim ≤ início |

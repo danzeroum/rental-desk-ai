@@ -26,6 +26,7 @@
 | `app/adapters/link_checker.py` | Checagem dos links de fotos (aviso não bloqueante do RF14). |
 | `app/adapters/llm.py` | Cliente de LLM (SPEC, seção 3): só "complete em JSON neste esquema". |
 | `app/adapters/mailer.py` | E-mail (SPEC, seção 3): convite de usuário, recuperação de senha, relatório e alertas. |
+| `app/adapters/media_storage.py` | Onde ficam as imagens do chat (D101): interface `MediaStorage` + disco local. |
 | `app/adapters/ollama_llm.py` | Cliente de LLM para Ollama local (endpoint nativo /api/chat). |
 | `app/adapters/openai_compatible_llm.py` | Cliente de LLM para provedores com API compatível com a da OpenAI (D077). |
 | `app/adapters/push.py` | Push do app móvel (D098, D099): Firebase Cloud Messaging HTTP v1, ou o fake que só registra. |
@@ -55,6 +56,7 @@
 | Arquivo | O que é (docstring) |
 |---|---|
 | `app/api/health.py` | Health checks: `/health/live` (processo de pé) e `/health` (dependências). |
+| `app/api/media_http.py` | HTTP das imagens do chat (D101), igual no app (Bearer) e no painel (cookie). |
 | `app/api/middleware.py` | Middleware de rastreio: um `trace_id` por requisição, propagado nos logs. |
 | `app/api/telegram_webhook.py` | Webhook do Telegram (Bot API oficial, D061). |
 | `app/api/webchat.py` | API pública do chat do site (D082), chamada pelo `webchat.js` embutido no site da imobiliária. |
@@ -116,6 +118,7 @@
 | `app/domain/institutional.py` | Perfil institucional da imobiliária (D058): endereço, horário, telefone, CRECI e região. |
 | `app/domain/lifecycle.py` | Ciclo da imobiliária: implantação → modo sombra → atendendo (SPEC seção 11). Puro. |
 | `app/domain/listing.py` | Busca de imóveis para venda e locação anual (D052). Puro, sem I/O. |
+| `app/domain/media.py` | Imagens no chat (D101): conferência do arquivo e limpeza de metadados, sem I/O. |
 | `app/domain/menu.py` | Menu numérico determinístico (D064, fase 2). |
 | `app/domain/messages.py` | Textos fixos enviados ao hóspede pelo código (não passam pelo LLM). |
 | `app/domain/meta_errors.py` | Erros de envio da Meta (WhatsApp Cloud API) em português, com o que fazer (UX-1). Puro. |
@@ -254,6 +257,7 @@
 | `app/workers/ingest.py` | Ingestão do webhook: grava as mensagens e agenda o processamento (SPEC, seção 3, passos 1-2). |
 | `app/workers/live_events.py` | Tempo real da equipe (D098, D100): o laço SSE comum ao app (`/api/v1/app/stream`, Bearer) e |
 | `app/workers/live_simulator.py` | Simulador comercial do operador: conversa pelo pipeline real e leitura do "cérebro". |
+| `app/workers/media_purge.py` | Expurgo das imagens do chat (D101, LGPD): `MEDIA_RETENTION_DAYS` depois do envio, o arquivo sai. |
 | `app/workers/pipeline.py` | Pipeline de resposta ligado ao banco (SPEC, seção 3, passos 5 a 11). |
 | `app/workers/processor.py` | Processamento de um lote de mensagens de uma conversa (SPEC, seção 3, passos 3-4). |
 | `app/workers/queue.py` | Fila de processamento sobre Redis (D002): debounce, prioridade, limite anti-abuso. |
@@ -280,6 +284,7 @@
 | GET | `/ajuda/{slug}` | `app/web/routes_public.py:help_page` |
 | GET | `/api/webchat/{key}/mensagens` | `app/api/webchat.py:list_messages` |
 | POST | `/api/webchat/{key}/mensagens` | `app/api/webchat.py:send_message` |
+| GET | `/api/webchat/{key}/midias/{media_id}` | `app/api/webchat.py:media_file` |
 | POST | `/api/webchat/{key}/sessao` | `app/api/webchat.py:open_session` |
 | GET | `/convite/{token}` | `app/web/routes_auth.py:invite_page` |
 | POST | `/convite/{token}` | `app/web/routes_auth.py:accept_invite` |
@@ -359,6 +364,7 @@
 | POST | `/painel/configuracoes/perfil` | `app/web/routes_settings.py:save_profile` |
 | POST | `/painel/conversas/{conversation_id}/devolver` | `app/web/routes_panel.py:resume_assistant` |
 | POST | `/painel/conversas/{conversation_id}/ficha` | `app/web/routes_conversa.py:send_card` |
+| POST | `/painel/conversas/{conversation_id}/imagem` | `app/web/routes_conversa.py:send_image` |
 | GET | `/painel/conversas/{conversation_id}/imoveis` | `app/web/routes_conversa.py:property_search` |
 | GET | `/painel/conversas/{conversation_id}/linha` | `app/web/routes_conversa.py:timeline_fragment` |
 | POST | `/painel/conversas/{conversation_id}/mensagens` | `app/web/routes_conversa.py:send_text` |
@@ -377,6 +383,7 @@
 | POST | `/painel/membros/{user_id}/plantao` | `app/web/routes_settings.py:save_duty` |
 | POST | `/painel/membros/{user_id}/remover` | `app/web/routes_settings.py:remove_member` |
 | GET | `/painel/menu` | `app/web/routes_panel.py:menu_page` |
+| GET | `/painel/midias/{media_id}` | `app/web/routes_conversa.py:media_file` |
 | GET | `/painel/passagens` | `app/web/routes_panel.py:handoff_list` |
 | GET | `/painel/passagens/fila` | `app/web/routes_conversa.py:queue_fragment` |
 | GET | `/painel/passagens/{handoff_id}` | `app/web/routes_conversa.py:conversation_page` |
@@ -443,6 +450,7 @@
 | `migrations/versions/20261209_0022_agenda_externa_e_recusa.py` | agenda externa do corretor (Google Agenda) e recusa com nova oferta (D089) |
 | `migrations/versions/20261211_0023_arquivar_imobiliaria.py` | arquivar imobiliária (D097) |
 | `migrations/versions/20261212_0024_app_sessions.py` | sessões e aparelhos do app móvel (D098) |
+| `migrations/versions/20261212_0025_media_and_address.py` | imagens no chat e endereço opcional do imóvel (D101) |
 
 ## Testes
 
@@ -513,6 +521,7 @@
 | `tests/unit/test_mailer.py` | — |
 | `tests/unit/test_markdown.py` | — |
 | `tests/unit/test_masking.py` | — |
+| `tests/unit/test_media_lgpd.py` | D101: imagem no chat. Tipo pelos magic bytes, limite de 5 MB e nenhum metadado no arquivo |
 | `tests/unit/test_messages.py` | — |
 | `tests/unit/test_meta_errors.py` | — |
 | `tests/unit/test_navegacao.py` | D072: vocabulário do segmento, contagem do Início no menu e rótulos do modo suporte. |

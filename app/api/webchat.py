@@ -29,12 +29,23 @@ from fastapi.responses import JSONResponse, Response
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.media_storage import MediaStorageError
 from app.adapters.whatsapp_webhook import InboundMessage
+from app.api.media_http import image_response
 from app.core.logging import bind_context, get_logger
 from app.core.rls import tenant_session
 from app.domain import webchat
 from app.domain.lifecycle import OUT_OF_SERVICE
-from app.models import Contact, Conversation, Message, PrivacyNotice, Tenant, TenantChannel
+from app.domain.media import PURGED_NOTICE
+from app.models import (
+    Contact,
+    Conversation,
+    ConversationMedia,
+    Message,
+    PrivacyNotice,
+    Tenant,
+    TenantChannel,
+)
 from app.models.enums import Direction, MessageKind
 from app.workers.channels import WEB, WebChannel, route_web_tenant, web_channel
 from app.workers.ingest import ChannelContact, ingest_channel_message
@@ -145,6 +156,15 @@ async def preflight(request: Request, key: str, action: str) -> Response:
     """CORS: só origens da lista do canal; métodos e cabeçalhos mínimos."""
     if action not in ACTIONS:
         return _error(status.HTTP_404_NOT_FOUND, "endereço desconhecido")
+    return await _preflight(request, key)
+
+
+@router.options("/{key}/midias/{media_id}")
+async def preflight_media(request: Request, key: str, media_id: uuid.UUID) -> Response:
+    return await _preflight(request, key)
+
+
+async def _preflight(request: Request, key: str) -> Response:
     resolved = await _resolve(request, key)
     if (
         isinstance(resolved, JSONResponse)
@@ -261,12 +281,14 @@ async def list_messages(request: Request, key: str, depois: str | None = None) -
         return _error(status.HTTP_400_BAD_REQUEST, "cursor inválido", resolved.origin)
     async with tenant_session(request.app.state.sessions, resolved.tenant_id) as session:
         rows, waiting = await _conversation(session, resolved.channel.id, visitor, after)
+        images = await _images(session, [m.id for m in rows])
     items = [
         {
             "id": str(m.id),
             "de": "voce" if m.direction == Direction.INBOUND else "imobiliaria",
             "texto": m.body or "",
             "em": m.created_at.isoformat(),
+            "imagem": _image_item(images.get(m.id)),
         }
         for m in rows
     ]
@@ -313,3 +335,59 @@ async def _conversation(
         .limit(1)
     )
     return rows, waiting is not None
+
+
+# --- Imagens da equipe (D101) --------------------------------------------------------------------
+
+
+def _image_item(record: ConversationMedia | None) -> dict[str, Any] | None:
+    """Caminho relativo ao endereço do canal; o widget busca com a sessão no cabeçalho."""
+    if record is None:
+        return None
+    return {"caminho": f"/midias/{record.id}", "expirada": record.purged_at is not None}
+
+
+async def _images(
+    session: AsyncSession, message_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, ConversationMedia]:
+    if not message_ids:
+        return {}
+    rows = await session.scalars(
+        select(ConversationMedia).where(ConversationMedia.message_id.in_(message_ids))
+    )
+    return {row.message_id: row for row in rows}
+
+
+@router.get("/{key}/midias/{media_id}")
+async def media_file(request: Request, key: str, media_id: uuid.UUID) -> Response:
+    """A imagem só para o visitante dono da conversa (sessão do widget + RLS), sem cache."""
+    resolved = await _resolve(request, key)
+    if isinstance(resolved, JSONResponse):
+        return resolved
+    visitor = await _visitor(request, resolved)
+    if visitor is None:
+        return _error(status.HTTP_401_UNAUTHORIZED, "sessão expirada", resolved.origin)
+    async with tenant_session(request.app.state.sessions, resolved.tenant_id) as session:
+        record = await session.scalar(
+            select(ConversationMedia)
+            .join(Conversation, Conversation.id == ConversationMedia.conversation_id)
+            .join(Contact, Contact.id == Conversation.contact_id)
+            .where(
+                ConversationMedia.id == media_id,
+                Contact.channel_id == resolved.channel.id,
+                Contact.external_user_id == visitor,
+            )
+        )
+    if record is None:
+        return _error(status.HTTP_404_NOT_FOUND, "imagem não encontrada", resolved.origin)
+    if record.purged_at is not None:
+        return _error(status.HTTP_410_GONE, PURGED_NOTICE, resolved.origin)
+    try:
+        content = await request.app.state.media.load(resolved.tenant_id, record.storage_key)
+    except MediaStorageError:
+        return _error(status.HTTP_404_NOT_FOUND, "imagem não encontrada", resolved.origin)
+    response = image_response(content, record.mime_type)
+    response.headers["Access-Control-Allow-Origin"] = resolved.origin
+    response.headers["Vary"] = "Origin"
+    response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
+    return response

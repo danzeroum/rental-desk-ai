@@ -71,6 +71,7 @@ def _summary(prop: Property, enabled: Sequence[Modality], daily: int | None) -> 
         "price_label": price_label(data, enabled, daily),
         "modalities": [m.value for m in data.modalities if m in enabled],
         "highlights": highlights(data),
+        "address": prop.address, "postal_code": prop.postal_code,  # D101: só a equipe vê
     }  # fmt: skip
 
 

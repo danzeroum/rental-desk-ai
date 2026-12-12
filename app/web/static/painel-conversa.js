@@ -115,7 +115,7 @@
   document.body.addEventListener("htmx:beforeSwap", function (ev) {
     var codigo = ev.detail.xhr.status;
     var alvo = ev.detail.target;
-    if ([403, 404, 409, 422].indexOf(codigo) >= 0 && alvo && alvo.closest && alvo.closest("[data-mesa]")) {
+    if ([403, 404, 409, 413, 415, 422].indexOf(codigo) >= 0 && alvo && alvo.closest && alvo.closest("[data-mesa]")) {
       ev.detail.shouldSwap = true;
       ev.detail.isError = false;
     }
@@ -124,11 +124,38 @@
   // Falha de rede: avisa e mantém o texto (o mesmo client_id evita mensagem dobrada).
   document.body.addEventListener("htmx:sendError", function (ev) {
     var form = ev.target && ev.target.closest ? ev.target.closest("form") : null;
-    var aviso = form ? form.querySelector("[data-erro-rede]") : null;
+    var aviso = form ? form.querySelector("[data-erro-rede], [data-anexo-erro]") : null;
     if (aviso) {
       aviso.hidden = false;
       aviso.textContent = "Sem conexão: a mensagem não saiu. Confira a internet e toque em Enviar de novo.";
     }
+  });
+
+  // Imagem (D101): confere tipo e tamanho antes de subir e mostra a prévia local (blob, só na
+  // memória do navegador). O servidor confere de novo pelos magic bytes e tira EXIF/GPS.
+  var TIPOS = ["image/jpeg", "image/png", "image/webp"];
+  var LIMITE = 5 * 1024 * 1024;
+  document.body.addEventListener("change", function (ev) {
+    var campo = ev.target;
+    if (!campo || !campo.matches || !campo.matches("[data-anexo-arquivo]")) return;
+    var form = campo.closest("[data-anexo]");
+    var previa = form.querySelector("[data-anexo-previa]");
+    var erro = form.querySelector("[data-anexo-erro]");
+    if (previa.src) { URL.revokeObjectURL(previa.src); previa.removeAttribute("src"); }
+    previa.hidden = true;
+    erro.hidden = true;
+    var arquivo = campo.files && campo.files[0];
+    if (!arquivo) return;
+    var problema = TIPOS.indexOf(arquivo.type) < 0 ? "Escolha uma imagem JPG, PNG ou WebP."
+      : arquivo.size > LIMITE ? "A imagem passa de 5 MB. Escolha uma foto menor." : "";
+    if (problema) {
+      campo.value = "";
+      erro.textContent = problema;
+      erro.hidden = false;
+      return;
+    }
+    previa.src = URL.createObjectURL(arquivo);
+    previa.hidden = false;
   });
 
   // Rolagem da linha do tempo para a mensagem mais nova depois de cada troca.

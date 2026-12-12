@@ -84,6 +84,7 @@ async def subject_action(request: Request, ctx: ManagerCtx) -> Response:
             erased = await subject_rights.erase(
                 session, tenant_id=ctx.tenant_id, phone_e164=phone, user_id=ctx.user_id,
                 ledger=request.app.state.erasure_ledger, now=request.app.state.auth.clock(),
+                storage=request.app.state.media,
             )  # fmt: skip
             if erased is not None:
                 return render(request, "panel/subject.html", {"notice": "Dados apagados."})
