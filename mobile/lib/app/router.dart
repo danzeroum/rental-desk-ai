@@ -19,7 +19,9 @@ import '../features/gestao/equipe_screen.dart';
 import '../features/gestao/resultados_screen.dart';
 import '../features/inbox/conversation_pane.dart';
 import '../features/inbox/passagens_screen.dart';
+import '../features/mais/demo_panel_screen.dart';
 import '../features/mais/mais_screen.dart';
+import 'providers.dart';
 import 'shell.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'raiz');
@@ -31,6 +33,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..listen(appLockProvider, (_, _) => refresh.value++)
     ..onDispose(refresh.dispose);
 
+  final demo = ref.read(configProvider).demoMode;
   final router = GoRouter(
     navigatorKey: _rootKey,
     initialLocation: Paths.loading,
@@ -39,6 +42,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       state.uri.toString(),
       ref.read(authControllerProvider),
       ref.read(appLockProvider),
+      demoMode: demo,
     ),
     routes: [
       GoRoute(path: Paths.loading, builder: (_, _) => const SplashScreen()),
@@ -93,6 +97,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(path: 'assistente', builder: (_, _) => const AssistenteScreen()),
                   GoRoute(path: 'canais', builder: (_, _) => const CanaisScreen()),
                   GoRoute(path: 'seguranca', builder: (_, _) => const SecurityScreen()),
+                  // Em produção (com API_BASE_URL) a rota nem existe.
+                  if (demo) GoRoute(path: 'demo', builder: (_, _) => const DemoPanelScreen()),
                 ],
               ),
             ],

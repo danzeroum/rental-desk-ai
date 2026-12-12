@@ -18,6 +18,7 @@ import '../../core/widgets/common.dart';
 import '../../data/models.dart';
 import '../auth/auth_controller.dart';
 import 'conversation_pane.dart';
+import 'dossier_panel.dart';
 import 'handoff_card.dart';
 import 'inbox_controllers.dart';
 
@@ -58,6 +59,8 @@ class _PassagensScreenState extends ConsumerState<PassagensScreen> {
   @override
   Widget build(BuildContext context) {
     final selected = widget.selectedConversationId;
+    // De volta à lista: a mesma notificação pode abrir a conversa outra vez.
+    if (selected == null) _pushedFor = null;
     // Deep link (push) no celular: abre a conversa por cima da lista uma vez.
     if (!_split && selected != null && _pushedFor != selected) {
       _pushedFor = selected;
@@ -73,6 +76,10 @@ class _PassagensScreenState extends ConsumerState<PassagensScreen> {
       onAssume: _assume,
     );
     if (!_split) return list;
+    final dossier =
+        selected != null &&
+        MediaQuery.sizeOf(context).width >= dossierBreakpoint &&
+        ref.watch(dossierOpenProvider);
     return Row(
       children: [
         SizedBox(width: 400, child: list),
@@ -86,6 +93,13 @@ class _PassagensScreenState extends ConsumerState<PassagensScreen> {
                 )
               : ConversationPane(key: ValueKey(selected), conversationId: selected, embedded: true),
         ),
+        if (dossier) ...[
+          const VerticalDivider(width: 1),
+          SizedBox(
+            width: dossierWidth,
+            child: DossierPanel(key: ValueKey('dossie-$selected'), conversationId: selected),
+          ),
+        ],
       ],
     );
   }

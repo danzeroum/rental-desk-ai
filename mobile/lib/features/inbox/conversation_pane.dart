@@ -20,6 +20,7 @@ import '../../core/widgets/common.dart';
 import '../../data/models.dart';
 import '../auth/auth_controller.dart';
 import 'conversation_sheets.dart';
+import 'dossier_panel.dart';
 import 'inbox_controllers.dart';
 import 'message_bubble.dart';
 import 'quick_replies.dart';
@@ -133,6 +134,15 @@ class ConversationPane extends ConsumerWidget {
                 ],
               ),
         actions: [
+          if (embedded && MediaQuery.sizeOf(context).width >= dossierBreakpoint)
+            IconButton(
+              key: const Key('alternar-dossie'),
+              tooltip: ref.watch(dossierOpenProvider) ? 'Recolher dossiê' : 'Abrir dossiê',
+              isSelected: ref.watch(dossierOpenProvider),
+              icon: const Icon(Icons.view_sidebar_outlined),
+              selectedIcon: const Icon(Icons.view_sidebar),
+              onPressed: ref.read(dossierOpenProvider.notifier).toggle,
+            ),
           if (canCard)
             IconButton(
               tooltip: 'Enviar ficha de imóvel',

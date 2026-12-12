@@ -281,11 +281,7 @@ void main() {
       );
     });
     t.api.tokens.access = 'a';
-    final events = await t.api
-        .events()
-        .take(2)
-        .toList()
-        .timeout(const Duration(seconds: 10));
+    final events = await t.api.events().take(2).toList().timeout(const Duration(seconds: 10));
     expect(events.map((e) => e.type), [AppEvent.linkDown, AppEvent.linkUp]);
   });
 }

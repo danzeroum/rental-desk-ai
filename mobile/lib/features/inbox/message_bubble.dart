@@ -169,6 +169,9 @@ class ChatImageView extends ConsumerWidget {
 
   static const _size = 220.0;
 
+  /// Alvo de toque mesmo para imagem minúscula ou ainda decodificando (≥ 48 dp).
+  static const _minSize = 96.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (image.expired) {
@@ -185,7 +188,12 @@ class ChatImageView extends ConsumerWidget {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(Esp.rMd),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: _size, maxWidth: _size),
+              constraints: const BoxConstraints(
+                minWidth: _minSize,
+                minHeight: _minSize,
+                maxHeight: _size,
+                maxWidth: _size,
+              ),
               child: Image.memory(data, fit: BoxFit.cover, gaplessPlayback: true),
             ),
           ),

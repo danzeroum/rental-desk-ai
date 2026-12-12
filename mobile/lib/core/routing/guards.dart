@@ -24,6 +24,9 @@ abstract final class Paths {
   static const canais = '/mais/canais';
   static const seguranca = '/mais/seguranca';
 
+  /// Painel da demonstração comercial: só com o servidor em memória (sem `API_BASE_URL`).
+  static const demo = '/mais/demo';
+
   static String conversa(String id) => '/conversa/$id';
   static String imovel(String code) => '/imoveis/${Uri.encodeComponent(code)}';
   static String passagensCom(String conversationId) => '$passagens?c=$conversationId';
@@ -35,7 +38,8 @@ abstract final class Paths {
 bool _under(String location, String base) => location == base || location.startsWith('$base/');
 
 /// Para onde ir (ou `null` para ficar) dado o estado da sessão.
-String? resolveRedirect(String location, AuthState auth, LockState lock) {
+/// [demoMode]: falso por padrão (produção); só o modo demonstração abre [Paths.demo].
+String? resolveRedirect(String location, AuthState auth, LockState lock, {bool demoMode = false}) {
   final path = Uri.parse(location).path;
   switch (auth) {
     case AuthLoading():
@@ -59,6 +63,7 @@ String? resolveRedirect(String location, AuthState auth, LockState lock) {
       if (me.role != Role.gestor && Paths.gestorOnly.any((p) => _under(path, p))) {
         return Paths.mais;
       }
+      if (!demoMode && _under(path, Paths.demo)) return Paths.mais;
       return null;
   }
 }

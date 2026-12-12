@@ -103,29 +103,14 @@ class MaisScreen extends ConsumerWidget {
                 mode: LaunchMode.externalApplication,
               ),
             ),
-            if (demo && me.isGestor) ...[
+            if (demo) ...[
               const SectionTitle('Demonstração'),
               ListTile(
-                key: const Key('simular-passagem'),
+                key: const Key('ir-demo'),
                 leading: const Icon(Icons.science_outlined),
-                title: const Text('Simular nova passagem'),
-                subtitle: const Text('Como se um cliente tivesse pedido um corretor agora.'),
-                onTap: () {
-                  ref.read(demoServerProvider).simulateNewHandoff(me.tenant.id);
-                  showOk(context, 'Nova passagem criada (dados fictícios).');
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.science_outlined),
-                title: const Text('Simular suspensão da imobiliária'),
-                subtitle: const Text('Mostra o modo somente leitura (fora de serviço).'),
-                onTap: () {
-                  final server = ref.read(demoServerProvider);
-                  final status = server.tenants[me.tenant.id]!.status == TenantStatus.active
-                      ? TenantStatus.suspended
-                      : TenantStatus.active;
-                  server.setTenantStatus(me.tenant.id, status);
-                },
+                title: const Text('Painel da demonstração'),
+                subtitle: const Text('Trocar de pessoa e disparar cenários ao vivo.'),
+                onTap: () => context.push(Paths.demo),
               ),
             ],
             const Divider(),
