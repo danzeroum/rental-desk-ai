@@ -69,7 +69,7 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
   24 h e modelos, ficha por template, `client_id` idempotente, `can_contact`/PARAR,
   `audit_log`, logs sem PII, SSE sem vazar assinatura no Redis.
 - Regressão do app (`test_app_*`, `test_push_delivery`) verde depois da extração do serviço.
-- SUITE_PLACEHOLDER
+- Suíte completa (`pytest tests/unit tests/integration tests/system`): **2494 passaram, 2 ignorados de propósito, 1 falha de ambiente** — `test_check_isolation` estourou os 60 s do subprocesso porque o banco de teste local acumulou 2275 imobiliárias em três rodadas seguidas; o script, rodado à parte, termina com "ISOLAMENTO OK" (25 tabelas). No CI o banco é novo.
 - `ruff`, `ruff format --check`, `mypy` (379 arquivos), `shellcheck`, `bandit`, `semgrep`
   (p/python, p/dockerfile, p/secrets: 0 achados), `make mapa --check`.
 - Flutter: `flutter analyze` sem avisos; `flutter test` 230 passando; `make app-smoke` verde
