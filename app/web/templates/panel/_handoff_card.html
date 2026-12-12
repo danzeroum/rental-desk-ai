@@ -2,7 +2,8 @@
    /painel/passagens/{id}/assumir quando a requisição vem do HTMX (cabeçalho HX-Request).
    Contato e WhatsApp só para o gestor ou quem assumiu; desfecho idem (routes_panel._card). #}
 {% from "_icones.html" import icone, icone_aviso %}
-<article class="passagem{% if r.status == 'open' and r.waiting_long %} espera-longa{% endif %}" id="passagem-{{ r.id }}">
+{% set aberta_aqui = atual is defined and atual and atual == r.id|string %}
+<article class="passagem{% if r.status == 'open' and r.waiting_long %} espera-longa{% endif %}{% if aberta_aqui %} atual{% endif %}" id="passagem-{{ r.id }}"{% if aberta_aqui %} aria-current="true"{% endif %}>
   {% if conflict %}<p class="aviso alerta" role="alert">{{ icone_aviso("alerta") }}<span>{{ conflict }}</span></p>{% endif %}
   <div class="linha-topo">
     {% if r.status == "open" %}
@@ -69,4 +70,5 @@
     </form>
     {% elif r.outcome %}<span class="selo sem-ponto">{{ r.outcome }}</span>{% endif %}
   {% endif %}
+  {% if not aberta_aqui %}<a class="botao secundario largo" href="/painel/passagens/{{ r.id }}?show={{ show }}">{{ icone("conversa") }} {% if r.status == "open" %}Ver pedido{% else %}Abrir conversa{% endif %}</a>{% endif %}
 </article>

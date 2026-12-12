@@ -2643,3 +2643,63 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   (arquivo ignorado pelo Git: importá-lo quebraria o build de quem não o tem); seguir no fake
   quando o `fcm` está mal configurado (esconde o problema até o piloto); apagar o aparelho em
   qualquer `INVALID_ARGUMENT` (um payload errado apagaria todos).
+
+## D100 · Chat embutido no painel: conversa e resposta pelo navegador, com a mesma mesa do app
+
+- **Problema:** no painel, `gestor` e `corretor` só viam a fila e marcavam o desfecho; para ler
+  a conversa e responder precisavam do app móvel (D098) ou do WhatsApp. Duplicar as regras do
+  app nas rotas do painel abriria espaço para as duas portas divergirem (janela de 24 h, PARAR,
+  fichas, idempotência, trilha).
+- **Escolha:** uma só **mesa de conversa** em `app/workers/conversation_desk.py` (`Desk`), com
+  as regras extraídas de `app/api/app/passagens.py` sem mudar o comportamento do app (a suíte do
+  app passou igual antes e depois). As duas portas só traduzem entrada e recusa:
+  - `/api/v1/app/*` (Bearer) converte o `DeskError` no envelope do contrato;
+  - `/painel/*` (cookie + CSRF) mostra a recusa na própria conversa, com o HTTP do contrato
+    (403, 409 ou 422) e o rascunho preservado, ou na página de erro sem JS.
+  - As regras puras continuam em `app/domain/app_rules.py` (`reply_denied`, `freeform_denied`,
+    `can_see_*`, `refusal`); as mensagens de recusa ficaram neutras ("envio ao cliente", não
+    "envio pelo app"), servindo às duas telas.
+  - Trilha com a porta: `panel_message_sent`, `panel_template_sent`,
+    `panel_property_card_sent`, `handoff_reassigned` com `via=panel`. O app continua com os
+    nomes `app_*`.
+- **Rotas novas do painel** (`app/web/routes_conversa.py`):
+  - `GET /painel/passagens/{id}` (layout dividido com a conversa aberta);
+  - `GET /painel/passagens/fila` e `/painel/passagens/{id}/conversa` (pedaços para o tempo real);
+  - `GET /painel/conversas/{id}/linha` e `/painel/conversas/{id}/imoveis` (busca rápida por
+    código ou bairro);
+  - `POST /painel/conversas/{id}/mensagens`, `/modelo` e `/ficha`, e
+    `POST /painel/passagens/{id}/reatribuir` (só gestor);
+  - `GET /painel/stream` (SSE).
+  - Assumir, desfecho e "Devolver para a IA" continuam nas rotas de sempre, agora pela mesa.
+- **Mudanças de comportamento no painel, pela paridade com o app (decisão fechada do produto):**
+  - **Assumir pelo painel** passa a silenciar o assistente pelo tempo escolhido pela imobiliária
+    (`human_takeover_minutes`), e não mais 24 h fixas. Isso revisa a frase de D087 ("Assumir
+    pelo painel continua com as 24 h"); o "1" pelo WhatsApp continua com 24 h.
+  - **Visibilidade (RBAC):** o corretor vê na fila só as passagens abertas e as que ele assumiu
+    (antes via todas, sem contato). As contagens das abas (Abertas, Sem desfecho, Todas) seguem
+    a mesma regra. Conversa (histórico) só com a passagem assumida por ele; a do colega dá 403.
+  - **Desfecho:** passagem aberta dá 409 ("Assuma a passagem antes") e a encerrada com
+    Fechou/Perdeu não muda mais (409), como no app.
+  - **Conflito ao assumir** diz quem assumiu antes; passagem de outra imobiliária dá 404 (RLS),
+    não 409. Quem chega atrasado recebe o cartão atual (sem telefone nem wa.me) com o aviso,
+    mesmo sendo agora de colega: é a única exceção ao filtro da fila.
+- **Tempo real no painel:** o laço SSE do app foi extraído para `app/workers/live_events.py`
+  (assinatura de `app:events:<tenant_id>`, só os 6 tipos válidos, `: ping` a cada 20 s, filtro
+  por papel com a mesma regra das rotas, assinatura aberta e fechada dentro do laço da
+  requisição). `GET /painel/stream` usa a sessão por cookie e reconfere a cada ping se a sessão
+  do painel continua ativa, na mesma imobiliária e (fora o suporte) na equipe. Ao sair, o stream
+  manda `sessao.revogada` e fecha. A revogação de sessões do app não chega ao painel. A conexão
+  dura no máximo 15 min e o `EventSource` do navegador reconecta sozinho; ao reconectar, a tela
+  busca de novo a fila e a linha do tempo.
+- **Caddy:** `handle /painel/stream` com `flush_interval -1` e fora da compressão, como a rota
+  do app. `make check-piloto` (`app/piloto_app.check_caddyfile`) confere as duas rotas.
+- **Interface:** Jinja + HTMX + `painel-conversa.js` (sem framework nem etapa de build), só com
+  tokens de `painel.css` (paleta Farol). Tudo funciona sem JS por formulário e redirecionamento
+  (PRG). O `client_id` vem no formulário gerado pelo servidor, então reenviar a página não
+  duplica a mensagem. Com JS, Ctrl+Enter envia e a falha de rede avisa e mantém o texto.
+- **Alternativas descartadas:**
+  - chamar a API do app pelo navegador com Bearer: misturaria credenciais e exigiria guardar
+    token no navegador;
+  - WebSocket (mais peças no proxy sem necessidade);
+  - polling do HTMX a cada N segundos (atraso e carga);
+  - SPA (proibido pelo CLAUDE.md).

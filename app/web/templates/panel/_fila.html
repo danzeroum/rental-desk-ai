@@ -1,0 +1,17 @@
+{# Fila do chat embutido (D100): abas com contagem e os cartões. Devolvido sozinho por
+   GET /painel/passagens/fila, que o tempo real pede a cada evento de passagem. `atual` = id da
+   passagem aberta à direita (cartão destacado). #}
+{% from "_icones.html" import icone %}
+<nav class="segmentado" aria-label="Filtrar passagens">
+  <a href="/painel/passagens?show=abertas"{% if show == "abertas" %} aria-current="page"{% endif %}>Abertas <span class="selo sem-ponto{% if counts['abertas'] %} info{% endif %}" data-contagem="abertas">{{ counts["abertas"] }}</span></a>
+  <a href="/painel/passagens?show=sem-desfecho"{% if show == "sem-desfecho" %} aria-current="page"{% endif %}>Sem desfecho <span class="selo sem-ponto" data-contagem="sem-desfecho">{{ counts["sem-desfecho"] }}</span></a>
+  <a href="/painel/passagens?show=todas"{% if show == "todas" %} aria-current="page"{% endif %}>Todas <span class="selo sem-ponto" data-contagem="todas">{{ counts["todas"] }}</span></a>
+</nav>
+{% if rows %}
+<div class="passagens">
+  {% for r in rows %}{% include "panel/_handoff_card.html" %}{% endfor %}
+</div>
+{% else %}
+<div class="vazio">{{ icone("vazio") }}<strong>{% if show == "abertas" %}Nenhuma passagem esperando{% else %}Nenhuma passagem aqui{% endif %}</strong>
+  <span class="dica">Quando o assistente chamar alguém da equipe, ela aparece aqui e no WhatsApp de quem está de plantão.</span></div>
+{% endif %}

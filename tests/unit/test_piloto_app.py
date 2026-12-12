@@ -35,21 +35,31 @@ def test_env_reports_presence_only() -> None:
 
 def test_repository_caddyfile_passes() -> None:
     checks = check_caddyfile(CADDYFILE.read_text(encoding="utf-8"))
-    assert [c.level for c in checks] == [Level.OK, Level.OK], checks
+    assert [c.level for c in checks] == [Level.OK, Level.OK, Level.OK], checks
+    assert "/painel/stream" in checks[1].detail  # SSE do painel (D100)
 
 
 def test_stream_without_flush_fails() -> None:
     content = CADDYFILE.read_text(encoding="utf-8").replace(
         "flush_interval -1", "# flush_interval -1"
     )
-    flush, _ = check_caddyfile(content)
-    assert flush.level is Level.FAIL
-    assert "flush_interval -1" in flush.detail
+    app, panel, _ = check_caddyfile(content)
+    assert app.level is Level.FAIL and panel.level is Level.FAIL
+    assert "flush_interval -1" in app.detail
+
+
+def test_panel_stream_needs_its_own_flush() -> None:
+    """O painel (D100) não herda o `flush_interval` da rota do app."""
+    content = CADDYFILE.read_text(encoding="utf-8").replace("handle /painel/stream", "handle /x")
+    app, panel, _ = check_caddyfile(content)
+    assert app.level is Level.OK
+    assert panel.level is Level.FAIL
+    assert "handle /painel/stream" in panel.detail
 
 
 def test_missing_stream_route_fails() -> None:
-    flush, _ = check_caddyfile("example.com {\n\treverse_proxy app:8000\n}\n")
-    assert flush.level is Level.FAIL
+    flush, panel, _ = check_caddyfile("example.com {\n\treverse_proxy app:8000\n}\n")
+    assert flush.level is Level.FAIL and panel.level is Level.FAIL
     assert "handle /api/v1/app/stream" in flush.detail
 
 
@@ -65,7 +75,7 @@ def test_flush_elsewhere_does_not_count() -> None:
 \t}
 }
 """
-    flush, _ = check_caddyfile(content)
+    flush, _, _ = check_caddyfile(content)
     assert flush.level is Level.FAIL
 
 
@@ -73,7 +83,15 @@ def test_compression_of_the_stream_warns() -> None:
     content = CADDYFILE.read_text(encoding="utf-8").replace(
         "encode @compress zstd gzip", "encode zstd gzip"
     )
-    _, compress = check_caddyfile(content)
+    *_, compress = check_caddyfile(content)
+    assert compress.level is Level.WARN
+
+
+def test_compression_of_the_panel_stream_warns() -> None:
+    content = CADDYFILE.read_text(encoding="utf-8").replace(
+        "not path /api/v1/app/stream /painel/stream", "not path /api/v1/app/stream"
+    )
+    *_, compress = check_caddyfile(content)
     assert compress.level is Level.WARN
 
 

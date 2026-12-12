@@ -29,9 +29,52 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Arquitetura de processos em níveis, com DMN (D095) | ✅ concluído | PR próprio | documentação e site |
 | Fase 0 do app móvel · API `/api/v1/app/*` (D098) | ✅ concluído | PR próprio | entra na próxima versão |
 | Push real (FCM) e endurecimento do piloto (D099) | ✅ concluído (ativação depende do projeto Firebase) | PR próprio | entra na próxima versão |
+| Chat embutido nas Passagens do painel, com SSE (D100) | ✅ concluído | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Chat embutido nas Passagens do painel (D100) — 12/12/2026
+
+### Entregue
+- `app/workers/conversation_desk.py`: um só serviço com as regras de assumir, reatribuir,
+  desfecho, histórico, resposta (janela de 24 h, `client_id` idempotente com trava no Redis,
+  `can_contact`, PARAR, OUT_OF_SERVICE, bloqueio em implantação/sombra), modelos aprovados,
+  ficha por template Jinja com o aviso "sujeito à confirmação do corretor" e devolver para a IA.
+  `/api/v1/app/*` (Bearer) e `/painel/*` (cookie + CSRF) são camadas finas sobre ele.
+- `app/workers/live_events.py`: laço SSE compartilhado (validação dos 6 tipos, afinidade de
+  laço de eventos, filtro por papel, ping, sessão revogada fecha o stream).
+- Painel: `/painel/passagens` em duas colunas (fila e conversa; empilhado no celular), linha do
+  tempo por autor (cliente, IA, equipe, app WhatsApp Business), selo de canal, janela e silêncio,
+  compositor com Ctrl/⌘+Enter, seletor de modelo com a janela vencida, busca de imóvel por
+  código ou bairro, Reatribuir (só gestor), Fechou/Perdeu/Pendente, aviso de falha de envio e
+  de rede. `painel-conversa.js` sem framework nem build, só tokens do `painel.css`.
+- `/painel/stream` (SSE por cookie) atualiza contadores, fila e conversa aberta; reconexão
+  automática. Caddy com `flush_interval -1` e sem compressão nessa rota;
+  `make check-piloto` confere as duas rotas de stream.
+- RBAC igual ao app: gestor vê tudo e reatribui; corretor vê a fila aberta e as que assumiu
+  (a de colega dá 404/403); fora de serviço é só leitura (403); implantação/sombra recusam o
+  envio com 409 `TENANT_NOT_ACTIVE` e orientação na tela.
+- Docs: D100, runbook ("Chat embutido nas Passagens"), CHANGELOG, mapa de onde mexer.
+
+### Mudanças de comportamento conscientes
+- Corretor não vê mais o cartão de passagem assumida por colega (antes via sem telefone);
+  quem chega atrasado ao assumir ainda recebe o cartão atual com o aviso de conflito.
+- Desfecho em passagem aberta: 409 `HANDOFF_NOT_ASSUMED` no painel, como no app (era 403).
+- Assumir passagem de outra imobiliária: 404 (era 409).
+
+### Verificado
+- `tests/integration/test_painel_conversa.py` (18): isolamento entre imobiliárias em todas as
+  rotas novas e no SSE, CSRF em todo POST, RBAC, fora de serviço, implantação/sombra, janela de
+  24 h e modelos, ficha por template, `client_id` idempotente, `can_contact`/PARAR,
+  `audit_log`, logs sem PII, SSE sem vazar assinatura no Redis.
+- Regressão do app (`test_app_*`, `test_push_delivery`) verde depois da extração do serviço.
+- Suíte completa (`pytest tests/unit tests/integration tests/system`): **2494 passaram, 2 ignorados de propósito, 1 falha de ambiente** — `test_check_isolation` estourou os 60 s do subprocesso porque o banco de teste local acumulou 2275 imobiliárias em três rodadas seguidas; o script, rodado à parte, termina com "ISOLAMENTO OK" (25 tabelas). No CI o banco é novo.
+- `ruff`, `ruff format --check`, `mypy` (379 arquivos), `shellcheck`, `bandit`, `semgrep`
+  (p/python, p/dockerfile, p/secrets: 0 achados), `make mapa --check`.
+- Flutter: `flutter analyze` sem avisos; `flutter test` 230 passando; `make app-smoke` verde
+  (nada em `mobile/` mudou).
+- Tela conferida com Playwright em 1360 px e 390 px, sem erros de JS.
 
 ## Push real (FCM) e endurecimento do piloto (D099) — 11/12/2026
 

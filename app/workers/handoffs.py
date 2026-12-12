@@ -519,10 +519,11 @@ class HandoffService:
         *,
         by: uuid.UUID,
         mute_for: timedelta = MUTE_FOR,
+        via: str = "app",
     ) -> Handoff:
-        """Gestor passa a passagem para outra pessoa da equipe (app móvel, D098). Aberta: fica
-        assumida por ela (e o assistente silencia, como no assumir); já assumida: troca o dono.
-        Encerrada não muda."""
+        """Gestor passa a passagem para outra pessoa da equipe (app, D098; painel, D100).
+        Aberta: fica assumida por ela (e o assistente silencia, como no assumir); já assumida:
+        troca o dono. Encerrada não muda. `via` vai para a trilha."""
         now = self.clock()
         async with tenant_session(self.sessions, tenant_id, user_id=by) as session:
             handoff = await session.get(Handoff, handoff_id, with_for_update=True)
@@ -545,7 +546,7 @@ class HandoffService:
                 session, tenant_id=tenant_id, conversation_id=handoff.conversation_id,
                 event_type="handoff_reassigned",
                 payload={"handoff_id": str(handoff_id), "from": str(previous or ""),
-                         "to": str(to_user), "by": str(by), "via": "app"},
+                         "to": str(to_user), "by": str(by), "via": via},
             )  # fmt: skip
             app_events.emit(session, handoff_updated(tenant_id, handoff))
         return handoff

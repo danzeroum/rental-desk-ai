@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.domain.app_rules import Denied
+from app.workers.conversation_desk import DeskError
 
 PREFIX: Final = "/api/v1/app"
 
@@ -118,7 +119,19 @@ def install_errors(app: FastAPI) -> None:
             return envelope(code, CODES[code][1], CODES[code][0])
         return await _call(_previous(before, exc, http_exception_handler), request, exc)
 
+    async def desk_error(request: Request, exc: Exception) -> Response:
+        """Recusa da mesa de conversa (D100): envelope no app; no painel, a página de erro de
+        sempre (as rotas do painel com HTMX tratam a recusa antes, na própria tela)."""
+        if not isinstance(exc, DeskError):  # pragma: no cover - registrado só para DeskError
+            raise exc
+        denied = exc.denied
+        if _is_app(request):
+            return envelope(denied.code, denied.message, denied.status)
+        http = HTTPException(denied.status, denied.message)
+        return await _call(_previous(before, http, http_exception_handler), request, http)
+
     app.add_exception_handler(ApiError, api_error)
+    app.add_exception_handler(DeskError, desk_error)
     app.add_exception_handler(RequestValidationError, validation)
     for kind in (StarletteHTTPException, HTTPException):
         app.add_exception_handler(kind, http_error)

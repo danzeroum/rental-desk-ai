@@ -423,6 +423,34 @@ Ollama). Para a imobiliária responder, ela precisa estar **atendendo** (não em
 - Logs úteis: `passagem_assumida`, `passagem_sem_corretor_de_plantao`, `aviso_passagem_falhou`,
   `alerta_operador_falhou`, `passagem_na_fila_fora_do_horario`.
 
+## Chat embutido nas Passagens (D100)
+
+- Em **Passagens**, a fila fica à esquerda e a conversa aberta à direita (no celular, uma de
+  cada vez). Gestor e corretor leem o histórico e respondem pelo navegador com as mesmas regras
+  do app:
+  - assumir antes de responder;
+  - corretor só nas conversas dele;
+  - fora das 24 h do WhatsApp, só modelo aprovado;
+  - PARAR bloqueia o envio;
+  - implantação e sombra não enviam ao cliente;
+  - suspensa e arquivada ficam só para consulta.
+- Tempo real: `GET /painel/stream` (SSE, sessão por cookie). No Caddy, a rota precisa de
+  `flush_interval -1` e de ficar fora da compressão, como `/api/v1/app/stream`. O
+  `make check-piloto` confere as duas rotas no Caddyfile que está rodando.
+- **Implantar numa instalação que já existe** (sem migração nova nem variável nova):
+  1. `git pull` na `main`;
+  2. `make up`, que reconstrói a imagem e sobe com `--wait`;
+  3. recarregue o Caddy para valer o Caddyfile novo, sem derrubar conexões:
+     `docker compose --project-directory . -f deploy/docker-compose.yml --env-file .env exec caddy caddy reload --config /etc/caddy/Caddyfile`;
+  4. `make check-piloto`: as linhas "Caddy SSE" das duas rotas e "Caddy compressão" devem sair
+     OK.
+- Sintoma "a conversa não atualiza sozinha", com o selo "Reconectando…" parado:
+  - confira o `handle /painel/stream` no Caddyfile e rode o reload do passo 3;
+  - logs úteis: `painel_stream_aberto` (app) e `evento_app_nao_publicado` (Redis fora).
+  - Sem tempo real, a tela continua funcionando: recarregar a página traz tudo.
+- Trilha do que a equipe enviou pelo painel: `panel_message_sent`, `panel_template_sent`,
+  `panel_property_card_sent` e `handoff_reassigned` (`via=panel`).
+
 ## Situação da imobiliária e modo sombra
 
 Implantação → **modo sombra** → atendendo, em **Painel → Situação** (gestor ou operador como suporte).

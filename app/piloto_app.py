@@ -27,18 +27,24 @@ from app.piloto_base import Check, fail, ok, warn
 REQUIRED_ENV: Final = ("APP_JWT_SECRET", "APP_JWT_ISSUER", "PUSH_PROVIDER")
 APP_TABLES: Final = ("app_session", "app_device")
 STREAM_PATH: Final = "/api/v1/app/stream"
+PANEL_STREAM_PATH: Final = "/painel/stream"
+STREAM_PATHS: Final = (STREAM_PATH, PANEL_STREAM_PATH)
+"""Tempo real (SSE) do app (D098) e do painel (D100): os dois precisam sair sem buffer."""
 ME_PATH: Final = "/api/v1/app/auth/me"
 DEFAULT_APP_URL: Final = "http://app:8000"
 UNAUTHORIZED: Final = 401
 PUBSUB_TRIES: Final = 3
 
 _COMMENT = re.compile(r"(^|\s)#.*$", re.MULTILINE)
-_STREAM_HANDLE = re.compile(
-    r"\b(?:handle|route|handle_path)\s+" + re.escape(STREAM_PATH) + r"\s*\{"
-)
+
+
+def _handle(path: str) -> re.Pattern[str]:
+    return re.compile(r"\b(?:handle|route|handle_path)\s+" + re.escape(path) + r"\s*\{")
+
+
 _FLUSH = re.compile(r"\bflush_interval\s+-1\b")
 _ENCODE = re.compile(r"^\s*encode\b(.*)$", re.MULTILINE)
-_NOT_STREAM = re.compile(r"@(\w+)\s+not\s+path\s+" + re.escape(STREAM_PATH) + r"\s*$", re.MULTILINE)
+_NOT_PATH = re.compile(r"@(\w+)\s+not\s+path\s+(.+?)\s*$", re.MULTILINE)
 
 
 # --- Configuração ------------------------------------------------------------------------------
@@ -158,23 +164,32 @@ def _block(source: str, opener: re.Pattern[str]) -> str | None:
     return None
 
 
-def check_caddyfile(content: str) -> list[Check]:
-    source = _COMMENT.sub(r"\1", content)
-    block = _block(source, _STREAM_HANDLE)
+def _flush_check(source: str, path: str) -> Check:
+    block = _block(source, _handle(path))
     if block is None:
-        flush = fail("Caddy SSE", f"sem `handle {STREAM_PATH}`: o tempo real fica preso no proxy")
-    elif _FLUSH.search(block) is None:
-        flush = fail("Caddy SSE", f"`handle {STREAM_PATH}` sem `flush_interval -1`")
-    else:
-        flush = ok("Caddy SSE", f"{STREAM_PATH} com flush_interval -1")
-    excluded = {m.group(1) for m in _NOT_STREAM.finditer(source)}
+        return fail("Caddy SSE", f"sem `handle {path}`: o tempo real fica preso no proxy")
+    if _FLUSH.search(block) is None:
+        return fail("Caddy SSE", f"`handle {path}` sem `flush_interval -1`")
+    return ok("Caddy SSE", f"{path} com flush_interval -1")
+
+
+def check_caddyfile(content: str) -> list[Check]:
+    """Uma conferência por rota de tempo real (app e painel) e uma para a compressão."""
+    source = _COMMENT.sub(r"\1", content)
+    flushes = [_flush_check(source, path) for path in STREAM_PATHS]
+    excluded = {
+        m.group(1)
+        for m in _NOT_PATH.finditer(source)
+        if set(STREAM_PATHS) <= set(m.group(2).split())
+    }
     encodes = [m.group(1).split() for m in _ENCODE.finditer(source)]
     compressed = [args for args in encodes if not (args and args[0].lstrip("@") in excluded)]
+    paths = " e ".join(STREAM_PATHS)
     compress = (
-        warn("Caddy compressão", f"`encode` também comprime {STREAM_PATH}: o SSE pode atrasar")
-        if compressed else ok("Caddy compressão", f"{STREAM_PATH} fora da compressão")
+        warn("Caddy compressão", f"`encode` também comprime {paths}: o SSE pode atrasar")
+        if compressed else ok("Caddy compressão", f"{paths} fora da compressão")
     )  # fmt: skip
-    return [flush, compress]
+    return [*flushes, compress]
 
 
 # --- Tudo junto (contêiner do scheduler) --------------------------------------------------------

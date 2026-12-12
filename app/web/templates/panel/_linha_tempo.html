@@ -1,0 +1,17 @@
+{# Linha do tempo da conversa (D100): cliente, assistente (IA), equipe e o que saiu pelo app do
+   WhatsApp Business (coexistência). Devolvida sozinha por GET /painel/conversas/{id}/linha
+   quando chega mensagem nova (sem mexer no rascunho). #}
+<ol class="linha-tempo" aria-label="Histórico da conversa">
+  {% if p.has_more %}<li class="dica linha-mais">Mostrando as 50 mensagens mais recentes.</li>{% endif %}
+  {% for m in p.timeline %}
+  <li class="fala {{ m.side }}{% if m.failed %} falhou{% endif %}" id="msg-{{ m.id }}">
+    <span class="fala-autor">{{ m.author }}{% if m.template %} · modelo aprovado{% endif %}</span>
+    <span class="fala-texto">{{ m.text }}</span>
+    <span class="meta">{{ m.time }}
+      {%- if m.failed %} · <span class="selo erro">Não entregue</span>{% if m.error %} <span class="dica">{{ m.error }}</span>{% endif %}
+      {%- elif m.simulated %} · simulada{% endif %}</span>
+  </li>
+  {% else %}
+  <li class="dica">Ainda não há mensagens nesta conversa.</li>
+  {% endfor %}
+</ol>

@@ -5,6 +5,17 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Adicionado
+- D100: chat embutido nas Passagens do painel.
+  - Layout dividido: fila e conversa lado a lado, ou empilhadas no celular.
+  - Histórico separado em cliente, assistente, equipe e respostas pelo app do WhatsApp Business.
+  - Responder com `client_id` idempotente; modelo aprovado fora da janela de 24 h.
+  - Busca rápida no catálogo e ficha do imóvel pelo template do servidor.
+  - Reatribuir (gestor), devolver para a IA e desfecho.
+  - Tempo real por `GET /painel/stream` (SSE com a sessão do painel) atualizando as contagens
+    das abas, a fila e a conversa aberta.
+  - Mesma mesa de regras do app móvel (`app/workers/conversation_desk.py`).
+
 ### Corrigido
 - Teste do backup (`tests/system/test_backup_restore.py`) no Postgres de teste sem Docker:
   `scripts/test-deps-local.sh` define a senha de teste do superusuário, igual ao
@@ -24,6 +35,14 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   modelos (nível 0 e subprocessos com entradas e saídas) e as imagens.
 
 ### Alterado
+- D100: regras de passagem e conversa do painel iguais às do app.
+  - Assumir silencia o assistente pelo tempo escolhido pela imobiliária, não mais 24 h fixas.
+  - O corretor vê só as passagens abertas e as dele, inclusive nas contagens.
+  - Desfecho exige passagem assumida e não reabre Fechou/Perdeu.
+  - Assumir passagem de outra imobiliária dá 404.
+  - Mensagens de recusa ficaram neutras para as duas telas.
+  - O Caddy entrega `/painel/stream` sem buffer e sem compressão, e o `make check-piloto`
+    confere essa rota também.
 - D099: push do app — `PUSH_PROVIDER=fcm` mal configurado não sobe mais (antes caía calado no
   fake); a pausa do plantão só corta o aviso de passagem nova (conversa assumida e visita
   confirmada chegam ao dono); `passagem.criada` leva `handoff_id`; o app sai com

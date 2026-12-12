@@ -45,7 +45,7 @@
 | `app/api/app/context.py` | Dependência das rotas autenticadas do app móvel (D098). |
 | `app/api/app/errors.py` | Envelope de erro do app móvel (D098): `{"error": {"code", "message"}}`. |
 | `app/api/app/gestao.py` | Resultados, equipe, plantão e configurações no app móvel (D098). |
-| `app/api/app/passagens.py` | Passagens e conversa no app móvel (D098), com os serviços do painel. |
+| `app/api/app/passagens.py` | Passagens e conversa no app móvel (D098): a porta Bearer da mesa de conversa. |
 | `app/api/app/sessions.py` | Sessões do app móvel (D098): abrir, renovar com rotação, conferir e revogar. |
 | `app/api/app/stream.py` | Tempo real do app móvel (D098): `GET /stream` (Server-Sent Events). |
 | `app/api/app/views.py` | Formatos JSON do app móvel (D098), iguais a `mobile/lib/data/models.dart`. |
@@ -98,7 +98,7 @@
 | `app/domain/access.py` | Motivo do acesso do suporte a dados de uma imobiliária (revisão LGPD, Risco-004). Puro. |
 | `app/domain/agenda.py` | Agenda de visitas (D085): cálculo de horários livres. Puro, sem I/O. |
 | `app/domain/app_catalog.py` | Catálogo no app móvel (D098), sem I/O: rótulo de preço, destaques e filtro da busca. |
-| `app/domain/app_rules.py` | Regras do app móvel da equipe (D098), sem I/O: quem vê, quem responde, janela de 24 h. |
+| `app/domain/app_rules.py` | Regras da equipe sobre conversas (D098, D100), sem I/O: quem vê, quem responde, janela de 24 h. |
 | `app/domain/budget.py` | Escala do valor dito pelo cliente (D080). Puro, sem I/O. |
 | `app/domain/calendar_sync.py` | Agenda externa do corretor (D089): porta do motor de agendamento. Puro, sem I/O. |
 | `app/domain/callback.py` | Contato de retorno na passagem ao corretor (D083). Puro, sem I/O. |
@@ -217,6 +217,7 @@
 | `app/web/routes_agenda.py` | Agenda de visitas no painel (D085 etapa 4, D089). |
 | `app/web/routes_auth.py` | Rotas de acesso ao painel: login, TOTP, convite, nova senha e saída. |
 | `app/web/routes_channels.py` | Painel: canais de atendimento da imobiliária (D061) — WhatsApp, Telegram e chat do site (D082). |
+| `app/web/routes_conversa.py` | Chat embutido do painel (D100): ler e responder o cliente pelo navegador, em tempo real. |
 | `app/web/routes_data.py` | Planilha (RF14, RF15) e datas das casas (RF13, RF16) no painel. |
 | `app/web/routes_demo.py` | Kit de demonstração para vendas: conversa com aparência de WhatsApp + celular do corretor. |
 | `app/web/routes_onboarding.py` | Assistente de implantação (RF28) e simulador de conversa no painel. |
@@ -245,11 +246,13 @@
 | `app/workers/calendars.py` | Sincronização de calendários iCal (RF26). |
 | `app/workers/channel.py` | Credencial do número de WhatsApp de uma imobiliária (token cifrado no banco). |
 | `app/workers/channels.py` | Canais de atendimento por imobiliária (D061): WhatsApp, Telegram e chat do site (D082). |
+| `app/workers/conversation_desk.py` | Mesa de conversa da equipe (D098, D100): um só serviço para o app móvel e para o painel. |
 | `app/workers/engine.py` | Motor de uma volta da conversa (SPEC, seção 3, passos 5 a 10), sem banco. |
-| `app/workers/handoff_views.py` | Leituras de passagem usadas pelo painel e pelo app móvel (D098), na mesma conta. |
+| `app/workers/handoff_views.py` | Leituras de passagem usadas pelo painel e pelo app móvel (D098, D100), na mesma conta. |
 | `app/workers/handoffs.py` | Passagem ao corretor: aviso, assumir, escalonamento, pausa e desfecho (RF10-RF12, RF17, RF19). |
 | `app/workers/health.py` | Coleta da saúde de cada imobiliária (RF23), usada pelo painel do operador e pelos alertas. |
 | `app/workers/ingest.py` | Ingestão do webhook: grava as mensagens e agenda o processamento (SPEC, seção 3, passos 1-2). |
+| `app/workers/live_events.py` | Tempo real da equipe (D098, D100): o laço SSE comum ao app (`/api/v1/app/stream`, Bearer) e |
 | `app/workers/live_simulator.py` | Simulador comercial do operador: conversa pelo pipeline real e leitura do "cérebro". |
 | `app/workers/pipeline.py` | Pipeline de resposta ligado ao banco (SPEC, seção 3, passos 5 a 11). |
 | `app/workers/processor.py` | Processamento de um lote de mensagens de uma conversa (SPEC, seção 3, passos 3-4). |
@@ -355,6 +358,11 @@
 | GET | `/painel/configuracoes/perfil` | `app/web/routes_settings.py:profile_page` |
 | POST | `/painel/configuracoes/perfil` | `app/web/routes_settings.py:save_profile` |
 | POST | `/painel/conversas/{conversation_id}/devolver` | `app/web/routes_panel.py:resume_assistant` |
+| POST | `/painel/conversas/{conversation_id}/ficha` | `app/web/routes_conversa.py:send_card` |
+| GET | `/painel/conversas/{conversation_id}/imoveis` | `app/web/routes_conversa.py:property_search` |
+| GET | `/painel/conversas/{conversation_id}/linha` | `app/web/routes_conversa.py:timeline_fragment` |
+| POST | `/painel/conversas/{conversation_id}/mensagens` | `app/web/routes_conversa.py:send_text` |
+| POST | `/painel/conversas/{conversation_id}/modelo` | `app/web/routes_conversa.py:send_template` |
 | GET | `/painel/dados` | `app/web/routes_data.py:data_page` |
 | POST | `/painel/dados` | `app/web/routes_data.py:upload` |
 | GET | `/painel/dados/modelo` | `app/web/routes_data.py:download_template` |
@@ -370,8 +378,12 @@
 | POST | `/painel/membros/{user_id}/remover` | `app/web/routes_settings.py:remove_member` |
 | GET | `/painel/menu` | `app/web/routes_panel.py:menu_page` |
 | GET | `/painel/passagens` | `app/web/routes_panel.py:handoff_list` |
+| GET | `/painel/passagens/fila` | `app/web/routes_conversa.py:queue_fragment` |
+| GET | `/painel/passagens/{handoff_id}` | `app/web/routes_conversa.py:conversation_page` |
 | POST | `/painel/passagens/{handoff_id}/assumir` | `app/web/routes_panel.py:assume` |
+| GET | `/painel/passagens/{handoff_id}/conversa` | `app/web/routes_conversa.py:conversation_fragment` |
 | POST | `/painel/passagens/{handoff_id}/desfecho` | `app/web/routes_panel.py:outcome` |
+| POST | `/painel/passagens/{handoff_id}/reatribuir` | `app/web/routes_conversa.py:reassign` |
 | POST | `/painel/pausa` | `app/web/routes_panel.py:pause` |
 | POST | `/painel/planilha-google` | `app/web/routes_sync.py:link_sheet` |
 | POST | `/painel/planilha-google/{action}` | `app/web/routes_sync.py:sheet_action` |
@@ -381,6 +393,7 @@
 | POST | `/painel/situacao` | `app/web/routes_shadow.py:change_status` |
 | GET | `/painel/sombra` | `app/web/routes_shadow.py:shadow_page` |
 | GET | `/painel/sombra/respostas` | `app/web/routes_shadow.py:shadow_samples` |
+| GET | `/painel/stream` | `app/web/routes_conversa.py:stream` |
 | GET | `/painel/titular` | `app/web/routes_privacy.py:subject_page` |
 | POST | `/painel/titular` | `app/web/routes_privacy.py:subject_action` |
 | POST | `/painel/visitas/{booking_id}/confirmar` | `app/web/routes_agenda.py:confirm_visit` |
@@ -564,6 +577,7 @@
 | `tests/integration/test_operador_fase7.py` | Fase 7 do redesenho (D076): casca do operador, Saúde com "Entrar…", Rastreio com o motivo da |
 | `tests/integration/test_operador_imobiliarias.py` | Gestão de imobiliárias pelo operador (D084): criar com convite, convite do gestor, editar, |
 | `tests/integration/test_painel_agenda.py` | Painel da agenda de visitas (D085 etapa 4, D089): configurações do gestor, conexão do Google |
+| `tests/integration/test_painel_conversa.py` | Chat embutido no painel (D100): ler e responder o cliente pelo navegador, com as mesmas regras |
 | `tests/integration/test_panel_auth.py` | Acesso ao painel (SPEC, seção 5): e-mail + senha + TOTP obrigatório para todos. |
 | `tests/integration/test_panel_manager.py` | Painel do gestor: planilha, datas, passagens, pausa, configurações e avisos (RF13-RF19, RF24). |
 | `tests/integration/test_panel_operator.py` | Painel do operador (RF23) e criação de imobiliária (tarefa global com papel de operação). |

@@ -2,30 +2,34 @@
 {% set atual = "passagens" %}
 {% from "_icones.html" import icone %}
 {% block title %}Passagens{% endblock %}
+{% block head %}<script src="{{ static_url('painel-conversa.js') }}" defer></script>{% endblock %}
 {% block content %}
-<header class="cabecalho"><div><h1>Passagens</h1><p class="dica">Pedidos que o assistente passou para a equipe.</p></div></header>
-<nav class="segmentado" aria-label="Filtrar passagens">
-  <a href="?show=abertas"{% if show == "abertas" %} aria-current="page"{% endif %}>Abertas <span class="selo sem-ponto{% if counts['abertas'] %} info{% endif %}">{{ counts["abertas"] }}</span></a>
-  <a href="?show=sem-desfecho"{% if show == "sem-desfecho" %} aria-current="page"{% endif %}>Sem desfecho <span class="selo sem-ponto">{{ counts["sem-desfecho"] }}</span></a>
-  <a href="?show=todas"{% if show == "todas" %} aria-current="page"{% endif %}>Todas</a>
-</nav>
+{# Chat embutido (D100): fila à esquerda e conversa à direita em tela larga; no celular, uma de
+   cada vez (a conversa aberta tem o link "Passagens" para voltar). Sem JS, tudo por link e
+   formulário; com JS, o tempo real (/painel/stream) atualiza fila, contagens e conversa. #}
+<header class="cabecalho"><div><h1>Passagens</h1><p class="dica">Pedidos que o assistente passou para a equipe.</p></div>
+  <p class="ao-vivo dica" data-ao-vivo hidden role="status" aria-live="polite"></p></header>
 {% if paused %}
 <section class="cartao" aria-labelledby="h-humano"><h2 id="h-humano">Em atendimento humano</h2>
   <p class="dica">O assistente está em silêncio nestas conversas porque alguém da equipe assumiu ou respondeu pelo app do WhatsApp.</p>
-  <ul>{% for p, ate in paused %}
-    <li>{{ p.guest }} · em silêncio até {{ ate }}
-      <form method="post" action="/painel/conversas/{{ p.conversation_id }}/devolver" class="em-linha">
+  <ul>{% for paused_item, ate in paused %}
+    <li>{{ paused_item.guest }} · em silêncio até {{ ate }}
+      <form method="post" action="/painel/conversas/{{ paused_item.conversation_id }}/devolver" class="em-linha">
         <input type="hidden" name="csrf" value="{{ csrf }}"><button class="secundario">Devolver ao assistente</button>
       </form></li>
   {% endfor %}</ul>
 </section>
 {% endif %}
-{% if rows %}
-<div class="passagens">
-  {% for r in rows %}{% include "panel/_handoff_card.html" %}{% endfor %}
+<div class="mesa{% if p %} com-conversa{% endif %}" data-mesa data-show="{{ show }}"
+     data-handoff="{{ p.handoff_id if p else '' }}" data-conversa="{{ p.conversation_id if p and p.conv else '' }}">
+  <section id="fila" class="mesa-fila" aria-label="Fila de passagens">
+    {% set atual_id = p.handoff_id|string if p else "" %}
+    {% with atual=atual_id %}{% include "panel/_fila.html" %}{% endwith %}
+  </section>
+  <section id="conversa" class="mesa-conversa" aria-label="Conversa aberta">
+    {% if p %}{% include "panel/_conversa.html" %}
+    {% else %}<div class="vazio mesa-vazia">{{ icone("conversa") }}<strong>Escolha uma passagem</strong>
+      <span class="dica">A conversa abre aqui: histórico, resposta ao cliente, ficha do imóvel e desfecho.</span></div>{% endif %}
+  </section>
 </div>
-{% else %}
-<div class="vazio">{{ icone("vazio") }}<strong>{% if show == "abertas" %}Nenhuma passagem esperando{% else %}Nenhuma passagem aqui{% endif %}</strong>
-  <span class="dica">Quando o assistente chamar alguém da equipe, ela aparece aqui e no WhatsApp de quem está de plantão.</span></div>
-{% endif %}
 {% endblock %}

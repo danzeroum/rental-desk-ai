@@ -9,7 +9,7 @@ from typing import Any, Final
 
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, Response
-from sqlalchemy import func, select
+from sqlalchemy import func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import TIMEZONE
@@ -66,8 +66,9 @@ from app.workers.channels import (
     web_status,
     whatsapp_status,
 )
-from app.workers.handoff_views import handoff_options
-from app.workers.handoffs import HandoffPermissionError, HandoffService, HandoffStateError
+from app.workers.conversation_desk import Actor, Desk, DeskError
+from app.workers.handoff_views import counts, handoff_options, visible_to
+from app.workers.handoffs import HandoffService
 from app.workers.reports import collect_period
 
 router = APIRouter(prefix="/painel")
@@ -229,13 +230,21 @@ def _filter(query: Any, show: str) -> Any:
 
 
 async def _filter_counts(ctx: TenantContext) -> dict[str, int]:
-    """Contagem no segmentado (Abertas, Sem desfecho)."""
+    """Contagem de cada aba (Abertas, Sem desfecho, Todas), só com o que a pessoa vê (D100)."""
     async with ctx.db() as session:
-        counts = {}
-        for show in ("abertas", "sem-desfecho"):
-            total = await session.scalar(_filter(select(func.count()).select_from(Handoff), show))
-            counts[show] = int(total or 0)
-    return counts
+        totals = await counts(session, ctx)
+    return {"abertas": totals["abertas"], "sem-desfecho": totals["sem_desfecho"],
+            "todas": totals["todas"]}  # fmt: skip
+
+
+async def panel_desk(ctx: TenantContext) -> Desk:
+    """A mesa de conversa (D100) com a imobiliária lida agora: mesmas regras do app móvel."""
+    async with ctx.db() as session:
+        tenant = await session.get(Tenant, ctx.tenant_id)
+    if tenant is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND)
+    actor = Actor(tenant, ctx.user_id, ctx.is_manager, via="panel")
+    return Desk.from_state(ctx.request.app.state, actor, ctx.now())
 
 
 async def _options(
@@ -247,8 +256,10 @@ async def _options(
 
 
 async def _handoff_rows(
-    ctx: TenantContext, show: str, *, only: uuid.UUID | None = None
+    ctx: TenantContext, show: str, *, only: uuid.UUID | None = None, conflict: bool = False
 ) -> list[dict[str, Any]]:
+    """`conflict`: quem chegou atrasado ao assumir vê o cartão atual (sem telefone) com o aviso,
+    mesmo sendo de colega; fora disso, corretor só vê abertas e as dele (D100)."""
     query = (
         select(
             Handoff, Contact.phone_e164, AppUser.display_name, Contact.opted_out_at,
@@ -257,6 +268,7 @@ async def _handoff_rows(
         .join(Conversation, Conversation.id == Handoff.conversation_id)
         .join(Contact, Contact.id == Conversation.contact_id)
         .outerjoin(AppUser, AppUser.id == Handoff.assumed_by)
+        .where(true() if conflict and only else visible_to(ctx))
         .order_by(Handoff.created_at.desc())
         .limit(HANDOFF_PAGE)
     )  # fmt: skip
@@ -372,6 +384,15 @@ def _card(
     }
 
 
+async def paused_for(ctx: TenantContext) -> list[tuple[takeover.Paused, str]]:
+    """Conversas em atendimento humano (D087): gestor vê todas; corretor, as que assumiu."""
+    async with ctx.db() as session:
+        paused = await takeover.paused_conversations(
+            session, ctx.now(), ctx.user_id, manager=ctx.is_manager
+        )
+    return [(p, local_time(p.until, "%d/%m %H:%M")) for p in paused]
+
+
 @router.get("/passagens", response_class=HTMLResponse)
 async def handoff_list(
     request: Request,
@@ -383,16 +404,11 @@ async def handoff_list(
     erro: str = "",
 ) -> Response:
     show = show if show in FILTERS else "abertas"
-    rows = await _handoff_rows(ctx, show)
-    async with ctx.db() as session:
-        paused = await takeover.paused_conversations(
-            session, ctx.now(), ctx.user_id, manager=ctx.is_manager
-        )
     return render(
         request, "panel/handoffs.html",
-        {"rows": rows, "show": show, "outcomes": OUTCOME_LABELS, "ctx": ctx,
-         "counts": await _filter_counts(ctx),
-         "paused": [(p, local_time(p.until, "%d/%m %H:%M")) for p in paused],
+        {"rows": await _handoff_rows(ctx, show), "show": show, "outcomes": OUTCOME_LABELS,
+         "ctx": ctx, "counts": await _filter_counts(ctx), "paused": await paused_for(ctx),
+         "p": None,
          "notice": "Conversa devolvida ao assistente." if ok == "devolvida"
          else VISIT_NOTICES.get(aviso),
          "error": VISIT_ERRORS.get(erro)},
@@ -401,19 +417,27 @@ async def handoff_list(
 
 @router.post("/passagens/{handoff_id}/assumir")
 async def assume(request: Request, handoff_id: uuid.UUID, ctx: TenantCtx) -> Response:
-    """Sem JS: redireciona para a lista (como sempre). Com HTMX (`HX-Request`): devolve só o
-    cartão, já assumido — ou, se outra pessoa assumiu antes, o cartão atual com o aviso."""
-    await verify_csrf(request)
+    """Mesma regra do app (D100): atômico e com o silêncio do assistente pelo tempo escolhido
+    pela imobiliária (D087). Sem JS: redireciona. Com HTMX (`HX-Request`): devolve o cartão já
+    assumido (ou, se outra pessoa assumiu antes, o cartão atual com o aviso); vindo da conversa
+    aberta (`onde=conversa`), devolve a conversa inteira."""
+    form = await verify_csrf(request)
+    htmx = "hx-request" in request.headers
+    from_pane = form.get("onde") == "conversa"
     conflict = None
     try:
-        await handoffs(request).assume(ctx.tenant_id, handoff_id, ctx.user_id, via="panel")
-    except HandoffStateError as exc:
-        if not request.headers.get("hx-request"):
-            raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
-        conflict = str(exc)
-    if not request.headers.get("hx-request"):
+        await (await panel_desk(ctx)).assume(handoff_id)
+    except DeskError as exc:
+        if not htmx or exc.denied.code != "HANDOFF_ALREADY_ASSUMED":
+            raise
+        conflict = exc.denied.message
+    if from_pane:
+        from app.web.routes_conversa import assumed_pane  # noqa: PLC0415 - evita ciclo
+
+        return await assumed_pane(ctx, handoff_id, conflict=conflict, partial=htmx)
+    if not htmx:
         return redirect("/painel/passagens")
-    rows = await _handoff_rows(ctx, "todas", only=handoff_id)
+    rows = await _handoff_rows(ctx, "todas", only=handoff_id, conflict=conflict is not None)
     if not rows:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Passagem não encontrada.")
     return render(
@@ -426,32 +450,21 @@ async def assume(request: Request, handoff_id: uuid.UUID, ctx: TenantCtx) -> Res
 async def resume_assistant(
     request: Request, conversation_id: uuid.UUID, ctx: TenantCtx
 ) -> Response:
-    """D087: devolve ao assistente uma conversa em atendimento humano antes do prazo."""
-    await verify_csrf(request)
-    try:
-        async with ctx.db() as session:
-            await takeover.resume(
-                session, ctx.tenant_id, conversation_id, user_id=ctx.user_id,
-                manager=ctx.is_manager, now=ctx.now(),
-            )  # fmt: skip
-    except takeover.TakeoverPermissionError as exc:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
-    return redirect("/painel/passagens?ok=devolvida")
+    """D087: devolve ao assistente uma conversa em atendimento humano antes do prazo. Gestor,
+    qualquer uma; corretor, só a que assumiu (as outras dão 403). Mesma regra do app (D100)."""
+    form = await verify_csrf(request)
+    await (await panel_desk(ctx)).resume(conversation_id)
+    return redirect(safe_next(form.get("next"), "/painel/passagens?ok=devolvida"))
 
 
 @router.post("/passagens/{handoff_id}/desfecho")
 async def outcome(request: Request, handoff_id: uuid.UUID, ctx: TenantCtx) -> Response:
-    """Gestor: qualquer passagem. Corretor: só a que ele assumiu (D071); outra → 403."""
+    """Gestor: qualquer passagem. Corretor: só a que ele assumiu (D071); outra → 403. Passagem
+    aberta (409) ou já encerrada com Fechou/Perdeu (409): mesma regra do app (D100)."""
     form = await verify_csrf(request)
     try:
         value = HandoffOutcome(str(form.get("outcome", "")))
-        await handoffs(request).record_outcome(
-            ctx.tenant_id, handoff_id, value, ctx.user_id, as_manager=ctx.is_manager
-        )
     except ValueError as exc:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Desfecho inválido.") from exc
-    except HandoffPermissionError as exc:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
-    except HandoffStateError as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    await (await panel_desk(ctx)).outcome(handoff_id, value)
     return redirect(safe_next(form.get("next"), "/painel/passagens?show=sem-desfecho"))
