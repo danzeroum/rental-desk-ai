@@ -160,7 +160,7 @@ async def preflight(request: Request, key: str, action: str) -> Response:
 
 
 @router.options("/{key}/midias/{media_id}")
-async def preflight_media(request: Request, key: str, media_id: uuid.UUID) -> Response:
+async def preflight_media(request: Request, key: str, media_id: str) -> Response:
     return await _preflight(request, key)
 
 
@@ -359,25 +359,19 @@ async def _images(
 
 
 @router.get("/{key}/midias/{media_id}")
-async def media_file(request: Request, key: str, media_id: uuid.UUID) -> Response:
-    """A imagem só para o visitante dono da conversa (sessão do widget + RLS), sem cache."""
+async def media_file(request: Request, key: str, media_id: str) -> Response:
+    """A imagem só para o visitante dono da conversa (sessão do widget + RLS), sem cache.
+
+    O id chega como texto: chave e origem são conferidas antes de qualquer validação
+    do caminho, para que um 422 nunca responda a uma origem não autorizada.
+    """
     resolved = await _resolve(request, key)
     if isinstance(resolved, JSONResponse):
         return resolved
     visitor = await _visitor(request, resolved)
     if visitor is None:
         return _error(status.HTTP_401_UNAUTHORIZED, "sessão expirada", resolved.origin)
-    async with tenant_session(request.app.state.sessions, resolved.tenant_id) as session:
-        record = await session.scalar(
-            select(ConversationMedia)
-            .join(Conversation, Conversation.id == ConversationMedia.conversation_id)
-            .join(Contact, Contact.id == Conversation.contact_id)
-            .where(
-                ConversationMedia.id == media_id,
-                Contact.channel_id == resolved.channel.id,
-                Contact.external_user_id == visitor,
-            )
-        )
+    record = await _visitor_media(request, resolved, visitor, media_id)
     if record is None:
         return _error(status.HTTP_404_NOT_FOUND, "imagem não encontrada", resolved.origin)
     if record.purged_at is not None:
@@ -391,3 +385,24 @@ async def media_file(request: Request, key: str, media_id: uuid.UUID) -> Respons
     response.headers["Vary"] = "Origin"
     response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
     return response
+
+
+async def _visitor_media(
+    request: Request, resolved: _Channel, visitor: str, media_id: str
+) -> ConversationMedia | None:
+    """A mídia da conversa deste visitante; id inválido conta como inexistente (404)."""
+    try:
+        media_uuid = uuid.UUID(media_id)
+    except ValueError:
+        return None
+    async with tenant_session(request.app.state.sessions, resolved.tenant_id) as session:
+        return await session.scalar(
+            select(ConversationMedia)
+            .join(Conversation, Conversation.id == ConversationMedia.conversation_id)
+            .join(Contact, Contact.id == Conversation.contact_id)
+            .where(
+                ConversationMedia.id == media_uuid,
+                Contact.channel_id == resolved.channel.id,
+                Contact.external_user_id == visitor,
+            )
+        )
