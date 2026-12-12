@@ -47,3 +47,38 @@ Decisões do app que não mudam o produto. As de produto vão para `docs/DECISIO
 
 - A rota do PIN guarda o caminho anterior (`/bloqueado?de=…`) e só aceita caminhos internos
   que não sejam telas de entrada.
+
+## DM-009 · Painel da demonstração para qualquer pessoa, só no modo demonstração
+
+- **Contexto:** os cenários de demonstração ficavam no fim de "Mais", só para o gestor. Para
+  vender, é preciso trocar de pessoa (gestor ⇄ corretor) e disparar eventos ao vivo.
+- **Escolha:** tela própria (`/mais/demo`), aberta a qualquer pessoa, mas só sem
+  `API_BASE_URL`. A proteção tem três camadas:
+  - em produção a rota nem é registrada;
+  - a guarda (`resolveRedirect(..., demoMode:)`, falso por padrão) manda para "Mais";
+  - a entrada não aparece no menu.
+  - Os testes provam as três.
+- **Alternativa:** manter só para o gestor. Recusada: a troca de pessoa existe justamente para
+  mostrar a visão do corretor.
+
+## DM-010 · Estado da ligação gerado pelo próprio cliente
+
+- **Contexto:** a faixa "Tentar agora" precisa saber quando o SSE cai e volta, sem mudar o
+  contrato (zero backend).
+- **Escolha:**
+  - O `HttpAppApi` emite eventos locais no mesmo stream: `conexao.aberta` ao receber a
+    resposta e `conexao.caiu` antes de esperar a próxima tentativa.
+  - O `DemoAppApi` emite `conexao.aberta` ao assinar.
+  - O `RealtimeHub` consome esses eventos (não os repassa) e publica `conexao.retomada` quando
+    a ligação volta, para as telas relerem.
+  - "Tentar agora" reassina o stream, o que cancela a espera do laço.
+- **Alternativa:** um `Stream<LinkStatus>` novo na interface `AppApi`. Mais código e duas
+  fontes de verdade.
+
+## DM-011 · Rascunho, filtros e dossiê só em memória
+
+- Rascunho por conversa, busca e filtros das Passagens e o dossiê aberto/recolhido ficam em
+  providers do Riverpod, nunca em disco (LGPD: rascunho é dado do cliente).
+- O rascunho some ao sair da conta ou trocar de imobiliária.
+- As respostas rápidas são fixas no app e não têm número, valor, data nem código (regra 1 do
+  produto). Um teste confere isso.

@@ -29,9 +29,16 @@ continua no painel web.
 | Minha disponibilidade (plantão) | ✔ | ✔ |
 | PIN ao reabrir (1 min fora do app, 5 erros encerram a sessão) | ✔ | ✔ |
 | Imobiliária suspensa/arquivada: tudo somente leitura, com faixa | ✔ | ✔ |
+| Busca local, filtros por canal e "Só minhas", SLA por cor | ✔ | ✔ |
+| Respostas rápidas (botão ou `/`), rascunho por conversa (só em memória) | ✔ | ✔ |
+| Faixa "Sem conexão em tempo real" com "Tentar agora" | ✔ | ✔ |
+| Mac/teclado: Enter envia, Shift+Enter quebra linha, Cmd/Ctrl+K paleta, Esc fecha | ✔ | ✔ |
+| Escudo de privacidade no seletor de apps | ✔ | ✔ |
+| Painel da demonstração (só sem `API_BASE_URL`) | ✔ | ✔ |
 
 Celular: barra inferior. Tela larga (≥ 768 px: Mac, iPad, tablet): trilho lateral; a partir
-de 960 px, Passagens mostra lista e conversa lado a lado.
+de 960 px, Passagens mostra lista e conversa lado a lado; a partir de 1200 px, ganha o
+**Dossiê do Atendimento** (recolhível) como terceiro painel.
 
 ## Capturas
 
@@ -42,6 +49,14 @@ de 960 px, Passagens mostra lista e conversa lado a lado.
 Mac/iPad (lista e conversa lado a lado):
 
 ![](docs/capturas/07-mac-passagens.png)
+
+Monitor largo, com o Dossiê do Atendimento:
+
+![](docs/capturas/10-mac-dossie.png)
+
+| Conexão e filtros | Respostas rápidas | Painel da demonstração |
+|---|---|---|
+| ![](docs/capturas/12-conexao-e-filtros.png) | ![](docs/capturas/13-respostas-rapidas.png) | ![](docs/capturas/14-painel-demo.png) |
 
 Todas as capturas em `docs/capturas/`.
 

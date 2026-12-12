@@ -5,6 +5,19 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### App móvel
+- Polimento de UX e ergonomia, sem mudar o backend (`mobile/docs/PROGRESSO.md`, DM-009 a
+  DM-011):
+  - faixa de conexão em tempo real com "Tentar agora";
+  - esqueleto de carregamento e rascunho por conversa só em memória;
+  - busca local, filtros por canal e "Só minhas", SLA por cor;
+  - respostas rápidas que preenchem sem enviar;
+  - imóveis de interesse no topo da ficha e imagem em tela cheia;
+  - Dossiê do Atendimento (≥ 1200 px), Enter envia e Cmd/Ctrl+K;
+  - escudo de privacidade e alvos de 48 dp;
+  - painel da demonstração só sem `API_BASE_URL`.
+- Corrigido: a mesma notificação não reabria a conversa depois de voltar à lista.
+
 ### Adicionado
 - D102: imagem que o cliente manda pelo WhatsApp ou Telegram aparece na conversa do painel e do
   app.
