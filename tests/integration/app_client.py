@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import itertools
+import secrets
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -35,6 +37,12 @@ from app.web.auth import totp_context
 from tests.conftest import TEST_ENCRYPTION_KEYS
 from tests.factories import create_tenant, create_user, seed_tenant_data
 from tests.integration.panel_client import BASE_URL, PASSWORD, Clock
+
+# Números do simulador (nunca vão à Meta) sem repetir no processo: 3 dígitos aleatórios
+# colidiam na mesma imobiliária (`uq_contact_tenant_id_phone_e164`) em suíte completa.
+_PHONES: Iterator[str] = (
+    f"+5500999990{n % 100_000:05d}" for n in itertools.count(secrets.randbelow(100_000))
+)
 
 Sessions = async_sessionmaker[AsyncSession]
 API = "/api/v1/app"
@@ -174,7 +182,7 @@ async def create_chat(
 ) -> Chat:  # fmt: skip
     """Conversa com uma mensagem do cliente e uma passagem aberta. Telefone do simulador por
     padrão (nada sai para a Meta; status `simulated`)."""
-    phone = phone or f"+5500999990{uuid.uuid4().int % 1000:03d}"
+    phone = phone or next(_PHONES)
     async with tenant_session(app, tenant_id) as session:
         notice = PrivacyNotice(
             tenant_id=tenant_id, version=uuid.uuid4().int % 10**6 + 2, content="Aviso",
