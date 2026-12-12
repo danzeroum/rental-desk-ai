@@ -1,0 +1,31 @@
+# Configuração da pse-suite para o rental-desk-ai (docs/pse/TRIAGEM-PSE.md explica cada escolha).
+#
+# Versão fixada: pse-suite 0.24.0, commit b5ed2a67b82c8a24f3764006b7ac1572a3314240 (fonte única:
+# PSE_SUITE_REF no Makefile).
+#
+# ESCOPO. O produto é app/ (backend FastAPI + painel Jinja/HTMX), migrations/, scripts/ e
+# deploy/. A suíte não tem chave para excluir pastas (só ignora .git, .venv, node_modules,
+# dist, build e caches), então tests/, docs/ e mobile/ também são lidos: achado ali é triado
+# um a um em docs/pse/TRIAGEM-PSE.md, nunca escondido.
+#
+# mobile/ (Flutter/Dart, 75+ arquivos) fica FORA DO ALCANCE do parser da suíte (sem AST de
+# Dart) — o bloco `alcance` do laudo diz isso. A cobertura do app vem da suíte Flutter
+# (flutter analyze + flutter test, 286 testes) e do smoke contra o backend real (make app-smoke).
+pse_suite:
+  version_source: Makefile
+  catalog_path: tests/qa/catalog.yaml
+  third_party_manifest: .privacy/third-party-manifest.yml
+  consent_model_path: tests/qa/consent-model.yaml
+  # O LLM só extrai intenção e escreve frases sem números; reserva, preço e disponibilidade
+  # vêm do código e o corretor confirma tudo (docs/pse/model-card.yaml). Assistivo, não
+  # automatizado — e não `none`, porque o código chama um LLM (o E-00 acusaria a divergência).
+  decision_making: assistive
+  # VPS e backups no Brasil (SPEC §9 e política de privacidade).
+  data_residency: BR
+  thresholds:
+    k_anonymity_min: 5
+    dpd_max_delta: 0.10
+  packs:
+    privacy: {enabled: true}
+    security: {enabled: true}
+    ethics: {enabled: true}

@@ -1,0 +1,64 @@
+# Modelo de consentimento do rental-desk-ai (schema pse-suite consent-model-1.0).
+#
+# SÓ entram aqui as finalidades que dependem de consentimento de verdade: mensagens ATIVAS de
+# WhatsApp para a equipe da imobiliária (SPEC §9; enum ConsentPurpose em app/models/enums.py).
+# O aceite é feito pela própria pessoa no painel, finalidade por finalidade, sem nada
+# pré-marcado (app/web/routes_settings.py, _apply_consents), e cada mudança grava
+# `consent_changed` no audit_log com a versão do texto.
+#
+# O atendimento ao hóspede NÃO é consentimento: a base é procedimentos preliminares de
+# contrato a pedido do titular (Art. 7o V) — ele escreve primeiro, o assistente só responde.
+# Por isso fica fora de `purposes` e é descrito em `fora_do_consentimento`, para não fingir um
+# opt-in que não existe.
+version: "1"
+purposes:
+  - id: handoff_alert
+    descricao: aviso no WhatsApp do corretor/gestor quando um cliente e passado para atendimento humano
+    opt_in: true
+    revogavel: true
+    campos: [tenant_member.whatsapp_phone, consent.phone_e164]
+    base_legal: consentimento
+  - id: daily_reminder
+    descricao: lembrete das 9h no WhatsApp para atualizar a disponibilidade dos imoveis
+    opt_in: true
+    revogavel: true
+    campos: [tenant_member.whatsapp_phone, consent.phone_e164]
+    base_legal: consentimento
+  - id: weekly_report
+    descricao: resumo semanal de 5 linhas no WhatsApp do gestor (RF32)
+    opt_in: true
+    revogavel: true
+    campos: [tenant_member.whatsapp_phone, consent.phone_e164]
+    base_legal: consentimento
+registro:
+  store: tabela consent (tenant_id, user_id, phone_e164, purpose, granted_at, revoked_at, evidence) + audit_log consent_changed
+  campos_obrigatorios: [user_id, phone_e164, purpose, granted_at, evidence]
+  revogacao: >-
+    desmarcar a finalidade ou trocar o telefone no painel grava revoked_at; remover o membro
+    revoga todas (app/workers/team.py). O envio ativo consulta o consentimento vigente antes de
+    cada mensagem (app/workers/brokers.py, reminders.py, reports.py).
+
+fora_do_consentimento:
+  - id: atendimento_ao_hospede
+    base_legal: execucao_de_contrato
+    descricao: >-
+      responder quem escreveu primeiro (WhatsApp, Telegram, chat do site). A 1a resposta de toda
+      conversa traz o link do aviso de privacidade com a versao vigente
+      (/privacidade/{slug}/v{n}, app/workers/pipeline.py privacy_url; RF02); o aviso e imutavel por
+      versao, a conversa guarda qual versao recebeu (conversation.privacy_notice_id,
+      app/workers/ingest.py current_notice_id) e a mensagem enviada fica no historico e no
+      audit_log.
+  - id: opt_out_parar
+    descricao: >-
+      "PARAR" (e sinonimos em app/domain/messages.py STOP_WORDS) grava contact.opted_out_at e o
+      numero deixa de receber atendimento automatico (RF21). O telefone e mantido so para o
+      pedido continuar valendo (D048).
+  - id: visibilidade_do_contato
+    descricao: >-
+      can_contact (D071, app/domain/handoff_card.py): telefone e WhatsApp do cliente so aparecem
+      para o gestor ou para o corretor que assumiu a passagem — minimizacao interna, nao
+      consentimento.
+  - id: aviso_de_privacidade_do_app
+    descricao: >-
+      o app da equipe aponta para https://buildtovalue.com.br/privacidade
+      (mobile/lib/core/config.dart); o painel publica /politica-de-privacidade.

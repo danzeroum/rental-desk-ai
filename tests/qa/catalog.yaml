@@ -1,0 +1,211 @@
+# Catálogo vivo de dados pessoais do rental-desk-ai (schema pse-suite catalog-1.0).
+#
+# Fonte: modelos SQLAlchemy em app/models/ e docs/SPEC.md seção 9. Só entram colunas que
+# guardam dado pessoal (ou que o ligam a uma pessoa). Tabelas de catálogo de imóveis,
+# tarifas e configuração ficam de fora: não descrevem pessoas.
+#
+# Papéis (SPEC §9): imobiliária = controladora; Assistente Certo = operador.
+# `owner` aponta quem responde pelo campo dentro do produto.
+#
+# Retenção (SPEC §9, configurável por classe):
+#   - mensagens com nome/telefone: anonimizadas após RETENTION_DAYS (padrão 180 dias ≈ 0,5 ano)
+#     sem passagem em aberto — app/workers/retention.py;
+#   - imagens do chat: MEDIA_RETENTION_DAYS (padrão 90 dias ≈ 0,25 ano) — app/workers/media_purge.py;
+#   - áudio bruto: apagado depois da transcrição (não é persistido em tabela);
+#   - audit_log: 5 anos (prazo-alvo; expurgo automático na v1.x, D105);
+#   - opt-out (PARAR) e consentimento revogado: registro mínimo de supressão por 5 anos (D105);
+#   - conta da equipe desligada: acesso cai na hora (D103), cadastro mínimo até 5 anos (D105).
+# `retention_years: 0` = sem prazo numérico no SPEC: o dado vive enquanto durar o vínculo
+# (conta da equipe, contrato da imobiliária) e sai por ação explícita (remoção do membro,
+# cancelamento). O motivo fica em `retention_note`.
+tables:
+  contact:
+    fields:
+      phone_e164:
+        class: personal
+        owner: atendimento (imobiliaria controladora)
+        purpose: responder o hospede no canal em que ele escreveu
+        legal_basis: execucao_de_contrato   # procedimentos preliminares a pedido do titular (Art. 7o V)
+        retention_years: 0.5
+        retention_note: >-
+          apagado pela retencao diaria apos 180 dias sem conversa. Quem pediu PARAR fica so com o
+          registro minimo de supressao (telefone + opted_out_at; nome e id do canal saem) por ate
+          5 anos ou ate voltar a escrever por conta propria, para o bloqueio de recontato
+          continuar valendo (D048, SPEC §9, D105). Expurgo automatico aos 5 anos: v1.x
+      profile_name:
+        class: personal
+        owner: atendimento (imobiliaria controladora)
+        purpose: identificar o hospede para a equipe; nunca vai ao LLM
+        legal_basis: execucao_de_contrato
+        retention_years: 0.5
+      external_user_id:
+        class: personal
+        owner: atendimento (imobiliaria controladora)
+        purpose: id do chat no Telegram/chat do site para responder (D061)
+        legal_basis: execucao_de_contrato
+        retention_years: 0.5
+  message:
+    fields:
+      body:
+        class: personal
+        owner: atendimento (imobiliaria controladora)
+        purpose: historico da conversa para a equipe e para o assistente responder
+        legal_basis: execucao_de_contrato
+        retention_years: 0.5
+        retention_note: telefone e nome do perfil saem e o texto passa por mask_pii apos 180 dias
+      transcript:
+        class: personal
+        owner: atendimento (imobiliaria controladora)
+        purpose: texto do audio do hospede (o audio bruto e apagado depois da transcricao)
+        legal_basis: execucao_de_contrato
+        retention_years: 0.5
+      media_ref:
+        class: personal
+        owner: atendimento (imobiliaria controladora)
+        purpose: referencia do canal para baixar a midia recebida (D102); zerada ao concluir
+        legal_basis: execucao_de_contrato
+        retention_years: 0.5
+  conversation:
+    fields:
+      state_json:
+        class: personal
+        owner: atendimento (imobiliaria controladora)
+        purpose: estado da busca (datas, quantidade de hospedes) para responder sem perguntar de novo
+        legal_basis: execucao_de_contrato
+        retention_years: 0.5
+        retention_note: deixa de ser associavel a pessoa quando o contato e anonimizado
+  intent:
+    fields:
+      payload:
+        class: personal
+        owner: atendimento (imobiliaria controladora)
+        purpose: intencao extraida (JSON com esquema), sem nome nem telefone
+        legal_basis: execucao_de_contrato
+        retention_years: 0.5
+        retention_note: deixa de ser associavel a pessoa quando o contato e anonimizado
+  conversation_media:
+    fields:
+      storage_key:
+        class: personal
+        owner: atendimento (imobiliaria controladora)
+        purpose: foto enviada ou recebida no chat (sem EXIF/GPS, D101/D102)
+        legal_basis: execucao_de_contrato
+        retention_years: 0.25
+        retention_note: arquivo apagado apos MEDIA_RETENTION_DAYS (90 dias); a mensagem fica
+  handoff:
+    fields:
+      callback_phone:
+        class: personal
+        owner: corretor responsavel pela passagem
+        purpose: contato de retorno informado pelo cliente no chat do site/Telegram
+        legal_basis: execucao_de_contrato
+        retention_years: 0.5
+      summary:
+        class: personal
+        owner: corretor responsavel pela passagem
+        purpose: resumo do pedido para o corretor assumir (datas, hospedes, imovel)
+        legal_basis: execucao_de_contrato
+        retention_years: 0.5
+      notes:
+        class: personal
+        owner: corretor responsavel pela passagem
+        purpose: anotacao interna da equipe sobre a passagem
+        legal_basis: execucao_de_contrato
+        retention_years: 0.5
+  consent:
+    fields:
+      phone_e164:
+        class: personal
+        owner: gestor da imobiliaria
+        purpose: WhatsApp do membro da equipe que aceitou receber avisos ativos
+        legal_basis: consentimento
+        retention_years: 5
+        retention_note: >-
+          o registro revogado fica como prova do consentimento e da supressao (Art. 8o par. 2o) por
+          5 anos depois da revogacao (SPEC §9, D105). Expurgo automatico aos 5 anos: v1.x
+      evidence:
+        class: personal
+        owner: gestor da imobiliaria
+        purpose: prova do aceite (versao do texto e canal)
+        legal_basis: consentimento
+        retention_years: 5
+  tenant_member:
+    fields:
+      whatsapp_phone:
+        class: personal
+        owner: gestor da imobiliaria
+        purpose: avisos de passagem, lembrete e relatorio, so com consentimento registrado
+        legal_basis: consentimento
+        retention_years: 0
+        retention_note: apagado com a remocao do membro (app/workers/team.py)
+  app_user:
+    fields:
+      email:
+        class: personal
+        owner: operador (Assistente Certo)
+        purpose: login da equipe no painel e no app
+        legal_basis: execucao_de_contrato
+        retention_years: 5
+        retention_note: >-
+          ao sair da equipe o acesso cai na hora (app_session revogada, app_device apagado, D103);
+          o cadastro minimo ligado a auditoria fica ate 5 anos (exercicio regular de direitos,
+          Art. 7o VI). Anonimizacao automatica 90 dias apos o desligamento: v1.x (SPEC §9, D105)
+      display_name:
+        class: personal
+        owner: operador (Assistente Certo)
+        purpose: nome exibido para a equipe
+        legal_basis: execucao_de_contrato
+        retention_years: 5
+      password_hash:
+        class: personal
+        owner: operador (Assistente Certo)
+        purpose: autenticacao (argon2id)
+        legal_basis: execucao_de_contrato
+        retention_years: 0
+        retention_note: credencial, nao cadastro; vive enquanto a conta existir e sai na anonimizacao pos-desligamento (v1.x, D105)
+      totp_secret_enc:
+        class: personal
+        owner: operador (Assistente Certo)
+        purpose: segundo fator (cifrado AES-256-GCM)
+        legal_basis: execucao_de_contrato
+        retention_years: 0
+        encryption: {algorithm: aes-256-gcm, key_management: env DATA_ENCRYPTION_KEYS (rotacao por kid, app/core/crypto.py)}
+  app_session:
+    fields:
+      user_agent:
+        class: personal
+        owner: operador (Assistente Certo)
+        purpose: mostrar ao gestor de que aparelho cada sessao do app veio
+        legal_basis: legitimo_interesse
+        retention_years: 0
+        retention_note: sessao expira (refresh com prazo) e e revogavel pelo gestor (D098/D103)
+  app_device:
+    fields:
+      token_cipher:
+        class: personal
+        owner: operador (Assistente Certo)
+        purpose: token de push do aparelho (FCM), cifrado
+        legal_basis: execucao_de_contrato
+        retention_years: 0
+        retention_note: apagado no logout da ultima sessao e na revogacao (D103)
+        encryption: {algorithm: aes-256-gcm, key_management: env DATA_ENCRYPTION_KEYS (rotacao por kid, app/core/crypto.py)}
+  audit_log:
+    fields:
+      payload:
+        class: personal
+        owner: operador (Assistente Certo)
+        purpose: trilha append-only encadeada por hash; ids internos, nunca telefone nem texto
+        legal_basis: obrigacao_legal
+        retention_years: 5
+        retention_note: >-
+          prazo-alvo de 5 anos (SPEC §9, D105). A trilha nao leva dado pessoal
+          (tests/integration/test_bateria_lgpd.py). O expurgo automatico entra na v1.x; ate la o
+          aceite esta ratificado em docs/pse/triagem.yaml
+  tenant:
+    fields:
+      contact_phone:
+        class: personal
+        owner: gestor da imobiliaria
+        purpose: telefone de contato publico da imobiliaria mostrado ao hospede
+        legal_basis: execucao_de_contrato
+        retention_years: 0

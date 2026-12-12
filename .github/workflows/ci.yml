@@ -124,6 +124,39 @@ jobs:
           docker run --rm --user "$(id -u):$(id -g)" -v "${PWD}:/repo" ghcr.io/gitleaks/gitleaks:v8.28.0
           git /repo --redact --verbose
 
+  pse:
+    name: Régua PSE (pse-suite fixada)
+    runs-on: ubuntu-24.04
+    # D104: a pse-suite é repositório irmão privado. Sem o segredo PSE_SUITE_TOKEN (leitura de
+    # danzeroum/pse-suite) o job avisa e passa — a régua roda em `make pse-check` localmente.
+    env:
+      PSE_SUITE_TOKEN: ${{ secrets.PSE_SUITE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: pse-suite disponível?
+        id: irmao
+        run: |
+          echo "ref=$(sed -n 's/^PSE_SUITE_REF ?= //p' Makefile)" >> "$GITHUB_OUTPUT"
+          if [ -n "${PSE_SUITE_TOKEN}" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::PSE_SUITE_TOKEN ausente: régua PSE pulada (rode make pse-check)"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.irmao.outputs.ok == 'true'
+        with:
+          repository: danzeroum/pse-suite
+          ref: ${{ steps.irmao.outputs.ref }}
+          token: ${{ env.PSE_SUITE_TOKEN }}
+          path: .pse-suite
+          persist-credentials: false
+      - name: Régua PSE (estática) contra docs/pse/triagem.yaml
+        if: steps.irmao.outputs.ok == 'true'
+        run: |
+          make pse-install PSE_SUITE_DIR=.pse-suite
+          PSE_STRICT=1 make pse-check
+
   image:
     name: Imagem e teste de fumaça
     runs-on: ubuntu-24.04

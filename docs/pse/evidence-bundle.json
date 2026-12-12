@@ -1,0 +1,532 @@
+{
+  "evidence_bundle": {
+    "schema_version": "evidence-bundle/v1-draft",
+    "producer": {
+      "suite_id": "pse-suite",
+      "suite_version": "0.24.0",
+      "suite_commit": "b5ed2a67b82c8a24f3764006b7ac1572a3314240",
+      "source_schema": "laudo-pse-1.0",
+      "catalog_hash": "sha256:c5e0c2573812efdd8d07def79e700545102f69654bbd5c421acc320d4eeaeab0",
+      "local_execution": true,
+      "execution_mode": "active_discovery",
+      "runner_kind": "agent",
+      "network_used": true,
+      "authorization": {
+        "attested_by": "danzeroum (dono do repositorio; pedido de auditoria de 2026-12-12)",
+        "scope": [
+          "pse_passive",
+          "pse_active"
+        ],
+        "expires": "2026-12-31",
+        "target_fingerprint": null,
+        "synthetic_identities": true
+      }
+    },
+    "subject": {
+      "repository": "danzeroum/rental-desk-ai",
+      "commit": "df2e7d511d7fad0fff0b03a37fd1f1cd36b3b2bd",
+      "tree_hash": "7bcbb515a761b5daa2be9936d09979b6b25be354",
+      "target_lock_hash": "sha256:d1dac4b4e8fdf5b49a9408e3eb9c01359df0dff8be75ca2450fb197e8d535a68",
+      "scope_fingerprint": "sha256:d7b533268967a0644144686cfe02e5443177ef4871d41f45182978bcd41a1a9b"
+    },
+    "assertions": [
+      {
+        "id": "E-00",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:eb2fc75491630582a32b2efda85099cbda80416af187858191948c1e3e441851",
+        "capability": "ethics.automated-decision-scope",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "E-04",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:364dc3b4b7930c5235d495a3130723eb1150c08e19f5224fbf3045aa9fd3d14c",
+        "capability": "ethics.human-in-the-loop",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "E-05",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:a9120bc632ce41d83fc36c848b13d551cd4a61a043d0ce7989c1d47ed7afaa46",
+        "capability": "ethics.discrimination-proxy",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "E-07",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:5056f99eed9f7f9cbfea63c24a0ccb73252465f7545568970707685f095efbe4",
+        "capability": "ethics.model-card",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "E-08",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:2e53bef5df0d7c6fd6b6a86ec15c7bc78d5b0de6f098f456e488513cdad3ce3a",
+        "capability": "ethics.lineage-traceability",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "E-10",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:c11a4743e489039cd211b2b41301af1b933d9bf7bd76d3ba3955ab7558c7639f",
+        "capability": "ethics.uncertainty-quantification",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "E-11",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:f84dc33ff72d5cc52df36c4c64fd57e8995ff59cd5021e95cca420f52a6711fc",
+        "capability": "ethics.llm-prompt-pii-redaction",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "E-13",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:a3f4c4539ee78754889513169d0ac69ee164b5383945d70d2fc4a7e335cb6e2a",
+        "capability": "ethics.undeclared-dependency-host",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "P-01",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:66976e837bf9dde7a5cb517687187124e5cc899684f01df250ef26df55a8f515",
+        "capability": "privacy.log-pii-masking",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir failed: Identificador pessoal aparece em chamada de log. Sem AST para esta linguagem, a suite nao consegue provar se ha mascaramento — severidade rebaixada, revisao manual.",
+        "details": {
+          "summary": "Log possivelmente grava dado pessoal sem mascaramento",
+          "dimension": "backend",
+          "severity": "high"
+        }
+      },
+      {
+        "id": "P-02",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:292e73a1c4541134e8b578cf21f0e3030791428be6a66719b3c75c8b9085143e",
+        "capability": "privacy.retention-purge-job",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "P-03",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:c5f113c64ffa385e6c5b99453e08130a76fdefca043eac1c48325c414af612c1",
+        "capability": "privacy.soft-delete-elimination",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "P-04",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:583234bfd4cc969e8135e4388339920a0fe697c049b89eb9b86fb1a07e84c2c3",
+        "capability": "privacy.data-catalog-liveness",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "P-05",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:13404dda9b951d200717ba067a91de856d5da0f93616efeb1cd1fb2ace9a41ef",
+        "capability": "privacy.dto-minimization",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "P-06",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:bd34ee1db253bb653db39d5fb418bd123f20db54cea290a46c0f647d5e9e9e1d",
+        "capability": "privacy.pseudonymization-key-segregation",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir failed: Chave de pseudonimizacao ou segredo hardcoded — vazamento do repositorio revela os dados protegidos. SEVERIDADE REBAIXADA PARA MEDIO: o arquivo esta num caminho de teste. O achado continua no laudo e ",
+        "details": {
+          "summary": "Chave/segredo em texto claro no codigo",
+          "dimension": "backend",
+          "severity": "medium"
+        }
+      },
+      {
+        "id": "P-08",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:b8417dd292d9664a7bec690d1d193626ef29742746d0030f67a5341932a97717",
+        "capability": "privacy.sensitive-legal-basis",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "P-09",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:b74c53327d44d5d2e34e45862b1d64e98d4368ca9014ebce3104fd3f48909a08",
+        "capability": "privacy.k-anonymity",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "P-11",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:72cb2876fc8c4b1b95c43fb3927b51667804531d391fc86b1ea4d940146682d6",
+        "capability": "privacy.oracle-resource",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "P-13",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:779753c3f69ec768d305e77cadfe656d6c9c8ce0d16ba2287b5d979f7823028e",
+        "capability": "privacy.consent-prechecked",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "P-14",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:98e8bdf4724dc9b9b5aec2197a90e8f1ad9f207b00ac6f07191aa1070b04913d",
+        "capability": "privacy.client-storage-pii",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "P-17",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:cbc68b6b0592e53dc63bf9e845680fcde7aa009741c398f2a9cff1d2fc13e49e",
+        "capability": "privacy.sensitive-search-filter",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir failed: A view `search` liga o parametro de consulta 'bairro' a busca sem allowlist. Isto e discriminacao sem modelo nenhum: quem souber montar a URL recebe a lista de pessoas segmentada pelo criterio, e a co",
+        "details": {
+          "summary": "Rota `GET /imoveis` filtra por 'bairro'",
+          "dimension": "api",
+          "severity": "high"
+        }
+      },
+      {
+        "id": "P-18",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:b67a1b1355002393915e1d967166a21e22b46f7e607aef43fdc56aed57d6eaf5",
+        "capability": "privacy.field-encryption-managed-key",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "P-19",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:f0dc2bfde85c697d88d79fae5efaab75e20f53759018097d6ec476e280651f7c",
+        "capability": "privacy.event-log-crypto-shredding",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir failed: O payload publicado num registro append-only carrega ['body', 'callback_phone', 'payload', 'state_json', 'summary', 'transcript'], e o repositorio nao tem nenhuma rotina de destruicao de chave por tit",
+        "details": {
+          "summary": "Evento em `append` carrega ['body', 'callback_phone', 'payload', 'state_json', 'summary', 'transcript'] sem crypto-shredding",
+          "dimension": "backend",
+          "severity": "high"
+        }
+      },
+      {
+        "id": "P-20",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:dce3e2ae8074bcae46f441b0ccd576c37fc75bcffc0102f7b7d2c9d8ee1719ab",
+        "capability": "privacy.unkeyed-hash-anonymization",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "P-22",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:df44f6f3bea924056e9248259a79a162d07ce537652b843001e00ee6e327babd",
+        "capability": "privacy.consent-before-trackers",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "P-23",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:d4e2eadedf1a4342c760eb919f48477ae5ea69d313b590625b9eb0276ec0550c",
+        "capability": "privacy.pii-in-transit-url",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "P-24",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:86402dc93d3f233e57f587f6088144296af4016abbd18fa2aa46dfbcbf718411",
+        "capability": "privacy.published-file-metadata",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-01",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:d06b57ab1474de8aaa6cde0fbabe52b9c958d210a46825e22a31c118a41d7e07",
+        "capability": "security.bola-idor",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-02",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:bbdb4194eacb205b2fb416ea9a8f64d430d87a9fce65b2515b95f36f32601936",
+        "capability": "security.rate-limit",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-03",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:738606c4528e6297f94b2f69d1dcce0dd0ad3b4f5eaf10ef5973d57274c1b4db",
+        "capability": "security.pii-in-error",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-04",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:af488139efa05fcdf2ab1b2bed7d466ccbfb8abca130f1abec8d2c467985b244",
+        "capability": "security.third-party-dpa",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir failed: Terceiro obrigatorio declarado no manifesto sem DPA — deploy nao pode prosseguir.",
+        "details": {
+          "summary": "Integracao 'meta-whatsapp-cloud-api' sem DPA assinado",
+          "dimension": "backend",
+          "severity": "critical"
+        }
+      },
+      {
+        "id": "S-05",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:fd615d035a1e90d4fa291b10889ffd98bacc7682c7ae962cb2079722aad23888",
+        "capability": "security.egress-payload",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-06",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:cb86bda48c153a82c31f835064c37ba743eb7e74ca1dae2daaf53466d898d2e5",
+        "capability": "security.hardcoded-credential",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-08",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:fd9bca88b05ab55f7b36ad9bee4a9bc34126ca2ae8bfc31843f322013dcf1fc8",
+        "capability": "security.international-transfer",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir failed: data_residency='us' sem transfer_basis (SCC, adequacao, consentimento especifico...).",
+        "details": {
+          "summary": "'meta-whatsapp-cloud-api' processa fora do BR sem base de transferencia",
+          "dimension": "data",
+          "severity": "high"
+        }
+      },
+      {
+        "id": "S-09",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:32b03ce933169eb3cf6a242ac987c21615af9d3350b3aabc3fc622c46e67cb90",
+        "capability": "security.client-token-persistence",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-10",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:2dc503fb1681c2d4651d3487fc0259337113d124a2babede8f0fca0dc6539dca",
+        "capability": "security.prompt-injection",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-11",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:aed2d631139ece3dc6db77b2920d46481ba8a602190bfc6adc5faed599f769b8",
+        "capability": "security.model-output-sink",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-13",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:b7b44c33b1d85863c2381253f88b44e3b4a9a90e0b49a1c0bab7b2560f3bdb2c",
+        "capability": "security.stack-trace-exposure",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-14",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:6ebf0eb75043586ab98a6709c3b53a2182e2466da9ae2d6147b1222111eb728b",
+        "capability": "security.prod-dump-restore",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-15",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:1437fa782cecb32ac5f918030b318badc944d481626aed6d3430b0b8be111bd0",
+        "capability": "security.db-role-least-privilege",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-16",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:c7fcef03f7334c29d390a0b2772fa05e365a54d73a8feb4dd0d34b723b8416d6",
+        "capability": "security.data-residency",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-17",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:b877292595dd48f91497a07dcec45e4ea21b1d034535094e0e75439d56ee8e2d",
+        "capability": "security.session-cookie-flags",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-18",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:65e7bd3f765ff08f4401e2dbfbc442bdeea981b0f700bc2f1a17381274793a52",
+        "capability": "security.frontend-third-party",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-19",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:069c15361d6b4c14a3fd0181e40dba6ff78e428119d5f3dd373dbfe1063cdc1b",
+        "capability": "security.security-headers",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-20",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:172aba6ef333e7eeb5406e6bca5f643355215dc7fc5efca73242c798662b6982",
+        "capability": "security.client-served-credential",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "S-21",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:0de2dc52b4e0d8a3709f9e71427bfaa407c6cde054615866b6ee97976d089914",
+        "capability": "security.sourcemap-production",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir passed"
+      },
+      {
+        "id": "E-12",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:3ef3cd718baee22bcbc757a09e6552535e466518e6db0d99c7877276e0f32bb6",
+        "capability": "ethics.derived-anonymity-claim",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir skipped: nenhuma exportacao de embedding/hash derivado no codigo"
+      },
+      {
+        "id": "P-15",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:7bc5fab60c6644212852ee692ebbb8e1be4bf23b0a432cedbd7683e11051beb8",
+        "capability": "privacy.training-feature-purpose",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir skipped: nenhuma chamada de treino no codigo — nao ha feature a confrontar com o catalogo"
+      },
+      {
+        "id": "P-16",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:49f8053328c9d318323e6debac57fe1d66aa2c3c8f4127e9b9e13beb181208ae",
+        "capability": "privacy.training-dataset-governance",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir skipped: nenhuma chamada de treino no codigo — nao ha dataset de treino a inventariar"
+      },
+      {
+        "id": "S-12",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:3d0a4f324c602c0dff6d707453470423f7c28b164e076044cd2f8a257885909e",
+        "capability": "security.x-ethics-ontology",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir skipped: nenhum arquivo se declara contrato de API (sem chave `openapi` nem `swagger` de topo) — nao ha contrato a confrontar"
+      },
+      {
+        "id": "S-22",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:e4b5bbd9554dcb9e472ca1cea7260a2ef06d5071eb7453320db1fbb77363b9e2",
+        "capability": "security.purpose-legal-basis-binding",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir skipped: nenhuma finalidade entra no servidor: nenhum ponto do codigo le `X-Purpose` nem chave equivalente da requisicao. Sem lugar onde a finalidade chegue nao ha lugar onde a base legal possa ser exigida — e declarar finalidades sem le-las e defeito de propagacao, que e de S-07"
+      },
+      {
+        "id": "E-01",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:6708fcada0c07a6e791304c8816b7e5bce08de34ba4b9ac9fa02c3b5a5493458",
+        "capability": "ethics.decision-explanation",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir errored: endpoint `decisao` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
+      },
+      {
+        "id": "E-02",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:520633bbcbd6fffbd275e56e4cbd97004231172bb04ab2d1264c2177b069d12e",
+        "capability": "ethics.decision-log",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir errored: endpoint `decisao` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
+      },
+      {
+        "id": "E-03",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:e8fcdcd174207bc5736ff1e3631ee1e3bd87f18524a82bde4dcf5306a2e4ee7d",
+        "capability": "ethics.contestation-endpoint",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir errored: endpoint `contestacao` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
+      },
+      {
+        "id": "E-06",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:5fd384bb262b1e84341c21b48ac57427703fb0a01e0e6cb984f0412f33a56fdb",
+        "capability": "ethics.fairness-disparity",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir errored: dataset de avaliacao ausente: nenhum `fairness_dataset` declarado em pse-config.yaml. Fairness sem dados representativos e teatro, e a suite nao sai procurando qual arquivo seria o dataset"
+      },
+      {
+        "id": "E-09",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:b9891e971c5bbc92ca8dfe7d1caefbc53cc4a921be3d38fbea2d6e9df16fa984",
+        "capability": "ethics.kill-switch",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir errored: endpoint `kill_switch_dry_run` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
+      },
+      {
+        "id": "P-07",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:4c9faa9a05ed68c43914b10efe50c2b4f77908205b048cc7422c59961087101a",
+        "capability": "privacy.consent-granularity",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir errored: endpoint `consentimento_protegido` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
+      },
+      {
+        "id": "P-10",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:c6347488ac36692480e578d694fbaf8962778238ffa9bda313d9d72f2cda2e61",
+        "capability": "privacy.portability-endpoint",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir errored: endpoint `exportacao` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
+      },
+      {
+        "id": "S-07",
+        "status": "not_assessed",
+        "evidence_fingerprint": "sha256:ce78b228fea33d144e024e6c54e9756823310dfa5b84a8a59a43b86eaeb402c1",
+        "capability": "security.purpose-audit-log",
+        "executed_at": "2026-12-12T13:04:03Z",
+        "reason": "evidência local não pode produzir errored: endpoint `log_auditoria` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
+      }
+    ],
+    "integrity": {
+      "canonical_hash": "sha256:b5498aea244aa8c8bdd5715e4f6e1941fd6cdb12a15e77b82c20b763f29a9987"
+    }
+  }
+}

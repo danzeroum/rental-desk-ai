@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import secrets
 import uuid
 
@@ -35,21 +36,25 @@ from app.models import (
 from app.models.enums import Direction, MemberRole, TenantStatus
 from app.web.auth import totp_context
 
-PASSWORD = "smoke do app " + "na varanda"  # só banco local de teste
+
+def smoke_password() -> str:
+    """Senha das pessoas do smoke: `SMOKE_PASSWORD` do ambiente ou aleatória a cada execução,
+    nunca literal no código. O JSON de saída a leva ao teste Flutter e ao `--servir`."""
+    return os.environ.get("SMOKE_PASSWORD") or secrets.token_urlsafe(18)
 
 
 async def _person(
     app: async_sessionmaker[AsyncSession], keyring: Keyring, name: str
 ) -> dict[str, str]:
-    user_id, secret = uuid.uuid4(), new_totp_secret()
+    user_id, secret, password = uuid.uuid4(), new_totp_secret(), smoke_password()
     email = f"smoke-{name.lower()}-{user_id.hex[:8]}@exemplo.com"
     async with global_session(app) as session:
         session.add(AppUser(
             id=user_id, email=email, display_name=f"Smoke {name}",
-            password_hash=hash_password(PASSWORD),
+            password_hash=hash_password(password),
             totp_secret_enc=keyring.encrypt(secret, context=totp_context(user_id)),
         ))  # fmt: skip
-    return {"id": str(user_id), "email": email, "password": PASSWORD, "totp_secret": secret}
+    return {"id": str(user_id), "email": email, "password": password, "totp_secret": secret}
 
 
 async def seed() -> dict[str, object]:

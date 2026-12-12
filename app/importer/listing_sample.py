@@ -14,7 +14,7 @@ from app.domain.modality import Modality
 from app.importer.model import PropertyData, WorkbookData
 
 LISTING_TENANT_NAME: Final = "Imobiliária Demo Litoral"
-PHOTOS_BASE: Final = "https://exemplo.com.br/demo-litoral/fotos"
+PHOTOS_BASE: Final = "https://example.com/demo-litoral/fotos"  # RFC 2606: domínio reservado
 SALE, RENT = (Modality.VENDA,), (Modality.LOCACAO_ANUAL,)
 BOTH = (Modality.LOCACAO_ANUAL, Modality.VENDA)
 CASA, APTO = PropertyType.CASA, PropertyType.APARTAMENTO

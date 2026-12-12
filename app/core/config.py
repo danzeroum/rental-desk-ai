@@ -167,6 +167,13 @@ class Settings(BaseSettings):
     webchat_messages_per_ip_per_minute: int = Field(default=30, ge=1, le=10_000)
     webchat_session_ttl_days: int = Field(default=30, ge=1, le=365)
 
+    # API do app móvel: balde de fichas por sessão (família `sid`), depois da autenticação.
+    # Rajada de até APP_API_RATE_BURST pedidos; depois, APP_API_RATE_PER_MINUTE por minuto.
+    # Contém extração em massa com credencial legítima (OWASP API4, pse-suite S-02).
+    # 0 em APP_API_RATE_PER_MINUTE desliga.
+    app_api_rate_burst: int = Field(default=20, ge=1, le=10_000)
+    app_api_rate_per_minute: int = Field(default=120, ge=0, le=100_000)
+
     # Retenção (SPEC seção 9; política de privacidade): nome e telefone saem das conversas
     # paradas há mais que isto, sem passagem ao corretor em aberto.
     retention_days: int = Field(default=180, ge=30, le=3650)

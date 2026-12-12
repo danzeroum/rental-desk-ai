@@ -1,0 +1,501 @@
+# Triagem dos achados da pse-suite (docs/pse/TRIAGEM-PSE.md explica). Classes: aceite_de_risco
+# (ratificado pelo dono do produto, com prazo de revisao), aceite, falso_positivo, nao_aplicavel.
+versao: 1
+suite:
+  nome: pse-suite
+  versao: 0.24.0
+  commit: b5ed2a67b82c8a24f3764006b7ac1572a3314240
+regra: 'Nenhum achado e escondido: o laudo sai inteiro e o portao (scripts/pse_gate.py) confere que cada
+  achado tem classe, motivo e prova aqui. Achado novo ou item que sumiu reprova. Todo aceite_de_risco
+  precisa de ratificacao (status, ratificado_por, data_ratificacao, prazo_revisao, justificativa); aceite
+  vencido reprova o make pse-check.'
+achados:
+- check: P-01
+  severidade: ALTO
+  arquivo: app/web/static/htmx-2.0.4.min.js
+  titulo: Log possivelmente grava dado pessoal sem mascaramento
+  classe: falso_positivo
+  motivo: 'htmx 2.0.4 vendorizado e minificado: o console.log so roda com htmx.logAll()/htmx.logger, que
+    o app nunca liga; logger nasce null.'
+  prova: tests/unit/test_pse_provas.py::test_app_never_turns_on_htmx_logging
+- check: P-06
+  severidade: MEDIO
+  arquivo: tests/integration/panel_client.py
+  titulo: Chave/segredo em texto claro no codigo
+  classe: aceite
+  ratificacao: nao_requer
+  motivo: Senha sintetica de usuario de teste em banco descartavel (tests/); a propria suite rebaixa para
+    MEDIO (ratificacao 11 da pse-suite). Nao abre nada fora do banco de teste.
+  prova: tests/integration/panel_client.py PASSWORD so e usado por create_person em banco de teste
+- check: P-17
+  severidade: ALTO
+  arquivo: app/api/app/catalogo.py
+  titulo: Rota `GET /imoveis` filtra por 'bairro'
+  classe: falso_positivo
+  motivo: '''bairro'' e o bairro do IMOVEL (Property.neighborhood), nao de pessoa; a busca devolve so
+    imoveis da propria imobiliaria (RLS).'
+  prova: tests/unit/test_pse_provas.py::test_catalog_filter_by_neighborhood_reads_only_property_data
+- check: P-19
+  severidade: ALTO
+  arquivo: app/workers/subject_rights.py
+  titulo: Evento em `append` carrega ['body', 'callback_phone', 'payload', 'state_json', 'summary', 'transcript']
+    sem crypto-shredding
+  classe: falso_positivo
+  motivo: result["conversas"].append monta a resposta de portabilidade (RF21) devolvida ao painel; nao
+    publica evento em registro append-only.
+  prova: tests/unit/test_pse_provas.py::test_export_append_is_a_local_list_returned_to_the_caller
+- check: P-19
+  severidade: ALTO
+  arquivo: app/workers/subject_rights.py
+  titulo: Evento em `ledger.append` carrega ['summary'] sem crypto-shredding
+  classe: falso_positivo
+  motivo: O livro de eliminacoes grava so {at, tenant_id, contact_id}; 'summary' e o nome da variavel
+    (summary.contact_id), nao o resumo da passagem.
+  prova: tests/unit/test_pse_provas.py::test_erasure_ledger_line_has_only_internal_ids
+- check: S-04
+  severidade: CRITICO
+  arquivo: .privacy/third-party-manifest.yml
+  titulo: Integracao 'meta-whatsapp-cloud-api' sem DPA assinado
+  classe: aceite_de_risco
+  ratificacao: &id001
+    status: aceite_temporario_com_condicao_bloqueante_de_go_live
+    ratificado_por: Daniel Lau Pereira Soares
+    data_ratificacao: '2026-12-12'
+    prazo_revisao: '2027-01-11'
+    justificativa: Os provedores operam sob DPA padrao de adesao online. O dono do produto vai assinar/aceitar
+      os termos nos paineis de producao e anexar data e evidencia ao manifesto antes de ligar trafego
+      real da imobiliaria piloto.
+    condicao: 'Nenhum trafego real da imobiliaria piloto antes de dpa_signed: true com data e evidencia
+      no manifesto (docs/lancamento.md, item 7).'
+  dono: dono do produto
+  motivo: 'DPA com o provedor ainda nao assinado (docs/lancamento.md item 7). A integracao e obrigatoria
+    em producao; o manifesto declara dpa_signed: false porque e o fato.'
+  saida: 'assinar/aceitar o DPA do provedor, guardar em docs/juridico e trocar para dpa_signed: true +
+    dpa_path no manifesto'
+- check: S-04
+  severidade: CRITICO
+  arquivo: .privacy/third-party-manifest.yml
+  titulo: Integracao 'llm-provider' sem DPA assinado
+  classe: aceite_de_risco
+  ratificacao: *id001
+  dono: dono do produto
+  motivo: 'DPA com o provedor ainda nao assinado (docs/lancamento.md item 7). A integracao e obrigatoria
+    em producao; o manifesto declara dpa_signed: false porque e o fato.'
+  saida: 'assinar/aceitar o DPA do provedor, guardar em docs/juridico e trocar para dpa_signed: true +
+    dpa_path no manifesto'
+- check: S-04
+  severidade: CRITICO
+  arquivo: .privacy/third-party-manifest.yml
+  titulo: Integracao 'transcriber' sem DPA assinado
+  classe: aceite_de_risco
+  ratificacao: *id001
+  dono: dono do produto
+  motivo: 'DPA com o provedor ainda nao assinado (docs/lancamento.md item 7). A integracao e obrigatoria
+    em producao; o manifesto declara dpa_signed: false porque e o fato.'
+  saida: 'assinar/aceitar o DPA do provedor, guardar em docs/juridico e trocar para dpa_signed: true +
+    dpa_path no manifesto'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/test_telegram_adapter.py
+  titulo: 'Host externo nao registrado no manifesto: app.exemplo'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/domain/test_calendar_sync.py
+  titulo: 'Host externo nao registrado no manifesto: app.exemplo.com'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/conftest.py
+  titulo: 'Host externo nao registrado no manifesto: app.exemplo.com.br'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: app/core/config.py
+  titulo: 'Host externo nao registrado no manifesto: app.suaimobiliaria.com.br'
+  classe: falso_positivo
+  motivo: Texto de exemplo para o usuario (mensagem de erro de configuracao / placeholder de campo); o
+    servidor nunca chama este host.
+  prova: tests/unit/test_pse_provas.py::test_app_placeholder_hosts_are_only_examples
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_fluxo.py
+  titulo: 'Host externo nao registrado no manifesto: assistentecerto.com'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/test_http_fetch.py
+  titulo: 'Host externo nao registrado no manifesto: cal.exemplo'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/test_whatsapp_gateway.py
+  titulo: 'Host externo nao registrado no manifesto: cdn.exemplo'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: docs/arquitetura.html
+  titulo: 'Host externo nao registrado no manifesto: danzeroum.com'
+  classe: falso_positivo
+  motivo: Link de autoria no rodape de documentacao estatica (docs/arquitetura.html); fora do produto,
+    sem egresso.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_panel_auth.py
+  titulo: 'Host externo nao registrado no manifesto: evil.example'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_panel_sync.py
+  titulo: 'Host externo nao registrado no manifesto: exemplo.com'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/domain/test_webchat.py
+  titulo: 'Host externo nao registrado no manifesto: exemplo.com.br'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/e2e_suite/bancada.py
+  titulo: 'Host externo nao registrado no manifesto: exemplo.invalid'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/test_link_checker.py
+  titulo: 'Host externo nao registrado no manifesto: fotos.com'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/domain/test_validator.py
+  titulo: 'Host externo nao registrado no manifesto: fotos.exemplo.com'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: docs/arquitetura.html
+  titulo: 'Host externo nao registrado no manifesto: github.com'
+  classe: falso_positivo
+  motivo: Link de autoria no rodape de documentacao estatica (docs/arquitetura.html); fora do produto,
+    sem egresso.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/test_whatsapp_gateway.py
+  titulo: 'Host externo nao registrado no manifesto: graph.exemplo'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/test_link_checker.py
+  titulo: 'Host externo nao registrado no manifesto: interno.local'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_painel_agenda.py
+  titulo: 'Host externo nao registrado no manifesto: mal.example'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/test_google_sheet.py
+  titulo: 'Host externo nao registrado no manifesto: oauth2.exemplo'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_push_delivery.py
+  titulo: 'Host externo nao registrado no manifesto: oauth2.exemplo.test'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_reminders.py
+  titulo: 'Host externo nao registrado no manifesto: painel.exemplo'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_channels_service.py
+  titulo: 'Host externo nao registrado no manifesto: rental.exemplo'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/domain/test_webchat.py
+  titulo: 'Host externo nao registrado no manifesto: rita.com.br'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/domain/test_webchat.py
+  titulo: 'Host externo nao registrado no manifesto: rita.com.br.golpe.com'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/test_transcriber.py
+  titulo: 'Host externo nao registrado no manifesto: stt.exemplo'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: docs/arquitetura.html
+  titulo: 'Host externo nao registrado no manifesto: www.linkedin.com'
+  classe: falso_positivo
+  motivo: Link de autoria no rodape de documentacao estatica (docs/arquitetura.html); fora do produto,
+    sem egresso.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_webchat_channel.py
+  titulo: 'Host externo nao registrado no manifesto: www.rita.com.br'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_webchat_channel.py
+  titulo: 'Host externo nao registrado no manifesto: www.rodrigues.com.br'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-04
+  severidade: ALTO
+  arquivo: app/web/templates/panel/channels.html
+  titulo: 'Host externo nao registrado no manifesto: www.suaimobiliaria.com.br'
+  classe: falso_positivo
+  motivo: Texto de exemplo para o usuario (mensagem de erro de configuracao / placeholder de campo); o
+    servidor nunca chama este host.
+  prova: tests/unit/test_pse_provas.py::test_app_placeholder_hosts_are_only_examples
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_webchat_channel.py
+  titulo: 'Host externo nao registrado no manifesto: x.com'
+  classe: falso_positivo
+  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
+    do produto.
+  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
+- check: S-08
+  severidade: ALTO
+  arquivo: .privacy/third-party-manifest.yml
+  titulo: '''meta-whatsapp-cloud-api'' processa fora do BR sem base de transferencia'
+  classe: aceite_de_risco
+  ratificacao: &id002
+    status: aceite_formal_com_prazo
+    ratificado_por: Daniel Lau Pereira Soares
+    data_ratificacao: '2026-12-12'
+    prazo_revisao: '2027-03-12'
+    justificativa: Os provedores essenciais (Meta, LLM, FCM) e os demais desta lista operam fora do Brasil
+      sob clausulas-padrao internacionais (SCCs). A transparencia esta no aviso de privacidade (https://buildtovalue.com.br/privacidade),
+      com acompanhamento da adequacao as clausulas-padrao brasileiras da ANPD (Res. CD/ANPD 19/2024).
+  dono: dono do produto
+  motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
+    19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
+  saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
+- check: S-08
+  severidade: ALTO
+  arquivo: .privacy/third-party-manifest.yml
+  titulo: '''whatsapp-click-to-chat'' processa fora do BR sem base de transferencia'
+  classe: aceite_de_risco
+  ratificacao: *id002
+  dono: dono do produto
+  motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
+    19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
+  saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
+- check: S-08
+  severidade: ALTO
+  arquivo: .privacy/third-party-manifest.yml
+  titulo: '''telegram-bot-api'' processa fora do BR sem base de transferencia'
+  classe: aceite_de_risco
+  ratificacao: *id002
+  dono: dono do produto
+  motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
+    19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
+  saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
+- check: S-08
+  severidade: ALTO
+  arquivo: .privacy/third-party-manifest.yml
+  titulo: '''llm-provider'' processa fora do BR sem base de transferencia'
+  classe: aceite_de_risco
+  ratificacao: *id002
+  dono: dono do produto
+  motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
+    19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
+  saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
+- check: S-08
+  severidade: ALTO
+  arquivo: .privacy/third-party-manifest.yml
+  titulo: '''transcriber'' processa fora do BR sem base de transferencia'
+  classe: aceite_de_risco
+  ratificacao: *id002
+  dono: dono do produto
+  motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
+    19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
+  saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
+- check: S-08
+  severidade: ALTO
+  arquivo: .privacy/third-party-manifest.yml
+  titulo: '''google-firebase-fcm'' processa fora do BR sem base de transferencia'
+  classe: aceite_de_risco
+  ratificacao: *id002
+  dono: dono do produto
+  motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
+    19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
+  saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
+- check: S-08
+  severidade: ALTO
+  arquivo: .privacy/third-party-manifest.yml
+  titulo: '''google-calendar-oauth'' processa fora do BR sem base de transferencia'
+  classe: aceite_de_risco
+  ratificacao: *id002
+  dono: dono do produto
+  motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
+    19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
+  saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
+- check: S-08
+  severidade: ALTO
+  arquivo: .privacy/third-party-manifest.yml
+  titulo: '''google-sheets-drive'' processa fora do BR sem base de transferencia'
+  classe: aceite_de_risco
+  ratificacao: *id002
+  dono: dono do produto
+  motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
+    19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
+  saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
+- check: S-08
+  severidade: ALTO
+  arquivo: .privacy/third-party-manifest.yml
+  titulo: '''google-maps-link'' processa fora do BR sem base de transferencia'
+  classe: aceite_de_risco
+  ratificacao: *id002
+  dono: dono do produto
+  motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
+    19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
+  saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
+- check: S-08
+  severidade: ALTO
+  arquivo: .privacy/third-party-manifest.yml
+  titulo: '''ical-feeds-de-plataformas'' processa fora do BR sem base de transferencia'
+  classe: aceite_de_risco
+  ratificacao: *id002
+  dono: dono do produto
+  motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
+    19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
+  saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
+indeterminados:
+- check: E-01
+  classe: nao_aplicavel
+  motivo: 'Nao ha decisao automatizada sobre pessoas: o LLM extrai intencao e redige frases; preco, disponibilidade
+    e reserva vem do codigo e o corretor confirma (docs/pse/model-card.yaml). Sem endpoint de decisao
+    a sondar.'
+- check: E-02
+  classe: nao_aplicavel
+  motivo: 'Idem E-01: sem decisao automatizada nao ha decision log de modelo. Cada resposta grava audit_log
+    encadeado por hash (regra 8).'
+- check: E-03
+  classe: nao_aplicavel
+  motivo: Sem decisao automatizada a contestar. Direitos do titular (acesso, exportacao, exclusao, PARAR)
+    existem e sao atendidos pela imobiliaria no painel (RF21).
+- check: E-06
+  classe: nao_aplicavel
+  motivo: 'Fairness/DPD exige dataset de grupos e um modelo que pontue pessoas; o produto nao classifica
+    nem pontua pessoas (decision_making: assistive).'
+- check: E-09
+  classe: nao_aplicavel
+  motivo: 'O kill switch existe (pausar assistente: tenant.paused_at; OUT_OF_SERVICE), mas nao ha rota
+    de dry-run: aciona-lo de verdade numa sonda pararia o atendimento. Coberto por testes de integracao
+    da pausa.'
+- check: P-07
+  classe: nao_aplicavel
+  motivo: O consentimento do produto rege mensagens ATIVAS de WhatsApp para a equipe (handoff_alert, daily_reminder,
+    weekly_report), nao uma rota da API; a metade estatica (consent-model) passou.
+- check: P-10
+  classe: nao_aplicavel
+  motivo: A exportacao do titular existe so no painel (sessao por cookie + CSRF + gestor), nao na API
+    com bearer que a sonda usa. Coberta por tests/integration/test_subject_rights.py::test_panel_export_and_erase.
+- check: S-07
+  classe: aceite_de_risco
+  ratificacao:
+    status: aceite_formal_para_v1x
+    ratificado_por: Daniel Lau Pereira Soares
+    data_ratificacao: '2026-12-12'
+    prazo_revisao: '2027-06-12'
+    justificativa: Cada rota da API tem finalidade unica e deterministica (atendimento imobiliario e gestao
+      de visitas), ja inventariada em tests/qa/catalog.yaml. Registrar a finalidade por requisicao de
+      leitura geraria custo desproporcional na v1.x. Revisao na v2.0.
+  dono: dono do produto
+  motivo: A API nao propaga finalidade por cabecalho (X-Purpose); a trilha de auditoria registra evento,
+    ator e ids, mas nao a finalidade por leitura. S-22 tambem fica pulado por isso. Decidir se a 1.x adota
+    finalidade por requisicao.
+aceites_sem_achado:
+- id: AUDIT-LOG-EXPURGO
+  descricao: audit_log sem job de expurgo automatico na v1.0 (prazo-alvo de 5 anos, SPEC §9)
+  classe: aceite_de_risco
+  dono: dono do produto
+  prova: tests/integration/test_bateria_lgpd.py::test_whole_journey_leaks_no_personal_data
+  ratificacao:
+    status: aceite_formal_para_v1_0
+    ratificado_por: Daniel Lau Pereira Soares
+    data_ratificacao: '2026-12-12'
+    prazo_revisao: '2027-06-12'
+    justificativa: A trilha e comprovadamente livre de dado pessoal (test_bateria_lgpd.py), o prazo-alvo
+      de 5 anos esta declarado no SPEC §9 e a automacao do expurgo esta planejada para a v1.x.

@@ -6,6 +6,25 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Segurança
+- Cada conversa nova guarda a versão do aviso de privacidade que o titular recebeu (RF02, D105).
+  Imobiliária sem aviso ganha a v1 com o texto padrão.
+- Prazos de guarda definidos (SPEC §9): opt-out, consentimento revogado, cadastro da equipe
+  desligada e `audit_log`, todos com 5 anos.
+- Os aceites de risco da auditoria PSE foram ratificados pelo dono do produto, com prazo de
+  revisão. `make pse-check` passa a reprovar aceite sem ratificação ou vencido. O go-live fica
+  bloqueado até os DPAs (revisão em 2027-01-11).
+- A API do app passa a ter limite por sessão (D104): 20 pedidos seguidos e 120 por minuto
+  (`APP_API_RATE_BURST`, `APP_API_RATE_PER_MINUTE`).
+  - Ao estourar, responde 429 `RATE_LIMITED` com `Retry-After`, e o app mostra "Muitos pedidos
+    seguidos".
+  - Se o Redis cair, o atendimento não para.
+- Auditoria de privacidade/LGPD, segurança e ética com a pse-suite v0.24.0
+  (`docs/pse/TRIAGEM-PSE.md`).
+  - Novo `make pse-check`: achado novo sem triagem reprova.
+  - Catálogo de dados pessoais, manifesto de terceiros, proveniência, modelo de consentimento
+    e model card versionados.
+  - O smoke do app não tem mais senha fixa no código.
+  - As planilhas de exemplo deixam de apontar fotos para o domínio real de terceiros.
 - Encerrar as sessões de alguém agora apaga também os aparelhos de push dessa pessoa naquela
   imobiliária (D103). Um celular perdido deixa de receber notificação na hora.
   - Vale para o app ("Encerrar sessões"), para o painel (botão novo "Encerrar sessões do app…"

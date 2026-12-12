@@ -44,26 +44,33 @@ CODES: Final[dict[str, tuple[int, str]]] = {
     "MEDIA_UNSUPPORTED_TYPE": (415, "Envie uma imagem JPG, PNG ou WebP."),
     "MEDIA_PURGED": (410, "Imagem removida pela política de retenção."),
     "CONFLICT": (409, "Não foi possível: a situação mudou. Atualize a tela."),
+    "RATE_LIMITED": (429, "Muitos pedidos seguidos. Aguarde alguns segundos e tente de novo."),
 }
 """Código → (HTTP, mensagem padrão). Nada fora desta tabela sai pela API do app."""
 
 
 class ApiError(Exception):
-    def __init__(self, code: str, message: str | None = None) -> None:
+    def __init__(
+        self, code: str, message: str | None = None, *, retry_after: int | None = None
+    ) -> None:
         if code not in CODES:  # pragma: no cover - erro de programação
             raise ValueError(f"código fora do contrato: {code}")
         super().__init__(code)
         self.code = code
         self.status, default = CODES[code]
         self.message = message or default
+        self.retry_after = retry_after
 
     @classmethod
     def from_denied(cls, denied: Denied) -> ApiError:
         return cls(denied.code, denied.message)
 
 
-def envelope(code: str, message: str, status_code: int) -> JSONResponse:
-    return JSONResponse({"error": {"code": code, "message": message}}, status_code=status_code)
+def envelope(
+    code: str, message: str, status_code: int, headers: dict[str, str] | None = None
+) -> JSONResponse:
+    body = {"error": {"code": code, "message": message}}
+    return JSONResponse(body, status_code=status_code, headers=headers)
 
 
 def _is_app(request: Request) -> bool:
@@ -105,7 +112,8 @@ def install_errors(app: FastAPI) -> None:
     async def api_error(request: Request, exc: Exception) -> Response:
         if not isinstance(exc, ApiError):  # pragma: no cover - registrado só para ApiError
             raise exc
-        return envelope(exc.code, exc.message, exc.status)
+        headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
+        return envelope(exc.code, exc.message, exc.status, headers)
 
     async def validation(request: Request, exc: Exception) -> Response:
         if _is_app(request):

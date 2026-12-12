@@ -72,6 +72,8 @@ x-app-env: &app-env
   ERASURE_LEDGER_PATH: /var/lib/rentaldesk/erasures/erasures.jsonl
   MEDIA_STORAGE_DIR: /var/lib/rentaldesk/media
   MEDIA_RETENTION_DAYS: ${MEDIA_RETENTION_DAYS:-90}
+  APP_API_RATE_BURST: ${APP_API_RATE_BURST:-20}
+  APP_API_RATE_PER_MINUTE: ${APP_API_RATE_PER_MINUTE:-120}
 
 x-app-common: &app-common
   <<: *app-image

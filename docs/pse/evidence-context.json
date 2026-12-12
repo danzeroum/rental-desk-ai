@@ -1,0 +1,12 @@
+{
+  "_leia_me": "Contexto do evidence-bundle (D104). commit/tree_hash: a árvore auditada. target_lock_hash: sha256 do bloco target (JSON canônico) da configuração do Trabalho A — alvo loopback efêmero, ids sintéticos apagados depois. scope_fingerprint: config_fingerprint do laudo (hash da configuração calculado pela suíte). local_execution=true: rodada na máquina do agente, não em runner de CI, por isso o adapter rebaixa os status para not_assessed.",
+  "local_execution": true,
+  "suite_commit": "b5ed2a67b82c8a24f3764006b7ac1572a3314240",
+  "subject": {
+    "repository": "danzeroum/rental-desk-ai",
+    "commit": "df2e7d511d7fad0fff0b03a37fd1f1cd36b3b2bd",
+    "tree_hash": "7bcbb515a761b5daa2be9936d09979b6b25be354",
+    "target_lock_hash": "sha256:d1dac4b4e8fdf5b49a9408e3eb9c01359df0dff8be75ca2450fb197e8d535a68",
+    "scope_fingerprint": "sha256:d7b533268967a0644144686cfe02e5443177ef4871d41f45182978bcd41a1a9b"
+  }
+}

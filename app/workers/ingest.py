@@ -22,7 +22,8 @@ from app.core.audit import append_audit
 from app.core.logging import bind_context, get_logger
 from app.core.masking import mask_pii
 from app.core.rls import global_session, tenant_session
-from app.models import Contact, Conversation, Handoff, Message, Tenant, TenantRoute
+from app.domain.privacy import default_notice, notice_hash
+from app.models import Contact, Conversation, Handoff, Message, PrivacyNotice, Tenant, TenantRoute
 from app.models.enums import ConversationStatus, Direction, HandoffStatus, MessageOrigin
 from app.workers.queue import RateDecision, WorkQueue, conversation_key
 
@@ -136,10 +137,37 @@ async def _open_conversation(
     )
     if current is not None:
         return current
-    conversation = Conversation(tenant_id=tenant_id, contact_id=contact_id)
+    notice_id = await current_notice_id(session, tenant_id)
+    conversation = Conversation(
+        tenant_id=tenant_id, contact_id=contact_id, privacy_notice_id=notice_id
+    )
     session.add(conversation)
     await session.flush()
     return conversation.id
+
+
+async def current_notice_id(session: AsyncSession, tenant_id: uuid.UUID) -> uuid.UUID:
+    """RF02: o aviso de privacidade vigente da imobiliária, o mesmo que vai no link da 1ª resposta.
+
+    A conversa guarda a versão exata (texto imutável com hash) que o titular recebeu. A imobiliária
+    sem aviso (criada antes do onboarding gravar a v1) ganha a v1 com o texto padrão; a corrida
+    entre dois primeiros contatos cai no ON CONFLICT e as duas conversas apontam para a mesma v1.
+    """
+    latest = select(PrivacyNotice.id).where(PrivacyNotice.tenant_id == tenant_id)
+    found = await session.scalar(latest.order_by(PrivacyNotice.version.desc()).limit(1))
+    if found is not None:
+        return found
+    name = await session.scalar(select(Tenant.name).where(Tenant.id == tenant_id))
+    content = default_notice(name or "")
+    await session.execute(
+        insert(PrivacyNotice)
+        .values(tenant_id=tenant_id, version=1, content=content, content_hash=notice_hash(content))
+        .on_conflict_do_nothing(index_elements=["tenant_id", "version"])
+    )
+    created = await session.scalar(latest.order_by(PrivacyNotice.version.desc()).limit(1))
+    if created is None:  # pragma: no cover - a v1 acabou de ser gravada nesta transação
+        raise RuntimeError("aviso de privacidade não encontrado após inserção")
+    return created
 
 
 async def _insert_message(session: AsyncSession, values: dict[str, object]) -> uuid.UUID | None:

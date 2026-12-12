@@ -91,7 +91,7 @@ _RECANTO_RULES = {
 def _mare_alta(season_year: int) -> WorkbookData:
     n = season_year + 1
     return build_catalog(
-        _MARE_ALTA, season_year, photos_base="https://exemplo.com.br/demo-mare-alta/fotos",
+        _MARE_ALTA, season_year, photos_base="https://example.com/demo-mare-alta/fotos",
         rules=_MARE_RULES, notes="Dados fictícios de demonstração.",
         blocks=[
             BlockData("MA04", date(season_year, 12, 28), date(n, 1, 2)),
@@ -103,7 +103,7 @@ def _mare_alta(season_year: int) -> WorkbookData:
 def _recanto(season_year: int) -> WorkbookData:
     n = season_year + 1
     return build_catalog(
-        _RECANTO, season_year, photos_base="https://exemplo.com.br/demo-recanto/fotos",
+        _RECANTO, season_year, photos_base="https://example.com/demo-recanto/fotos",
         rules=_RECANTO_RULES, notes="Dados fictícios de demonstração. Café da manhã incluso.",
         blocks=[BlockData("Q02", date(season_year, 12, 28), date(n, 1, 2))],
     )  # fmt: skip

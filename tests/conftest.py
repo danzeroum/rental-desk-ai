@@ -41,6 +41,9 @@ def make_settings(**overrides: object) -> Settings:
         "redis_url": TEST_REDIS_URL,
         "health_timeout_seconds": 1.0,
         "media_storage_dir": str(Path(tempfile.gettempdir()) / "rentaldesk-test-media"),
+        # O relógio dos testes fica parado: o balde do app nunca recarregaria. Desligado aqui;
+        # tests/integration/test_app_rate_limit.py liga e prova o limite.
+        "app_api_rate_per_minute": 0,
     }
     values.update(overrides)
     return Settings.model_validate(values)
