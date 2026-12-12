@@ -5,6 +5,9 @@ SHELL := /usr/bin/env bash
 COMPOSE      := docker compose --project-directory . -f deploy/docker-compose.yml --env-file .env
 TEST_COMPOSE := docker compose --project-directory . -f deploy/docker-compose.test.yml
 UV           := uv run
+# pse-suite (D104): repositório irmão, fixado por commit; não é dependência do app.
+PSE_SUITE_REF ?= b5ed2a67b82c8a24f3764006b7ac1572a3314240
+PSE_SUITE_DIR ?= ../pse-suite
 SCRIPTS      := deploy/*.sh deploy/backup/*.sh deploy/postgres/*.sh scripts/*.sh
 
 .PHONY: help
@@ -78,7 +81,7 @@ restore-drill: ## Exercício de restauração (RTO): restaura o último backup n
 	$(COMPOSE) exec -T backup restore-backup "$(or $(FILE),latest)"
 
 # --- Desenvolvimento ----------------------------------------------------------
-.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa golden golden-live shellcheck security load app-smoke
+.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa golden golden-live shellcheck security load app-smoke pse-install pse-check
 dev: ## Instala as dependências locais (uv)
 	uv sync --frozen
 
@@ -145,6 +148,15 @@ e2e-live: ## Suíte com IA real: MODELO=S5 [CENARIOS="S05 B06"] [RUNS=3] [GATE=1
 
 load: ## Teste de carga: 200 conversas em 10 imobiliárias (precisa de make test-deps-up)
 	$(UV) python -m tests.load.run_load
+
+pse-install: ## Instala a pse-suite fixada (PSE_SUITE_REF) do clone irmão em .pse-venv (PSE_SUITE_DIR=../pse-suite)
+	@test -d "$(PSE_SUITE_DIR)/.git" || { echo "pse-suite não encontrada em $(PSE_SUITE_DIR): clone danzeroum/pse-suite ou passe PSE_SUITE_DIR=..." >&2; exit 1; }
+	@test "$$(git -C "$(PSE_SUITE_DIR)" rev-parse HEAD)" = "$(PSE_SUITE_REF)" || { echo "pse-suite fora do commit fixado: git -C $(PSE_SUITE_DIR) checkout $(PSE_SUITE_REF)" >&2; exit 1; }
+	python3 -m venv .pse-venv
+	.pse-venv/bin/pip install -q "$(PSE_SUITE_DIR)"
+
+pse-check: ## Régua pse-suite (LGPD/segurança/ética) contra a triagem em docs/pse; pula sem a suíte instalada
+	bash scripts/pse-check.sh
 
 security: ## Auditoria de dependências, SAST e segredos no histórico (gitleaks via Docker)
 	uv export --frozen --no-dev --no-hashes --format requirements-txt -o /tmp/rental-desk-requirements.txt

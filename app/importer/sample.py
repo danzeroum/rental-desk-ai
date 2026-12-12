@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from app.importer.model import BlockData, PropertyData, RateData, WorkbookData
 
 DEMO_TENANT_NAME = "Imobiliária Demo Riviera"
-PHOTOS_BASE = "https://exemplo.com.br/demo-riviera/fotos"
+PHOTOS_BASE = "https://example.com/demo-riviera/fotos"  # RFC 2606: domínio reservado
 
 
 def easter(year: int) -> date:

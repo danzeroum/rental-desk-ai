@@ -27,6 +27,7 @@ abstract final class ErrorCodes {
   static const mediaUnsupportedType = 'MEDIA_UNSUPPORTED_TYPE';
   static const mediaPurged = 'MEDIA_PURGED';
   static const conflict = 'CONFLICT';
+  static const rateLimited = 'RATE_LIMITED';
   static const network = 'NETWORK_ERROR';
   static const server = 'SERVER_ERROR';
 }
@@ -64,5 +65,6 @@ String defaultMessageFor(String code) => switch (code) {
   ErrorCodes.mediaTooLarge => 'A imagem passa de 5 MB. Escolha uma menor.',
   ErrorCodes.mediaUnsupportedType => 'Envie uma foto JPEG, PNG ou WebP.',
   ErrorCodes.mediaPurged => 'Imagem removida pela política de retenção.',
+  ErrorCodes.rateLimited => 'Muitos pedidos seguidos. Aguarde alguns segundos e tente de novo.',
   _ => 'Algo deu errado. Tente de novo em instantes.',
 };

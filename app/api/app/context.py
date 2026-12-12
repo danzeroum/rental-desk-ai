@@ -21,6 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.app.errors import ApiError
+from app.api.app.rate_limit import AppRateLimit
 from app.api.app.sessions import AppSessionService
 from app.core.app_tokens import AccessClaims, AppTokens, TokenError
 from app.core.rls import tenant_session
@@ -44,6 +45,8 @@ class AppState:
     """Intervalo do `: ping` do tempo real (testes encurtam)."""
     stream_seconds: float = 15 * 60
     """Duração máxima de uma conexão de tempo real (até a validade do access token)."""
+    rate_limit: AppRateLimit | None = None
+    """Balde de pedidos por sessão (`None` = desligado)."""
 
 
 def app_state(request: Request) -> AppState:
@@ -121,10 +124,20 @@ async def authenticate(request: Request, token: str) -> AppContext:
 
 async def app_context(request: Request) -> AppContext:
     ctx = await authenticate(request, bearer(request))
+    await _within_rate(ctx)
     writing = request.method not in READ_METHODS and request.url.path not in ALWAYS_ALLOWED
     if writing and ctx.tenant.status in OUT_OF_SERVICE:
         raise ApiError("TENANT_OUT_OF_SERVICE")
     return ctx
+
+
+async def _within_rate(ctx: AppContext) -> None:
+    limit = ctx.state.rate_limit
+    if limit is None:
+        return
+    verdict = await limit.check(ctx.claims.sid, ctx.now())
+    if not verdict.allowed:
+        raise ApiError("RATE_LIMITED", retry_after=verdict.retry_after_seconds)
 
 
 Ctx = Annotated[AppContext, Depends(app_context)]

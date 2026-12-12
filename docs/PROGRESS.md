@@ -34,6 +34,7 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Imagem recebida do cliente com LGPD (D102) | ✅ concluído | PR próprio | entra na próxima versão |
 | Bateria de validação do piloto (pilares 1–7) | ✅ concluído | PR próprio | testes |
 | Revogação limpa aparelhos de push e resiliência de disco na mídia (D103) | ✅ concluído | PR próprio | entra na próxima versão |
+| Auditoria pse-suite v0.24.0: régua `make pse-check` e rate limit do app (D104) | ✅ concluído (3 aceites de risco aguardam ratificação) | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---

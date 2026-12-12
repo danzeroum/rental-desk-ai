@@ -51,6 +51,7 @@ código com outro HTTP, campo faltando ou sobrando quebram o teste). Mudou aqui,
 | — | (`delivery_status: failed`) | o canal recusou a entrega: a mensagem fica gravada com `delivery_error` e o app mostra na bolha |
 | 422 | `VALIDATION_ERROR` | entrada inválida |
 | 409 | `CONFLICT` | estado não permite (passagem encerrada, datas já ocupadas, cliente pediu PARAR) |
+| 429 | `RATE_LIMITED` | pedidos demais da mesma sessão: rajada de `APP_API_RATE_BURST` (20) e depois `APP_API_RATE_PER_MINUTE` (120) por minuto; cabeçalho `Retry-After` em segundos. O app mostra a mensagem e não repete sozinho |
 
 ## Autenticação
 

@@ -27,3 +27,5 @@ tmp/
 deploy/secrets/*
 !deploy/secrets/README.md
 var/
+.pse-venv/
+.pse-suite/

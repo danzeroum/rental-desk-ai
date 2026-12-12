@@ -47,6 +47,7 @@
 | `app/api/app/errors.py` | Envelope de erro do app móvel (D098): `{"error": {"code", "message"}}`. |
 | `app/api/app/gestao.py` | Resultados, equipe, plantão e configurações no app móvel (D098). |
 | `app/api/app/passagens.py` | Passagens e conversa no app móvel (D098): a porta Bearer da mesa de conversa. |
+| `app/api/app/rate_limit.py` | Limite de ritmo da API do app móvel (pse-suite S-02, OWASP API4). |
 | `app/api/app/sessions.py` | Sessões do app móvel (D098): abrir, renovar com rotação, conferir e revogar. |
 | `app/api/app/stream.py` | Tempo real do app móvel (D098): `GET /stream` (Server-Sent Events). |
 | `app/api/app/views.py` | Formatos JSON do app móvel (D098), iguais a `mobile/lib/data/models.dart`. |
@@ -537,6 +538,8 @@
 | `tests/unit/test_phones.py` | — |
 | `tests/unit/test_piloto_app.py` | `make check-piloto`, camada do app móvel (D099): variáveis sem valor na saída, Caddyfile do |
 | `tests/unit/test_piloto_conferencia.py` | Conferência antes do piloto (D090), partes sem banco: marca antiga, ativos da marca v3, |
+| `tests/unit/test_pse_gate.py` | Portão da pse-suite (scripts/pse_gate.py): achado novo e triagem velha reprovam. |
+| `tests/unit/test_pse_provas.py` | Provas objetivas da triagem da pse-suite (docs/pse/TRIAGEM-PSE.md). |
 | `tests/unit/test_reminder.py` | — |
 | `tests/unit/test_report.py` | — |
 | `tests/unit/test_retention.py` | — |
@@ -564,6 +567,7 @@
 | `tests/integration/test_app_gestao.py` | Catálogo, agenda, equipe, plantão, push e configurações no app móvel (D098). |
 | `tests/integration/test_app_isolamento.py` | Isolamento entre imobiliárias em todas as rotas do app (RLS com FORCE) e tempo real (SSE). |
 | `tests/integration/test_app_passagens.py` | Passagens e conversa no app móvel (D098): papéis, assumir concorrente, envio idempotente por |
+| `tests/integration/test_app_rate_limit.py` | Limite de ritmo da API do app (pse-suite S-02, OWASP API4). |
 | `tests/integration/test_audit_log.py` | Trilha de auditoria: só inclusão, encadeada por hash, detecta adulteração. |
 | `tests/integration/test_bateria_jornadas.py` | Bateria do piloto, pilar 2: jornadas que atravessam camadas (app + painel + banco). |
 | `tests/integration/test_bateria_lgpd.py` | Bateria do piloto, pilar 4: prova de **zero PII** numa jornada inteira do app. |
@@ -700,4 +704,6 @@
 | `make e2e` | Suíte de validação (D078) na trilha FakeLLM, com banco e fila reais (make test-deps-up) |
 | `make e2e-live` | Suíte com IA real: MODELO=S5 [CENARIOS="S05 B06"] [RUNS=3] [GATE=1] [PLANILHA=arquivo.xlsx] |
 | `make load` | Teste de carga: 200 conversas em 10 imobiliárias (precisa de make test-deps-up) |
+| `make pse-install` | Instala a pse-suite fixada (PSE_SUITE_REF) do clone irmão em .pse-venv (PSE_SUITE_DIR=../pse-suite) |
+| `make pse-check` | Régua pse-suite (LGPD/segurança/ética) contra a triagem em docs/pse; pula sem a suíte instalada |
 | `make security` | Auditoria de dependências, SAST e segredos no histórico (gitleaks via Docker) |

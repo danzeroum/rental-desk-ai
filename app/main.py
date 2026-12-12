@@ -26,6 +26,7 @@ from app.adapters.factory import (
 from app.api import health, telegram_webhook, webchat, webhook
 from app.api.app import install_app_api
 from app.api.app.context import AppState
+from app.api.app.rate_limit import app_rate_limit
 from app.api.app.sessions import AppSessionService
 from app.api.middleware import TraceMiddleware
 from app.core import app_events
@@ -124,6 +125,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.app_api = AppState(
             tokens=AppTokens(jwt_key(settings), issuer=settings.app_jwt_issuer, clock=clock),
             sessions=AppSessionService(app.state.sessions, clock), clock=clock,
+            rate_limit=app_rate_limit(app.state.redis, settings),
         )  # fmt: skip
         log.info("app_iniciado", version=__version__, env=settings.env.value)
         try:

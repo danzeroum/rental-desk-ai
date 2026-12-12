@@ -2939,3 +2939,46 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - **Marcar `purged_at` mesmo com erro de disco:** a foto ficaria no disco para sempre, fora da
     retenção.
   - **Engolir o `OSError` no expurgo sem log:** a falha passaria despercebida pela operação.
+
+---
+
+## D104 · Régua pse-suite (LGPD, segurança, ética) e rate limit por sessão na API do app
+
+- **Contexto:** auditoria com a `danzeroum/pse-suite` v0.24.0 (commit `b5ed2a67`) em três
+  camadas: estática, Trabalho A ativo contra a API local e navegador. Resultado completo e
+  triagem em `docs/pse/TRIAGEM-PSE.md`.
+- **Adoção da régua:**
+  - A suíte fica num **repositório irmão**, fixado por commit (`PSE_SUITE_REF` no `Makefile`).
+    Não entra nas dependências do app nem no `uv.lock`.
+  - `make pse-check` (`scripts/pse-check.sh`) roda a camada estática sobre os arquivos
+    versionados e passa o laudo pelo portão `scripts/pse_gate.py`.
+  - Sem a suíte instalada, pula com aviso. No CI, roda só se o segredo `PSE_SUITE_TOKEN` existir.
+- **Regra do portão:**
+  - Nada é suprimido.
+  - Cada achado do laudo precisa de um item em `docs/pse/triagem.yaml` com classe
+    (falso_positivo, aceite, aceite_de_risco), motivo e prova.
+  - Reprovam:
+    - achado novo;
+    - item de triagem cujo achado sumiu (o aceite não sobrevive ao defeito);
+    - indeterminado sem justificativa;
+    - laudo fora do schema `laudo-pse-1.0`, validado sem rede, com os `$ref` resolvidos pelos
+      schemas da própria suíte.
+- **Falso positivo só com prova:** linha de código mais teste em
+  `tests/unit/test_pse_provas.py`.
+- **Aceite de risco não é decisão do agente:** DPA (S-04 CRÍTICO) e transferência
+  internacional (S-08) ficam `ratificacao: pendente` até o dono do produto e o jurídico
+  decidirem. O PR não é mesclado automaticamente por causa deles.
+- **Rate limit (S-02, OWASP API4):**
+  - O que limita: toda rota autenticada de `/api/v1/app/*`.
+  - Como: balde de fichas por sessão no Redis (script Lua atômico, chave `rd:app_rl:{sid}`).
+  - Parâmetros: `APP_API_RATE_BURST=20` e `APP_API_RATE_PER_MINUTE=120`; 0 desliga.
+  - Resposta ao estourar: 429 `RATE_LIMITED` com `Retry-After`.
+  - Se o Redis cair, o pedido **passa** e fica log `limite_app_indisponivel`. O limite protege
+    contra extração em massa e não pode derrubar o atendimento.
+  - Pedidos sem autenticação não gastam o balde, porque o login tem seus próprios limites.
+- **Alternativas descartadas:**
+  - **Vendorizar a suíte ou importar a carcaça `danzeroum/project`:** duplica código e foge da
+    fixação.
+  - **Rodar a suíte como dependência de dev:** arrasta dependências que o app não usa.
+  - **Limite por IP:** o app móvel atrás de NAT de operadora puniria a equipe inteira.
+  - **Limite no Caddy:** não conhece a sessão e não devolve o envelope de erro do contrato.

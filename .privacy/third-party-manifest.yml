@@ -1,0 +1,141 @@
+# Manifesto de terceiros do rental-desk-ai (schema pse-suite third-party-manifest-1.0).
+#
+# Reflete os adaptadores reais em app/adapters/ e as variáveis em .env.example.
+#
+# `dpa_signed: false` em todos, de propósito: contrato e DPA com cada provedor ainda são
+# pendência humana (docs/lancamento.md, item 7 — "Contrato e DPA revisados pelo advogado").
+# `transfer_basis` fica em branco pelo mesmo motivo: a política de privacidade promete
+# cláusulas contratuais (art. 33), mas elas ainda não foram assinadas. Declarar uma base que
+# não existe faria a régua ficar verde sobre uma mentira; os achados S-04/S-08 que isso gera
+# são a pendência, e ficam para ratificação em docs/pse/TRIAGEM-PSE.md.
+#
+# `required: true` = sem esse provedor o produto não atende em produção (o fake é recusado).
+integrations:
+  - name: meta-whatsapp-cloud-api
+    hosts: [graph.facebook.com]
+    required: true
+    dpa_signed: false
+    data_residency: US
+    egress_fields: [telefone, texto_da_mensagem, imagem_sem_exif, id_da_midia]
+    egress_justificados: [telefone]
+    egress_justificativa: "telefone e o endereco de entrega da propria mensagem pedida pelo titular no canal que ele escolheu"
+    purpose: >-
+      canal oficial do WhatsApp (Cloud API, direto ou via parceiro BSP): receber e enviar
+      mensagens, baixar midia recebida (D102). Telefone e texto do hospede passam pela Meta.
+
+  - name: whatsapp-click-to-chat
+    hosts: [wa.me]
+    required: false
+    dpa_signed: false
+    data_residency: US
+    egress_fields: [telefone]
+    egress_justificados: [telefone]
+    egress_justificativa: "link aberto pelo navegador do corretor que assumiu a passagem (can_contact, D071); o servidor nao envia nada"
+    purpose: >-
+      link wa.me montado para a equipe abrir a conversa no proprio WhatsApp (handoff_card);
+      nenhum dado sai do servidor — so o navegador do corretor abre o link
+
+  - name: telegram-bot-api
+    hosts: [api.telegram.org, t.me]
+    required: false
+    dpa_signed: false
+    data_residency: AE
+    egress_fields: [chat_id, texto_da_mensagem, imagem_sem_exif]
+    purpose: canal opcional Telegram por imobiliaria (D061); id do chat e texto passam pelo Telegram
+
+  - name: llm-provider
+    hosts: [api.anthropic.com, api.openai.com]
+    required: true
+    dpa_signed: false
+    data_residency: US
+    egress_fields: [texto_mascarado, estado_da_busca_sem_identificador]
+    purpose: >-
+      extrair intencao (JSON com esquema) e redigir frases curtas sem numeros. Recebe so o texto
+      sem nome nem telefone, com CPF, cartao, e-mail e chave Pix mascarados (app/core/masking.py).
+      Provedor e modelo por env (LLM_PROVIDER/LLM_MODEL); api.openai.com tambem e o padrao da
+      transcricao (TRANSCRIBER_API_URL).
+
+  - name: llm-provider-maritaca
+    hosts: [chat.maritaca.ai]
+    required: false
+    dpa_signed: false
+    data_residency: BR
+    egress_fields: [texto_mascarado, estado_da_busca_sem_identificador]
+    purpose: alternativa nacional de LLM (openai_compatible, LLM_BASE_URL); mesmas regras de mascaramento
+
+  - name: transcriber
+    hosts: [api.openai.com]
+    required: true
+    dpa_signed: false
+    data_residency: US
+    egress_fields: [audio_do_hospede]
+    purpose: transcrever audio do hospede; o audio vai inteiro e e apagado do servidor depois
+
+  - name: google-firebase-fcm
+    hosts: [fcm.googleapis.com, oauth2.googleapis.com]
+    required: false
+    dpa_signed: false
+    data_residency: US
+    egress_fields: [token_do_aparelho, tipo_do_evento, ids_internos, titulo_fixo]
+    purpose: >-
+      push do app da equipe (FCM HTTP v1, D099). Payload sem nome, telefone nem texto do hospede:
+      so tipo do evento e ids internos
+
+  - name: google-calendar-oauth
+    hosts: [accounts.google.com, oauth2.googleapis.com, www.googleapis.com]
+    required: false
+    dpa_signed: false
+    data_residency: US
+    egress_fields: [codigo_do_imovel, titulo_do_anuncio, bairro, inicio, fim, link_do_painel]
+    purpose: agenda de visitas opcional por corretor (D085/D089); titulo do evento sem dado do cliente
+
+  - name: google-sheets-drive
+    hosts: [docs.google.com, www.googleapis.com, oauth2.googleapis.com]
+    required: false
+    dpa_signed: false
+    data_residency: US
+    egress_fields: [id_da_planilha]
+    purpose: >-
+      leitura (drive.readonly, export) da planilha de imoveis/tarifas da imobiliaria por conta
+      de servico; nenhum dado de hospede sai do servidor
+
+  - name: google-maps-link
+    hosts: [www.google.com]
+    required: false
+    dpa_signed: false
+    data_residency: US
+    egress_fields: [endereco_do_imovel]
+    purpose: >-
+      link de busca no Google Maps com o endereco do imovel, montado para a equipe na agenda de
+      visitas (routes_agenda.MAPS_URL); o servidor nao chama o Google
+
+  - name: ical-feeds-de-plataformas
+    hosts: [www.airbnb.com.br, admin.booking.com]
+    required: false
+    dpa_signed: false
+    data_residency: US
+    egress_fields: [url_do_feed]
+    purpose: >-
+      importar bloqueios de calendario por URL iCal que a imobiliaria cola no painel (so leitura,
+      datas ocupadas; nenhum dado de hospede sai do servidor)
+
+  - name: smtp-mailer
+    hosts: ["${SMTP_HOST}"]
+    required: false
+    dpa_signed: false
+    egress_fields: [email, nome_do_membro, link_de_acao, metricas_agregadas]
+    egress_justificados: [email]
+    egress_justificativa: "e-mail do proprio membro da equipe: convite, redefinicao de senha e relatorio que ele pediu"
+    purpose: >-
+      e-mail transacional (convite, redefinicao de senha, relatorio semanal) para a equipe.
+      Host vem de SMTP_HOST; nenhum host fixo no codigo
+
+  - name: site-institucional-do-operador
+    hosts: [buildtovalue.com.br]
+    required: false
+    dpa_signed: false
+    egress_fields: []
+    purpose: >-
+      politica de privacidade do app da equipe (mobile/lib/core/config.dart privacyPolicyUrl),
+      aberta no navegador do aparelho; o servidor nao envia dado a este host. Hospedagem do site
+      nao declarada no repositorio (data_residency em branco de proposito)

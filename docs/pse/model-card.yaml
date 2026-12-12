@@ -1,0 +1,77 @@
+# Model card do uso de LLM no rental-desk-ai (formato Mitchell et al., 2019, adaptado).
+#
+# O produto NÃO treina modelo nem importa biblioteca de ML: usa um LLM de terceiro por API, com
+# provedor e modelo por variável de ambiente (LLM_PROVIDER / LLM_MODEL). Por isso o E-07 da
+# pse-suite (que nasce de `import sklearn/torch/...`) não se aplica; este card existe porque o
+# E-00 coloca o pack de ética em escopo pela chamada ao LLM, e quem audita precisa saber o que o
+# modelo decide — e, principalmente, o que ele NÃO decide.
+model_card_version: "1"
+sistema: rental-desk-ai (Assistente Certo) — assistente de reservas no WhatsApp
+decision_making: assistive
+
+modelo:
+  tipo: LLM de terceiro, sem ajuste fino nem treino com dados dos clientes
+  provedores_suportados: [anthropic, "openai_compatible (inclui Maritaca, BR)", "ollama (local)", "fake (recusado em producao)"]
+  configuracao: LLM_PROVIDER, LLM_MODEL, LLM_EFFORT, LLM_TIMEOUT_SECONDS (.env.example)
+  aprovacao: o modelo de producao e o mais barato aprovado no conjunto de ouro real (make golden-live)
+
+uso_pretendido:
+  - >-
+    extrair a intencao da mensagem do hospede num JSON com esquema fechado (app/domain, validado)
+  - >-
+    redigir frases curtas de ligacao, SEM numeros, datas, valores ou codigos
+
+o_que_o_modelo_nao_decide:
+  - >-
+    casa, preco, data, disponibilidade e capacidade vem so do banco e do codigo (regra 1 do CLAUDE.md)
+  - >-
+    cards de imoveis, valores, datas, codigos e o aviso "sujeito a confirmacao do corretor" saem
+    so de template Jinja; nunca passam pelo LLM (regra 2)
+  - >-
+    o validador (app/domain/validator) recusa a frase do modelo que traga numero, data, valor ou
+    codigo; a resposta cai para texto fixo
+  - >-
+    reserva, sinal e negociacao sao sempre humanos (SPEC: fora da versao 1.0 por decisao de produto)
+  - >-
+    nenhuma decisao sobre a pessoa (credito, perfil, recusa de atendimento) e tomada pelo modelo
+
+dados_de_entrada:
+  - >-
+    texto da mensagem sem nome nem telefone; CPF, cartao, e-mail e chave Pix mascarados
+    (app/core/masking.py); imagem nunca vai ao LLM (D102)
+  - >-
+    o provedor nao usa os dados para treino (politica de privacidade publicada)
+
+humano_no_circuito:
+  - >-
+    Passagens: o assistente passa a conversa ao corretor (handoff) por pedido do cliente, por
+    regra de negocio ou por duvida; corretor e gestor recebem o resumo e "Assumem" no painel ou no
+    app (app/web/routes_panel.py, app/api/app/passagens.py)
+  - >-
+    Assumir silencia o assistente naquela conversa por human_takeover_minutes (app/workers/takeover.py)
+
+kill_switch:
+  - >-
+    pausar o assistente: tenant.paused_at (painel e app, gestao.py) — o processador deixa de
+    responder (SkipReason.TENANT_PAUSED, app/workers/processor.py) e a equipe responde pelo painel/app
+  - >-
+    OUT_OF_SERVICE (suspensa/arquivada, app/domain/lifecycle.py): nao atende, nao envia e o
+    painel fica so leitura
+  - >-
+    LLM fora do ar (LLMUnavailableError): texto fixo de contingencia e passagem ao corretor com
+    motivo LLM_UNAVAILABLE (app/workers/engine.py); frase recusada pelo validador cai para texto fixo
+  - >-
+    recusa do modelo: LLM_REFUSAL_FALLBACK (fallback de recusa do provedor, opcional)
+
+limitacoes_conhecidas:
+  - >-
+    extracao de intencao pode errar datas relativas ou quantidades; o fluxo confirma com o hospede
+    e o corretor confirma qualquer reserva
+  - >-
+    so portugues na 1.0 (ingles e espanhol previstos para 1.1)
+
+avaliacao:
+  conjunto_de_ouro: tests/golden (make golden com FakeLLM no CI; make golden-live com o LLM real)
+  fairness: >-
+    nao aplicavel — o modelo nao classifica nem pontua pessoas; nao ha dataset de grupos para DPD
+    (E-06 da pse-suite registrado como N/A em docs/pse/TRIAGEM-PSE.md)
