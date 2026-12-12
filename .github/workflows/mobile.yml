@@ -133,6 +133,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # Menos downloads do Maven Central a cada execução (ele responde 429 sob carga).
+          cache: gradle
+          cache-dependency-path: |
+            mobile/android/*.gradle*
+            mobile/android/app/*.gradle*
+            mobile/android/gradle/wrapper/gradle-wrapper.properties
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -172,9 +178,21 @@ jobs:
         env:
           API_BASE_URL: ${{ secrets.APP_API_BASE_URL }}
         run: |
+          set -o pipefail
           case "$API_BASE_URL" in ""|https://*) ;; *) echo "::error::release só com https"; exit 1;; esac
-          flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=PUSH_FCM="$PUSH_FCM"
-          flutter build appbundle --release --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=PUSH_FCM="$PUSH_FCM"
+          # Repete só quando o Gradle falha ao baixar dependências (ex.: 429 do Maven Central);
+          # erro de compilação falha na primeira vez.
+          build() {
+            for attempt in 1 2 3; do
+              if flutter build "$@" 2>&1 | tee "$RUNNER_TEMP/build.log"; then return 0; fi
+              grep -q "while downloading artifacts from the network" "$RUNNER_TEMP/build.log" || return 1
+              [ "$attempt" -lt 3 ] || return 1
+              echo "::warning::Gradle sem rede (tentativa $attempt de 3); nova tentativa em $((attempt * 30)) s"
+              sleep $((attempt * 30))
+            done
+          }
+          build apk --release --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=PUSH_FCM="$PUSH_FCM"
+          build appbundle --release --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=PUSH_FCM="$PUSH_FCM"
       - uses: actions/upload-artifact@v4
         with:
           name: android
