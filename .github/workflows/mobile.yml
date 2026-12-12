@@ -6,6 +6,8 @@ on:
       - "mobile/**"
       - "mobile/docs/contrato-api.md" # contrato da API: muda aqui, o app e o E2E rodam
       - "app/api/app/**"
+      - "app/adapters/push.py"
+      - "app/workers/app_push.py"
       - "scripts/app-smoke.sh"
       - "scripts/app_smoke.py"
       - ".github/workflows/mobile.yml"
@@ -15,6 +17,8 @@ on:
       - "mobile/**"
       - "mobile/docs/contrato-api.md" # contrato da API: muda aqui, o app e o E2E rodam
       - "app/api/app/**"
+      - "app/adapters/push.py"
+      - "app/workers/app_push.py"
       - "scripts/app-smoke.sh"
       - "scripts/app_smoke.py"
       - ".github/workflows/mobile.yml"
@@ -128,7 +132,16 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          # O lint do AGP 9 (análise Kotlin 2.4) chama APIs do Java 21 (List.removeLast)
+          # e quebra em JDK 17 ao analisar plugins com fonte Kotlin, como o firebase_core.
+          # O bytecode continua em Java 17 (app/build.gradle.kts).
+          java-version: "21"
+          # Menos downloads do Maven Central a cada execução (ele responde 429 sob carga).
+          cache: gradle
+          cache-dependency-path: |
+            mobile/android/*.gradle*
+            mobile/android/app/*.gradle*
+            mobile/android/gradle/wrapper/gradle-wrapper.properties
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -153,13 +166,36 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
+      - name: Firebase (só se o segredo existir; sem ele, build sem push)
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.FIREBASE_ANDROID_JSON_BASE64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "Sem google-services.json: app sem push (PUSH_FCM=false)."
+            echo "PUSH_FCM=false" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+          echo "PUSH_FCM=true" >> "$GITHUB_ENV"
       - name: Build
         env:
           API_BASE_URL: ${{ secrets.APP_API_BASE_URL }}
         run: |
+          set -o pipefail
           case "$API_BASE_URL" in ""|https://*) ;; *) echo "::error::release só com https"; exit 1;; esac
-          flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
-          flutter build appbundle --release --dart-define=API_BASE_URL="$API_BASE_URL"
+          # Repete só quando o Gradle falha ao baixar dependências (ex.: 429 do Maven Central);
+          # erro de compilação falha na primeira vez.
+          build() {
+            for attempt in 1 2 3; do
+              if flutter build "$@" 2>&1 | tee "$RUNNER_TEMP/build.log"; then return 0; fi
+              grep -q "while downloading artifacts from the network" "$RUNNER_TEMP/build.log" || return 1
+              [ "$attempt" -lt 3 ] || return 1
+              echo "::warning::Gradle sem rede (tentativa $attempt de 3); nova tentativa em $((attempt * 30)) s"
+              sleep $((attempt * 30))
+            done
+          }
+          build apk --release --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=PUSH_FCM="$PUSH_FCM"
+          build appbundle --release --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=PUSH_FCM="$PUSH_FCM"
       - uses: actions/upload-artifact@v4
         with:
           name: android
@@ -181,13 +217,26 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      - name: Firebase (só se os segredos existirem; sem eles, build sem push)
+        env:
+          IOS_PLIST_BASE64: ${{ secrets.FIREBASE_IOS_PLIST_BASE64 }}
+          MACOS_PLIST_BASE64: ${{ secrets.FIREBASE_MACOS_PLIST_BASE64 }}
+        run: |
+          if [ -z "$IOS_PLIST_BASE64" ] || [ -z "$MACOS_PLIST_BASE64" ]; then
+            echo "Sem GoogleService-Info.plist: app sem push (PUSH_FCM=false)."
+            echo "PUSH_FCM=false" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "$IOS_PLIST_BASE64" | base64 --decode > ios/Runner/GoogleService-Info.plist
+          echo "$MACOS_PLIST_BASE64" | base64 --decode > macos/Runner/GoogleService-Info.plist
+          echo "PUSH_FCM=true" >> "$GITHUB_ENV"
       - name: Build (sem assinatura; assinatura e TestFlight em docs/distribuicao.md)
         env:
           API_BASE_URL: ${{ secrets.APP_API_BASE_URL }}
         run: |
           case "$API_BASE_URL" in ""|https://*) ;; *) echo "::error::release só com https"; exit 1;; esac
-          flutter build ios --release --no-codesign --dart-define=API_BASE_URL="$API_BASE_URL"
-          flutter build macos --release --dart-define=API_BASE_URL="$API_BASE_URL"
+          flutter build ios --release --no-codesign --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=PUSH_FCM="$PUSH_FCM"
+          flutter build macos --release --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=PUSH_FCM="$PUSH_FCM"
       - uses: actions/upload-artifact@v4
         with:
           name: apple

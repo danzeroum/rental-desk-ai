@@ -5,6 +5,13 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Corrigido
+- Teste do backup (`tests/system/test_backup_restore.py`) no Postgres de teste sem Docker:
+  `scripts/test-deps-local.sh` define a senha de teste do superusuário, igual ao
+  `docker-compose.test.yml`.
+- CI Android em JDK 21: com o `firebase_core`, o lint do AGP 9 quebrava em JDK 17
+  (`NoSuchMethodError: List.removeLast`). O bytecode do app segue em Java 17.
+
 ### Documentação
 - D095: processos em níveis 0 a 3 com código hierárquico (`AC-02.3.1`), cadeia de valor, proteção
   dos dados como processo de apoio, instrução de busca e cotação e quatro tabelas de regra em DMN;
@@ -17,6 +24,11 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   modelos (nível 0 e subprocessos com entradas e saídas) e as imagens.
 
 ### Alterado
+- D099: push do app — `PUSH_PROVIDER=fcm` mal configurado não sobe mais (antes caía calado no
+  fake); a pausa do plantão só corta o aviso de passagem nova (conversa assumida e visita
+  confirmada chegam ao dono); `passagem.criada` leva `handoff_id`; o app sai com
+  `DELETE /api/v1/app/devices` e o token no corpo. `make check-piloto` confere a camada do app
+  (variáveis, push, 0024 com FORCE RLS, `/auth/me`, Redis pub/sub e Caddyfile do SSE).
 - D098: Caddy entrega `/api/v1/app/stream` sem buffer (`flush_interval -1`) e sem compressão;
   o resto do site segue igual. Serviços do painel extraídos para serem chamados também pelo app
   (equipe, opções da passagem, envio de resposta, verificação de senha e TOTP), sem mudança de
@@ -47,6 +59,11 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   política de privacidade e emissor do TOTP; rodapé com `assistentecerto.com`.
 
 ### Adicionado
+- D099: envio FCM HTTP v1 de produção (token OAuth2 em cache, timeouts curtos, aparelho morto
+  apagado sob RLS, payload só com tipo e ids), aviso de visita confirmada, cliente Firebase no
+  app com fallback sem push (`PUSH_FCM=true` + arquivo nativo), deep link respeitando login e
+  PIN, troca de token, `deploy/secrets/` para a conta de serviço e textos de Data safety / App
+  Privacy em `mobile/docs/distribuicao.md`.
 - D098: API do app móvel da equipe em `/api/v1/app/*` (Fase 0): login em 3 etapas (senha,
   autenticador, imobiliária) com JWT de 15 min e refresh rotativo de 30 dias (reuso revoga a
   família), revogação imediata pelo gestor, passagens (assumir atômico com 409 nomeando quem

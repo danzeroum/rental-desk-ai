@@ -58,6 +58,10 @@ if ! pg_isready -h localhost -p "${PG_PORT}" -q; then
     -l ${DATA_DIR}/log -w start >/dev/null"
 fi
 
+# Mesma senha do superusuário do deploy/docker-compose.test.yml (POSTGRES_PASSWORD), só de
+# teste: tests/system/test_backup_restore.py cria bancos com ela (TEST_DATABASE_ADMIN_URL).
+psql_admin "-c \"ALTER ROLE postgres PASSWORD 'postgres'\""
+
 if "${RESET}"; then
   psql_admin "-c 'DROP DATABASE IF EXISTS ${DB}'"
 fi

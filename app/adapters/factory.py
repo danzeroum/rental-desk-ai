@@ -19,7 +19,7 @@ from app.adapters.llm import AnthropicLLMClient, LLMClient
 from app.adapters.mailer import FakeMailer, Mailer, SmtpMailer
 from app.adapters.ollama_llm import OllamaLLMClient
 from app.adapters.openai_compatible_llm import OpenAICompatibleLLMClient
-from app.adapters.push import FakePushSender, FcmPushSender, PushError, PushSender
+from app.adapters.push import FakePushSender, FcmPushSender, PushConfigError, PushSender
 from app.adapters.telegram import BotApiGateway, FakeTelegramGateway, TelegramGateway
 from app.adapters.transcriber import FakeTranscriber, OpenAICompatibleTranscriber, Transcriber
 from app.adapters.whatsapp import CloudApiGateway, FakeWhatsAppGateway, WhatsAppGateway
@@ -124,17 +124,20 @@ def build_google_calendar(settings: Settings) -> GoogleCalendarApi | None:
 
 
 def build_push(settings: Settings) -> PushSender:
-    """D098: FCM com a conta de serviço montada no contêiner; sem ela (ou ilegível), o fake —
-    o resto do sistema sobe e o erro aparece no log (push é pendência humana)."""
+    """D098/D099: `fake` (padrão) não sai da máquina. `fcm` exige a conta de serviço montada no
+    contêiner e legível: sem ela o processo NÃO sobe (`PushConfigError`), em vez de seguir
+    calado com o fake e a equipe descobrir no piloto que o celular não toca."""
     if settings.push_provider is not PushProvider.FCM:
         return FakePushSender()
     try:
-        return FcmPushSender.from_file(
+        sender = FcmPushSender.from_file(
             project_id=settings.fcm_project_id, path=settings.fcm_credentials_file
         )
-    except PushError:
-        log.error("credencial_fcm_invalida")
-        return FakePushSender()
+    except PushConfigError as exc:
+        log.error("credencial_fcm_invalida", error_type=type(exc).__name__)
+        raise
+    log.info("push_fcm_ativo")
+    return sender
 
 
 def build_keyring(settings: Settings) -> Keyring:

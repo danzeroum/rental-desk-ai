@@ -268,7 +268,7 @@ async def test_push_goes_only_to_online_devices_without_pii(
         tokens[team.corretor.user_id],
     }
     for _, message in sender.sent:
-        assert set(message.data) == {"type", "conversation_id"}
+        assert set(message.data) == {"type", "handoff_id", "conversation_id"}
         assert "Cliente Teste" not in message.title + message.body
         assert "+55" not in message.title + message.body
 

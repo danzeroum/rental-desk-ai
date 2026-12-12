@@ -79,6 +79,9 @@ x-app-common: &app-common
   # Livro de eliminações (LGPD): fora do banco, para valer depois de restaurar um backup.
   volumes:
     - erasures:/var/lib/rentaldesk/erasures
+    # Push (D099): conta de serviço do Firebase, só leitura e fora do Git. Com o arquivo em
+    # deploy/secrets/fcm.json, use FCM_CREDENTIALS_FILE=/run/secrets/push/fcm.json.
+    - ${PUSH_SECRETS_DIR:-./deploy/secrets}:/run/secrets/push:ro
   security_opt: ["no-new-privileges:true"]
   cap_drop: [ALL]
   environment: *app-env

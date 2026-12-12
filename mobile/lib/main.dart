@@ -6,6 +6,9 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'app/providers.dart';
+import 'core/config.dart';
+import 'core/push_fcm.dart';
 import 'core/security/pii.dart';
 
 Future<void> main() async {
@@ -20,5 +23,17 @@ Future<void> main() async {
     AppLog.error('plataforma', error, stack);
     return true;
   };
-  runApp(ProviderScope(retry: (_, _) => null, child: const AssistenteCertoApp()));
+  final config = AppConfig.fromEnvironment();
+  // Firebase só com PUSH_FCM=true e configuração no build; sem ela, segue sem push.
+  final push = await createPushService(enabled: config.pushEnabled, demoMode: config.demoMode);
+  runApp(
+    ProviderScope(
+      retry: (_, _) => null,
+      overrides: [
+        configProvider.overrideWithValue(config),
+        pushServiceProvider.overrideWithValue(push),
+      ],
+      child: const AssistenteCertoApp(),
+    ),
+  );
 }

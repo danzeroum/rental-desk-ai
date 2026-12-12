@@ -28,7 +28,8 @@ final demoServerProvider = Provider<DemoServer>(
 /// Atraso artificial da demonstração (zero nos testes).
 final demoLatencyProvider = Provider<Duration>((_) => const Duration(milliseconds: 250));
 
-final pushServiceProvider = Provider<PushService>((_) => NoPushService());
+/// Trocado em `main.dart` pelo resultado de `createPushService` (FCM ou sem push).
+final pushServiceProvider = Provider<PushService>((_) => const NoPushService());
 
 /// Avisos de "sessão encerrada pelo servidor" (refresh recusado, acesso revogado).
 class SessionBus {

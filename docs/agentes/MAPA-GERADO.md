@@ -28,7 +28,7 @@
 | `app/adapters/mailer.py` | E-mail (SPEC, seção 3): convite de usuário, recuperação de senha, relatório e alertas. |
 | `app/adapters/ollama_llm.py` | Cliente de LLM para Ollama local (endpoint nativo /api/chat). |
 | `app/adapters/openai_compatible_llm.py` | Cliente de LLM para provedores com API compatível com a da OpenAI (D077). |
-| `app/adapters/push.py` | Push do app móvel (D098): Firebase Cloud Messaging HTTP v1, ou o fake que só registra. |
+| `app/adapters/push.py` | Push do app móvel (D098, D099): Firebase Cloud Messaging HTTP v1, ou o fake que só registra. |
 | `app/adapters/telegram.py` | Canal Telegram (Bot API oficial) — entrada pelo webhook, saída por `sendMessage` (D061). |
 | `app/adapters/transcriber.py` | Transcrição de áudio por API (SPEC, seção 0b). O áudio só existe em memória. |
 | `app/adapters/whatsapp.py` | Gateway do WhatsApp no formato da Cloud API (SPEC, seção 3). |
@@ -188,6 +188,8 @@
 |---|---|
 | `app/onboarding.py` | Criação de imobiliária (tarefa global do operador, SPEC seção 6). |
 | `app/piloto.py` | Conferência antes do piloto (D090): configuração, banco, marca e prontidão da imobiliária. |
+| `app/piloto_app.py` | Conferência da camada do app móvel (D098, D099) no `make check-piloto`. |
+| `app/piloto_base.py` | Tipos das conferências do piloto (`app.piloto` e `app.piloto_app`). |
 | `app/sales_demo.py` | Kit de demonstração para vendas: "Imobiliária Maré Alta" e "Pousada Recanto da Enseada". |
 
 ### `app/scheduler/`
@@ -237,7 +239,7 @@
 | `app/workers/__main__.py` | Processo `worker`: consome a fila de conversas (debounce, transcrição, resposta). |
 | `app/workers/agenda.py` | Agenda de visitas, serviço (D085, etapa 2): oferecer, segurar, confirmar, recusar, desmarcar |
 | `app/workers/app.py` | Montagem do processo `worker` a partir da configuração. |
-| `app/workers/app_push.py` | Push do app móvel (D098): quem recebe e o que vai. |
+| `app/workers/app_push.py` | Push do app móvel (D098, D099): quem recebe e o que vai. |
 | `app/workers/brokers.py` | Quem pode receber avisos ativos: corretores e gestores com WhatsApp e consentimento. |
 | `app/workers/calendar_sync.py` | Agenda externa dos corretores (D089): provedores, OAuth do Google e sincronização. |
 | `app/workers/calendars.py` | Sincronização de calendários iCal (RF26). |
@@ -485,6 +487,7 @@
 | `tests/unit/test_config.py` | — |
 | `tests/unit/test_crypto.py` | — |
 | `tests/unit/test_db_url.py` | — |
+| `tests/unit/test_fcm_push.py` | FCM HTTP v1 (D099): OAuth2 da conta de serviço, cache do token, payload sem PII, aparelho |
 | `tests/unit/test_google_calendar.py` | Cliente HTTP do Google Agenda (D089) com transporte de mentira: free/busy, erros de |
 | `tests/unit/test_google_sheet.py` | — |
 | `tests/unit/test_health.py` | — |
@@ -504,6 +507,7 @@
 | `tests/unit/test_openai_compatible_llm.py` | D077: cliente openai_compatible (Maritaca) com transporte simulado: nada sai para a rede. |
 | `tests/unit/test_painel_acessibilidade.py` | Fase 0 do redesenho (WCAG 2.1 AA): contraste dos tokens do painel nos temas claro e escuro e |
 | `tests/unit/test_phones.py` | — |
+| `tests/unit/test_piloto_app.py` | `make check-piloto`, camada do app móvel (D099): variáveis sem valor na saída, Caddyfile do |
 | `tests/unit/test_piloto_conferencia.py` | Conferência antes do piloto (D090), partes sem banco: marca antiga, ativos da marca v3, |
 | `tests/unit/test_reminder.py` | — |
 | `tests/unit/test_report.py` | — |
@@ -566,11 +570,13 @@
 | `tests/integration/test_panel_results.py` | Painel de resultados (RF30) e escala de plantão (RF29) no painel. |
 | `tests/integration/test_panel_sync.py` | Painel: calendários iCal e ligação da planilha Google. |
 | `tests/integration/test_passagens_cartoes.py` | Fase 2 do redesenho (D071): passagens em cartões, assumir via HTMX, tempo de espera, wa.me e |
+| `tests/integration/test_piloto_app.py` | `make check-piloto`, camada do app móvel com banco, Redis e API reais (D099): 0024 com FORCE |
 | `tests/integration/test_piloto_conferencia.py` | Conferência antes do piloto (D090), partes com banco: migrações (papel dono), Postgres e |
 | `tests/integration/test_piloto_numero.py` | Piloto com chip de teste (D090): o operador vincula o número de teste, troca pelo oficial e |
 | `tests/integration/test_piloto_trava.py` | Piloto (D090): trava humana, idempotência e situações da imobiliária junto com a visita. |
 | `tests/integration/test_pipeline.py` | Pipeline de resposta (M5) com banco real: contexto → motor → envio → gravação. |
 | `tests/integration/test_public_and_security.py` | Páginas de produto (RF31) e revisão de segurança automática das rotas (M11). |
+| `tests/integration/test_push_delivery.py` | Entrega do push contra o banco real (D099): FCM HTTP v1 simulado na camada HTTP, aparelho |
 | `tests/integration/test_queue.py` | Fila em Redis real: debounce (RF05), prioridade e limite anti-abuso (RF20). |
 | `tests/integration/test_reminders.py` | Lembrete das 9h (RF16): envio com consentimento, "OK" renova, "CASA 28/12-02/01" bloqueia. |
 | `tests/integration/test_reports.py` | Relatório semanal (RF18): agregados sem dado pessoal, gravados uma vez e enviados ao gestor. |
@@ -635,7 +641,7 @@
 | `make template` | Gera a planilha modelo (planilha-modelo.xlsx) e o exemplo Demo Riviera |
 | `make restore` | Restaura um backup e troca o banco (FILE=/backups/... \| latest \| remote); para app, worker e scheduler antes |
 | `make check-isolation` | Auditoria de isolamento entre imobiliárias (RLS) com o papel da aplicação |
-| `make check-piloto` | Conferência antes do piloto: migrações, configuração, marca, contraste e a imobiliária (SLUG=rita-imoveis) |
+| `make check-piloto` | Conferência antes do piloto: migrações, configuração, marca, app móvel (push, SSE, RLS) e a imobiliária (SLUG=rita-imoveis) |
 | `make restore-drill` | Exercício de restauração (RTO): restaura o último backup num banco à parte, confere e apaga |
 | `make dev` | Instala as dependências locais (uv) |
 | `make fmt` | Formata o código |

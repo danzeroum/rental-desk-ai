@@ -16,7 +16,6 @@ import '../core/widgets/common.dart';
 import '../data/models.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/inbox/inbox_controllers.dart';
-import 'providers.dart';
 import 'realtime.dart';
 
 const railBreakpoint = 768.0;
@@ -45,21 +44,16 @@ class AdaptiveShell extends ConsumerStatefulWidget {
 
 class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
   StreamSubscription<AppEvent>? _events;
-  StreamSubscription<String>? _push;
 
   @override
   void initState() {
     super.initState();
     _events = ref.read(realtimeProvider).stream.listen(_onEvent);
-    _push = ref.read(pushServiceProvider).openedConversations.listen((id) {
-      if (mounted) context.go(Paths.passagensCom(id));
-    });
   }
 
   @override
   void dispose() {
     _events?.cancel();
-    _push?.cancel();
     super.dispose();
   }
 

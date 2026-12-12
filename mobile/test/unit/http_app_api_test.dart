@@ -212,6 +212,20 @@ void main() {
     expect(t.adapter.requests.every((r) => r.headers['Authorization'] == 'Bearer a'), isTrue);
   });
 
+  test('aparelho: registra com plataforma e sai com o token no corpo, não na URL', () async {
+    final t = build((o) => ResponseBody.fromString('', 204));
+    t.api.tokens.access = 'a';
+    const token = 'fcm:APA91b-token/com+caracteres=';
+    await t.api.registerDevice(platform: 'ios', token: token);
+    await t.api.unregisterDevice(token);
+    final (post, delete) = (t.adapter.requests[0], t.adapter.requests[1]);
+    expect([post.method, post.path], ['POST', '/devices']);
+    expect(post.data, {'platform': 'ios', 'token': token});
+    expect([delete.method, delete.path], ['DELETE', '/devices']);
+    expect(delete.data, {'token': token});
+    expect(delete.uri.toString(), 'https://api.exemplo.test/api/v1/app/devices');
+  });
+
   test('envio de mensagem manda client_id (idempotência)', () async {
     final t = build(
       (o) => json(201, {
