@@ -134,6 +134,8 @@ def _encode(image: Image.Image, mime_type: str) -> bytes:
 
 
 def caption_problem(caption: str | None) -> str | None:
+    if caption is not None and "\x00" in caption:  # o Postgres recusa; antes virava 500
+        return "A legenda tem um caractere inválido. Apague e escreva de novo."
     if caption is not None and len(caption) > MAX_CAPTION:
         return f"A legenda passa de {MAX_CAPTION} caracteres."
     return None
