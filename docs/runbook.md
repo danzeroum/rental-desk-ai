@@ -484,6 +484,18 @@ Ollama). Para a imobiliária responder, ela precisa estar **atendendo** (não em
   cliente mostram só o bairro. CEP inválido aparece como erro na célula.
 - Trilha: `app_image_sent`, `panel_image_sent` (com `media_id` e `sha256`, sem telefone ou
   nome), `media_purged` e `subject_erased` com o número de imagens apagadas.
+- **Imagem do cliente (D102):** a foto que chega pelo WhatsApp ou pelo Telegram é baixada
+  pelo **worker**, limpa e guardada no mesmo volume `media`, com o mesmo prazo. Não há
+  variável nova nem migração: basta `git pull` + `make up`. Por isso o volume `media` precisa
+  estar montado também no `worker`; o compose já monta.
+  - Logs: `imagem_recebida_guardada` (com o tamanho), `imagem_recebida_descartada` (com o
+    motivo) e `imagem_recebida_falhou` (status do canal). Nenhum deles leva telefone, legenda
+    ou id da mídia.
+  - Trilha: `inbound_image_received` e `inbound_image_not_received`. Motivos:
+    `media_unsupported_type`, `media_too_large`, `download_failed`, `channel_missing`,
+    `storage_failed`, `tenant_inactive`.
+  - Muitas `download_failed` seguidas: confira o token da Meta (Painel → Canais) ou o bot do
+    Telegram. Imobiliária suspensa não baixa nada, de propósito.
 
 ## Situação da imobiliária e modo sombra
 

@@ -35,6 +35,7 @@ from app.models import Contact, Conversation, Message, Tenant
 from app.models.enums import ConversationStatus, Direction, MessageKind, TenantStatus
 from app.workers.channel import ChannelMissingError, channel_for
 from app.workers.channels import contact_channel_enabled
+from app.workers.inbound_media import InboundMediaReceiver
 from app.workers.queue import WorkQueue, conversation_key
 from app.workers.responder import RecipientUnavailableError, send_reply
 
@@ -154,8 +155,9 @@ class ConversationProcessor:
         clock: Clock = utcnow,
         telegram: TelegramGateway | None = None,
         admin_chat_ids: frozenset[str] = frozenset(),
+        media: InboundMediaReceiver | None = None,
     ) -> None:
-        self.members, self.telegram = members, telegram
+        self.members, self.telegram, self.media = members, telegram, media
         self.admin_chat_ids = admin_chat_ids
         self.sessions, self.queue, self.gateway = sessions, queue, gateway
         self.transcriber, self.keyring, self.handler, self.clock = (
@@ -183,6 +185,9 @@ class ConversationProcessor:
         if not pending.messages:
             return ProcessOutcome(handled=False, skipped=SkipReason.DUPLICATE)
         try:
+            if self.media is not None:  # D102: antes de tudo, a imagem sai da Meta/Telegram
+                download = pending.skip != SkipReason.TENANT_INACTIVE
+                await self.media.receive(tenant_id, pending.messages, download=download)
             return await self._process_claimed(tenant_id, conversation_id, pending)
         except BaseException:
             # Falhou no meio (IA, banco): libera a reserva para a retomada da fila responder.

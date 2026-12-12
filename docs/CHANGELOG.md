@@ -6,6 +6,14 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- D102: imagem que o cliente manda pelo WhatsApp ou Telegram aparece na conversa do painel e do
+  app.
+  - O worker baixa pela API oficial e remove localização e dados da câmera, como na imagem
+    enviada.
+  - Guarda pelo mesmo prazo (`MEDIA_RETENTION_DAYS`) e só por rota autenticada.
+  - A referência do canal não fica no banco.
+  - Arquivo inválido, acima de 5 MB ou indisponível vira "Imagem do cliente não recebida".
+    Vídeo, documento e figurinha viram um aviso, em vez de balão vazio.
 - D101: imagem na conversa (app e painel), com LGPD.
   - JPEG, PNG ou WebP até 5 MB, conferidos pelos magic bytes (arquivo falso → 415; acima do
     limite → 413).

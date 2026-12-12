@@ -146,3 +146,29 @@ def expires_at(now: datetime, days: int) -> datetime:
 
 def is_purged(purged_at: datetime | None) -> bool:
     return purged_at is not None
+
+
+# --- Imagem recebida do cliente (D102) --------------------------------------------------
+
+RECEIVED: Final = "received"
+PENDING: Final = "pending"
+NOT_RECEIVED: Final = "not_received"
+PENDING_NOTICE: Final = "Recebendo a imagem do cliente…"
+NOT_RECEIVED_NOTICE: Final = (
+    "Imagem do cliente não recebida: arquivo inválido, acima de 5 MB ou indisponível no canal."
+)
+UNSUPPORTED_MEDIA_NOTICE: Final = (
+    "O cliente mandou um arquivo que o sistema não abre (vídeo, documento, figurinha ou "
+    "localização). Peça para descrever por texto."
+)
+
+
+def image_status(*, stored: bool, channel_ref: bool) -> str:
+    """Situação de uma mensagem de imagem: guardada, ainda baixando ou não recebida."""
+    if stored:
+        return RECEIVED
+    return PENDING if channel_ref else NOT_RECEIVED
+
+
+def image_notice(status: str) -> str | None:
+    return {PENDING: PENDING_NOTICE, NOT_RECEIVED: NOT_RECEIVED_NOTICE}.get(status)

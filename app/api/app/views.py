@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.app.context import AppContext
 from app.domain import agenda as agenda_rules
+from app.domain import media
 from app.domain.app_rules import reply_denied
 from app.domain.handoff_card import can_contact, can_set_outcome
 from app.domain.lifecycle import OUT_OF_SERVICE
@@ -147,7 +148,15 @@ def image_json(image: ConversationMedia | None) -> dict[str, Any] | None:
 def _kind(message: Message) -> str:
     if message.kind == MessageKind.TEMPLATE:
         return "template"
+    if message.kind == MessageKind.OTHER:
+        return "media"  # D102: arquivo que o sistema não abre (vídeo, documento…)
     return "image" if message.kind == MessageKind.IMAGE else "text"
+
+
+def _image_status(message: Message, image: ConversationMedia | None) -> str | None:
+    if message.kind != MessageKind.IMAGE:
+        return None
+    return media.image_status(stored=image is not None, channel_ref=bool(message.media_ref))
 
 
 def message_json(
@@ -157,6 +166,7 @@ def message_json(
         "id": str(message.id), "sender_type": sender_type(message),
         "text": message.body or message.transcript or "", "created_at": iso(message.created_at),
         "kind": _kind(message), "image": image_json(image),
+        "image_status": _image_status(message, image),
         "sender_name": names.get(message.sent_by_user_id) if message.sent_by_user_id else None,
         "delivery_status": message.delivery_status, "delivery_error": message.delivery_error,
         "via_business_app": message.origin == MessageOrigin.BUSINESS_APP,

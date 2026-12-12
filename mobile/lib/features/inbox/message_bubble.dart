@@ -58,6 +58,7 @@ class MessageBubble extends StatelessWidget {
       );
     }
     final incoming = m.sender == SenderType.lead;
+    final notice = mediaNotice(kind: m.kind, imageStatus: m.imageStatus);
     final (bg, fg, label, icon) = switch (m.sender) {
       SenderType.lead => (t.superficie, t.texto, null, null),
       SenderType.assistant => (t.superficie2, t.texto, 'Assistente IA', Icons.smart_toy_outlined),
@@ -74,6 +75,7 @@ class MessageBubble extends StatelessWidget {
       incoming: incoming,
       semantics:
           '${incoming ? 'Cliente' : label}: '
+          '${notice ?? ''}${notice != null && m.text.isNotEmpty ? '. ' : ''}'
           '${m.image == null ? m.text : 'imagem${m.text.isEmpty ? '' : ', ${m.text}'}'}',
       child: Container(
         padding: const EdgeInsets.fromLTRB(Esp.e3, Esp.e2, Esp.e3, Esp.e2),
@@ -123,6 +125,11 @@ class MessageBubble extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.only(bottom: m.text.isEmpty ? 2 : Esp.e1),
                 child: ChatImageView(image: m.image!, fg: fg),
+              ),
+            if (notice != null)
+              Padding(
+                padding: EdgeInsets.only(bottom: m.text.isEmpty ? 2 : Esp.e1),
+                child: _ImageNotice(notice, fg, key: const Key('aviso-midia')),
               ),
             if (m.text.isNotEmpty) Text(m.text, style: TextStyle(color: fg)),
             const SizedBox(height: 2),

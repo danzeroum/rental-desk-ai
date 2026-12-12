@@ -2715,7 +2715,7 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   tinha bairro: o corretor precisava do endereço exato, que o cliente não pode receber antes da
   confirmação.
 - **Escolha (decisões fechadas do produto):**
-  - **Só a equipe envia imagem.** Imagem que chega do cliente continua como antes (não é
+  - **Só a equipe envia imagem.** Imagem que chega do cliente continuava como antes (não era
     guardada). Tipos: `image/jpeg`, `image/png` e `image/webp`, até **5 MB**, conferidos pelos
     **magic bytes** (`app/domain/media.py`, puro). Extensão e `Content-Type` do envio são
     ignorados: um `.jpg` com HTML ou script dá **415** `MEDIA_UNSUPPORTED_TYPE`; acima do limite,
@@ -2823,3 +2823,59 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Backup:** o `make backup` cobre o banco, não o volume `media`. Imagens são temporárias
   (90 dias) e regeráveis pelo corretor; restaurar um backup antigo deixa mensagens apontando
   para arquivos ausentes, que aparecem como "não foi possível abrir" até o expurgo marcá-las.
+
+## D102 · Imagem recebida do cliente: baixada pelo worker, limpa e guardada como a enviada
+
+> O pedido mandou registrar "como D100", mas D100 (chat no painel) e D101 (imagem enviada) já
+> existiam; esta entra como **D102**.
+
+- **Problema:** depois da D101, a equipe mandava foto ao cliente, mas a foto **do cliente**
+  (comprovante de documento do imóvel, foto do carro para a garagem, print de anúncio) não
+  aparecia em lugar nenhum. O webhook guardava só o id da Meta em `message.media_ref`, que expira
+  e nunca era apagado. No painel e no app, a mensagem só com foto, vídeo ou figurinha virava um
+  balão vazio. No Telegram a foto era ignorada.
+- **Escolha (conservadora em LGPD e isolamento):**
+  - **Quem baixa é o worker**, nunca o webhook. O webhook continua respondendo rápido à Meta e
+    só grava a referência. Depois de reservar o lote (D057), antes de qualquer outra regra, o
+    `InboundMediaReceiver` (`app/workers/inbound_media.py`) baixa pela API oficial: Cloud API
+    `GET /{media_id}` + URL https para o WhatsApp, `getFile` + download para o Telegram.
+  - **Mesma limpeza da imagem enviada:** `domain.media.sanitize` confere os magic bytes, o
+    limite de 5 MB e o teto de 40 MP, e reescreve só os pixels, sem EXIF, GPS, XMP ou ICC. O
+    arquivo vai para o mesmo `MediaStorage`, com chave por imobiliária, e para a mesma tabela
+    `conversation_media` (FORCE RLS), com o mesmo `MEDIA_RETENTION_DAYS` e o mesmo expurgo.
+    **Sem migração nova:** a mensagem já diz a direção (`message.direction`). A 0025 serve para
+    as duas.
+  - **A referência do canal não fica no banco.** Na mesma transação que grava a mídia,
+    `media_ref` vira `NULL`. Se a imagem falhar, também. O `audit_log` recebe
+    `inbound_image_received`, só com ids, sha256, tamanho e tipo, ou
+    `inbound_image_not_received`, só com um motivo fixo: `media_unsupported_type`,
+    `media_too_large`, `download_failed`, `channel_missing`, `storage_failed` ou
+    `tenant_inactive`. Sem telefone, nome, legenda ou id da Meta. O log também não leva essas
+    referências.
+  - **Uma tentativa só.** O gateway já repete erros temporários. Se ainda assim falhar, a
+    conversa mostra "Imagem do cliente não recebida" e a equipe pede de novo. Guardar a
+    referência para tentar depois manteria dado do canal no banco sem prazo.
+  - **Imobiliária suspensa ou cancelada:** não baixa nada. A referência é apagada e o motivo é
+    `tenant_inactive`. Pausada, silenciada, PARAR e canal desligado **baixam**: a equipe
+    continua atendendo, e a foto é do próprio cliente para a imobiliária.
+  - **Vídeo, documento, figurinha, localização e contato nunca são baixados** (minimização).
+    O painel e o app mostram "O cliente mandou um arquivo que o sistema não abre… Peça para
+    descrever por texto".
+  - **Telegram:** o `parse_update` escolhe a maior versão da foto até 5 MB (maior que isso nem
+    pede o arquivo) e usa a legenda como texto. O download confere o caminho devolvido (sem
+    `..`), o tamanho declarado e o recebido. Nenhum erro leva a URL, que contém o token.
+  - **Assistente inalterado:** o LLM continua lendo só a legenda. A imagem nunca passa pelo
+    LLM (regra 5).
+  - **Contrato do app:** `kind` ganha `media`, e `ChatMessage` ganha
+    `image_status?: received | pending | not_received`, só em `kind: image`. App antigo ignora
+    o campo novo e continua funcionando. Quando o worker termina, sai `mensagem.nova` de novo
+    (só ids, D098), e o app recarrega.
+- **Alternativas descartadas:**
+  - baixar no webhook (atrasaria a resposta à Meta e seria refeito em cada reentrega);
+  - guardar o arquivo original e limpar só ao servir (o GPS ficaria no disco);
+  - passar a imagem para o LLM descrever (dado pessoal e custo; fere a regra 5);
+  - coluna nova `direction` em `conversation_media` (redundante com `message.direction`).
+- **Fora de escopo:**
+  - transcrição de voz do Telegram;
+  - vídeo e documento;
+  - imagem enviada pelo visitante do chat do site (o widget não tem anexo).

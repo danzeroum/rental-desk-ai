@@ -8,8 +8,9 @@
     <span class="fala-autor">{{ m.author }}{% if m.template %} · modelo aprovado{% endif %}</span>
     {% if m.image %}
       {% if m.image.expired %}<span class="fala-imagem expirada">{{ icone_aviso("info") }}{{ m.image.notice }}</span>
-      {% else %}<a class="fala-imagem" href="{{ m.image.url }}" target="_blank" rel="noopener"><img src="{{ m.image.url }}" alt="Imagem enviada na conversa" loading="lazy"></a>{% endif %}
+      {% else %}<a class="fala-imagem" href="{{ m.image.url }}" target="_blank" rel="noopener"><img src="{{ m.image.url }}" alt="Imagem da conversa" loading="lazy"></a>{% endif %}
     {% endif %}
+    {% if m.notice %}<span class="fala-imagem expirada">{{ icone_aviso("info") }}{{ m.notice }}</span>{% endif %}
     {% if m.text %}<span class="fala-texto">{{ m.text }}</span>{% endif %}
     <span class="meta">{{ m.time }}
       {%- if m.failed %} · <span class="selo erro">Não entregue</span>{% if m.error %} <span class="dica">{{ m.error }}</span>{% endif %}

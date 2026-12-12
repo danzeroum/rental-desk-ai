@@ -435,6 +435,7 @@ class ChatMessage {
     this.deliveryError,
     this.viaBusinessApp = false,
     this.image,
+    this.imageStatus,
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
@@ -448,6 +449,7 @@ class ChatMessage {
     deliveryError: j['delivery_error'] as String?,
     viaBusinessApp: j['via_business_app'] as bool? ?? false,
     image: j['image'] == null ? null : ChatImage.fromJson(j['image'] as Map<String, dynamic>),
+    imageStatus: j['image_status'] as String?,
   );
 
   final String id, text, kind;
@@ -462,6 +464,10 @@ class ChatMessage {
   /// Só em `kind == 'image'` (D101).
   final ChatImage? image;
 
+  /// D102, só em `kind == 'image'`: `received`, `pending` (o servidor ainda baixa a imagem do
+  /// cliente) ou `not_received`.
+  final String? imageStatus;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'sender_type': sender.name,
@@ -473,6 +479,7 @@ class ChatMessage {
     'delivery_error': deliveryError,
     'via_business_app': viaBusinessApp,
     'image': image?.toJson(),
+    'image_status': imageStatus,
   };
 }
 
