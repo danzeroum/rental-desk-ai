@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from tests.conftest import TEST_DATABASE_OPS_URL, TEST_DATABASE_URL
-from tests.factories import create_tenant, create_user, seed_tenant_data
+from tests.factories import create_tenant, create_user, seed_tenant_data, tenant_slug
 
 pytestmark = [
     pytest.mark.integration,
@@ -35,7 +35,7 @@ async def test_each_tenant_sees_only_its_rows(
     for name in ("Imobiliária Rita Teste", "Imobiliária Rodrigues Teste"):
         tenant = await create_tenant(ops_sessions, name)
         await seed_tenant_data(app_sessions, tenant, await create_user(app_sessions))
-        slugs.append(f"t-{tenant.hex[:12]}")
+        slugs.append(tenant_slug(tenant))
     result = run(TEST_DATABASE_URL)
     assert result.returncode == 0, result.stderr
     assert "OK sem contexto" in result.stderr

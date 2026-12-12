@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import uuid
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
+from typing import Any, Final
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -65,8 +65,18 @@ async def create_tenant(
     """Cria a imobiliária com o papel do operador (o app não insere tenants)."""
     tenant_id = uuid.uuid4()
     async with ops() as session, session.begin():
-        session.add(Tenant(id=tenant_id, name=name, slug=f"t-{tenant_id.hex[:12]}", status=status))
+        session.add(Tenant(id=tenant_id, name=name, slug=tenant_slug(tenant_id), status=status))
     return tenant_id
+
+
+_LETTERS: Final = str.maketrans("0123456789", "ghijklmnop")
+
+
+def tenant_slug(tenant_id: uuid.UUID) -> str:
+    """Slug de teste só com letras: o link do aviso de privacidade (`/privacidade/<slug>`) vai
+    na 1ª resposta, e um trecho do uuid com 8+ dígitos seguidos casava a regra de telefone dos
+    cenários (falha intermitente do A13 no CI)."""
+    return f"t-{tenant_id.hex[:12].translate(_LETTERS)}"
 
 
 async def create_user(
