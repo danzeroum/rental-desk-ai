@@ -5,9 +5,10 @@ Decisão de adoção: `docs/DECISIONS.md`, D104. Data: 12/12/2026.
 
 | Artefato | O que é |
 |---|---|
-| `docs/pse/laudo-pse.json` | laudo da rodada final (estática + Trabalho A ativo + navegador), validado contra `laudo-pse-1.0`, sem dado pessoal |
+| `docs/pse/laudo-pse.json` | laudo da rodada final sobre o commit `b4df9e5` (estática + Trabalho A ativo + navegador), validado contra `laudo-pse-1.0`, sem dado pessoal |
 | `docs/pse/resultado.sarif` | o mesmo laudo em SARIF 2.1.0 (`pse sarif`), validado contra o schema oficial |
-| `docs/pse/evidence-bundle.json` | `evidence-bundle/v1-draft` gerado por `pse/adapters/evidence_bundle_v1.py` |
+| `docs/pse/evidence-bundle.json` | `evidence-bundle/v1-draft` gerado por `pse/adapters/evidence_bundle_v1.py`. A rodada foi local (`local_execution: true`, máquina do agente, não runner de CI), e o adapter rebaixa todas as 58 asserções para `not_assessed`. É o comportamento correto do contrato: evidência local não vale como verde |
+| `docs/pse/evidence-context.json` | contexto do bundle: repositório, commit e árvore auditados (`b4df9e5`), hash do alvo e do escopo, e como cada um foi calculado |
 | `docs/pse/triagem.yaml` | um item por achado, com classe, motivo e prova; lido pelo portão |
 | `docs/pse/model-card.yaml` | o que o LLM faz e o que **não** decide (E-07) |
 | `tests/qa/pse-config.yaml`, `tests/qa/catalog.yaml`, `tests/qa/consent-model.yaml` | configuração, catálogo vivo de dados pessoais, modelo de consentimento |
@@ -33,7 +34,7 @@ As camadas 2 a 4 precisam da API no ar e são reexecutadas na mão a cada audito
 
 ## 2. Antes → Depois
 
-| | Antes (main após o PR #53) | Depois (este PR) |
+| | Antes (código do PR #53) | Depois (este PR) |
 |---|---|---|
 | Achados | **64**: 4 CRÍTICO, 59 ALTO, 1 MÉDIO | **48**: 3 CRÍTICO, 44 ALTO, 1 MÉDIO |
 | Checks executados | 37 | 45 |

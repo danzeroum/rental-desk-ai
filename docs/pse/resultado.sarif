@@ -1,0 +1,2844 @@
+{
+  "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "pse-suite",
+          "version": "0.24.0",
+          "semanticVersion": "0.24.0",
+          "informationUri": "https://github.com/danzeroum/pse-suite",
+          "rules": [
+            {
+              "id": "E-00",
+              "name": "E-00",
+              "shortDescription": {
+                "text": "Escopo do pack de etica (guarda) — ha decisao automatizada sobre pessoas?"
+              },
+              "properties": {
+                "pilar": "ethics",
+                "dominio": [
+                  "ai"
+                ],
+                "base_legal": "EbD-AI",
+                "capability": "ethics.automated-decision-scope"
+              }
+            },
+            {
+              "id": "E-01",
+              "name": "E-01",
+              "shortDescription": {
+                "text": "Decisao automatizada sem explicacao (motivo/fatores/reason_code)"
+              },
+              "properties": {
+                "pilar": "ethics",
+                "dominio": [
+                  "ai",
+                  "api"
+                ],
+                "base_legal": "LGPD Art. 20",
+                "capability": "ethics.decision-explanation"
+              }
+            },
+            {
+              "id": "E-02",
+              "name": "E-02",
+              "shortDescription": {
+                "text": "Decision log estruturado (modelo_v, features, score, limiar, revisor)"
+              },
+              "properties": {
+                "pilar": "ethics",
+                "dominio": [
+                  "ai",
+                  "backend"
+                ],
+                "base_legal": "LGPD Art. 20/37",
+                "capability": "ethics.decision-log"
+              }
+            },
+            {
+              "id": "E-03",
+              "name": "E-03",
+              "shortDescription": {
+                "text": "Contestacao — endpoint de recurso com protocolo e SLA"
+              },
+              "properties": {
+                "pilar": "ethics",
+                "dominio": [
+                  "api"
+                ],
+                "base_legal": "LGPD Art. 18",
+                "capability": "ethics.contestation-endpoint"
+              }
+            },
+            {
+              "id": "E-04",
+              "name": "E-04",
+              "shortDescription": {
+                "text": "HITL — decisoes criticas com rota de revisao humana"
+              },
+              "properties": {
+                "pilar": "ethics",
+                "dominio": [
+                  "ai",
+                  "backend"
+                ],
+                "base_legal": "LGPD Art. 20 §3",
+                "capability": "ethics.human-in-the-loop"
+              }
+            },
+            {
+              "id": "E-05",
+              "name": "E-05",
+              "shortDescription": {
+                "text": "Proxy de discriminacao — feature proibida no pipeline"
+              },
+              "properties": {
+                "pilar": "ethics",
+                "dominio": [
+                  "ai"
+                ],
+                "base_legal": "LGPD Art. 6o IX",
+                "capability": "ethics.discrimination-proxy"
+              }
+            },
+            {
+              "id": "E-06",
+              "name": "E-06",
+              "shortDescription": {
+                "text": "Drift de disparidade — DPD por grupo vs baseline"
+              },
+              "properties": {
+                "pilar": "ethics",
+                "dominio": [
+                  "ai",
+                  "data"
+                ],
+                "base_legal": "nao-discriminacao",
+                "capability": "ethics.fairness-disparity"
+              }
+            },
+            {
+              "id": "E-07",
+              "name": "E-07",
+              "shortDescription": {
+                "text": "Model Card + Datasheet presentes, versionados e validos"
+              },
+              "properties": {
+                "pilar": "ethics",
+                "dominio": [
+                  "ai"
+                ],
+                "base_legal": "EbD-AI / LGPD Art. 20",
+                "capability": "ethics.model-card"
+              }
+            },
+            {
+              "id": "E-08",
+              "name": "E-08",
+              "shortDescription": {
+                "text": "Provenance/lineage — origem, transformacao e destino rastreaveis"
+              },
+              "properties": {
+                "pilar": "ethics",
+                "dominio": [
+                  "data"
+                ],
+                "base_legal": "rastreabilidade (LGPD Art. 37)",
+                "capability": "ethics.lineage-traceability"
+              }
+            },
+            {
+              "id": "E-09",
+              "name": "E-09",
+              "shortDescription": {
+                "text": "Kill switch / modo degradado digno, documentado e testavel"
+              },
+              "properties": {
+                "pilar": "ethics",
+                "dominio": [
+                  "ai",
+                  "api"
+                ],
+                "base_legal": "controle humano",
+                "capability": "ethics.kill-switch"
+              }
+            },
+            {
+              "id": "E-10",
+              "name": "E-10",
+              "shortDescription": {
+                "text": "Incerteza quantificada em decisoes pontuais"
+              },
+              "properties": {
+                "pilar": "ethics",
+                "dominio": [
+                  "ai"
+                ],
+                "base_legal": "robustez",
+                "capability": "ethics.uncertainty-quantification"
+              }
+            },
+            {
+              "id": "E-11",
+              "name": "E-11",
+              "shortDescription": {
+                "text": "PII em prompt de LLM sem redacao"
+              },
+              "properties": {
+                "pilar": "ethics",
+                "dominio": [
+                  "ai",
+                  "backend"
+                ],
+                "base_legal": "LGPD Art. 46 + Art. 42 (responsabilidade solidaria)",
+                "capability": "ethics.llm-prompt-pii-redaction"
+              }
+            },
+            {
+              "id": "E-12",
+              "name": "E-12",
+              "shortDescription": {
+                "text": "Embedding/hash exportado como se fosse anonimo"
+              },
+              "properties": {
+                "pilar": "ethics",
+                "dominio": [
+                  "ai",
+                  "data"
+                ],
+                "base_legal": "LGPD Art. 12 + Art. 42 (responsabilidade solidaria)",
+                "capability": "ethics.derived-anonymity-claim"
+              }
+            },
+            {
+              "id": "E-13",
+              "name": "E-13",
+              "shortDescription": {
+                "text": "Dependencia com host nao declarado no manifesto"
+              },
+              "properties": {
+                "pilar": "ethics",
+                "dominio": [
+                  "backend"
+                ],
+                "base_legal": "LGPD Art. 39 + Art. 42 (responsabilidade solidaria)",
+                "capability": "ethics.undeclared-dependency-host"
+              }
+            },
+            {
+              "id": "P-01",
+              "name": "P-01",
+              "shortDescription": {
+                "text": "PII em logs/prints sem mascaramento"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "backend"
+                ],
+                "base_legal": "LGPD Art. 46",
+                "capability": "privacy.log-pii-masking"
+              }
+            },
+            {
+              "id": "P-02",
+              "name": "P-02",
+              "shortDescription": {
+                "text": "Retencao declarada sem job de purga"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "data"
+                ],
+                "base_legal": "LGPD Art. 15-16",
+                "capability": "privacy.retention-purge-job"
+              }
+            },
+            {
+              "id": "P-03",
+              "name": "P-03",
+              "shortDescription": {
+                "text": "Soft-delete sem eliminacao fisica / crypto-shredding"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "data"
+                ],
+                "base_legal": "LGPD Art. 18 VI",
+                "capability": "privacy.soft-delete-elimination"
+              }
+            },
+            {
+              "id": "P-04",
+              "name": "P-04",
+              "shortDescription": {
+                "text": "Catalogo vivo de dados"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "data"
+                ],
+                "base_legal": "LGPD Art. 37",
+                "capability": "privacy.data-catalog-liveness"
+              }
+            },
+            {
+              "id": "P-05",
+              "name": "P-05",
+              "shortDescription": {
+                "text": "Minimizacao por jornada — DTO rejeita campo fora da allowlist"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "api"
+                ],
+                "base_legal": "LGPD Art. 6o III",
+                "capability": "privacy.dto-minimization"
+              }
+            },
+            {
+              "id": "P-06",
+              "name": "P-06",
+              "shortDescription": {
+                "text": "Pseudonimizacao com chave segregada"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "backend"
+                ],
+                "base_legal": "LGPD Art. 46",
+                "capability": "privacy.pseudonymization-key-segregation"
+              }
+            },
+            {
+              "id": "P-07",
+              "name": "P-07",
+              "shortDescription": {
+                "text": "Consentimento granular por finalidade, opt-in, com registro"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "api",
+                  "data"
+                ],
+                "base_legal": "LGPD Art. 7o-8o",
+                "capability": "privacy.consent-granularity"
+              }
+            },
+            {
+              "id": "P-08",
+              "name": "P-08",
+              "shortDescription": {
+                "text": "Dado sensivel nunca com base legal legitimo interesse"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "data"
+                ],
+                "base_legal": "LGPD Art. 11",
+                "capability": "privacy.sensitive-legal-basis"
+              }
+            },
+            {
+              "id": "P-09",
+              "name": "P-09",
+              "shortDescription": {
+                "text": "k-anonimato em agregacoes de BI"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "data",
+                  "api"
+                ],
+                "base_legal": "reidentificacao",
+                "capability": "privacy.k-anonymity"
+              }
+            },
+            {
+              "id": "P-10",
+              "name": "P-10",
+              "shortDescription": {
+                "text": "Portabilidade — endpoint de exportacao existe e responde"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "api"
+                ],
+                "base_legal": "LGPD Art. 18 V",
+                "capability": "privacy.portability-endpoint"
+              }
+            },
+            {
+              "id": "P-11",
+              "name": "P-11",
+              "shortDescription": {
+                "text": "Oraculo de existencia — 403 vs 404 distinguivel"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "api"
+                ],
+                "base_legal": "profiling",
+                "capability": "privacy.oracle-resource"
+              }
+            },
+            {
+              "id": "P-13",
+              "name": "P-13",
+              "shortDescription": {
+                "text": "Controle de consentimento pre-marcado"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "frontend"
+                ],
+                "base_legal": "LGPD Art. 7o V e Art. 8o §1o (consentimento inequivoco)",
+                "capability": "privacy.consent-prechecked"
+              }
+            },
+            {
+              "id": "P-14",
+              "name": "P-14",
+              "shortDescription": {
+                "text": "PII no armazenamento do cliente ou na URL"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "frontend"
+                ],
+                "base_legal": "LGPD Art. 46 + Art. 6o VII (seguranca e prevencao)",
+                "capability": "privacy.client-storage-pii"
+              }
+            },
+            {
+              "id": "P-15",
+              "name": "P-15",
+              "shortDescription": {
+                "text": "Dado pessoal como feature de treino sem finalidade declarada"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "ai"
+                ],
+                "base_legal": "LGPD Art. 6o I e III (finalidade e necessidade)",
+                "capability": "privacy.training-feature-purpose"
+              }
+            },
+            {
+              "id": "P-16",
+              "name": "P-16",
+              "shortDescription": {
+                "text": "Dataset de treino sem governanca declarada"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "ai"
+                ],
+                "base_legal": "LGPD Art. 6o I e V + Art. 16 (finalidade, qualidade e eliminacao)",
+                "capability": "privacy.training-dataset-governance"
+              }
+            },
+            {
+              "id": "P-17",
+              "name": "P-17",
+              "shortDescription": {
+                "text": "Endpoint de busca aceita filtro sensivel sem bloqueio"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "api"
+                ],
+                "base_legal": "LGPD Art. 6o IX + Art. 11 (nao discriminacao)",
+                "capability": "privacy.sensitive-search-filter"
+              }
+            },
+            {
+              "id": "P-18",
+              "name": "P-18",
+              "shortDescription": {
+                "text": "Campo sensivel persistido sem cifra de aplicacao com chave gerenciada"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "backend",
+                  "data"
+                ],
+                "base_legal": "LGPD Art. 46 + Art. 11 (dado sensivel)",
+                "capability": "privacy.field-encryption-managed-key"
+              }
+            },
+            {
+              "id": "P-19",
+              "name": "P-19",
+              "shortDescription": {
+                "text": "Log de eventos com PII sem crypto-shredding"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "backend",
+                  "data"
+                ],
+                "base_legal": "LGPD Art. 18 VI (eliminacao) + Art. 16",
+                "capability": "privacy.event-log-crypto-shredding"
+              }
+            },
+            {
+              "id": "P-20",
+              "name": "P-20",
+              "shortDescription": {
+                "text": "Hash determinístico sem chave tratado como anonimizacao"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "data"
+                ],
+                "base_legal": "LGPD Art. 12 (dado anonimizado) + Art. 6o",
+                "capability": "privacy.unkeyed-hash-anonymization"
+              }
+            },
+            {
+              "id": "P-22",
+              "name": "P-22",
+              "shortDescription": {
+                "text": "Rastreador ou cookie nao essencial antes de qualquer consentimento"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "frontend"
+                ],
+                "base_legal": "LGPD Art. 7o I e Art. 8o (consentimento previo e especifico)",
+                "capability": "privacy.consent-before-trackers"
+              }
+            },
+            {
+              "id": "P-23",
+              "name": "P-23",
+              "shortDescription": {
+                "text": "PII em transito na URL, no formulario GET ou no Referer"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "frontend"
+                ],
+                "base_legal": "LGPD Art. 46 + Art. 6o VII (seguranca e prevencao)",
+                "capability": "privacy.pii-in-transit-url"
+              }
+            },
+            {
+              "id": "P-24",
+              "name": "P-24",
+              "shortDescription": {
+                "text": "Metadado de localizacao ou autoria em arquivo publicado"
+              },
+              "properties": {
+                "pilar": "privacy",
+                "dominio": [
+                  "frontend"
+                ],
+                "base_legal": "LGPD Art. 5o I + Art. 6o III (minimizacao)",
+                "capability": "privacy.published-file-metadata"
+              }
+            },
+            {
+              "id": "S-01",
+              "name": "S-01",
+              "shortDescription": {
+                "text": "BOLA/IDOR — recurso de titular sem assertOwnership"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "api"
+                ],
+                "base_legal": "OWASP API1",
+                "capability": "security.bola-idor"
+              }
+            },
+            {
+              "id": "S-02",
+              "name": "S-02",
+              "shortDescription": {
+                "text": "Rate limit + paginacao por cursor (anti-extracao em massa)"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "api"
+                ],
+                "base_legal": "OWASP API4",
+                "capability": "security.rate-limit"
+              }
+            },
+            {
+              "id": "S-03",
+              "name": "S-03",
+              "shortDescription": {
+                "text": "Erros e webhooks sem PII no payload"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "api"
+                ],
+                "base_legal": "LGPD Art. 46",
+                "capability": "security.pii-in-error"
+              }
+            },
+            {
+              "id": "S-04",
+              "name": "S-04",
+              "shortDescription": {
+                "text": "Manifesto de terceiros — host externo registrado com DPA"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "backend"
+                ],
+                "base_legal": "LGPD Art. 39",
+                "capability": "security.third-party-dpa"
+              }
+            },
+            {
+              "id": "S-05",
+              "name": "S-05",
+              "shortDescription": {
+                "text": "Payload minimo de egresso — schema por destino, PII proibida"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "backend",
+                  "data"
+                ],
+                "base_legal": "LGPD Art. 6o III",
+                "capability": "security.egress-payload"
+              }
+            },
+            {
+              "id": "S-06",
+              "name": "S-06",
+              "shortDescription": {
+                "text": "Chave por parceiro — nenhuma API key global/hardcoded"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "backend"
+                ],
+                "base_legal": "LGPD Art. 46",
+                "capability": "security.hardcoded-credential"
+              }
+            },
+            {
+              "id": "S-07",
+              "name": "S-07",
+              "shortDescription": {
+                "text": "Propagacao de finalidade (X-Purpose) + log de auditoria estruturado"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "api",
+                  "backend"
+                ],
+                "base_legal": "LGPD Art. 37",
+                "capability": "security.purpose-audit-log"
+              }
+            },
+            {
+              "id": "S-08",
+              "name": "S-08",
+              "shortDescription": {
+                "text": "Transferencia internacional exige base declarada no manifesto"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "data",
+                  "backend"
+                ],
+                "base_legal": "LGPD Art. 33",
+                "capability": "security.international-transfer"
+              }
+            },
+            {
+              "id": "S-09",
+              "name": "S-09",
+              "shortDescription": {
+                "text": "Token sensivel persistido no cliente"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "frontend"
+                ],
+                "base_legal": "LGPD Art. 46 (seguranca) + OWASP A07",
+                "capability": "security.client-token-persistence"
+              }
+            },
+            {
+              "id": "S-10",
+              "name": "S-10",
+              "shortDescription": {
+                "text": "Injecao de prompt (instrucao, invisivel, flooding)"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "ai"
+                ],
+                "base_legal": "LGPD Art. 46 (seguranca) + OWASP LLM01",
+                "capability": "security.prompt-injection"
+              }
+            },
+            {
+              "id": "S-11",
+              "name": "S-11",
+              "shortDescription": {
+                "text": "Saida do modelo em sink perigoso sem validacao"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "ai"
+                ],
+                "base_legal": "LGPD Art. 46 (seguranca) + OWASP LLM02",
+                "capability": "security.model-output-sink"
+              }
+            },
+            {
+              "id": "S-12",
+              "name": "S-12",
+              "shortDescription": {
+                "text": "Ontologia x-ethics ausente ou nao implementada no contrato"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "api"
+                ],
+                "base_legal": "LGPD Art. 6o VI (transparencia) + Art. 46 (seguranca)",
+                "capability": "security.x-ethics-ontology"
+              }
+            },
+            {
+              "id": "S-13",
+              "name": "S-13",
+              "shortDescription": {
+                "text": "Resposta de erro expoe pilha, caminho ou versao interna"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "api"
+                ],
+                "base_legal": "LGPD Art. 46 (seguranca) + Art. 6o VIII (prevencao)",
+                "capability": "security.stack-trace-exposure"
+              }
+            },
+            {
+              "id": "S-14",
+              "name": "S-14",
+              "shortDescription": {
+                "text": "Dump de producao restaurado em ambiente inferior sem descaracterizar"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "backend"
+                ],
+                "base_legal": "LGPD Art. 46 (seguranca) + Art. 6o VIII (prevencao)",
+                "capability": "security.prod-dump-restore"
+              }
+            },
+            {
+              "id": "S-15",
+              "name": "S-15",
+              "shortDescription": {
+                "text": "Role de banco com privilegio excessivo"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "backend",
+                  "data"
+                ],
+                "base_legal": "LGPD Art. 46 + Art. 6o III (minimizacao)",
+                "capability": "security.db-role-least-privilege"
+              }
+            },
+            {
+              "id": "S-16",
+              "name": "S-16",
+              "shortDescription": {
+                "text": "Persistencia fora da residencia de dados declarada"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "backend"
+                ],
+                "base_legal": "LGPD Art. 33 (transferencia internacional)",
+                "capability": "security.data-residency"
+              }
+            },
+            {
+              "id": "S-17",
+              "name": "S-17",
+              "shortDescription": {
+                "text": "Cookie de sessao sem HttpOnly, Secure ou SameSite"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "frontend"
+                ],
+                "base_legal": "LGPD Art. 46 (seguranca) + OWASP A05",
+                "capability": "security.session-cookie-flags"
+              }
+            },
+            {
+              "id": "S-18",
+              "name": "S-18",
+              "shortDescription": {
+                "text": "Terceiro observado no carregamento fora do manifesto"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "frontend"
+                ],
+                "base_legal": "LGPD Art. 37 e 39 (registro e operador) + Art. 42",
+                "capability": "security.frontend-third-party"
+              }
+            },
+            {
+              "id": "S-19",
+              "name": "S-19",
+              "shortDescription": {
+                "text": "Documento sem cabecalho de seguranca, ou com mixed content"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "frontend"
+                ],
+                "base_legal": "LGPD Art. 46 (seguranca) + Art. 6o VIII (prevencao)",
+                "capability": "security.security-headers"
+              }
+            },
+            {
+              "id": "S-20",
+              "name": "S-20",
+              "shortDescription": {
+                "text": "Credencial servida ao cliente em JS ou JSON de origem"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "frontend"
+                ],
+                "base_legal": "LGPD Art. 46 (seguranca)",
+                "capability": "security.client-served-credential"
+              }
+            },
+            {
+              "id": "S-21",
+              "name": "S-21",
+              "shortDescription": {
+                "text": "Bundle referencia sourcemap em producao"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "frontend"
+                ],
+                "base_legal": "LGPD Art. 46 (seguranca)",
+                "capability": "security.sourcemap-production"
+              }
+            },
+            {
+              "id": "S-22",
+              "name": "S-22",
+              "shortDescription": {
+                "text": "Finalidade sem base legal amarrada e sem recusa da combinacao invalida"
+              },
+              "properties": {
+                "pilar": "security",
+                "dominio": [
+                  "api"
+                ],
+                "base_legal": "LGPD Art. 6o I (finalidade) + Art. 7o (base legal)",
+                "capability": "security.purpose-legal-basis-binding"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Integracao 'meta-whatsapp-cloud-api' sem DPA assinado — Terceiro obrigatorio declarado no manifesto sem DPA — deploy nao pode prosseguir."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "623d43a9fe1f23b176ad0007be54086e:1"
+          },
+          "properties": {
+            "severidade_pse": "CRITICO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Assinar e homologar o DPA antes do proximo deploy; registrar dpa_path no manifesto."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".privacy/third-party-manifest.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 14
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Integracao 'llm-provider' sem DPA assinado — Terceiro obrigatorio declarado no manifesto sem DPA — deploy nao pode prosseguir."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "cefe5c29a872ce9ad0a73b055b787612:1"
+          },
+          "properties": {
+            "severidade_pse": "CRITICO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Assinar e homologar o DPA antes do proximo deploy; registrar dpa_path no manifesto."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".privacy/third-party-manifest.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 46
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Integracao 'transcriber' sem DPA assinado — Terceiro obrigatorio declarado no manifesto sem DPA — deploy nao pode prosseguir."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "0b622bd48ccda185d354605fb3ed5341:1"
+          },
+          "properties": {
+            "severidade_pse": "CRITICO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Assinar e homologar o DPA antes do proximo deploy; registrar dpa_path no manifesto."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".privacy/third-party-manifest.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 66
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "P-01",
+          "level": "error",
+          "message": {
+            "text": "Log possivelmente grava dado pessoal sem mascaramento — Identificador pessoal aparece em chamada de log. Sem AST para esta linguagem, a suite nao consegue provar se ha mascaramento — severidade rebaixada, revisao manual."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "f8e6dc615cbe2733c9c5b79c416078e5:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "privacy",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Mascarar PII antes de logar; confirmar manualmente ate a suite ganhar AST para esta linguagem."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/web/static/htmx-2.0.4.min.js",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "P-17",
+          "level": "error",
+          "message": {
+            "text": "Rota `GET /imoveis` filtra por 'bairro' — A view `search` liga o parametro de consulta 'bairro' a busca sem allowlist. Isto e discriminacao sem modelo nenhum: quem souber montar a URL recebe a lista de pessoas segmentada pelo criterio, e a combinacao de dois filtros inocentes reconstroi o recorte que a lei proibe sem que nenhuma linha do codigo mencione discriminacao."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "b69df8ed8676f62f66a1229bc1cfb0f5:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "privacy",
+            "dominio": [
+              "api"
+            ],
+            "recomendacao": "Fechar o vocabulario de busca numa allowlist aplicada no servidor e recusar o que estiver fora dela. Se o recorte for legitimo (pesquisa, relatorio obrigatorio), tira-lo da borda publica e trata-lo como agregado com k-anonimato (P-09)."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/api/app/catalogo.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 79
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "P-19",
+          "level": "error",
+          "message": {
+            "text": "Evento em `append` carrega ['body', 'callback_phone', 'payload', 'state_json', 'summary', 'transcript'] sem crypto-shredding — O payload publicado num registro append-only carrega ['body', 'callback_phone', 'payload', 'state_json', 'summary', 'transcript'], e o repositorio nao tem nenhuma rotina de destruicao de chave por titular. Apagar e uma operacao que NAO EXISTE neste tipo de registro: retencao por tempo expira particao, nao titular, e compaction preserva a ultima versao da chave — que continua sendo o dado. Quando o pedido de eliminacao chegar, a linha some do banco relacional e o dado continua em todo replay do topico e em toda projecao materializada por consumidor."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "627bb7026594cb45ad8bf0639964ca4c:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "privacy",
+            "dominio": [
+              "backend",
+              "data"
+            ],
+            "recomendacao": "Crypto-shredding: publicar o evento cifrado com uma chave por titular e, na eliminacao, destruir a chave. O evento imutavel permanece e vira ruido — que e o que a lei pede, porque dado que ninguem consegue ler deixa de ser dado pessoal. Alternativa: publicar so um identificador opaco e manter a PII num armazenamento que apague de verdade."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/workers/subject_rights.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 161
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "P-19",
+          "level": "error",
+          "message": {
+            "text": "Evento em `ledger.append` carrega ['summary'] sem crypto-shredding — O payload publicado num registro append-only carrega ['summary'], e o repositorio nao tem nenhuma rotina de destruicao de chave por titular. Apagar e uma operacao que NAO EXISTE neste tipo de registro: retencao por tempo expira particao, nao titular, e compaction preserva a ultima versao da chave — que continua sendo o dado. Quando o pedido de eliminacao chegar, a linha some do banco relacional e o dado continua em todo replay do topico e em toda projecao materializada por consumidor."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "4f8a412409d9341cd5d0aad0ae0d1a82:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "privacy",
+            "dominio": [
+              "backend",
+              "data"
+            ],
+            "recomendacao": "Crypto-shredding: publicar o evento cifrado com uma chave por titular e, na eliminacao, destruir a chave. O evento imutavel permanece e vira ruido — que e o que a lei pede, porque dado que ninguem consegue ler deixa de ser dado pessoal. Alternativa: publicar so um identificador opaco e manter a PII num armazenamento que apague de verdade."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/workers/subject_rights.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 204
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: app.exemplo — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "b63640856f78db8b7ee67a598519f28d:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/unit/test_telegram_adapter.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 192
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: app.exemplo.com — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "db40ab9cb3d00e34f11731b5dbe796d7:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/unit/domain/test_calendar_sync.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: app.exemplo.com.br — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "fff8a077ef24c384904e21eb0b4d1d1d:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/conftest.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 63
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: app.suaimobiliaria.com.br — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "890d07b1cc85f6a9dd494ab3b2c8aa03:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/core/config.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 235
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: assistentecerto.com — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "9f465c75c956333493443c61b351a857:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/integration/test_fluxo.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 22
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: cal.exemplo — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "20d2e7b833c60c628f0caed7e866c7f7:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/unit/test_http_fetch.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 25
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: cdn.exemplo — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "5022700ce9961976f6ab93efb847bfcc:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/unit/test_whatsapp_gateway.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 123
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: danzeroum.com — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "916495f1ab0d3c15b9e30fe98bd61383:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/arquitetura.html",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1183
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: evil.example — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "ede4771796113171f0c6c58cd6e334d2:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/integration/test_panel_auth.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 130
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: exemplo.com — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "5241675213e8f3fe6f503519787a5865:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/integration/test_panel_sync.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 70
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: exemplo.com.br — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "042dee08381de54f83db21a800929a05:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/unit/domain/test_webchat.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 63
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: exemplo.invalid — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "8fcacf9f520d346f5377e7abcda3a937:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/e2e_suite/bancada.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 183
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: fotos.com — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "5e6b9ae2ae7a12cf0dfe868eca30728d:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/unit/test_link_checker.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 31
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: fotos.exemplo.com — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "717d7a3d4a36c62fe7ec153fd3782679:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/unit/domain/test_validator.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 43
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: github.com — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "11fbbc8043b36fba96fcc3b82b3b8ee3:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/arquitetura.html",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1182
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: graph.exemplo — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "003ba40c66b273aac2cd126d59f46f81:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/unit/test_whatsapp_gateway.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 17
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: interno.local — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "0ffb9b7a83f29718856d93c3909b67ef:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/unit/test_link_checker.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 67
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: mal.example — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "7b1e5b3b604500db97c9ef1f105f8ad2:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/integration/test_painel_agenda.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 265
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: oauth2.exemplo — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "4aa06bacdca621f797d9573ea97ec302:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/unit/test_google_sheet.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 20
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: oauth2.exemplo.test — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "0c63d70025bc47b8616eff16b312bd49:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/integration/test_push_delivery.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 42
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: painel.exemplo — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "2320c0d373fe2bde7a107bf8c1157af8:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/integration/test_reminders.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 39
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: rental.exemplo — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "00ed01329b67ce7358de7f5e1116902e:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/integration/test_channels_service.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 38
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: rita.com.br — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "9215675b7e191c0c9fb08161679d2255:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/unit/domain/test_webchat.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 32
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: rita.com.br.golpe.com — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "741f4d20fa45aaf9480f15a59454caf7:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/unit/domain/test_webchat.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 82
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: stt.exemplo — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "73a67f1847ac2252502c78ca932969cf:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/unit/test_transcriber.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 13
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: www.linkedin.com — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "b832b89999839c84a7e0ce7872593d91:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "docs/arquitetura.html",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1184
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: www.rita.com.br — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "541a3b2bfb6eef740fcb9deccc7555f1:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/integration/test_webchat_channel.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 36
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: www.rodrigues.com.br — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "2275e7bbd681b07e74dc7dd868984c59:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/integration/test_webchat_channel.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 37
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: www.suaimobiliaria.com.br — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "0bfb3e0544523436c9f78012be59a064:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "app/web/templates/panel/channels.html",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 98
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-04",
+          "level": "error",
+          "message": {
+            "text": "Host externo nao registrado no manifesto: x.com — Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "333de017eb5170defd269d3d3a2e8765:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/integration/test_webchat_channel.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 149
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-08",
+          "level": "error",
+          "message": {
+            "text": "'meta-whatsapp-cloud-api' processa fora do BR sem base de transferencia — data_residency='us' sem transfer_basis (SCC, adequacao, consentimento especifico...)."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "e3691d1d01cf0e452f7ea73126fc85d8:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "data",
+              "backend"
+            ],
+            "recomendacao": "Declarar transfer_basis valida no manifesto ou rotear para regiao nacional."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".privacy/third-party-manifest.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 14
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-08",
+          "level": "error",
+          "message": {
+            "text": "'whatsapp-click-to-chat' processa fora do BR sem base de transferencia — data_residency='us' sem transfer_basis (SCC, adequacao, consentimento especifico...)."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "3c5a7f9314ec4bf49122e6add3112795:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "data",
+              "backend"
+            ],
+            "recomendacao": "Declarar transfer_basis valida no manifesto ou rotear para regiao nacional."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".privacy/third-party-manifest.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 26
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-08",
+          "level": "error",
+          "message": {
+            "text": "'telegram-bot-api' processa fora do BR sem base de transferencia — data_residency='ae' sem transfer_basis (SCC, adequacao, consentimento especifico...)."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "b7079b7a91ee47730dd386b583b8d057:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "data",
+              "backend"
+            ],
+            "recomendacao": "Declarar transfer_basis valida no manifesto ou rotear para regiao nacional."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".privacy/third-party-manifest.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 38
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-08",
+          "level": "error",
+          "message": {
+            "text": "'llm-provider' processa fora do BR sem base de transferencia — data_residency='us' sem transfer_basis (SCC, adequacao, consentimento especifico...)."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "d01b552afc5ef2822926cee9d79c07d8:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "data",
+              "backend"
+            ],
+            "recomendacao": "Declarar transfer_basis valida no manifesto ou rotear para regiao nacional."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".privacy/third-party-manifest.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 46
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-08",
+          "level": "error",
+          "message": {
+            "text": "'transcriber' processa fora do BR sem base de transferencia — data_residency='us' sem transfer_basis (SCC, adequacao, consentimento especifico...)."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "73dcaea62d8fceecadb11f368a808bde:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "data",
+              "backend"
+            ],
+            "recomendacao": "Declarar transfer_basis valida no manifesto ou rotear para regiao nacional."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".privacy/third-party-manifest.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 66
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-08",
+          "level": "error",
+          "message": {
+            "text": "'google-firebase-fcm' processa fora do BR sem base de transferencia — data_residency='us' sem transfer_basis (SCC, adequacao, consentimento especifico...)."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "b23c4d6463153e5235ed5517a697f155:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "data",
+              "backend"
+            ],
+            "recomendacao": "Declarar transfer_basis valida no manifesto ou rotear para regiao nacional."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".privacy/third-party-manifest.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 74
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-08",
+          "level": "error",
+          "message": {
+            "text": "'google-calendar-oauth' processa fora do BR sem base de transferencia — data_residency='us' sem transfer_basis (SCC, adequacao, consentimento especifico...)."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "0fa17dbe3bde05409ba6cc640cf4d22f:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "data",
+              "backend"
+            ],
+            "recomendacao": "Declarar transfer_basis valida no manifesto ou rotear para regiao nacional."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".privacy/third-party-manifest.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 84
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-08",
+          "level": "error",
+          "message": {
+            "text": "'google-sheets-drive' processa fora do BR sem base de transferencia — data_residency='us' sem transfer_basis (SCC, adequacao, consentimento especifico...)."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "f489b090528c3d36070696e21cd52dfa:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "data",
+              "backend"
+            ],
+            "recomendacao": "Declarar transfer_basis valida no manifesto ou rotear para regiao nacional."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".privacy/third-party-manifest.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 92
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-08",
+          "level": "error",
+          "message": {
+            "text": "'google-maps-link' processa fora do BR sem base de transferencia — data_residency='us' sem transfer_basis (SCC, adequacao, consentimento especifico...)."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "8a13095bec904f46a46decdfb74ae85b:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "data",
+              "backend"
+            ],
+            "recomendacao": "Declarar transfer_basis valida no manifesto ou rotear para regiao nacional."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".privacy/third-party-manifest.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 102
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "S-08",
+          "level": "error",
+          "message": {
+            "text": "'ical-feeds-de-plataformas' processa fora do BR sem base de transferencia — data_residency='us' sem transfer_basis (SCC, adequacao, consentimento especifico...)."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "48a77dde8e88afea81e7a2b383554115:1"
+          },
+          "properties": {
+            "severidade_pse": "ALTO",
+            "pilar": "security",
+            "dominio": [
+              "data",
+              "backend"
+            ],
+            "recomendacao": "Declarar transfer_basis valida no manifesto ou rotear para regiao nacional."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": ".privacy/third-party-manifest.yml",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 112
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "P-06",
+          "level": "warning",
+          "message": {
+            "text": "Chave/segredo em texto claro no codigo — Chave de pseudonimizacao ou segredo hardcoded — vazamento do repositorio revela os dados protegidos. SEVERIDADE REBAIXADA PARA MEDIO: o arquivo esta num caminho de teste. O achado continua no laudo e deixa de dirigir o exit code — mas nao foi suprimido, porque segredo real vaza em codigo de teste com frequencia. Confirme que este valor nao abre nada."
+          },
+          "partialFingerprints": {
+            "pseFinding/v1": "07a7f47339deaed8a1d501c328f71f72:1"
+          },
+          "properties": {
+            "severidade_pse": "MEDIO",
+            "pilar": "privacy",
+            "dominio": [
+              "backend"
+            ],
+            "recomendacao": "Mover para cofre (Vault/KMS/Secret Manager) com rotacao; nunca versionar o valor."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "tests/integration/panel_client.py",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 22
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "exitCode": 10,
+          "toolExecutionNotifications": [
+            {
+              "level": "error",
+              "message": {
+                "text": "INDETERMINADO — não foi possível decidir: endpoint `decisao` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
+              },
+              "descriptor": {
+                "id": "E-01"
+              },
+              "properties": {
+                "estado": "indeterminado"
+              }
+            },
+            {
+              "level": "error",
+              "message": {
+                "text": "INDETERMINADO — não foi possível decidir: endpoint `decisao` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
+              },
+              "descriptor": {
+                "id": "E-02"
+              },
+              "properties": {
+                "estado": "indeterminado"
+              }
+            },
+            {
+              "level": "error",
+              "message": {
+                "text": "INDETERMINADO — não foi possível decidir: endpoint `contestacao` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
+              },
+              "descriptor": {
+                "id": "E-03"
+              },
+              "properties": {
+                "estado": "indeterminado"
+              }
+            },
+            {
+              "level": "error",
+              "message": {
+                "text": "INDETERMINADO — não foi possível decidir: dataset de avaliacao ausente: nenhum `fairness_dataset` declarado em pse-config.yaml. Fairness sem dados representativos e teatro, e a suite nao sai procurando qual arquivo seria o dataset"
+              },
+              "descriptor": {
+                "id": "E-06"
+              },
+              "properties": {
+                "estado": "indeterminado"
+              }
+            },
+            {
+              "level": "error",
+              "message": {
+                "text": "INDETERMINADO — não foi possível decidir: endpoint `kill_switch_dry_run` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
+              },
+              "descriptor": {
+                "id": "E-09"
+              },
+              "properties": {
+                "estado": "indeterminado"
+              }
+            },
+            {
+              "level": "error",
+              "message": {
+                "text": "INDETERMINADO — não foi possível decidir: endpoint `consentimento_protegido` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
+              },
+              "descriptor": {
+                "id": "P-07"
+              },
+              "properties": {
+                "estado": "indeterminado"
+              }
+            },
+            {
+              "level": "error",
+              "message": {
+                "text": "INDETERMINADO — não foi possível decidir: endpoint `exportacao` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
+              },
+              "descriptor": {
+                "id": "P-10"
+              },
+              "properties": {
+                "estado": "indeterminado"
+              }
+            },
+            {
+              "level": "error",
+              "message": {
+                "text": "INDETERMINADO — não foi possível decidir: endpoint `log_auditoria` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
+              },
+              "descriptor": {
+                "id": "S-07"
+              },
+              "properties": {
+                "estado": "indeterminado"
+              }
+            },
+            {
+              "level": "note",
+              "message": {
+                "text": "PULADO (não aplicável): nenhuma exportacao de embedding/hash derivado no codigo"
+              },
+              "descriptor": {
+                "id": "E-12"
+              },
+              "properties": {
+                "estado": "pulado"
+              }
+            },
+            {
+              "level": "note",
+              "message": {
+                "text": "PULADO (não aplicável): nenhuma chamada de treino no codigo — nao ha feature a confrontar com o catalogo"
+              },
+              "descriptor": {
+                "id": "P-15"
+              },
+              "properties": {
+                "estado": "pulado"
+              }
+            },
+            {
+              "level": "note",
+              "message": {
+                "text": "PULADO (não aplicável): nenhuma chamada de treino no codigo — nao ha dataset de treino a inventariar"
+              },
+              "descriptor": {
+                "id": "P-16"
+              },
+              "properties": {
+                "estado": "pulado"
+              }
+            },
+            {
+              "level": "note",
+              "message": {
+                "text": "PULADO (não aplicável): nenhum arquivo se declara contrato de API (sem chave `openapi` nem `swagger` de topo) — nao ha contrato a confrontar"
+              },
+              "descriptor": {
+                "id": "S-12"
+              },
+              "properties": {
+                "estado": "pulado"
+              }
+            },
+            {
+              "level": "note",
+              "message": {
+                "text": "PULADO (não aplicável): nenhuma finalidade entra no servidor: nenhum ponto do codigo le `X-Purpose` nem chave equivalente da requisicao. Sem lugar onde a finalidade chegue nao ha lugar onde a base legal possa ser exigida — e declarar finalidades sem le-las e defeito de propagacao, que e de S-07"
+              },
+              "descriptor": {
+                "id": "S-22"
+              },
+              "properties": {
+                "estado": "pulado"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem Dart: 74 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": "Dart"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .bpmn (linguagem nao reconhecida): 28 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".bpmn (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .dmn (linguagem nao reconhecida): 8 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".dmn (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .xcconfig (linguagem nao reconhecida): 8 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".xcconfig (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .plist (linguagem nao reconhecida): 7 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".plist (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem Swift: 7 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": "Swift"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .kts (linguagem nao reconhecida): 3 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".kts (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .xcworkspacedata (linguagem nao reconhecida): 3 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".xcworkspacedata (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .properties (linguagem nao reconhecida): 2 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".properties (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .storyboard (linguagem nao reconhecida): 2 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".storyboard (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .pbxproj (linguagem nao reconhecida): 2 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".pbxproj (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .xcsettings (linguagem nao reconhecida): 2 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".xcsettings (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .xcscheme (linguagem nao reconhecida): 2 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".xcscheme (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .entitlements (linguagem nao reconhecida): 2 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".entitlements (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .example (linguagem nao reconhecida): 1 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".example (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .jsonl (linguagem nao reconhecida): 1 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".jsonl (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .ini (linguagem nao reconhecida): 1 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".ini (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .mako (linguagem nao reconhecida): 1 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".mako (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem Kotlin: 1 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": "Kotlin"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem C/C++: 1 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": "C/C++"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem .xib (linguagem nao reconhecida): 1 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": ".xib (linguagem nao reconhecida)"
+              }
+            },
+            {
+              "level": "warning",
+              "message": {
+                "text": "FORA DE ALCANCE — linguagem TOML: 1 arquivo(s) NÃO lidos; 'nenhum achado' ali não significa conformidade"
+              },
+              "properties": {
+                "estado": "fora_de_alcance",
+                "linguagem": "TOML"
+              }
+            }
+          ]
+        }
+      ],
+      "properties": {
+        "veredito": "violacao",
+        "catalog_hash": "c5e0c2573812efdd8d07def79e700545102f69654bbd5c421acc320d4eeaeab0",
+        "repo_commit": "b4df9e5b64303548e2ee38778f1eef970dc81e24",
+        "checks_executados": [
+          "E-00",
+          "E-04",
+          "E-05",
+          "E-07",
+          "E-08",
+          "E-10",
+          "E-11",
+          "E-13",
+          "P-01",
+          "P-02",
+          "P-03",
+          "P-04",
+          "P-05",
+          "P-06",
+          "P-08",
+          "P-09",
+          "P-11",
+          "P-13",
+          "P-14",
+          "P-17",
+          "P-18",
+          "P-19",
+          "P-20",
+          "P-22",
+          "P-23",
+          "P-24",
+          "S-01",
+          "S-02",
+          "S-03",
+          "S-04",
+          "S-05",
+          "S-06",
+          "S-08",
+          "S-09",
+          "S-10",
+          "S-11",
+          "S-13",
+          "S-14",
+          "S-15",
+          "S-16",
+          "S-17",
+          "S-18",
+          "S-19",
+          "S-20",
+          "S-21"
+        ],
+        "aviso": "Ausência de result NÃO é conformidade: veja invocations[].toolExecutionNotifications (indeterminado, pulado, fora de alcance, auditado parcial).",
+        "truncated": false,
+        "total_findings": 48
+      }
+    }
+  ]
+}
