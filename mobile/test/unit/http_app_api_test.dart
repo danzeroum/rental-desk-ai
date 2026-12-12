@@ -258,9 +258,30 @@ void main() {
       );
     });
     t.api.tokens.access = 'a';
-    final first = await t.api.events().first;
+    final events = await t.api.events().take(2).toList();
+    // Primeiro o aviso local de que a ligação abriu (faixa de conexão), depois o do servidor.
+    expect(events.first.type, AppEvent.linkUp);
+    final first = events.last;
     expect(first.type, AppEvent.handoffCreated);
     expect(first.handoffId, 'h1');
     expect(first.conversationId, 'c1');
+  });
+
+  test('stream que cai avisa a queda e volta sozinho', () async {
+    var calls = 0;
+    final t = build((o) {
+      calls++;
+      if (calls == 1) return error(502, 'SERVER_ERROR', 'fora');
+      return ResponseBody(
+        Stream<Uint8List>.fromIterable([utf8.encode(': ping\n\n')]),
+        200,
+        headers: {
+          Headers.contentTypeHeader: ['text/event-stream'],
+        },
+      );
+    });
+    t.api.tokens.access = 'a';
+    final events = await t.api.events().take(2).toList().timeout(const Duration(seconds: 10));
+    expect(events.map((e) => e.type), [AppEvent.linkDown, AppEvent.linkUp]);
   });
 }

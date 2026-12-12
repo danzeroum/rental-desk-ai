@@ -16,27 +16,18 @@ void main() {
     expect(env.server.members.firstWhere((m) => m.userId == 'usr_carlos').duty, DutyStatus.pausa);
   });
 
-  testWidgets('corretor não vê atalhos de gestão nem ferramentas de demonstração', (tester) async {
+  testWidgets('corretor não vê atalhos de gestão; os cenários ficam só no painel da demo', (
+    tester,
+  ) async {
     await pumpLoggedIn(tester, corretor);
     await tapText(tester, 'Mais');
     expect(find.byKey(const Key('ir-equipe')), findsNothing);
     expect(find.byKey(const Key('simular-passagem')), findsNothing);
     expect(find.text('Corretor · Imobiliária Demo Riviera'), findsOneWidget);
-  });
-
-  testWidgets('demonstração: simular passagem e suspensão', (tester) async {
-    await pumpLoggedIn(tester, gestor);
-    await tapText(tester, 'Mais');
-    await tester.drag(find.byType(Scrollable).last, const Offset(0, -600));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('simular-passagem')));
-    await tester.pumpAndSettle();
-    // O aviso em tempo real ("Nova passagem para a equipe.") chega e o contador sobe.
-    expect(find.descendant(of: find.byType(Badge), matching: find.text('3')), findsOneWidget);
-    await tapText(tester, 'Simular suspensão da imobiliária');
-    expect(find.byKey(const Key('faixa-fora-de-servico')), findsOneWidget);
-    await tapText(tester, 'Simular suspensão da imobiliária');
-    expect(find.byKey(const Key('faixa-fora-de-servico')), findsNothing);
+    // Modo demonstração: a entrada do painel aparece para qualquer pessoa (DM-009); em
+    // produção ela não existe (ux_polish_test).
+    await tester.ensureVisible(find.byKey(const Key('ir-demo')));
+    expect(find.byKey(const Key('ir-demo')), findsOneWidget);
   });
 
   group('PIN', () {

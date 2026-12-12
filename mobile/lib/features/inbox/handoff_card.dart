@@ -66,7 +66,9 @@ class HandoffCard extends ConsumerWidget {
               Wrap(
                 spacing: Esp.e2,
                 runSpacing: Esp.e1,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  if (h.status == HandoffStatus.open) UrgencyDot(urgencyOf(h.createdAt, now)),
                   statusSelo,
                   ChannelSelo(h.channel),
                   if (h.unreadCount > 0)
@@ -129,6 +131,35 @@ class _OptionBox extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Bolinha de SLA (verde, âmbar, vermelha) com o nível dito em voz pelo leitor de tela, para não
+/// depender só da cor.
+class UrgencyDot extends StatelessWidget {
+  const UrgencyDot(this.urgency, {super.key});
+  final Urgency urgency;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.farol;
+    final color = switch (urgency) {
+      Urgency.normal => t.ok,
+      Urgency.atencao => t.alerta,
+      Urgency.urgente => t.erro,
+    };
+    return Semantics(
+      label: urgency.label,
+      child: Tooltip(
+        message: urgency.label,
+        child: Container(
+          key: Key('sla-${urgency.name}'),
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
       ),
     );
   }

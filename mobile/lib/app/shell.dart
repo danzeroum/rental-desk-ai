@@ -16,6 +16,8 @@ import '../core/widgets/common.dart';
 import '../data/models.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/inbox/inbox_controllers.dart';
+import '../features/inbox/passagens_screen.dart' show splitBreakpoint;
+import 'command_palette.dart';
 import 'realtime.dart';
 
 const railBreakpoint = 768.0;
@@ -90,6 +92,29 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
 
   void _go(int i) => widget.shell.goBranch(i, initialLocation: i == widget.shell.currentIndex);
 
+  bool _paletteOpen = false;
+
+  Future<void> _openPalette() async {
+    if (_paletteOpen) return;
+    _paletteOpen = true;
+    final key = await showCommandPalette(context, tabs: [for (final d in _dests) d.label]);
+    _paletteOpen = false;
+    if (key == null || !mounted) return;
+    if (key.startsWith('aba:')) return _go(int.parse(key.substring(4)));
+    final id = key.substring('conversa:'.length);
+    if (MediaQuery.sizeOf(context).width >= splitBreakpoint) {
+      context.go(Paths.passagensCom(id));
+    } else {
+      unawaited(context.push(Paths.conversa(id)));
+    }
+  }
+
+  /// Atalhos de teclado da casca (Mac e teclado físico): Cmd/Ctrl+K abre a paleta.
+  Widget _withShortcuts(Widget child) => CallbackShortcuts(
+    bindings: {for (final a in paletteShortcuts) a: _openPalette},
+    child: Focus(autofocus: true, child: child),
+  );
+
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(meProvider);
@@ -128,72 +153,104 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
 
     final body = Column(
       children: [
+        const _LinkBar(),
         ...banners,
         Expanded(child: widget.shell),
       ],
     );
 
     if (!wide) {
-      return Scaffold(
-        body: SafeArea(bottom: false, child: body),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: widget.shell.currentIndex,
-          onDestinationSelected: _go,
-          destinations: [
-            for (var i = 0; i < _dests.length; i++)
-              NavigationDestination(
-                icon: icon(i, selected: false),
-                selectedIcon: icon(i, selected: true),
-                label: _dests[i].label,
-              ),
-          ],
-        ),
-      );
-    }
-    return Scaffold(
-      body: Row(
-        children: [
-          NavigationRail(
+      return _withShortcuts(
+        Scaffold(
+          body: SafeArea(bottom: false, child: body),
+          bottomNavigationBar: NavigationBar(
             selectedIndex: widget.shell.currentIndex,
             onDestinationSelected: _go,
-            labelType: NavigationRailLabelType.all,
-            leading: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Esp.e4),
-              child: Column(
-                children: [
-                  Container(
-                    width: 8,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: t.marca,
-                      borderRadius: BorderRadius.circular(Esp.rSm),
-                    ),
-                  ),
-                  const SizedBox(height: Esp.e2),
-                  SizedBox(
-                    width: 80,
-                    child: Text(
-                      me?.tenant.name ?? '',
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: t.lateralSuave, fontSize: 11),
-                    ),
-                  ),
-                ],
-              ),
-            ),
             destinations: [
               for (var i = 0; i < _dests.length; i++)
-                NavigationRailDestination(
+                NavigationDestination(
                   icon: icon(i, selected: false),
                   selectedIcon: icon(i, selected: true),
-                  label: Text(_dests[i].label),
+                  label: _dests[i].label,
                 ),
             ],
           ),
-          Expanded(child: SafeArea(left: false, child: body)),
-        ],
+        ),
+      );
+    }
+    return _withShortcuts(
+      Scaffold(
+        body: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: widget.shell.currentIndex,
+              onDestinationSelected: _go,
+              labelType: NavigationRailLabelType.all,
+              leading: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Esp.e4),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: t.marca,
+                        borderRadius: BorderRadius.circular(Esp.rSm),
+                      ),
+                    ),
+                    const SizedBox(height: Esp.e2),
+                    SizedBox(
+                      width: 80,
+                      child: Text(
+                        me?.tenant.name ?? '',
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: t.lateralSuave, fontSize: 11),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              destinations: [
+                for (var i = 0; i < _dests.length; i++)
+                  NavigationRailDestination(
+                    icon: icon(i, selected: false),
+                    selectedIcon: icon(i, selected: true),
+                    label: Text(_dests[i].label),
+                  ),
+              ],
+            ),
+            Expanded(child: SafeArea(left: false, child: body)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Faixa fina quando o tempo real caiu: o app segue funcionando (puxar para atualizar), mas as
+/// novidades não chegam sozinhas até reconectar. "Tentar agora" reconecta na hora.
+class _LinkBar extends ConsumerWidget {
+  const _LinkBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hub = ref.watch(realtimeProvider);
+    return ValueListenableBuilder<LinkStatus>(
+      valueListenable: hub.status,
+      builder: (context, status, _) => AnimatedSize(
+        duration: const Duration(milliseconds: 200),
+        child: status == LinkStatus.online
+            ? const SizedBox(width: double.infinity)
+            : Aviso(
+                key: const Key('faixa-conexao'),
+                dense: true,
+                icon: Icons.cloud_off_outlined,
+                text: 'Sem conexão em tempo real. Tentando de novo…',
+                action: 'Tentar agora',
+                onAction: hub.retryNow,
+              ),
       ),
     );
   }

@@ -26,6 +26,10 @@ class AssistenteCertoApp extends ConsumerStatefulWidget {
 
 class _AssistenteCertoAppState extends ConsumerState<AssistenteCertoApp> {
   late final AppLifecycleListener _lifecycle;
+
+  /// Escudo de privacidade: fora do primeiro plano (seletor de apps, captura do sistema,
+  /// notificação por cima), a tela vira uma capa opaca, sem nenhuma conversa à mostra.
+  bool _shielded = false;
   late final PushNavigator _pushNav;
   StreamSubscription<PushTap>? _taps;
 
@@ -41,6 +45,10 @@ class _AssistenteCertoAppState extends ConsumerState<AssistenteCertoApp> {
     _lifecycle = AppLifecycleListener(
       onHide: () => ref.read(appLockProvider.notifier).wentToBackground(ref.read(clockProvider)()),
       onShow: () => ref.read(appLockProvider.notifier).cameToForeground(ref.read(clockProvider)()),
+      onStateChange: (state) {
+        final shield = state != AppLifecycleState.resumed;
+        if (shield != _shielded && mounted) setState(() => _shielded = shield);
+      },
     );
   }
 
@@ -87,6 +95,51 @@ class _AssistenteCertoAppState extends ConsumerState<AssistenteCertoApp> {
       supportedLocales: const [Locale('pt', 'BR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(routerProvider),
+      // Por cima de tudo (inclusive do PIN): o PIN continua decidindo a rota ao voltar.
+      builder: (context, child) => Stack(
+        children: [
+          ?child,
+          if (_shielded) const Positioned.fill(child: PrivacyShield()),
+        ],
+      ),
+    );
+  }
+}
+
+/// Capa opaca com a marca. Não mostra nome de cliente, conversa nem contador.
+class PrivacyShield extends StatelessWidget {
+  const PrivacyShield({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.farol;
+    return Semantics(
+      key: const Key('escudo-privacidade'),
+      label: '${AppConfig.appName}: conteúdo oculto',
+      container: true,
+      child: ExcludeSemantics(
+        child: ColoredBox(
+          color: t.lateralFundo,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.lock_outline, size: 48, color: t.lateralTexto),
+                const SizedBox(height: Esp.e3),
+                Text(
+                  AppConfig.appName,
+                  style: TextStyle(
+                    color: t.lateralTexto,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    decoration: TextDecoration.none,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

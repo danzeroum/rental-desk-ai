@@ -80,6 +80,24 @@ String waitingLabel(DateTime created, DateTime now) {
 bool waitingLong(DateTime created, DateTime now) =>
     now.difference(created) > const Duration(minutes: 30);
 
+/// Urgência de uma passagem aberta pelo tempo de espera (SLA): até 10 min normal, até 30 min
+/// atenção, depois urgente (mesmo limite do destaque do painel, D071).
+enum Urgency {
+  normal('Prioridade normal'),
+  atencao('Prioridade: atenção'),
+  urgente('Prioridade: urgente');
+
+  const Urgency(this.label);
+  final String label;
+}
+
+Urgency urgencyOf(DateTime created, DateTime now) {
+  final waited = now.difference(created);
+  if (waited > const Duration(minutes: 30)) return Urgency.urgente;
+  if (waited > const Duration(minutes: 10)) return Urgency.atencao;
+  return Urgency.normal;
+}
+
 /// Tempo restante legível: "3 h 12 min", "45 min".
 String remainingLabel(Duration d) {
   if (d.isNegative) return '0 min';

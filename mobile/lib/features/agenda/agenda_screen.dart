@@ -43,7 +43,7 @@ final visitsProvider = FutureProvider.autoDispose<List<Visit>>((ref) {
   final sub = ref
       .watch(realtimeProvider)
       .stream
-      .where((e) => e.type == AppEvent.visitUpdated)
+      .where((e) => e.type == AppEvent.visitUpdated || RealtimeHub.wantsReload(e))
       .listen((_) => ref.invalidateSelf());
   ref.onDispose(sub.cancel);
   return ref.watch(apiProvider).visits(f.period, mineOnly: f.mineOnly);

@@ -187,18 +187,24 @@ Future<String?> showReassignSheet(BuildContext context, {String? exceptUserId}) 
   );
 }
 
-/// Busca rápida de imóvel para enviar a ficha. Devolve o código.
-Future<String?> showPropertyPicker(BuildContext context) {
+/// Busca rápida de imóvel para enviar a ficha. Devolve o código. [interest]: imóveis que o
+/// cliente já viu com o assistente (a opção da passagem), mostrados no topo.
+Future<String?> showPropertyPicker(
+  BuildContext context, {
+  List<HandoffOption> interest = const [],
+}) {
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => const FractionallySizedBox(heightFactor: .85, child: _PropertyPicker()),
+    builder: (_) =>
+        FractionallySizedBox(heightFactor: .85, child: _PropertyPicker(interest: interest)),
   );
 }
 
 class _PropertyPicker extends ConsumerStatefulWidget {
-  const _PropertyPicker();
+  const _PropertyPicker({required this.interest});
+  final List<HandoffOption> interest;
   @override
   ConsumerState<_PropertyPicker> createState() => _PropertyPickerState();
 }
@@ -232,6 +238,19 @@ class _PropertyPickerState extends ConsumerState<_PropertyPicker> {
           child: switch (async) {
             AsyncValue(value: final page?) => ListView(
               children: [
+                if (_q.isEmpty && widget.interest.isNotEmpty) ...[
+                  const SectionTitle('Do interesse do cliente'),
+                  for (final o in widget.interest)
+                    ListTile(
+                      key: ValueKey('interesse-${o.code}'),
+                      leading: const Icon(Icons.star_outline),
+                      title: Text([o.code, ?o.title].join(' · ')),
+                      subtitle: const Text('Conversado com o assistente'),
+                      trailing: const Icon(Icons.send),
+                      onTap: () => Navigator.pop(context, o.code),
+                    ),
+                  const SectionTitle('Catálogo'),
+                ],
                 for (final p in page.items)
                   ListTile(
                     key: ValueKey('ficha-${p.code}'),

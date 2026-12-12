@@ -7,6 +7,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:assistente_certo/app/app.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -111,5 +112,50 @@ void main() {
     await _app(tester, phone, gestor);
     await goTo(tester, '/mais/equipe');
     await _shot(tester, '09-equipe');
+  }, skip: _skip);
+
+  testWidgets('10 dossie', (tester) async {
+    await _app(tester, const Size(1440, 900), gestor);
+    await goTo(tester, '/passagens?c=conv_marina');
+    await _shot(tester, '10-mac-dossie');
+  }, skip: _skip);
+
+  testWidgets('11 paleta', (tester) async {
+    await _app(tester, desktop, gestor);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('busca-paleta')), 'pra');
+    await _shot(tester, '11-mac-paleta');
+  }, skip: _skip);
+
+  testWidgets('12 conexao e filtros', (tester) async {
+    final env = await _app(tester, phone, corretor);
+    await tapText(tester, 'Todas 5');
+    await tester.tap(find.byKey(const Key('filtro-minhas')));
+    env.server.simulateLinkDrop(env.server.conversations['conv_marina']!.tenantId);
+    await _shot(tester, '12-conexao-e-filtros');
+  }, skip: _skip);
+
+  testWidgets('13 respostas rapidas', (tester) async {
+    final env = await _app(tester, phone, corretor);
+    env.push.tap('conv_pedro');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('respostas-rapidas')));
+    await _shot(tester, '13-respostas-rapidas');
+  }, skip: _skip);
+
+  testWidgets('14 painel demo', (tester) async {
+    await _app(tester, phone, gestor);
+    await goTo(tester, '/mais/demo');
+    await _shot(tester, '14-painel-demo');
+  }, skip: _skip);
+
+  testWidgets('15 escudo', (tester) async {
+    await _app(tester, phone, gestor);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await _shot(tester, '15-escudo-privacidade');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
   }, skip: _skip);
 }

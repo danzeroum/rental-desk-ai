@@ -232,7 +232,13 @@ class DemoAppApi implements AppApi {
   @override
   Stream<AppEvent> events() {
     try {
-      return server.events(tokens.access);
+      final source = server.events(tokens.access);
+      // Como o cliente HTTP: ao assinar, avisa que a ligação abriu.
+      return Stream.multi((out) {
+        out.add(const AppEvent(AppEvent.linkUp, {}));
+        final sub = source.listen(out.add, onError: out.addError, onDone: out.close);
+        out.onCancel = sub.cancel;
+      }, isBroadcast: true);
     } on ApiException catch (e) {
       return Stream.error(e);
     }

@@ -327,6 +327,15 @@ void main() {
       expect(resolveRedirect(Paths.seguranca, c, unlocked), isNull);
       expect(resolveRedirect('/passagens?c=conv_1', c, unlocked), isNull);
     });
+
+    test('painel da demonstração: só no modo demonstração (produção é o padrão)', () {
+      final g = SignedIn(_me(Role.gestor));
+      for (final p in [Paths.demo, '${Paths.demo}/x', '${Paths.demo}?a=1']) {
+        expect(resolveRedirect(p, g, unlocked), Paths.mais);
+        expect(resolveRedirect(p, g, unlocked, demoMode: false), Paths.mais);
+        expect(resolveRedirect(p, g, unlocked, demoMode: true), isNull);
+      }
+    });
   });
 
   group('bloqueio de datas (validação)', () {

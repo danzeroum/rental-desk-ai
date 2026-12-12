@@ -11,10 +11,54 @@
 | Push real (FCM) e endurecimento do piloto | ✅ | D099; fallback sem push enquanto não há Firebase |
 | Imagem na conversa, endereço na agenda, prontidão Apple | ✅ | D101; build iOS/macOS é manual no CI (`workflow_dispatch`) |
 | Imagem recebida do cliente na conversa | ✅ | D102; `image_status` e `kind: media` no contrato |
+| Polimento de UX, ergonomia e painel da demonstração | ✅ | DM-009 a DM-011; sem mudança no backend nem no contrato |
 | Piloto com uma imobiliária | ⏳ | pronto para começar; ativar o push e publicar nas lojas dependem de contas |
 
-Testes: 252 (unidade + telas) + 1 ponta a ponta contra o backend real (pulado sem
+Testes: 281 (unidade + telas) + 1 ponta a ponta contra o backend real (pulado sem
 `E2E_API_BASE_URL`; roda no CI e com `make app-smoke`), `flutter analyze` sem avisos.
+
+## Polimento de UX e ergonomia — 12/12/2026 (DM-009 a DM-011)
+
+Só o app mudou: nenhuma alteração no backend nem no contrato.
+
+**Resiliência**
+- **Faixa de conexão:** quando o tempo real cai, aparece "Sem conexão em tempo real…" com
+  "Tentar agora". Ao reconectar, as telas abertas releem (`conexao.retomada`).
+- **Carregamento:** esqueleto no lugar do círculo de carregamento.
+- **Rascunho:** um por conversa, só em memória; some ao sair da conta.
+- **Lista vazia por filtro:** mensagem própria e "Limpar filtros".
+
+**Produtividade**
+- **Passagens:** busca local (ignora acento e maiúscula), filtros por canal e "Só minhas".
+- **SLA:** bolinha verde, âmbar ou vermelha; o nível é dito pelo leitor de tela.
+- **Respostas rápidas:** pelo botão ou por `/` no campo vazio. Só preenchem o campo, nunca
+  enviam, e não têm número, valor nem data. Não aparecem com a janela fechada, PARAR ou
+  imobiliária fora de serviço.
+- **Ficha:** o imóvel que o cliente escolheu com o assistente aparece no topo da lista.
+- **Imagem:** tela cheia com zoom; fecha no Esc.
+- **Conversa longa:** botão "Ir para o fim".
+
+**Ergonomia**
+- **Dossiê do Atendimento:** terceiro painel a partir de 1200 px, recolhível.
+- **Teclado físico:** Enter envia e Shift+Enter quebra a linha.
+- **Paleta de comandos:** Cmd/Ctrl+K (Enter abre, Esc fecha).
+- **Toque:** resposta tátil ao enviar, assumir e filtrar.
+
+**Privacidade e acessibilidade**
+- **Escudo de privacidade:** capa opaca fora do primeiro plano (seletor de apps). O PIN
+  continua decidindo a rota ao voltar (DM-008).
+- **Acessibilidade:** alvos de toque de 48 dp, botões com nome e miniatura de imagem com
+  tamanho mínimo. Sem estouro com texto a 1,35× em 360×640 e no Mac.
+
+**Painel da demonstração** (Mais → Demonstração)
+- Troca de pessoa e cenários ao vivo: passagem, mensagem, foto, queda do tempo real e
+  suspensão.
+- Em produção a rota não existe e a guarda manda para Mais (testado).
+
+**Correção:** a mesma notificação não reabria a conversa depois de voltar à lista.
+
+Capturas novas: `10-mac-dossie`, `11-mac-paleta`, `12-conexao-e-filtros`,
+`13-respostas-rapidas`, `14-painel-demo` e `15-escudo-privacidade`.
 
 ## Imagem recebida do cliente — 12/12/2026 (D102)
 
