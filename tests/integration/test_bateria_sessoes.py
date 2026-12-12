@@ -66,7 +66,7 @@ async def test_logout_with_only_the_refresh_revokes_the_family(
 
 @pytest.mark.parametrize(
     "refresh",
-    ["lixo", "", f"{uuid.uuid4()}.segredo-que-nao-existe", "a.b.c.d"],
+    ["lixo", "", "00000000-0000-4000-8000-000000000000.segredo-que-nao-existe", "a.b.c.d"],
 )
 async def test_logout_with_unknown_refresh_is_quiet_and_harmless(
     client: AppClient, team: Team, app_sessions: Sessions, refresh: str

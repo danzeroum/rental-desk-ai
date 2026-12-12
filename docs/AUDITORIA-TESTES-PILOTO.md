@@ -40,7 +40,57 @@ enfraquecido, pulado ou adaptado para esconder um problema.
 
 ## 3. Números
 
-<!-- preenchido abaixo -->
+**Testes do backend** (`tests/unit`, `tests/integration` e `tests/system`; o conjunto de ouro
+roda à parte):
+
+| Momento | Testes |
+|---|---|
+| Antes, `main` depois de #50 | 2602 passando, 2 pulados |
+| Depois | 2626 (+24), 2 pulados, 0 falhas |
+
+Os 24 novos vêm desta bateria:
+- 12 dos pilares 1, 2, 4 e 5;
+- 8 do pilar 3 (sessões);
+- 2 do pilar 6 (paridade Flutter);
+- 2 do byte nulo.
+
+**Testes do Flutter:** 252, inalterados (o PR não mexe no app). `flutter test --coverage` dá
+90,2% (4044 de 4483 linhas).
+
+**Cobertura do backend** (linhas, `pytest --cov`):
+
+| Medição | Total |
+|---|---|
+| Antes: sem `greenlet` e sem a bateria | 92,3% de 19.583 instruções |
+| Depois: com `greenlet` e com a bateria | 94,3% de 19.590 instruções |
+
+A maior parte do ganho vem de medir certo (bug 2 abaixo). A bateria acrescenta a cobertura das
+rotas e dos caminhos de erro.
+
+**Módulos das entregas #44–#50:**
+
+| Módulo | Antes | Depois | Linhas ainda descobertas (amostra) |
+|---|---|---|---|
+| `api/app/sessions.py` | 72,4% | 86,7%¹ | rotação com corrida e família já revogada |
+| `api/app/auth.py` | 90,8% | 93,0% | troca de dono do aparelho |
+| `api/app/catalogo.py` | 92,7% | 99,2% | — |
+| `api/app/gestao.py` | 98,2% | 100% | — |
+| `api/app/passagens.py` | 97,6% | 99,2% | — |
+| `api/app/agenda.py` | 93,1% | 97,2% | — |
+| `api/app/stream.py` | 100% | 100% | — |
+| `workers/app_push.py` | 89,4% | 94,1% | erro de credencial do FCM |
+| `workers/conversation_desk.py` | 89,2% | 90,9% | ramos de corrida em reatribuir |
+| `workers/inbound_media.py` | 91,1% | 91,1% | falha de armazenamento no meio do download |
+| `workers/media_purge.py` | 77,8% | 77,8% | erro de disco ao apagar (só log) |
+| `adapters/media_storage.py` | 83,3% | 83,3% | caminhos de erro do sistema de arquivos |
+| `api/webchat.py` | 93,2% | 96,2% | — |
+| `web/routes_conversa.py` | 96,2% | 96,7% | — |
+
+¹ Medido antes dos 8 testes de sessão. `logout_refresh` (linhas 154–169) passou a ser coberto
+por `test_bateria_sessoes.py`.
+
+`media_purge` e `media_storage` ficam abaixo de 85% só em ramos de erro de disco, que apenas
+registram log e seguem. O comportamento principal (apagar no prazo, sem URL pública) tem teste.
 
 ## 4. Bugs encontrados
 
@@ -89,4 +139,12 @@ enfraquecido, pulado ou adaptado para esconder um problema.
 
 ## 6. Veredito
 
-<!-- preenchido abaixo -->
+**PRONTO para o piloto.**
+
+O isolamento entre imobiliárias, os papéis, as regras do WhatsApp (janela, PARAR) e a ausência
+de PII foram provados em todas as rotas das entregas #44–#50.
+
+O único bug de produto achado (byte nulo → 500) está corrigido e coberto.
+
+Os riscos residuais acima dependem de contas externas (FCM, Cloud API, Apple) ou são decisões de
+produto já registradas, não defeitos.
