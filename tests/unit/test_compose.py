@@ -95,3 +95,32 @@ def test_app_env_carries_mobile_app_settings() -> None:
     assert env["PUSH_PROVIDER"] == "${PUSH_PROVIDER:-fake}"
     example = (ROOT / ".env.example").read_text()
     assert all(f"\n{name}=" in example for name in fields)
+
+
+def test_media_lives_in_a_named_volume_for_every_app_service() -> None:
+    """D101: as imagens do chat sobrevivem a `make up --build` (volume nomeado, não a camada
+    do contêiner, que é `read_only`) e a API, o worker e o scheduler veem a mesma pasta."""
+    compose = yaml.safe_load((ROOT / "deploy" / "docker-compose.yml").read_text())
+    target = compose["x-app-env"]["MEDIA_STORAGE_DIR"]
+    assert target == "/var/lib/rentaldesk/media"
+    assert "media" in compose["volumes"]
+    for name in ("app", "worker", "scheduler"):
+        service = compose["services"][name]
+        assert service.get("read_only") is True
+        assert f"media:{target}" in service["volumes"], name
+    dockerfile = (ROOT / "deploy" / "Dockerfile").read_text()
+    assert f"install -d -o app -g app -m 0700 {target}" in dockerfile
+    example = (ROOT / ".env.example").read_text()
+    assert "\nMEDIA_STORAGE_DIR=" in example and "\nMEDIA_RETENTION_DAYS=" in example
+
+
+def test_caddy_accepts_a_full_size_image_upload() -> None:
+    """D101: 5 MB de imagem + o envelope multipart cabem no limite de corpo do Caddy."""
+    import re  # noqa: PLC0415
+
+    from app.domain.media import MAX_BYTES  # noqa: PLC0415
+
+    caddyfile = (ROOT / "deploy" / "Caddyfile").read_text()
+    found = re.search(r"max_size\s+(\d+)MB", caddyfile)
+    assert found, "Caddyfile sem request_body max_size"
+    assert int(found.group(1)) * 1024 * 1024 >= MAX_BYTES + 1024 * 1024

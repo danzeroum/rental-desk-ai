@@ -216,3 +216,22 @@ async def test_fake_gateway_records_and_fails_on_demand() -> None:
     fake.fail_with = GatewayError("bloqueado", retryable=False, status=403)
     with pytest.raises(GatewayError):
         await fake.get_me(TOKEN)
+
+
+async def test_send_photo_is_multipart_with_the_bytes_and_no_url() -> None:
+    """D101: a foto vai como arquivo (multipart `sendPhoto`), nunca como URL nossa."""
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        return httpx2.Response(200, json={"ok": True, "result": {"message_id": 42}})
+
+    content = b"\x89PNG\r\n\x1a\n" + b"p" * 32
+    gw = BotApiGateway(transport=httpx2.MockTransport(handler))
+    assert await gw.send_photo(TOKEN, "900000555", content, "image/png", "Vista") == 42
+    (request,) = seen
+    assert request.url.path.endswith("/sendPhoto")
+    assert request.headers["content-type"].startswith("multipart/form-data")
+    assert content in request.content
+    assert b'name="photo"' in request.content and b"Vista" in request.content
+    assert b"https://" not in request.content.replace(TOKEN.encode(), b"")

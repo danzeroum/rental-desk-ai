@@ -580,3 +580,25 @@ async def test_address_goes_to_the_team_map_never_to_the_lead(
             select(Message.body).where(Message.direction == Direction.OUTBOUND)
         ))  # fmt: skip
     assert bodies and all("Flores" not in (b or "") for b in bodies)
+
+
+async def test_large_valid_photo_goes_through_the_whole_stack(
+    client: AppClient, team: Team, app_sessions: Sessions
+) -> None:
+    """Uma foto real de vários MB (abaixo dos 5 MB) passa pelo FastAPI (multipart), pela
+    limpeza e volta sem metadados: nada no caminho barra upload válido."""
+    import random  # noqa: PLC0415
+
+    noise = random.Random(101).randbytes(1800 * 1800 * 3)  # noqa: S311 - só dados de teste
+    exif = Image.Exif()
+    exif.get_ifd(GPS_IFD).update({1: "S", 2: (23.0, 33.0, 1.0)})
+    buffer = io.BytesIO()
+    Image.frombytes("RGB", (1800, 1800), noise).save(buffer, "JPEG", quality=95, exif=exif)
+    big = buffer.getvalue()
+    assert 3 * 1024 * 1024 < len(big) < media.MAX_BYTES
+    chat = await _assumed_chat(client, app_sessions, team)
+    sent = upload(client, chat.conversation_id, big)
+    assert sent.status_code == 200, sent.text
+    got = client.http.get(sent.json()["image"]["url"], headers=client._headers(None))
+    assert got.status_code == 200 and len(got.content) > 1024 * 1024
+    assert_clean(got.content)
