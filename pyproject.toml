@@ -23,7 +23,7 @@ dependencies = [
     "argon2-cffi>=25.1,<26",
     "segno>=1.6.6,<1.7",
     "python-multipart>=0.0.34,<0.1",
-    "pillow>=12,<13",
+    "pillow>=13,<14",
 ]
 
 [dependency-groups]

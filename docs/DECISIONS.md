@@ -2724,8 +2724,8 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
     três formatos, bomba de descompressão vira erro, teto de 40 MP), aplica a orientação do EXIF
     e **reescreve só os pixels** (JPEG qualidade 88, PNG e WebP). EXIF (GPS, câmera, data), XMP,
     ICC e textos do PNG não sobrevivem; transparência sim. O arquivo que vai para a Meta, para o
-    Telegram e para o disco é o mesmo, já limpo. Dependência nova: **Pillow 12**
-    (`pillow>=12,<13`), a biblioteca de imagem de referência em Python, com rodas prontas para a
+    Telegram e para o disco é o mesmo, já limpo. Dependência nova: **Pillow 13**
+    (`pillow>=13,<14`; a 12.x tem avisos de segurança corrigidos na 13.0), a biblioteca de imagem de referência em Python, com rodas prontas para a
     imagem Docker; alternativas: `exiftool` (binário externo e só remove, não valida) e
     remoção manual de segmentos (não cobre WebP/PNG nem bombas).
   - **Uma só regra de envio:** `Desk.send_image` (`app/workers/conversation_desk.py`), usada pelo
