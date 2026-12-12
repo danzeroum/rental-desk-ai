@@ -1447,6 +1447,54 @@ class DemoServer {
     return m;
   }
 
+  /// D102: imagem do cliente (como o worker faria depois de baixar e limpar). Bytes que não
+  /// são JPEG/PNG/WebP ou passam de 5 MB viram "não recebida"; `bytes == null` é um arquivo que
+  /// o sistema não abre (vídeo, documento…).
+  ChatMessage simulateGuestImage(String conversationId, Uint8List? bytes, {String caption = ''}) {
+    final conv = conversations[conversationId]!;
+    ChatImage? image;
+    String? status;
+    if (bytes != null) {
+      final mime = sniffImage(bytes);
+      status = mime == null || bytes.length > maxImageBytes ? 'not_received' : 'received';
+      if (status == 'received') {
+        final id = newId('img');
+        images[id] = DemoImage(
+          id,
+          conv.tenantId,
+          conv.id,
+          mime!,
+          Uint8List.fromList(bytes),
+          clock().add(imageRetention),
+        );
+        image = ChatImage(
+          id: id,
+          mimeType: mime,
+          sizeBytes: bytes.length,
+          url: '/api/v1/app/midias/$id',
+        );
+      }
+    }
+    final m = ChatMessage(
+      id: newId('msg'),
+      sender: SenderType.lead,
+      text: caption,
+      createdAt: clock(),
+      kind: bytes == null ? 'media' : 'image',
+      image: image,
+      imageStatus: status,
+    );
+    conv
+      ..messages.add(m)
+      ..lastInboundAt = m.createdAt;
+    _emit(conv.tenantId, AppEvent.messageNew, {
+      'conversation_id': conv.id,
+      'message_id': m.id,
+      'from': 'lead',
+    });
+    return m;
+  }
+
   /// Nova passagem: o assistente conversou e chamou a equipe.
   DemoHandoff simulateNewHandoff(String tenantId) {
     final h = seedSimulatedHandoff(this, tenantId);

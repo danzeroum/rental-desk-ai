@@ -66,9 +66,12 @@ async def _channel(request: Request, channel_id: uuid.UUID) -> tuple[uuid.UUID, 
 def _inbound(update: TelegramUpdate, channel_id: uuid.UUID) -> InboundMessage:
     voice = update.unsupported in {"voice", "audio"}
     kind = MessageKind.TEXT if update.text else (MessageKind.AUDIO if voice else MessageKind.OTHER)
+    if update.photo_file_id is not None:
+        kind = MessageKind.IMAGE  # D102: a foto é baixada e limpa pelo worker
     return InboundMessage(
         phone_number_id=TELEGRAM, wa_id="", kind=kind, timestamp=update.timestamp,
         external_id=external_id(channel_id, update.chat_id, update.message_id), text=update.text,
+        media_id=update.photo_file_id,
     )  # fmt: skip
 
 

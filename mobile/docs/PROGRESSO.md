@@ -10,10 +10,24 @@
 | 5 · LGPD no aparelho, PIN, CI | ✅ | assinatura e lojas dependem de contas (`distribuicao.md`) |
 | Push real (FCM) e endurecimento do piloto | ✅ | D099; fallback sem push enquanto não há Firebase |
 | Imagem na conversa, endereço na agenda, prontidão Apple | ✅ | D101; build iOS/macOS é manual no CI (`workflow_dispatch`) |
+| Imagem recebida do cliente na conversa | ✅ | D102; `image_status` e `kind: media` no contrato |
 | Piloto com uma imobiliária | ⏳ | pronto para começar; ativar o push e publicar nas lojas dependem de contas |
 
-Testes: 248 (unidade + telas) + 1 ponta a ponta contra o backend real (pulado sem
+Testes: 252 (unidade + telas) + 1 ponta a ponta contra o backend real (pulado sem
 `E2E_API_BASE_URL`; roda no CI e com `make app-smoke`), `flutter analyze` sem avisos.
+
+## Imagem recebida do cliente — 12/12/2026 (D102)
+
+- A foto que o cliente manda (WhatsApp ou Telegram) aparece no balão dele. O app a busca pelo
+  mesmo `GET /midias/{id}` com Bearer, **só em memória**, e chega pelo `mensagem.nova` quando o
+  servidor termina de baixar e limpar.
+- Avisos no lugar da mídia, com os mesmos textos do servidor (`mediaNotice` em
+  `core/media.dart`): "Recebendo a imagem do cliente…" (`image_status: pending`), "Imagem do
+  cliente não recebida…" (`not_received`) e, para vídeo, documento ou figurinha
+  (`kind: media`), "O cliente mandou um arquivo que o sistema não abre…". Antes era um balão
+  vazio.
+- `ChatMessage.imageStatus`; um servidor antigo, sem o campo, continua funcionando.
+  `DemoServer.simulateGuestImage` simula a chegada.
 
 ## Imagem na conversa e endereço na agenda — 12/12/2026 (D101)
 

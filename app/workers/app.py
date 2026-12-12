@@ -12,6 +12,7 @@ from app.adapters.factory import (
     build_keyring,
     build_llm,
     build_mailer,
+    build_media_storage,
     build_telegram,
     build_transcriber,
 )
@@ -26,8 +27,9 @@ from app.workers.app_push import configure_app_events
 from app.workers.calendar_sync import CalendarSync
 from app.workers.engine import ConversationEngine
 from app.workers.handoffs import HandoffService
+from app.workers.inbound_media import InboundMediaReceiver
 from app.workers.pipeline import ResponsePipeline
-from app.workers.processor import BatchHandler, ConversationProcessor
+from app.workers.processor import BatchHandler, ConversationProcessor, utcnow
 from app.workers.queue import Job
 from app.workers.reminders import MemberCommands, ReminderService
 from app.workers.responder import send_reply
@@ -90,7 +92,12 @@ async def run_worker(
         ),
         telegram=telegram,
         admin_chat_ids=settings.telegram_admin_chat_id_set,
-    )
+        media=InboundMediaReceiver(
+            sessions=sessions, gateway=gateway, keyring=keyring,
+            storage=build_media_storage(settings), clock=utcnow, telegram=telegram,
+            retention_days=settings.media_retention_days,
+        ),
+    )  # fmt: skip
 
     async def send_notice(job: Job) -> None:
         await send_reply(

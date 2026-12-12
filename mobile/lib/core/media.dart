@@ -14,6 +14,29 @@ const maxCaptionLength = 1024;
 /// Aviso no lugar da imagem expurgada pela retenção (90 dias por padrão).
 const purgedImageNotice = 'Imagem removida pela política de retenção';
 
+/// D102: imagem do cliente ainda sendo baixada pelo servidor (o canal manda só a referência).
+const pendingImageNotice = 'Recebendo a imagem do cliente…';
+
+/// D102: a imagem do cliente não chegou (arquivo inválido, acima de 5 MB ou indisponível).
+const notReceivedImageNotice =
+    'Imagem do cliente não recebida: arquivo inválido, acima de 5 MB ou indisponível no canal.';
+
+/// D102: vídeo, documento, figurinha ou localização: o sistema não baixa nem mostra.
+const unsupportedMediaNotice =
+    'O cliente mandou um arquivo que o sistema não abre (vídeo, documento, figurinha ou '
+    'localização). Peça para descrever por texto.';
+
+/// O aviso no lugar da mídia, com as mesmas regras do servidor (`image_status` e `kind`).
+String? mediaNotice({required String kind, String? imageStatus}) {
+  if (kind == 'media') return unsupportedMediaNotice;
+  if (kind != 'image') return null;
+  return switch (imageStatus) {
+    'pending' => pendingImageNotice,
+    'not_received' => notReceivedImageNotice,
+    _ => null,
+  };
+}
+
 /// Tipo pelos primeiros bytes (nunca pela extensão ou pelo que o seletor diz).
 String? sniffImage(Uint8List bytes) {
   bool startsWith(List<int> prefix, [int offset = 0]) {

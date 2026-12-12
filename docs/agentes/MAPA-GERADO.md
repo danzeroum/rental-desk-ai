@@ -254,6 +254,7 @@
 | `app/workers/handoff_views.py` | Leituras de passagem usadas pelo painel e pelo app móvel (D098, D100), na mesma conta. |
 | `app/workers/handoffs.py` | Passagem ao corretor: aviso, assumir, escalonamento, pausa e desfecho (RF10-RF12, RF17, RF19). |
 | `app/workers/health.py` | Coleta da saúde de cada imobiliária (RF23), usada pelo painel do operador e pelos alertas. |
+| `app/workers/inbound_media.py` | Imagem recebida do cliente (D102): baixada pelo worker, limpa e guardada como a enviada. |
 | `app/workers/ingest.py` | Ingestão do webhook: grava as mensagens e agenda o processamento (SPEC, seção 3, passos 1-2). |
 | `app/workers/live_events.py` | Tempo real da equipe (D098, D100): o laço SSE comum ao app (`/api/v1/app/stream`, Bearer) e |
 | `app/workers/live_simulator.py` | Simulador comercial do operador: conversa pelo pipeline real e leitura do "cérebro". |
@@ -524,6 +525,7 @@
 | `tests/unit/test_media_lgpd.py` | D101: imagem no chat. Tipo pelos magic bytes, limite de 5 MB e nenhum metadado no arquivo |
 | `tests/unit/test_messages.py` | — |
 | `tests/unit/test_meta_errors.py` | — |
+| `tests/unit/test_midia_recebida.py` | D102: imagem recebida do cliente — leitura da foto do Telegram, download pela Bot API sem |
 | `tests/unit/test_navegacao.py` | D072: vocabulário do segmento, contagem do Início no menu e rótulos do modo suporte. |
 | `tests/unit/test_onboarding.py` | — |
 | `tests/unit/test_openai_compatible_llm.py` | D077: cliente openai_compatible (Maritaca) com transporte simulado: nada sai para a rede. |
@@ -580,6 +582,7 @@
 | `tests/integration/test_live_simulator.py` | Simulador comercial do operador (`/operador/simulador`): acesso, pipeline real, saída |
 | `tests/integration/test_marca_balcao_certo.py` | Fase 1 do redesenho (D070): marca e casca nova nas telas de acesso, públicas e do painel, |
 | `tests/integration/test_marca_v3.py` | Marca v3 do Assistente Certo (D088): ativos sem estilo nem script (CSP), macro `marca()` na |
+| `tests/integration/test_midia_recebida.py` | D102: imagem recebida do cliente (WhatsApp e Telegram), do webhook ao disco. |
 | `tests/integration/test_migrations.py` | Migrações: modelos e banco sem divergência; ida e volta limpas. |
 | `tests/integration/test_modalities.py` | Modalidades (D052) ponta a ponta: demo de venda e locação anual, simulador do operador, |
 | `tests/integration/test_navegacao_areas.py` | Fase 3 do redesenho (D072): barra lateral por áreas com contagens, barra inferior no celular, |

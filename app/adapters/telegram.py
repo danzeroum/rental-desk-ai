@@ -36,6 +36,9 @@ UNSUPPORTED_KINDS: Final = (
     "contact",
 )  # fmt: skip
 ALLOWED_UPDATES: Final = ("message",)
+MAX_PHOTO_BYTES: Final = 5 * 1024 * 1024
+"""D102: foto recebida acima disto nem é baixada (o mesmo teto da imagem enviada)."""
+MAX_FILE_PATH: Final = 300
 
 Sleep = Callable[[float], Awaitable[None]]
 
@@ -57,10 +60,24 @@ class TelegramUpdate:
     """Lido do Telegram, mas não guardado (só o primeiro nome vira `profile_name`)."""
     unsupported: str | None = None
     """Tipo que o assistente não lê (foto, voz…): responde pedindo texto."""
+    photo_file_id: str | None = field(default=None, repr=False)
+    """D102: a maior versão da foto que cabe em 5 MB; a legenda vem em `text`."""
 
 
 def _int(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _photo_file_id(photo: Any) -> str | None:
+    """A maior versão da foto (`PhotoSize`) dentro do teto; sem tamanho informado, a última."""
+    if not isinstance(photo, list):
+        return None
+    sizes = [p for p in photo if isinstance(p, Mapping) and isinstance(p.get("file_id"), str)]
+    fitting = [p for p in sizes if (_int(p.get("file_size")) or 0) <= MAX_PHOTO_BYTES]
+    if not fitting:
+        return None
+    best = max(fitting, key=lambda p: (_int(p.get("width")) or 0) * (_int(p.get("height")) or 0))
+    return str(best["file_id"])
 
 
 def parse_update(payload: Mapping[str, Any]) -> TelegramUpdate | None:
@@ -83,10 +100,13 @@ def parse_update(payload: Mapping[str, Any]) -> TelegramUpdate | None:
     if chat_id is None or message_id is None or date is None:
         return None
     text = message.get("text")
+    if text is None and "photo" in message:
+        text = message.get("caption")
     text = text.strip() if isinstance(text, str) else None
     if text and text.split("@", 1)[0].split(" ", 1)[0].lower() == START_COMMAND:
         text = START_COMMAND  # sem parâmetro (link de convite): o motor dá as boas-vindas, D062
     unsupported = None if text else next((k for k in UNSUPPORTED_KINDS if k in message), "other")
+    photo_file_id = _photo_file_id(message.get("photo"))
     first_name = sender.get("first_name")
     username = sender.get("username")
     return TelegramUpdate(
@@ -94,6 +114,7 @@ def parse_update(payload: Mapping[str, Any]) -> TelegramUpdate | None:
         timestamp=datetime.fromtimestamp(date, tz=UTC), text=text or None,
         first_name=first_name[:120] if isinstance(first_name, str) else None,
         username=username if isinstance(username, str) else None, unsupported=unsupported,
+        photo_file_id=photo_file_id,
     )  # fmt: skip
 
 
@@ -188,6 +209,10 @@ class TelegramGateway(Protocol):
         self, token: str, chat_id: int, content: bytes, mime_type: str, caption: str | None
     ) -> int:
         """D101: foto (já sem metadados) com legenda opcional; devolve o `message_id`."""
+        ...
+
+    async def download_file(self, token: str, file_id: str) -> bytes:
+        """D102: os bytes de um arquivo recebido (`getFile` + download), até 5 MB."""
         ...
 
 
@@ -305,6 +330,33 @@ class BotApiGateway:
         )
         return int(result["message_id"]) if isinstance(result, dict) else 0
 
+    async def download_file(self, token: str, file_id: str) -> bytes:
+        result = await self._call(token, "getFile", {"file_id": file_id})
+        path = result.get("file_path") if isinstance(result, dict) else None
+        if not isinstance(path, str) or not path or len(path) > MAX_FILE_PATH or ".." in path:
+            raise GatewayError("Telegram não devolveu o caminho do arquivo", retryable=False)
+        if (_int(result.get("file_size")) or 0) > MAX_PHOTO_BYTES:
+            raise GatewayError("arquivo grande demais", retryable=False)
+        url = f"{self._base_url}/file/bot{token}/{path}"
+        try:
+            async with httpx2.AsyncClient(
+                transport=self._transport, timeout=self._timeout
+            ) as client:
+                response = await client.get(url)
+        except httpx2.TransportError as exc:
+            raise GatewayError(
+                f"falha de rede no download: {type(exc).__name__}", retryable=True
+            ) from None
+        if response.status_code >= 400:  # noqa: PLR2004
+            raise GatewayError(
+                f"Telegram respondeu {response.status_code} no download",
+                retryable=response.status_code in RETRYABLE_STATUS,
+                status=response.status_code,
+            )
+        if len(response.content) > MAX_PHOTO_BYTES:
+            raise GatewayError("arquivo grande demais", retryable=False)
+        return response.content
+
 
 # --- Dublê ------------------------------------------------------------------------------
 
@@ -327,6 +379,8 @@ class FakeTelegramGateway:
     fail_with: GatewayError | None = None
     bots: dict[str, BotInfo] = field(default_factory=dict, repr=False)
     """Token → bot (para testes com mais de uma imobiliária); sem entrada, `bot`."""
+    files: dict[str, bytes] = field(default_factory=dict, repr=False)
+    """`file_id` → bytes (D102), para a foto recebida."""
     _next_id: int = 100
 
     def _check(self) -> None:
@@ -358,6 +412,12 @@ class FakeTelegramGateway:
         self.sent.append(SentTelegram(token, chat_id, caption or "", content))
         self._next_id += 1
         return self._next_id
+
+    async def download_file(self, token: str, file_id: str) -> bytes:
+        self._check()
+        if file_id not in self.files:
+            raise GatewayError("arquivo não encontrado", retryable=False, status=400)
+        return self.files[file_id]
 
     def texts_to(self, chat_id: int) -> list[str]:
         return [s.text for s in self.sent if s.chat_id == chat_id and s.photo is None]

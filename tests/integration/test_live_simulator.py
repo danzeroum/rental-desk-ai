@@ -65,8 +65,9 @@ class Worker:
     qualquer tentativa de envio: no simulador, nenhuma pode acontecer."""
 
     def __init__(
-        self, app: Sessions, redis: Redis, keyring: Keyring, llm: Any = None, telegram: Any = None
-    ) -> None:
+        self, app: Sessions, redis: Redis, keyring: Keyring, llm: Any = None, telegram: Any = None,
+        media: Any = None,
+    ) -> None:  # fmt: skip
         self.queue, self.gateway = WorkQueue(redis), FakeWhatsAppGateway()
         handoffs = HandoffService(
             sessions=app, gateway=self.gateway, keyring=keyring, mailer=FakeMailer(),
@@ -80,7 +81,7 @@ class Worker:
         self.processor = ConversationProcessor(
             sessions=app, queue=self.queue, gateway=self.gateway, transcriber=FakeTranscriber(),
             keyring=keyring, handler=pipeline, members=handoffs, clock=lambda: NOW,
-            telegram=telegram,
+            telegram=telegram, media=media,
         )  # fmt: skip
 
     async def drain(self) -> int:

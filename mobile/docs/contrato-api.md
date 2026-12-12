@@ -97,13 +97,22 @@ outcome?, notes?, opted_out, unread_count, option? {code, title, estimate_label}
 can_set_outcome, can_reply, simulated`.
 
 `ChatMessage`: `id, sender_type (lead|assistant|agent|system), text, created_at, kind
-(text|template|image), image? {id, mime_type, size_bytes, url, expired}, sender_name?,
+(text|template|image|media), image? {id, mime_type, size_bytes, url, expired},
+image_status? (received|pending|not_received), sender_name?,
 delivery_status? (pending|sent|delivered|read|failed|simulated), delivery_error?,
 via_business_app`.
 
 `image` (D101) só vem em `kind: image`; `text` é a legenda (pode ser vazia). `url` é o caminho
 de `GET /midias/{id}` (relativo à base da API, sempre com o Bearer). `expired: true` = removida
 pela retenção: o app mostra "Imagem removida pela política de retenção" e não busca os bytes.
+
+D102, imagem **do cliente** (WhatsApp ou Telegram): o servidor baixa pela API oficial, tira
+EXIF/GPS e guarda com a mesma retenção; ela chega como `kind: image` igual à da equipe.
+`image_status` (só em `kind: image`): `received` (há `image`), `pending` (o worker ainda está
+baixando; chega `mensagem.nova` de novo quando termina) ou `not_received` (arquivo inválido,
+acima de 5 MB ou indisponível no canal; não há `image`). `kind: media` = vídeo, documento,
+figurinha ou localização: o sistema não baixa nem mostra, e o app exibe só o aviso. A
+referência da mídia no canal nunca sai do servidor.
 
 `ConversationDetail`: `id, channel, status, guest_name, whatsapp_window, handoff?, muted_until?,
 guest_contact?, opted_out, can_reply, reply_block_reason?`.

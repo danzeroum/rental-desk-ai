@@ -30,9 +30,48 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Fase 0 do app móvel · API `/api/v1/app/*` (D098) | ✅ concluído | PR próprio | entra na próxima versão |
 | Push real (FCM) e endurecimento do piloto (D099) | ✅ concluído (ativação depende do projeto Firebase) | PR próprio | entra na próxima versão |
 | Chat embutido nas Passagens do painel, com SSE (D100) | ✅ concluído | PR próprio | entra na próxima versão |
+| Imagem enviada no chat com LGPD e endereço privado do imóvel (D101) | ✅ concluído | danzeroum/rental-desk-ai#49 | entra na próxima versão |
+| Imagem recebida do cliente com LGPD (D102) | ✅ concluído | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Imagem recebida do cliente (D102) — 12/12/2026
+
+### Entregue
+- `app/workers/inbound_media.py` (`InboundMediaReceiver`): o worker baixa a foto do cliente
+  pela API oficial, logo depois de reservar o lote. No WhatsApp usa o `fetch_media` da Cloud
+  API; no Telegram, `getFile` + download (`BotApiGateway.download_file`, sem vazar o token).
+  - Limpa com o mesmo `domain.media.sanitize` da D101 e grava no `MediaStorage` em
+    `conversation_media`, sem migração nova.
+  - Apaga `media_ref` na mesma transação e grava `audit_log` sem PII.
+  - Recusada ou indisponível: nada vai para o disco e o motivo vai para a trilha.
+  - Imobiliária suspensa ou cancelada: não baixa.
+- Telegram: a foto deixa de ser ignorada. O webhook grava `kind=image`, a legenda vira texto e
+  a maior versão até 5 MB é escolhida.
+- Painel e app mostram a imagem do cliente na conversa. Mostram também os avisos "Recebendo a
+  imagem…", "não recebida" e "arquivo que o sistema não abre" (vídeo, documento, figurinha),
+  no lugar do balão vazio.
+  - Contrato: `kind: media` e `image_status`.
+  - Flutter: modelo, aviso no balão e `DemoServer.simulateGuestImage`.
+
+### Verificado
+- `tests/integration/test_midia_recebida.py` (8):
+  - foto do WhatsApp com GPS chega limpa, arquivo 0600, retenção, trilha sem telefone, legenda
+    ou id da Meta, e FORCE RLS entre imobiliárias;
+  - PDF disfarçado, acima de 5 MB e indisponível na Meta não chegam ao disco;
+  - suspensa não baixa;
+  - reentrega guarda uma vez só;
+  - foto do Telegram;
+  - erro 500 da Meta registrado sem a referência.
+- `tests/unit/test_midia_recebida.py` (12): leitura da foto do Telegram, download recusando
+  caminho com `..` ou arquivo grande, erros sem o token, e o mesmo aviso no JSON do app e na
+  linha do tempo do painel.
+- App: `mobile/test/widget/midia_recebida_test.dart` (4).
+
+### Fica de fora
+- Voz no Telegram, vídeo e documento.
+- Anexo no chat do site.
 
 ## Chat embutido nas Passagens do painel (D100) — 12/12/2026
 

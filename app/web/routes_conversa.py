@@ -102,7 +102,18 @@ def _timeline_item(
         "failed": message.delivery_status == "failed", "error": message.delivery_error,
         "simulated": message.delivery_status == "simulated",
         "image": _image(record),
+        "notice": _media_notice(message, record),
     }  # fmt: skip
+
+
+def _media_notice(message: Message, record: ConversationMedia | None) -> str | None:
+    """D102: imagem do cliente ainda baixando ou não recebida; arquivo que o sistema não abre."""
+    if message.kind == MessageKind.OTHER.value:
+        return media.UNSUPPORTED_MEDIA_NOTICE
+    if message.kind != MessageKind.IMAGE.value:
+        return None
+    status = media.image_status(stored=record is not None, channel_ref=bool(message.media_ref))
+    return media.image_notice(status)
 
 
 async def _team(ctx: TenantContext) -> list[tuple[uuid.UUID, str]]:
