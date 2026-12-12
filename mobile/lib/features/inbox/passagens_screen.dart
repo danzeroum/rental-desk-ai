@@ -3,6 +3,9 @@
 /// à direita (master-detail, estilo WhatsApp Desktop).
 library;
 
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -102,7 +105,9 @@ class _HandoffList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final filter = ref.watch(handoffFilterProvider);
+    final local = ref.watch(handoffLocalFilterProvider);
     final page = ref.watch(handoffPageProvider);
+    final shown = [...?page.value?.items.where(local.matches)];
     final readOnly = ref.watch(meProvider)?.readOnly ?? true;
     final counts = page.value?.counts;
     return Scaffold(
@@ -132,12 +137,30 @@ class _HandoffList extends ConsumerWidget {
               ),
             ),
           ),
+          const _LocalFilters(),
           if (page.isLoading && page.hasValue) const LinearProgressIndicator(minHeight: 2),
           Expanded(
             child: switch (page) {
               AsyncValue(:final value?) => RefreshIndicator(
                 onRefresh: () => ref.refresh(handoffPageProvider.future),
-                child: value.items.isEmpty
+                child: value.items.isNotEmpty && shown.isEmpty
+                    ? ListView(
+                        children: [
+                          const EmptyState(
+                            icon: Icons.filter_alt_off_outlined,
+                            title: 'Nenhuma passagem com esse filtro',
+                            hint: 'Troque a busca ou os filtros acima.',
+                          ),
+                          Center(
+                            child: TextButton(
+                              key: const Key('limpar-filtros'),
+                              onPressed: ref.read(handoffLocalFilterProvider.notifier).clear,
+                              child: const Text('Limpar filtros'),
+                            ),
+                          ),
+                        ],
+                      )
+                    : value.items.isEmpty
                     ? ListView(
                         children: [
                           EmptyState(
@@ -152,10 +175,10 @@ class _HandoffList extends ConsumerWidget {
                       )
                     : ListView.separated(
                         padding: const EdgeInsets.all(Esp.e4),
-                        itemCount: value.items.length,
+                        itemCount: shown.length,
                         separatorBuilder: (_, _) => const SizedBox(height: Esp.e3),
                         itemBuilder: (_, i) {
-                          final h = value.items[i];
+                          final h = shown[i];
                           return HandoffCard(
                             handoff: h,
                             selected: h.conversationId == selectedConversationId,
@@ -169,8 +192,90 @@ class _HandoffList extends ConsumerWidget {
                 error: error,
                 onRetry: () => ref.invalidate(handoffPageProvider),
               ),
-              _ => const Center(child: CircularProgressIndicator()),
+              _ => const SkeletonList(),
             },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Busca local e filtros rápidos por canal e "Só minhas".
+class _LocalFilters extends ConsumerStatefulWidget {
+  const _LocalFilters();
+  @override
+  ConsumerState<_LocalFilters> createState() => _LocalFiltersState();
+}
+
+class _LocalFiltersState extends ConsumerState<_LocalFilters> {
+  late final _search = TextEditingController(text: ref.read(handoffLocalFilterProvider).text);
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final f = ref.watch(handoffLocalFilterProvider);
+    final ctrl = ref.read(handoffLocalFilterProvider.notifier);
+    ref.listen(handoffLocalFilterProvider, (_, next) {
+      if (next.text != _search.text) _search.text = next.text;
+    });
+    void haptic() => unawaited(HapticFeedback.selectionClick());
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Esp.e4, 0, Esp.e4, Esp.e2),
+      child: Column(
+        children: [
+          TextField(
+            key: const Key('busca-passagens'),
+            controller: _search,
+            onChanged: ctrl.search,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              isDense: true,
+              prefixIcon: const Icon(Icons.search),
+              hintText: 'Buscar por cliente, assunto ou código',
+              suffixIcon: f.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Limpar busca',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => ctrl.search(''),
+                    ),
+            ),
+          ),
+          const SizedBox(height: Esp.e2),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                FilterChip(
+                  key: const Key('filtro-minhas'),
+                  label: const Text('Só minhas'),
+                  selected: f.mineOnly,
+                  onSelected: (_) {
+                    haptic();
+                    ctrl.toggleMine();
+                  },
+                ),
+                for (final c in Channel.values) ...[
+                  const SizedBox(width: Esp.e2),
+                  FilterChip(
+                    key: Key('filtro-canal-${c.name}'),
+                    avatar: Icon(channelIcon(c), size: 18),
+                    label: Text(c.label),
+                    selected: f.channels.contains(c),
+                    onSelected: (_) {
+                      haptic();
+                      ctrl.toggleChannel(c);
+                    },
+                  ),
+                ],
+              ],
+            ),
           ),
         ],
       ),

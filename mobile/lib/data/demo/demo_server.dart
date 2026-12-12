@@ -1505,6 +1505,9 @@ class DemoServer {
     return h;
   }
 
+  /// Demonstra a queda da ligação em tempo real (a faixa "Tentar agora" aparece no app).
+  void simulateLinkDrop(String tenantId) => _emit(tenantId, AppEvent.linkDown, const {});
+
   void setTenantStatus(String tenantId, TenantStatus status) {
     tenants[tenantId]!.status = status;
     _emit(tenantId, AppEvent.tenantStatus, {'status': status.name});

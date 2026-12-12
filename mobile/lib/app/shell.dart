@@ -128,6 +128,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
 
     final body = Column(
       children: [
+        const _LinkBar(),
         ...banners,
         Expanded(child: widget.shell),
       ],
@@ -194,6 +195,33 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
           ),
           Expanded(child: SafeArea(left: false, child: body)),
         ],
+      ),
+    );
+  }
+}
+
+/// Faixa fina quando o tempo real caiu: o app segue funcionando (puxar para atualizar), mas as
+/// novidades não chegam sozinhas até reconectar. "Tentar agora" reconecta na hora.
+class _LinkBar extends ConsumerWidget {
+  const _LinkBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hub = ref.watch(realtimeProvider);
+    return ValueListenableBuilder<LinkStatus>(
+      valueListenable: hub.status,
+      builder: (context, status, _) => AnimatedSize(
+        duration: const Duration(milliseconds: 200),
+        child: status == LinkStatus.online
+            ? const SizedBox(width: double.infinity)
+            : Aviso(
+                key: const Key('faixa-conexao'),
+                dense: true,
+                icon: Icons.cloud_off_outlined,
+                text: 'Sem conexão em tempo real. Tentando de novo…',
+                action: 'Tentar agora',
+                onAction: hub.retryNow,
+              ),
       ),
     );
   }

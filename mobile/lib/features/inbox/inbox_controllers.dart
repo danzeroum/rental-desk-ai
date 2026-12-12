@@ -13,6 +13,7 @@ import '../../app/realtime.dart';
 import '../../core/errors.dart';
 import '../../data/app_api.dart';
 import '../../data/models.dart';
+import '../auth/auth_controller.dart';
 
 // ------------------------------------------------------------------ lista
 
@@ -31,6 +32,7 @@ const _listEvents = {
   AppEvent.handoffUpdated,
   AppEvent.messageNew,
   AppEvent.tenantStatus,
+  AppEvent.resync,
 };
 
 final handoffPageProvider = FutureProvider<HandoffPage>((ref) async {
@@ -44,10 +46,103 @@ final handoffPageProvider = FutureProvider<HandoffPage>((ref) async {
   return ref.watch(apiProvider).handoffs(filter);
 });
 
+/// Busca e filtros locais da lista (não vão ao servidor: filtram o que já chegou).
+class HandoffLocalFilter {
+  const HandoffLocalFilter({this.text = '', this.channels = const {}, this.mineOnly = false});
+  final String text;
+  final Set<Channel> channels;
+  final bool mineOnly;
+
+  bool get active => text.trim().isNotEmpty || channels.isNotEmpty || mineOnly;
+
+  bool matches(Handoff h) {
+    if (mineOnly && !h.assumedByMe) return false;
+    if (channels.isNotEmpty && !channels.contains(h.channel)) return false;
+    final q = fold(text.trim());
+    if (q.isEmpty) return true;
+    final haystack = fold(
+      [h.summary, h.guestName, h.reasonLabel, ?h.option?.code, ?h.option?.title].join(' '),
+    );
+    return q.split(RegExp(r'\s+')).every(haystack.contains);
+  }
+
+  HandoffLocalFilter copyWith({String? text, Set<Channel>? channels, bool? mineOnly}) =>
+      HandoffLocalFilter(
+        text: text ?? this.text,
+        channels: channels ?? this.channels,
+        mineOnly: mineOnly ?? this.mineOnly,
+      );
+}
+
+/// Minúsculas e sem acento: "São" acha "sao".
+String fold(String s) {
+  const from = 'áàâãäéèêëíìîïóòôõöúùûüçñ';
+  const to = 'aaaaaeeeeiiiiooooouuuucn';
+  final lower = s.toLowerCase();
+  final out = StringBuffer();
+  for (final ch in lower.split('')) {
+    final i = from.indexOf(ch);
+    out.write(i < 0 ? ch : to[i]);
+  }
+  return out.toString();
+}
+
+class HandoffLocalFilterController extends Notifier<HandoffLocalFilter> {
+  @override
+  HandoffLocalFilter build() => const HandoffLocalFilter();
+  void search(String text) => state = state.copyWith(text: text);
+  void toggleChannel(Channel c) {
+    final next = {...state.channels};
+    if (!next.remove(c)) next.add(c);
+    state = state.copyWith(channels: next);
+  }
+
+  void toggleMine() => state = state.copyWith(mineOnly: !state.mineOnly);
+  void clear() => state = const HandoffLocalFilter();
+}
+
+final handoffLocalFilterProvider =
+    NotifierProvider<HandoffLocalFilterController, HandoffLocalFilter>(
+      HandoffLocalFilterController.new,
+    );
+
 /// Passagens abertas (selo na navegação).
 final openCountProvider = Provider<int>((ref) {
   return ref.watch(handoffPageProvider).value?.counts.abertas ?? 0;
 });
+
+// ------------------------------------------------------------------ rascunhos
+
+/// Rascunho por conversa, **só em memória** (LGPD: nada do cliente vai para disco). Some ao
+/// sair da conta ou trocar de imobiliária; sobrevive a trocar de conversa e voltar.
+class DraftsController extends Notifier<Map<String, String>> {
+  @override
+  Map<String, String> build() {
+    ref.listen<AuthState>(authControllerProvider, (prev, next) {
+      final sameTenant =
+          prev is SignedIn && next is SignedIn && prev.me.tenant.id == next.me.tenant.id;
+      if (!sameTenant && state.isNotEmpty) state = const {};
+    });
+    return const {};
+  }
+
+  String of(String conversationId) => state[conversationId] ?? '';
+
+  void save(String conversationId, String text) {
+    if (text.trim().isEmpty) return clear(conversationId);
+    if (state[conversationId] == text) return;
+    state = {...state, conversationId: text};
+  }
+
+  void clear(String conversationId) {
+    if (!state.containsKey(conversationId)) return;
+    state = {...state}..remove(conversationId);
+  }
+}
+
+final draftsProvider = NotifierProvider<DraftsController, Map<String, String>>(
+  DraftsController.new,
+);
 
 // ------------------------------------------------------------------ conversa
 
@@ -115,6 +210,7 @@ class ConversationController extends AsyncNotifier<ConversationView> {
         .watch(realtimeProvider)
         .stream
         .where((e) {
+          if (RealtimeHub.wantsReload(e)) return true;
           return e.conversationId == conversationId &&
               (e.type == AppEvent.messageNew || e.type == AppEvent.handoffUpdated);
         })

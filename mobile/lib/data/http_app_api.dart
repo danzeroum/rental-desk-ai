@@ -496,6 +496,7 @@ class HttpAppApi implements AppApi {
             cancelToken: cancel,
           );
           attempt = 0;
+          controller.add(const AppEvent(AppEvent.linkUp, {}));
           await for (final ev
               in res.data!.stream
                   .cast<List<int>>()
@@ -512,6 +513,7 @@ class HttpAppApi implements AppApi {
           AppLog.event('stream_reconectando', {'tentativa': attempt});
         }
         if (!active) break;
+        controller.add(const AppEvent(AppEvent.linkDown, {}));
         attempt++;
         await Future<void>.delayed(Duration(seconds: min(30, 1 << min(attempt, 5))));
       }

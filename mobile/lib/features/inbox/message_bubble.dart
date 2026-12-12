@@ -3,8 +3,7 @@
 /// equipe (à direita, navy com nome) e sistema (centralizado, discreto).
 library;
 
-import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -177,14 +176,18 @@ class ChatImageView extends ConsumerWidget {
     }
     final bytes = ref.watch(chatImageProvider(image.id));
     return switch (bytes) {
-      AsyncValue(value: final data?) => GestureDetector(
-        key: Key('imagem-${image.id}'),
-        onTap: () => _open(context, data),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(Esp.rMd),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: _size, maxWidth: _size),
-            child: Image.memory(data, fit: BoxFit.cover, gaplessPlayback: true),
+      AsyncValue(value: final data?) => Semantics(
+        button: true,
+        label: 'Abrir imagem em tela cheia',
+        child: GestureDetector(
+          key: Key('imagem-${image.id}'),
+          onTap: () => showImageViewer(context, data),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(Esp.rMd),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: _size, maxWidth: _size),
+              child: Image.memory(data, fit: BoxFit.cover, gaplessPlayback: true),
+            ),
           ),
         ),
       ),
@@ -210,28 +213,56 @@ class ChatImageView extends ConsumerWidget {
       ),
     };
   }
+}
 
-  void _open(BuildContext context, Uint8List data) => showDialog<void>(
-    context: context,
-    builder: (_) => Dialog(
-      insetPadding: const EdgeInsets.all(Esp.e3),
-      child: Stack(
-        children: [
-          InteractiveViewer(child: Image.memory(data)),
-          Positioned(
-            top: 4,
-            right: 4,
-            child: IconButton.filledTonal(
-              tooltip: 'Fechar',
-              icon: const Icon(Icons.close),
-              onPressed: () => Navigator.of(context).pop(),
+/// Imagem em tela cheia, com pinça/rolagem para ampliar. Fecha no X, no Esc ou no voltar.
+/// Os bytes já estão em memória: nada é gravado em disco (D101).
+Future<void> showImageViewer(BuildContext context, Uint8List data) => showDialog<void>(
+  context: context,
+  barrierColor: Colors.black,
+  builder: (dialog) => CallbackShortcuts(
+    bindings: {const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(dialog).pop()},
+    child: Focus(
+      autofocus: true,
+      child: Dialog.fullscreen(
+        key: const Key('visualizador-imagem'),
+        backgroundColor: Colors.black,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: InteractiveViewer(
+                minScale: 1,
+                maxScale: 5,
+                child: Center(
+                  child: Semantics(
+                    image: true,
+                    label: 'Imagem da conversa',
+                    child: Image.memory(data, fit: BoxFit.contain),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ],
+            Positioned(
+              top: 0,
+              right: 0,
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(Esp.e2),
+                  child: IconButton.filledTonal(
+                    key: const Key('fechar-imagem'),
+                    tooltip: 'Fechar (Esc)',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(dialog).pop(),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
-  );
-}
+  ),
+);
 
 class _ImageNotice extends StatelessWidget {
   const _ImageNotice(this.text, this.fg, {super.key});

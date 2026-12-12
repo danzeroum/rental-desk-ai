@@ -278,3 +278,50 @@ class Readable extends StatelessWidget {
     ),
   );
 }
+
+/// Esqueleto de carregamento: cartões cinza no lugar da lista, sem dado nenhum (evita a tela
+/// "pulando" quando a lista chega). Leitores de tela ouvem só "Carregando".
+class SkeletonList extends StatelessWidget {
+  const SkeletonList({super.key, this.count = 4, this.lines = 3});
+  final int count, lines;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.farol;
+    Widget bar(double widthFactor) => FractionallySizedBox(
+      alignment: Alignment.centerLeft,
+      widthFactor: widthFactor,
+      child: Container(
+        height: 12,
+        margin: const EdgeInsets.only(bottom: Esp.e2),
+        decoration: BoxDecoration(
+          color: t.superficie2,
+          borderRadius: BorderRadius.circular(Esp.rSm),
+        ),
+      ),
+    );
+    return Semantics(
+      key: const Key('esqueleto'),
+      label: 'Carregando',
+      liveRegion: true,
+      child: ExcludeSemantics(
+        child: ListView.separated(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(Esp.e4),
+          itemCount: count,
+          separatorBuilder: (_, _) => const SizedBox(height: Esp.e3),
+          itemBuilder: (_, _) => Container(
+            padding: const EdgeInsets.all(Esp.e4),
+            decoration: BoxDecoration(
+              border: Border.all(color: t.borda),
+              borderRadius: BorderRadius.circular(Esp.rLg),
+            ),
+            child: Column(
+              children: [for (var i = 0; i < lines; i++) bar(i == 0 ? .45 : (i.isOdd ? .9 : .7))],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

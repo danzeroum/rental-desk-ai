@@ -1082,6 +1082,16 @@ class AppEvent {
   static const visitUpdated = 'visita.atualizada';
   static const sessionRevoked = 'sessao.revogada';
 
+  /// Estado da ligação em tempo real, gerado pelo próprio cliente (não vem do servidor):
+  /// conectou (ou reconectou), caiu e está tentando de novo.
+  static const linkUp = 'conexao.aberta';
+  static const linkDown = 'conexao.caiu';
+
+  /// Repassado às telas quando a ligação volta: relê o que pode ter mudado no intervalo.
+  static const resync = 'conexao.retomada';
+
+  bool get isLink => type == linkUp || type == linkDown;
+
   String? get handoffId => data['handoff_id'] as String?;
   String? get conversationId => data['conversation_id'] as String?;
 }

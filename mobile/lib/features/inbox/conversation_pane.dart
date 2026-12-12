@@ -2,7 +2,9 @@
 /// Assumir, janela de 24 h do WhatsApp, envio, ficha de imóvel, desfecho e devolver à IA.
 library;
 
-import 'dart:typed_data';
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +22,7 @@ import '../auth/auth_controller.dart';
 import 'conversation_sheets.dart';
 import 'inbox_controllers.dart';
 import 'message_bubble.dart';
+import 'quick_replies.dart';
 
 /// Tela cheia (celular) para `/conversa/:id`.
 class ConversationScreen extends StatelessWidget {
@@ -69,7 +72,7 @@ class ConversationPane extends ConsumerWidget {
             );
           }
         case _MenuAction.card:
-          final code = await showPropertyPicker(context);
+          final code = await showPropertyPicker(context, interest: [?h?.option]);
           if (code != null && context.mounted) {
             await _run(context, () => ctrl.sendPropertyCard(code), ok: 'Ficha $code enviada.');
           }
@@ -164,7 +167,7 @@ class ConversationPane extends ConsumerWidget {
           error: error,
           onRetry: () => ref.invalidate(provider),
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const SkeletonList(count: 5, lines: 2),
       },
     );
   }
@@ -204,21 +207,10 @@ class _Body extends ConsumerWidget {
         if (d.window.applies && h?.status == HandoffStatus.assumed) _WindowBanner(d.window, now),
         if (h != null) _SummaryHeader(handoff: h, contact: d.guestContact),
         Expanded(
-          child: ListView.builder(
-            reverse: true,
-            padding: const EdgeInsets.symmetric(horizontal: Esp.e3, vertical: Esp.e3),
-            itemCount: items.length + (view.hasMore ? 1 : 0),
-            itemBuilder: (_, i) {
-              if (i == items.length) {
-                return Center(
-                  child: TextButton(
-                    onPressed: () => run(context, ctrl.loadOlder),
-                    child: const Text('Ver mensagens anteriores'),
-                  ),
-                );
-              }
-              return items[items.length - 1 - i];
-            },
+          child: _TimelineList(
+            items: items,
+            hasMore: view.hasMore,
+            onOlder: () => run(context, ctrl.loadOlder),
           ),
         ),
         _BottomBar(view: view, conversationId: conversationId, run: run),
@@ -248,6 +240,80 @@ class _Body extends ConsumerWidget {
       );
     }
     return out;
+  }
+}
+
+/// Linha do tempo de baixo para cima, com "Ir para o fim" quando a pessoa rolou para cima
+/// (mensagens antigas) e uma nova chega ou ela quer voltar.
+class _TimelineList extends StatefulWidget {
+  const _TimelineList({required this.items, required this.hasMore, required this.onOlder});
+  final List<Widget> items;
+  final bool hasMore;
+  final VoidCallback onOlder;
+
+  @override
+  State<_TimelineList> createState() => _TimelineListState();
+}
+
+class _TimelineListState extends State<_TimelineList> {
+  static const _showAfter = 320.0;
+  final _scroll = ScrollController();
+  bool _away = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final away = _scroll.hasClients && _scroll.offset > _showAfter;
+      if (away != _away) setState(() => _away = away);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _toEnd() =>
+      _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.items;
+    return Stack(
+      children: [
+        ListView.builder(
+          controller: _scroll,
+          reverse: true,
+          padding: const EdgeInsets.symmetric(horizontal: Esp.e3, vertical: Esp.e3),
+          itemCount: items.length + (widget.hasMore ? 1 : 0),
+          itemBuilder: (_, i) {
+            if (i == items.length) {
+              return Center(
+                child: TextButton(
+                  onPressed: widget.onOlder,
+                  child: const Text('Ver mensagens anteriores'),
+                ),
+              );
+            }
+            return items[items.length - 1 - i];
+          },
+        ),
+        if (_away)
+          Positioned(
+            right: Esp.e4,
+            bottom: Esp.e4,
+            child: FloatingActionButton.small(
+              key: const Key('ir-para-o-fim'),
+              heroTag: null,
+              tooltip: 'Ir para o fim',
+              onPressed: _toEnd,
+              child: const Icon(Icons.keyboard_double_arrow_down),
+            ),
+          ),
+      ],
+    );
   }
 }
 
@@ -333,22 +399,66 @@ class _BottomBar extends ConsumerStatefulWidget {
 }
 
 class _BottomBarState extends ConsumerState<_BottomBar> {
-  final _text = TextEditingController();
+  late final _text = TextEditingController(
+    text: ref.read(draftsProvider.notifier).of(widget.conversationId),
+  );
+  late final _focus = FocusNode(onKeyEvent: _onKey);
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    _text.addListener(_keepDraft);
+  }
+
+  @override
   void dispose() {
+    _text.removeListener(_keepDraft);
     _text.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
   ConversationController get _ctrl =>
       ref.read(conversationProvider(widget.conversationId).notifier);
 
+  /// Rascunho só em memória (some ao sair da conta).
+  void _keepDraft() => ref.read(draftsProvider.notifier).save(widget.conversationId, _text.text);
+
+  /// Teclado físico (Mac, iPad com teclado, Android com teclado): Enter envia, Shift+Enter
+  /// quebra a linha. No teclado da tela, o Enter continua quebrando a linha.
+  KeyEventResult _onKey(FocusNode _, KeyEvent e) {
+    if (e is! KeyDownEvent) return KeyEventResult.ignored;
+    final enter =
+        e.logicalKey == LogicalKeyboardKey.enter || e.logicalKey == LogicalKeyboardKey.numpadEnter;
+    if (!enter || HardwareKeyboard.instance.isShiftPressed) return KeyEventResult.ignored;
+    unawaited(_send());
+    return KeyEventResult.handled;
+  }
+
+  /// "/" no campo vazio abre as respostas rápidas (como no painel de atendimento).
+  void _onChanged(String value) {
+    if (value == '/') {
+      _text.clear();
+      unawaited(_quickReply());
+    }
+  }
+
+  Future<void> _quickReply() async {
+    final text = await showQuickReplies(context);
+    if (text == null || !mounted) return;
+    final current = _text.text.trim();
+    _text.text = current.isEmpty ? text : '$current $text';
+    _text.selection = TextSelection.collapsed(offset: _text.text.length);
+    _focus.requestFocus();
+  }
+
   Future<void> _send() async {
     final text = _text.text.trim();
     if (text.isEmpty) return;
+    unawaited(HapticFeedback.lightImpact());
     _text.clear();
+    ref.read(draftsProvider.notifier).clear(widget.conversationId);
     await _ctrl.sendText(text);
   }
 
@@ -409,6 +519,7 @@ class _BottomBarState extends ConsumerState<_BottomBar> {
   );
 
   Future<void> _assume() async {
+    unawaited(HapticFeedback.mediumImpact());
     setState(() => _busy = true);
     await widget.run(context, _ctrl.assume, ok: 'Você assumiu a conversa.');
     if (mounted) setState(() => _busy = false);
@@ -472,10 +583,18 @@ class _BottomBarState extends ConsumerState<_BottomBar> {
             onPressed: _attach,
             icon: const Icon(Icons.attach_file),
           ),
+          IconButton(
+            key: const Key('respostas-rapidas'),
+            tooltip: 'Respostas rápidas',
+            onPressed: _quickReply,
+            icon: const Icon(Icons.bolt_outlined),
+          ),
           Expanded(
             child: TextField(
               key: const Key('campo-mensagem'),
               controller: _text,
+              focusNode: _focus,
+              onChanged: _onChanged,
               minLines: 1,
               maxLines: 5,
               maxLength: 4096,
