@@ -33,9 +33,69 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Imagem enviada no chat com LGPD e endereço privado do imóvel (D101) | ✅ concluído | danzeroum/rental-desk-ai#49 | entra na próxima versão |
 | Imagem recebida do cliente com LGPD (D102) | ✅ concluído | PR próprio | entra na próxima versão |
 | Bateria de validação do piloto (pilares 1–7) | ✅ concluído | PR próprio | testes |
+| Revogação limpa aparelhos de push e resiliência de disco na mídia (D103) | ✅ concluído | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Revogação com aparelhos e disco que falha na mídia (D103) — 12/12/2026
+
+### Entregue
+- `AppSessionService` (`app/api/app/sessions.py`) é o serviço único de revogação. Atende o app
+  e o painel, sob FORCE RLS e com filtro explícito de `tenant_id`:
+  - encerrar as sessões apaga os `app_device` da pessoa na imobiliária;
+  - replay de refresh e saída apagam os aparelhos quando não sobra sessão ativa ali;
+  - a trilha leva só a contagem.
+- Painel, Equipe e plantão:
+  - botão "Encerrar sessões do app…", com confirmação e CSRF;
+  - "Remover" passa a encerrar as sessões do app e apagar os aparelhos, como no app.
+- Corrigido: a revogação ao renovar o token de quem saiu da equipe era desfeita pelo próprio
+  erro.
+- `media_storage.py`:
+  - nova `MediaStorageIOError`;
+  - escrita que falha não deixa `.tmp`;
+  - leitura com erro de E/S dá 404 com log só do tipo.
+- `media_purge.py`:
+  - falha ao apagar não marca `purged_at`;
+  - uma imagem ou imobiliária com problema não para as outras;
+  - a remoção do titular desfaz tudo se o disco falhar.
+- App: o `DemoServer` guarda a imobiliária do aparelho e revoga só nela. O contrato
+  (`mobile/docs/contrato-api.md`) foi atualizado.
+
+### Verificado
+- `tests/integration/test_revogacao_aparelhos.py` (11), contra o Postgres sob FORCE RLS:
+  - gestor encerra pelo app e pelo painel;
+  - pessoa em duas imobiliárias;
+  - replay com e sem outra sessão viva;
+  - logout da última sessão;
+  - novo login com push;
+  - pessoa removida ao renovar;
+  - trilha e logs sem token, hash ou PII.
+
+  Dez dos 11 falham no código anterior.
+- `tests/unit/test_media_storage_resiliencia.py` (24):
+  - escrita com disco cheio, sem permissão e com erro de E/S;
+  - rename e mkdir;
+  - leitura, exclusão idempotente e chaves hostis (`..`, absoluta, NUL, outra imobiliária).
+- `tests/integration/test_media_purge_resiliencia.py` (10):
+  - falha no meio do lote;
+  - `OSError` puro;
+  - todas falhando;
+  - arquivo ausente;
+  - chave fora do padrão;
+  - caso vazio e dentro do prazo;
+  - imobiliária com erro;
+  - RLS;
+  - remoção do titular.
+
+  As duas suítes de mídia somam 16 testes que falham no código anterior.
+- Flutter: 286 testes. São 5 novos: duas imobiliárias, replay, trilha só com contagem, re-login
+  e re-registro do push depois de `sessao.revogada`.
+
+### Fica de fora
+- Envio de imagem pela equipe com disco cheio continua respondendo erro genérico: o contrato do
+  app não tem código para "armazenamento indisponível". Isso fica registrado como risco
+  residual.
 
 ## Imagem recebida do cliente (D102) — 12/12/2026
 

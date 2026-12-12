@@ -2545,6 +2545,8 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
      a assinatura do JWT); o SSE reconfere a cada ping e fecha ao receber `sessao.revogada`.
      Gestor revoga pelo app (`POST /equipe/{id}/sessoes/revogar`); remover da equipe revoga
      sessões e apaga os aparelhos.
+     **Adendo D103:** encerrar as sessões (app ou painel) também apaga os aparelhos de push da
+     pessoa naquela imobiliária; replay e saída apagam quando não sobra sessão ativa ali.
 - **Login em 3 etapas:** senha (mesma verificação e mesmo bloqueio por IP/conta do painel) →
   `mfa_token` (5 min) → código TOTP (mesmo verificador e limite do painel) → par de tokens, ou
   `choice_token` (5 min) quando a pessoa está em mais de uma imobiliária. Operador recebe
@@ -2879,3 +2881,61 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - transcrição de voz do Telegram;
   - vídeo e documento;
   - imagem enviada pelo visitante do chat do site (o widget não tem anexo).
+
+## D103 · Revogar sessões apaga os aparelhos de push (adendo à D098) e disco que falha na mídia
+
+- **Contexto:** a auditoria do piloto (`docs/AUDITORIA-TESTES-PILOTO.md`, seção 5) deixou dois
+  riscos de código.
+  1. Na D098, só remover da equipe apagava os aparelhos. "Encerrar sessões" deixava o
+     `app_device`: um celular perdido continuava recebendo push até alguém entrar nele ou o FCM
+     invalidar o token. O painel nem tinha o botão, e remover pelo painel não encerrava as
+     sessões do app.
+  2. Os ramos de falha de disco de `media_storage.py` e `media_purge.py` não tinham teste.
+- **Decisões fechadas com o dono do produto:**
+  1. **Gestor encerra as sessões** (app `POST /equipe/{id}/sessoes/revogar`, painel "Encerrar
+     sessões do app…" ou remover da equipe, nas duas portas):
+     - revoga todas as `app_session` da pessoa **nesta imobiliária**;
+     - apaga todos os `app_device` de `(tenant_id, user_id)`;
+     - publica `sessao.revogada`;
+     - tudo na mesma transação, sob FORCE RLS, com filtro explícito de `tenant_id`.
+
+     Um único serviço (`AppSessionService.revoke_user`) atende o app e o painel. A flag
+     `devices` saiu: apagar os aparelhos é sempre parte da revogação.
+  2. **Replay do refresh** (`REFRESH_REUSED`): revoga a família. Se a pessoa ficou sem sessão
+     ativa ali, apaga os aparelhos dela nessa imobiliária. Com outra sessão legítima viva, os
+     aparelhos ficam até a última sair.
+  3. **Logout:** mantém o `DELETE /devices` do próprio token, que o app faz antes de sair. Se era
+     a última sessão ativa, apaga os aparelhos que sobraram (órfãos).
+  4. **Volta legítima:** nada bloqueia. O próximo login registra o aparelho de novo em
+     `POST /devices`, e o app já fazia isso a cada login.
+  5. **Trilha:** `app_sessions_revoked`, `app_refresh_reused`, `app_logout` e o novo
+     `app_session_member_gone` levam só `devices: <contagem>`. Nunca o token, o hash do token ou
+     dado pessoal.
+- **Bug corrigido junto:** ao renovar o token de quem já saiu da equipe, a revogação da família
+  era feita dentro da transação e desfeita pelo próprio `raise`. Agora as recusas que gravam
+  (replay, pessoa fora da equipe) saem depois do commit.
+- **Pessoa em duas imobiliárias:** encerrar em A não toca nas sessões nem nos aparelhos de B
+  (RLS mais `tenant_id` explícito; provado em teste). O `DemoServer` do app segue a mesma regra:
+  o aparelho guarda a imobiliária, e a revogação fica restrita a ela.
+- **Mídia, falha de disco:**
+  - **Nova exceção.** `MediaStorageIOError` (subclasse de `MediaStorageError`) cobre disco
+    cheio, permissão e E/S. A mensagem é fixa e sem caminho; o log leva só a operação e o tipo
+    do erro.
+  - **Escrita.** Uma falha no meio apaga o `.tmp`, sem arquivo parcial nem lixo. O arquivo bom
+    anterior fica intacto.
+  - **Leitura.** "Não existe" continua `MediaStorageError`, e o endpoint responde 404. Uma falha
+    de E/S vira `MediaStorageIOError`: 404 para quem pede, log para a operação, em vez de 500.
+  - **Expurgo.** Uma falha ao apagar **não** marca `purged_at`: a imagem segue pendente e a
+    rodada seguinte tenta de novo. Uma imagem com problema não para as outras, e uma
+    imobiliária com erro não para as demais. Um arquivo que já não existe é idempotente:
+    o registro é marcado uma vez, sem laço.
+  - **Remoção do titular** (`delete_files`). Uma falha de disco sobe e a transação desfaz, para
+    poder repetir. Engolir o erro deixaria a foto da pessoa no disco sem registro.
+- **Sem migração nova.** Tudo usa as colunas existentes (`app_device.tenant_id`, `user_id`).
+- **Alternativas descartadas:**
+  - **Manter os aparelhos na revogação** (a D098 original): é o risco que se quer fechar.
+  - **Apagar os aparelhos em todas as imobiliárias da pessoa:** fere o isolamento, porque o
+    gestor de A não decide sobre B.
+  - **Marcar `purged_at` mesmo com erro de disco:** a foto ficaria no disco para sempre, fora da
+    retenção.
+  - **Engolir o `OSError` no expurgo sem log:** a falha passaria despercebida pela operação.

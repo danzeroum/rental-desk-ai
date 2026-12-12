@@ -5,6 +5,17 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Segurança
+- Encerrar as sessões de alguém agora apaga também os aparelhos de push dessa pessoa naquela
+  imobiliária (D103). Um celular perdido deixa de receber notificação na hora.
+  - Vale para o app ("Encerrar sessões"), para o painel (botão novo "Encerrar sessões do app…"
+    em Equipe e plantão) e para "Remover" nas duas portas.
+  - Quem está em duas imobiliárias só perde as sessões e os aparelhos daquela onde foi
+    encerrado.
+  - Refresh reutilizado (cópia do token) e saída da última sessão também apagam os aparelhos
+    que sobraram.
+  - Entrar de novo registra o aparelho normalmente.
+
 ### App móvel
 - Polimento de UX e ergonomia, sem mudar o backend (`mobile/docs/PROGRESSO.md`, DM-009 a
   DM-011):
@@ -19,6 +30,17 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 - Corrigido: a mesma notificação não reabria a conversa depois de voltar à lista.
 
 ### Corrigido
+- Remover alguém da equipe pelo painel não encerrava as sessões do app.
+- Ao renovar o token de quem já tinha saído da equipe, a revogação da sessão era desfeita junto
+  com o erro.
+- Expurgo de imagens:
+  - uma falha de disco ao apagar uma imagem interrompia a rodada inteira, de todas as
+    imobiliárias;
+  - agora a imagem que falhou fica pendente para a próxima rodada (sem marcar como removida), e
+    as demais seguem.
+- Gravar imagem com disco cheio ou sem permissão deixava um arquivo `.tmp` para trás.
+- Erro de leitura do disco na imagem dava 500. Agora dá 404 e registra só o tipo do erro, sem o
+  caminho.
 - Texto com byte nulo (`\x00`) derrubava a requisição com erro 500 no app e no painel.
   - Agora a equipe recebe "A mensagem tem um caractere inválido." (422), e a legenda da imagem
     também.

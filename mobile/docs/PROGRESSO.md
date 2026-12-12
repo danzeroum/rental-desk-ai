@@ -14,7 +14,7 @@
 | Polimento de UX, ergonomia e painel da demonstração | ✅ | DM-009 a DM-011; sem mudança no backend nem no contrato |
 | Piloto com uma imobiliária | ⏳ | pronto para começar; ativar o push e publicar nas lojas dependem de contas |
 
-Testes: 281 (unidade + telas) + 1 ponta a ponta contra o backend real (pulado sem
+Testes: 286 (unidade + telas) + 1 ponta a ponta contra o backend real (pulado sem
 `E2E_API_BASE_URL`; roda no CI e com `make app-smoke`), `flutter analyze` sem avisos.
 
 ## Polimento de UX e ergonomia — 12/12/2026 (DM-009 a DM-011)
