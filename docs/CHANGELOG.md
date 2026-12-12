@@ -9,6 +9,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 - Teste do backup (`tests/system/test_backup_restore.py`) no Postgres de teste sem Docker:
   `scripts/test-deps-local.sh` define a senha de teste do superusuário, igual ao
   `docker-compose.test.yml`.
+- CI Android em JDK 21: com o `firebase_core`, o lint do AGP 9 quebrava em JDK 17
+  (`NoSuchMethodError: List.removeLast`). O bytecode do app segue em Java 17.
 
 ### Documentação
 - D095: processos em níveis 0 a 3 com código hierárquico (`AC-02.3.1`), cadeia de valor, proteção

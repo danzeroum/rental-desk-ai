@@ -101,3 +101,7 @@ flutter build macos --release --dart-define=API_BASE_URL=https://app.exemplo.com
 ```
 
 Sem `API_BASE_URL`, o build sai em modo demonstração (útil para vendas e treinamento).
+
+O build Android pede **JDK 21** (`flutter config --jdk-dir <caminho>` se a máquina tiver
+outro). O lint do AGP 9 quebra em JDK 17 ao analisar plugins Kotlin como o `firebase_core`
+(`NoSuchMethodError: List.removeLast`). O bytecode do app continua em Java 17.

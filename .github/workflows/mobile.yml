@@ -132,7 +132,10 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          # O lint do AGP 9 (análise Kotlin 2.4) chama APIs do Java 21 (List.removeLast)
+          # e quebra em JDK 17 ao analisar plugins com fonte Kotlin, como o firebase_core.
+          # O bytecode continua em Java 17 (app/build.gradle.kts).
+          java-version: "21"
           # Menos downloads do Maven Central a cada execução (ele responde 429 sob carga).
           cache: gradle
           cache-dependency-path: |
