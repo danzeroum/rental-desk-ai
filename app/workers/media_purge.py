@@ -7,10 +7,15 @@ e ainda não expurgada): apaga o arquivo do `MediaStorage` e marca `purged_at`. 
 mensagem ficam (a conversa mostra "Imagem removida pela política de retenção") e a trilha
 recebe `media_purged` só com a contagem. Arquivo que já não existia não é erro (expurgo
 repetido, restauração de backup do banco sem o volume).
+
+Falha do disco ao apagar (permissão, E/S) NÃO marca `purged_at`: a imagem continua lá e a
+rodada seguinte tenta de novo. Uma imagem ou uma imobiliária com problema não para as demais.
+Log e trilha só com contagens e tipo do erro (nunca caminho, chave ou dado pessoal).
 """
 
 from __future__ import annotations
 
+import enum
 import uuid
 from datetime import datetime
 from typing import Final
@@ -18,7 +23,7 @@ from typing import Final
 from sqlalchemy import ColumnElement, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.adapters.media_storage import MediaStorage, MediaStorageError
+from app.adapters.media_storage import MediaStorage, MediaStorageError, MediaStorageIOError
 from app.core.audit import append_audit
 from app.core.logging import get_logger
 from app.core.rls import tenant_session
@@ -59,20 +64,39 @@ async def purge_tenant(
                 .with_for_update(skip_locked=True)
             )
         )
-        missing = 0
+        purged = missing = failed = 0
         for record in due:
-            try:
-                if not await storage.delete(tenant_id, record.storage_key):
-                    missing += 1
-            except MediaStorageError:
-                missing += 1  # chave fora do padrão: some da tela do mesmo jeito
+            outcome = await _delete_one(storage, tenant_id, record.storage_key)
+            if outcome is _Outcome.FAILED:
+                failed += 1  # o arquivo pode seguir no disco: tenta na próxima rodada
+                continue
+            missing += outcome is _Outcome.MISSING
             record.purged_at = now
-        if due:
+            purged += 1
+        if purged:
             await append_audit(
                 session, tenant_id=tenant_id, event_type="media_purged",
-                payload={"images": len(due), "missing_files": missing},
+                payload={"images": purged, "missing_files": missing},
             )  # fmt: skip
-    return len(due)
+    if failed:
+        log.warning("midias_nao_expurgadas", imagens=failed)
+    return purged
+
+
+class _Outcome(enum.Enum):
+    DELETED = "deleted"
+    MISSING = "missing"
+    FAILED = "failed"
+
+
+async def _delete_one(storage: MediaStorage, tenant_id: uuid.UUID, key: str) -> _Outcome:
+    try:
+        return _Outcome.DELETED if await storage.delete(tenant_id, key) else _Outcome.MISSING
+    except (MediaStorageIOError, OSError) as exc:
+        log.warning("midia_expurgo_falhou", error_type=type(exc).__name__)
+        return _Outcome.FAILED
+    except MediaStorageError:
+        return _Outcome.MISSING  # chave fora do padrão: nada no disco; some da tela igual
 
 
 async def run_media_purge(
@@ -82,7 +106,13 @@ async def run_media_purge(
     total = 0
     tenants = await tenants_with_expired_media(ops_engine, now)
     for tenant_id in tenants:
-        total += await purge_tenant(app, storage, tenant_id, now=now)
+        try:
+            total += await purge_tenant(app, storage, tenant_id, now=now)
+        except Exception as exc:  # uma imobiliária com problema não para as outras
+            log.warning(
+                "expurgo_midia_imobiliaria_falhou", tenant_id=str(tenant_id),
+                error_type=type(exc).__name__,
+            )  # fmt: skip
     if total:
         log.info("midias_expurgadas", imagens=total, imobiliarias=len(tenants))
     return total
@@ -106,6 +136,8 @@ async def delete_files(storage: MediaStorage | None, tenant_id: uuid.UUID, keys:
     for key in keys:
         try:
             deleted += int(await storage.delete(tenant_id, key))
+        except MediaStorageIOError:
+            raise  # disco falhou: a remoção do titular desfaz tudo e pode ser repetida
         except MediaStorageError:
             continue  # chave fora do padrão: nada no disco para apagar
     return deleted
