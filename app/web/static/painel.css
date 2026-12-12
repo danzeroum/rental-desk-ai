@@ -598,3 +598,51 @@ dialog.confirmar form label { display: flex; }
   .topo-landing .landing-longo { display: none; }
   .topo-landing .landing-curto { display: inline; }
 }
+
+/* Chat embutido nas Passagens (D100): fila + conversa lado a lado em tela larga; no celular, uma
+   de cada vez. Só tokens da paleta Farol. Cliente à esquerda, equipe à direita; o que saiu pelo
+   app do WhatsApp Business (coexistência) tem contorno tracejado; falha de envio, contorno de erro. */
+.mesa { display: grid; gap: var(--e-6); }
+.mesa-conversa .mesa-vazia { min-height: 12rem; }
+.voltar-fila { display: none; align-items: center; gap: var(--e-1); margin-bottom: var(--e-3); }
+.passagem.atual { border: 2px solid var(--acento); padding: calc(var(--e-4) - 1px); }
+.conversa-aberta { display: flex; flex-direction: column; gap: var(--e-4); background: var(--superficie);
+  border: 1px solid var(--borda); border-radius: var(--r-lg); padding: var(--e-4); }
+.conversa-aberta > p.aviso { margin: 0; }
+.conversa-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--e-3); flex-wrap: wrap; }
+.conversa-cab h2 { margin: 0 0 var(--e-1); }
+.conversa-cab .dica { margin: 0; }
+.resumo-pedido .pedido { font-size: var(--t-lg); font-weight: 700; line-height: 1.3; margin: 0 0 var(--e-2); }
+.resumo-pedido .opcao { background: var(--fundo); border-radius: var(--r-md); padding: var(--e-3); }
+.resumo-pedido .aviso-valor { font-size: var(--t-xs); color: var(--suave); }
+.conversa-estado { display: flex; gap: var(--e-2); flex-wrap: wrap; }
+.conversa-acoes:empty { display: none; }
+.reatribuir { display: flex; gap: var(--e-2); align-items: flex-end; flex-wrap: wrap; }
+.linha-tempo-caixa { max-height: 60vh; overflow-y: auto; background: var(--fundo); border-radius: var(--r-md); padding: var(--e-3); }
+.linha-tempo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.linha-tempo .fala { display: flex; flex-direction: column; gap: 2px; max-width: 85%; }
+.linha-tempo .fala-autor { font-size: var(--t-xs); font-weight: 600; color: var(--suave); }
+.linha-tempo .fala-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+.linha-tempo .fala.cliente { align-self: flex-start; background: var(--superficie); border: 1px solid var(--borda); }
+.linha-tempo .fala.ia { align-self: flex-end; background: var(--superficie-2); }
+.linha-tempo .fala.equipe { align-self: flex-end; background: var(--fala-equipe); }
+.linha-tempo .fala.business { align-self: flex-end; background: var(--fala-equipe); border: 1px dashed var(--borda-forte); }
+.linha-tempo .fala.falhou { border: 2px solid var(--erro); }
+.linha-tempo .linha-mais { align-self: center; }
+.compositor form { display: flex; flex-direction: column; gap: var(--e-2); margin: 0 0 var(--e-4); }
+.compositor textarea { width: 100%; min-height: 5rem; resize: vertical; }
+.compositor .acoes { justify-content: space-between; }
+.compositor .ficha .acoes input { flex: 1 1 12rem; }
+.imoveis-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.imoveis-lista li { display: flex; justify-content: space-between; align-items: center; gap: var(--e-3); flex-wrap: wrap;
+  padding: var(--e-2) var(--e-3); border: 1px solid var(--borda); border-radius: var(--r-md); }
+.ao-vivo { margin: 0; }
+@media (min-width: 64rem) {
+  .mesa { grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr); align-items: start; }
+  .mesa-conversa { position: sticky; top: var(--e-4); }
+}
+@media (max-width: 63.99rem) {
+  .mesa.com-conversa .mesa-fila { display: none; }
+  .mesa:not(.com-conversa) .mesa-conversa { display: none; }
+  .mesa.com-conversa .voltar-fila { display: inline-flex; }
+}

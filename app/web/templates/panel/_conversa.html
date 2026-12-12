@@ -1,0 +1,137 @@
+{# Conversa aberta no chat embutido (D100). Devolvida inteira pelas ações com HTMX (assumir,
+   enviar texto, modelo ou ficha), inclusive na recusa (status 403/409/422, com o rascunho e o
+   mesmo client_id). Sem JS, os formulários fazem POST e voltam para /painel/passagens/{id}.
+   Regras de quem vê e quem responde: app/workers/conversation_desk.py (as mesmas do app). #}
+{% from "_icones.html" import icone, icone_aviso %}
+{% set r = p.r %}
+<div class="conversa-aberta" id="painel-conversa" data-handoff="{{ p.handoff_id }}" data-conversa="{{ p.conversation_id if p.conv else '' }}">
+  <a class="voltar-fila" href="/painel/passagens?show={{ p.show }}">{{ icone("voltar") }} Passagens</a>
+  {% if p.notice %}<p class="aviso ok" role="status">{{ icone_aviso("ok") }}<span>{{ p.notice }}</span></p>{% endif %}
+  {% if p.error %}<p class="aviso erro" role="alert">{{ icone_aviso("erro") }}<span>{{ p.error }}</span></p>{% endif %}
+
+  <header class="conversa-cab">
+    <div>
+      <h2>{{ r.guest_name }}</h2>
+      <p class="dica"><span class="selo sem-ponto info">{{ r.channel_label }}</span> {{ r.reason }}{% if r.guest %} · {{ r.guest }}{% endif %}
+        {% if r.opted_out %} · <span class="selo alerta" title="O cliente escreveu PARAR; só ele reativa, escrevendo VOLTAR.">saiu (PARAR)</span>{% endif %}</p>
+    </div>
+    {% if r.status == "open" %}<span class="selo{% if r.waiting_long %} alerta{% endif %}">{{ r.waiting_label }}</span>
+    {% elif r.status == "assumed" %}<span class="selo info sem-ponto">{% if r.assumed_by_me %}Assumida por você{% else %}Assumida por {{ r.assumed_by or "alguém da equipe" }}{% endif %}</span>
+    {% else %}<span class="selo sem-ponto">{{ r.status_label }}{% if r.outcome %} · {{ r.outcome }}{% endif %}</span>{% endif %}
+  </header>
+
+  <div class="resumo-pedido">
+    <p class="pedido">{{ r.summary }}</p>
+    {% if r.option %}
+    <div class="opcao">
+      <strong>{{ r.option.code }}{% if r.option.title %} · {{ r.option.title }}{% endif %}</strong>
+      {% if r.option.estimate_label %}<br>{{ r.option.estimate_label }}<br>
+      <span class="aviso-valor">Valor estimado, sujeito à confirmação do corretor.</span>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  {% if r.status == "open" %}
+  <form method="post" action="/painel/passagens/{{ p.handoff_id }}/assumir"
+        hx-post="/painel/passagens/{{ p.handoff_id }}/assumir" hx-target="#conversa" hx-swap="innerHTML">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="onde" value="conversa">
+    <button class="largo">Assumir</button>
+  </form>
+  {% endif %}
+
+  {% if not p.conv %}
+    <p class="aviso" role="status">{{ icone_aviso("info") }}<span>{% if r.status == "open" %}Assuma a passagem para ver o histórico e responder ao cliente.{% else %}Esta passagem está com outra pessoa da equipe.{% endif %}</span></p>
+  {% else %}
+  <div class="conversa-estado">
+    {% if p.window.applies %}
+      {% if p.window.open %}<span class="selo ok">Janela do WhatsApp aberta{% if p.window.until %} até {{ p.window.until }}{% endif %}</span>
+      {% else %}<span class="selo alerta">Janela de {{ p.window.hours }} h encerrada: só modelo aprovado</span>{% endif %}
+    {% endif %}
+    {% if p.muted_until %}<span class="selo sem-ponto">Assistente em silêncio até {{ p.muted_until }}</span>{% endif %}
+  </div>
+
+  <div class="acoes conversa-acoes">
+    {% if p.muted_until and r.status != "open" %}
+    <form method="post" action="/painel/conversas/{{ p.conversation_id }}/devolver">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="next" value="/painel/passagens/{{ p.handoff_id }}?show={{ p.show }}">
+      <button class="secundario">Devolver para a IA</button>
+    </form>
+    {% endif %}
+    {% if r.wa_link %}<a class="botao secundario" href="{{ r.wa_link }}" target="_blank" rel="noopener">Abrir no WhatsApp</a>{% endif %}
+  </div>
+
+  {% if p.team and r.status != "closed" %}
+  <form method="post" action="/painel/passagens/{{ p.handoff_id }}/reatribuir" class="reatribuir">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="show" value="{{ p.show }}">
+    <label>Reatribuir para
+      <select name="user_id" required>
+        {% for uid, name in p.team %}<option value="{{ uid }}">{{ name }}</option>{% endfor %}
+      </select></label>
+    <button class="secundario">Reatribuir</button>
+  </form>
+  {% endif %}
+
+  {% if r.can_set_outcome %}
+  <form method="post" action="/painel/passagens/{{ p.handoff_id }}/desfecho">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="next" value="/painel/passagens/{{ p.handoff_id }}?show={{ p.show }}">
+    <fieldset class="sem-borda"><legend>Como terminou?</legend>
+      <div class="desfecho">{% for value, label in p.outcomes.items() %}
+        <button name="outcome" value="{{ value }}" class="secundario"{% if r.outcome == label %} aria-pressed="true"{% endif %}>{{ label }}</button>{% endfor %}
+      </div></fieldset>
+  </form>
+  {% endif %}
+
+  <div id="linha-tempo" class="linha-tempo-caixa">{% include "panel/_linha_tempo.html" %}</div>
+
+  <div class="compositor" id="compositor">
+    {% if p.block %}
+      <p class="aviso alerta" role="status">{{ icone_aviso("alerta") }}<span>{{ p.block.message }}
+        {%- if p.block.code == "TENANT_NOT_ACTIVE" %} Enquanto isso, acompanhe o atendimento em Modo sombra e conclua a Implantação.{% endif %}</span></p>
+    {% elif p.window.applies and not p.window.open %}
+      <form method="post" action="/painel/conversas/{{ p.conversation_id }}/modelo"
+            hx-post="/painel/conversas/{{ p.conversation_id }}/modelo" hx-target="#conversa" hx-swap="innerHTML">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="show" value="{{ p.show }}">
+        <input type="hidden" name="client_id" value="{{ p.client_id }}">
+        <fieldset><legend>Retomar a conversa com um modelo aprovado</legend>
+          <p class="dica">Passaram {{ p.window.hours }} h da última mensagem do cliente: o WhatsApp só aceita modelo aprovado pela Meta.</p>
+          {% for t in p.templates %}
+          <label class="opcao"><input type="radio" name="template" value="{{ t.name }}" required{% if loop.first %} checked{% endif %}>
+            <span><strong>{{ t.label }}</strong><br><span class="dica">{{ t.preview }}</span></span></label>
+          {% endfor %}
+        </fieldset>
+        <button>{{ icone("enviar") }} Enviar modelo</button>
+      </form>
+    {% else %}
+      <form method="post" action="/painel/conversas/{{ p.conversation_id }}/mensagens" class="responder" data-responder
+            hx-post="/painel/conversas/{{ p.conversation_id }}/mensagens" hx-target="#conversa" hx-swap="innerHTML">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="show" value="{{ p.show }}">
+        <input type="hidden" name="client_id" value="{{ p.client_id }}">
+        <label for="resposta-{{ p.conversation_id }}">Responder ao cliente</label>
+        <textarea id="resposta-{{ p.conversation_id }}" name="text" rows="3" maxlength="4096" required
+                  aria-describedby="atalho-{{ p.conversation_id }}">{{ p.draft }}</textarea>
+        <div class="acoes">
+          <span class="dica" id="atalho-{{ p.conversation_id }}">Ctrl + Enter envia.</span>
+          <button>{{ icone("enviar") }} Enviar</button>
+        </div>
+        <p class="aviso erro" role="alert" data-erro-rede hidden></p>
+      </form>
+      <form method="post" action="/painel/conversas/{{ p.conversation_id }}/ficha" class="ficha"
+            hx-post="/painel/conversas/{{ p.conversation_id }}/ficha" hx-target="#conversa" hx-swap="innerHTML">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="show" value="{{ p.show }}">
+        <input type="hidden" name="client_id" value="{{ p.client_id }}">
+        <label for="imovel-{{ p.conversation_id }}">Enviar ficha do imóvel (código ou bairro)</label>
+        <div class="acoes">
+          <input id="imovel-{{ p.conversation_id }}" name="property_code" maxlength="100" autocomplete="off"
+                 hx-get="/painel/conversas/{{ p.conversation_id }}/imoveis" hx-trigger="input changed delay:300ms"
+                 hx-target="#imoveis-{{ p.conversation_id }}" hx-swap="innerHTML">
+          <button class="secundario">Enviar ficha</button>
+        </div>
+        <p class="dica">A ficha sai pelo modelo do sistema, com o aviso “sujeito à confirmação do corretor”.</p>
+      </form>
+      <div id="imoveis-{{ p.conversation_id }}" class="imoveis-busca" aria-live="polite"></div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>

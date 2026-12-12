@@ -21,8 +21,8 @@
 }
 
 {$DOMAIN} {
-	# O tempo real do app (SSE) não passa pela compressão: cada evento sai na hora.
-	@compress not path /api/v1/app/stream
+	# O tempo real (SSE) do app e do painel não passa pela compressão: cada evento sai na hora.
+	@compress not path /api/v1/app/stream /painel/stream
 	encode @compress zstd gzip
 
 	header {
@@ -41,6 +41,15 @@
 	# App móvel (D098): o SSE precisa de flush imediato (sem buffer no proxy). O token vai no
 	# cabeçalho Authorization, que o Caddy já omite dos logs.
 	handle /api/v1/app/stream {
+		reverse_proxy app:8000 {
+			flush_interval -1
+			health_uri /health/live
+			health_interval 15s
+		}
+	}
+
+	# Painel (D100): o mesmo SSE, autenticado pelo cookie de sessão; também sem buffer.
+	handle /painel/stream {
 		reverse_proxy app:8000 {
 			flush_interval -1
 			health_uri /health/live

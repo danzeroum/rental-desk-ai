@@ -16,6 +16,7 @@ from app.web import (
     routes_agenda,
     routes_auth,
     routes_channels,
+    routes_conversa,
     routes_data,
     routes_demo,
     routes_onboarding,
@@ -95,6 +96,7 @@ def install_panel(app: FastAPI) -> None:
     for module in (
         routes_auth,
         routes_panel,
+        routes_conversa,
         routes_agenda,
         routes_data,
         routes_settings,

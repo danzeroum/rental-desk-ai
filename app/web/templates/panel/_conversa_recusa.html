@@ -1,0 +1,7 @@
+{# Aviso no lugar da conversa (D100) quando a pessoa perdeu a corrida para assumir e a passagem
+   já não é dela (corretor): mostra quem assumiu e o caminho de volta para a fila. #}
+{% from "_icones.html" import icone, icone_aviso %}
+<div class="conversa-aberta" id="painel-conversa" data-handoff="" data-conversa="">
+  <p class="aviso erro" role="alert">{{ icone_aviso("erro") }}<span>{{ error }}</span></p>
+  <a class="botao secundario" href="/painel/passagens">{{ icone("voltar") }} Voltar para a fila</a>
+</div>

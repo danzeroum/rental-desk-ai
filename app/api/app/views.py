@@ -7,11 +7,10 @@ ISO 8601 com fuso; nada de texto do cliente fora das rotas de conversa.
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Final
 
-from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.app.context import AppContext
@@ -21,19 +20,26 @@ from app.domain.handoff_card import can_contact, can_set_outcome
 from app.domain.lifecycle import OUT_OF_SERVICE
 from app.domain.notices import reason_label, summary_text
 from app.domain.simulation import is_simulated_phone
-from app.models import (
-    AppUser,
-    Booking,
-    Contact,
-    Conversation,
-    Handoff,
-    Message,
-    Tenant,
-    TenantMember,
-)
-from app.models.enums import Direction, HandoffStatus, MessageOrigin
+from app.models import AppUser, Booking, Message, Tenant, TenantMember
+from app.models.enums import MessageOrigin
 from app.workers.channels import guest_label
-from app.workers.handoff_views import handoff_options
+from app.workers.conversation_desk import sender_type
+from app.workers.handoff_views import (
+    HandoffRow,
+    counts,
+    filter_clause,
+    handoff_options,
+    handoff_query,
+    load_rows,
+    unread,
+    user_names,
+    visible_to,
+)
+
+__all__ = [
+    "PAGE", "HandoffRow", "counts", "ctx_me", "filter_clause", "handoff_query", "handoffs_json",
+    "iso", "load_rows", "me_json", "message_json", "user_names", "visible_to",
+]  # fmt: skip
 
 PAGE: Final = 50
 
@@ -62,57 +68,6 @@ def ctx_me(ctx: AppContext) -> dict[str, Any]:
 # --- Passagens ------------------------------------------------------------------------------
 
 
-@dataclass(frozen=True)
-class HandoffRow:
-    handoff: Handoff
-    contact: Contact
-    assumed_name: str | None
-
-
-def handoff_query() -> Select[Handoff, Contact, str]:
-    return (
-        select(Handoff, Contact, AppUser.display_name)
-        .join(Conversation, Conversation.id == Handoff.conversation_id)
-        .join(Contact, Contact.id == Conversation.contact_id)
-        .outerjoin(AppUser, AppUser.id == Handoff.assumed_by)
-    )
-
-
-def visible_to(ctx: AppContext) -> Any:
-    """Filtro SQL do que o corretor vê: abertas e as que ele assumiu (gestor: tudo)."""
-    if ctx.is_manager:
-        return True
-    return or_(Handoff.status == HandoffStatus.OPEN, Handoff.assumed_by == ctx.user_id)
-
-
-async def load_rows(session: AsyncSession, query: Any) -> list[HandoffRow]:
-    return [HandoffRow(h, c, name) for h, c, name in (await session.execute(query)).all()]
-
-
-async def _unread(session: AsyncSession, conversation_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
-    """Mensagens do cliente depois da última resposta (de qualquer pessoa ou do assistente)."""
-    if not conversation_ids:
-        return {}
-    last_out = (
-        select(Message.conversation_id, func.max(Message.created_at).label("at"))
-        .where(Message.conversation_id.in_(conversation_ids),
-               Message.direction == Direction.OUTBOUND)
-        .group_by(Message.conversation_id)
-        .subquery()
-    )  # fmt: skip
-    rows = await session.execute(
-        select(Message.conversation_id, func.count())
-        .outerjoin(last_out, last_out.c.conversation_id == Message.conversation_id)
-        .where(
-            Message.conversation_id.in_(conversation_ids),
-            Message.direction == Direction.INBOUND,
-            or_(last_out.c.at.is_(None), Message.created_at > last_out.c.at),
-        )
-        .group_by(Message.conversation_id)
-    )
-    return {cid: int(total) for cid, total in rows.all()}
-
-
 async def _visits(session: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, uuid.UUID]:
     if not ids:
         return {}
@@ -129,11 +84,13 @@ async def handoffs_json(
 ) -> list[dict[str, Any]]:
     handoffs = [r.handoff for r in rows]
     options = await handoff_options(session, ctx.tenant_id, handoffs)
-    unread = await _unread(session, [h.conversation_id for h in handoffs])
+    unread_by = await unread(session, [h.conversation_id for h in handoffs])
     visits = await _visits(session, [h.id for h in handoffs])
     return [
-        handoff_json(ctx, row, options.get(row.handoff.id), unread.get(row.handoff.conversation_id,
-                     0), visits.get(row.handoff.id))
+        handoff_json(
+            ctx, row, options.get(row.handoff.id),
+            unread_by.get(row.handoff.conversation_id, 0), visits.get(row.handoff.id),
+        )
         for row in rows
     ]  # fmt: skip
 
@@ -171,36 +128,7 @@ def handoff_json(
     }  # fmt: skip
 
 
-async def counts(session: AsyncSession, ctx: AppContext) -> dict[str, int]:
-    def total(*conditions: Any) -> Any:
-        return select(func.count()).select_from(Handoff).where(visible_to(ctx), *conditions)
-
-    return {
-        "abertas": int(await session.scalar(total(Handoff.status != HandoffStatus.CLOSED)) or 0),
-        "sem_desfecho": int(await session.scalar(total(
-            Handoff.status == HandoffStatus.ASSUMED, Handoff.outcome.is_(None)
-        )) or 0),
-        "todas": int(await session.scalar(total()) or 0),
-    }  # fmt: skip
-
-
-def filter_clause(filtro: str) -> Any:
-    if filtro == "abertas":
-        return Handoff.status != HandoffStatus.CLOSED
-    if filtro == "sem_desfecho":
-        return and_(Handoff.status == HandoffStatus.ASSUMED, Handoff.outcome.is_(None))
-    return True
-
-
 # --- Mensagens ------------------------------------------------------------------------------
-
-
-def sender_type(message: Message) -> str:
-    if message.direction == Direction.INBOUND:
-        return "lead"
-    if message.origin == MessageOrigin.ASSISTANT:
-        return "assistant"
-    return "agent"
 
 
 def message_json(message: Message, names: dict[uuid.UUID, str]) -> dict[str, Any]:
@@ -212,14 +140,3 @@ def message_json(message: Message, names: dict[uuid.UUID, str]) -> dict[str, Any
         "delivery_status": message.delivery_status, "delivery_error": message.delivery_error,
         "via_business_app": message.origin == MessageOrigin.BUSINESS_APP,
     }  # fmt: skip
-
-
-async def user_names(session: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
-    if not ids:
-        return {}
-    rows = await session.execute(
-        select(AppUser.id, AppUser.display_name)
-        .join(TenantMember, TenantMember.user_id == AppUser.id)
-        .where(AppUser.id.in_(ids))
-    )
-    return dict(rows.all())

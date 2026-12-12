@@ -240,7 +240,8 @@ async def test_handoff_assume_and_outcome(
     assert "+5511977776666" not in page.text
     assert panel.post(f"/painel/passagens/{handoff_id}/assumir").status_code == 303
     again = panel.post(f"/painel/passagens/{handoff_id}/assumir")
-    assert again.status_code == 409 and "assumida" in again.text
+    # D100: mesma recusa do app, que diz quem assumiu antes.
+    assert again.status_code == 409 and "Você assumiu esta passagem antes." in again.text
     assumed = panel.get("/painel/passagens").text
     assert "+5511977776666" in assumed and "https://wa.me/5511977776666" in assumed
     # D071 (decisão 2): quem assumiu marca o desfecho; "pendente" mantém a passagem aberta.
@@ -405,7 +406,8 @@ async def test_other_tenant_is_invisible(
         snapshot_id = await session.scalar(select(DataSnapshot.id))
     panel.login(team.gestor_email)
     assert panel.get(f"/painel/dados/{snapshot_id}").status_code == 404
-    assert panel.post(f"/painel/passagens/{other_handoff}/assumir").status_code == 409
+    # D100: a passagem de outra imobiliária nem existe para esta (RLS), como no app: 404.
+    assert panel.post(f"/painel/passagens/{other_handoff}/assumir").status_code == 404
     assert panel.post("/painel/escolher", {"tenant_id": str(other)}).status_code == 403
     assert "+5511977776666" not in panel.get("/painel/passagens?show=todas").text
     assert panel.get("/painel/dados/nao-e-uuid").status_code == 404

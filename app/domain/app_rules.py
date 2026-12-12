@@ -1,6 +1,7 @@
-"""Regras do app móvel da equipe (D098), sem I/O: quem vê, quem responde, janela de 24 h.
+"""Regras da equipe sobre conversas (D098, D100), sem I/O: quem vê, quem responde, janela de 24 h.
 
-As mensagens daqui aparecem na tela do app como estão (português, sem dado pessoal).
+Valem igual no app móvel e no painel. As mensagens daqui aparecem na tela como estão
+(português, sem dado pessoal).
 """
 
 from __future__ import annotations
@@ -17,10 +18,10 @@ MAX_TEXT: Final = 4096
 NOT_ACTIVE: Final = frozenset({TenantStatus.ONBOARDING.value, TenantStatus.SHADOW.value})
 
 MSG_NOT_ACTIVE: Final = (
-    "A imobiliária ainda não atende clientes (implantação ou modo sombra): o envio pelo app "
+    "A imobiliária ainda não atende clientes (implantação ou modo sombra): o envio ao cliente "
     "começa quando ela entrar em atendimento."
 )
-MSG_OUT_OF_SERVICE: Final = "Imobiliária fora de serviço: o app está só para consulta."
+MSG_OUT_OF_SERVICE: Final = "Imobiliária fora de serviço: só consulta, sem envio ao cliente."
 MSG_NOT_ASSUMED: Final = "Assuma a passagem para responder ao cliente."
 MSG_CLOSED: Final = "Esta passagem já foi encerrada."
 MSG_NOT_YOURS: Final = "Só quem assumiu a passagem ou o gestor responde nesta conversa."
@@ -57,6 +58,18 @@ class Denied:
     code: str
     status: int
     message: str
+
+
+STATUS: Final = {
+    "NOT_FOUND": 404, "FORBIDDEN": 403, "CONFLICT": 409, "VALIDATION_ERROR": 422,
+    "HANDOFF_ALREADY_ASSUMED": 409, "HANDOFF_NOT_ASSUMED": 409, "TENANT_OUT_OF_SERVICE": 403,
+    "TENANT_NOT_ACTIVE": 409, "WHATSAPP_WINDOW_EXPIRED": 422,
+}  # fmt: skip
+"""HTTP de cada recusa da mesa de conversa (o mesmo do contrato do app)."""
+
+
+def refusal(code: str, message: str) -> Denied:
+    return Denied(code, STATUS[code], message)
 
 
 def reply_denied(
