@@ -238,7 +238,10 @@ class DemoServer {
   final visits = <String, DemoVisit>{};
   final properties = <DemoProperty>[];
   final blocks = <String, DemoBlock>{};
-  final devices = <String, (String userId, String platform)>{};
+
+  /// Aparelhos de push por token: dono, plataforma e imobiliária (o `app_device` real tem
+  /// `tenant_id`; encerrar sessões numa imobiliária não mexe nos aparelhos da outra).
+  final devices = <String, (String userId, String platform, String tenantId)>{};
 
   /// Trilha (append-only) das ações: o servidor real grava `audit_log` encadeado por hash.
   final audit = <Map<String, Object?>>[];
@@ -336,7 +339,7 @@ class DemoServer {
   }
 
   /// Rotação: cada refresh vale uma vez. Reuso de um já usado = roubo provável → revoga a
-  /// família inteira (todos os aparelhos daquela entrada).
+  /// família inteira e, sem outra sessão ativa da pessoa ali, apaga os aparelhos dela (D103).
   TokenPair refresh(String? token) {
     final r = token == null ? null : _refresh[token];
     if (r == null || clock().isAfter(r.expiresAt)) {
@@ -347,7 +350,11 @@ class DemoServer {
     }
     if (r.used) {
       _revokedFamilies.add(r.session.familyId);
-      _log('refresh_reuse_detected', r.session.tenantId, {'family': r.session.familyId});
+      final dropped = _dropDevicesIfIdle(r.session.userId, r.session.tenantId);
+      _log('refresh_reuse_detected', r.session.tenantId, {
+        'family': r.session.familyId,
+        'devices': dropped,
+      });
       throw _err(
         401,
         ErrorCodes.refreshReused,
@@ -364,9 +371,29 @@ class DemoServer {
   void logout(String? access, String? refresh) {
     final a = access == null ? null : _access[access];
     final r = refresh == null ? null : _refresh[refresh];
-    final family = a?.session.familyId ?? r?.session.familyId;
-    if (family != null) _revokedFamilies.add(family);
+    final session = a?.session ?? r?.session;
+    if (session == null) return;
+    _revokedFamilies.add(session.familyId);
+    _dropDevicesIfIdle(session.userId, session.tenantId); // última sessão: sem push órfão
   }
+
+  bool _hasLiveSession(String userId, String tenantId) => _refresh.values.any(
+    (r) =>
+        r.session.userId == userId &&
+        r.session.tenantId == tenantId &&
+        !r.used &&
+        !clock().isAfter(r.expiresAt) &&
+        !_revokedFamilies.contains(r.session.familyId),
+  );
+
+  int _dropDevices(String userId, String tenantId) {
+    final before = devices.length;
+    devices.removeWhere((_, v) => v.$1 == userId && v.$3 == tenantId);
+    return before - devices.length;
+  }
+
+  int _dropDevicesIfIdle(String userId, String tenantId) =>
+      _hasLiveSession(userId, tenantId) ? 0 : _dropDevices(userId, tenantId);
 
   Caller authorize(String? access) {
     final a = access == null ? null : _access[access];
@@ -1298,14 +1325,17 @@ class DemoServer {
     return _toMember(c, m);
   }
 
-  void _revokeUser(String userId) {
-    for (final a in _access.values.where((a) => a.session.userId == userId)) {
+  /// Encerra as sessões da pessoa **nesta imobiliária** e apaga os aparelhos de push dela aqui
+  /// (D103). Devolve quantos aparelhos saíram (a trilha guarda só a contagem).
+  int _revokeUser(String userId, String tenantId) {
+    bool mine(_Session s) => s.userId == userId && s.tenantId == tenantId;
+    for (final a in _access.values.where((a) => mine(a.session))) {
       _revokedFamilies.add(a.session.familyId);
     }
-    for (final r in _refresh.values.where((r) => r.session.userId == userId)) {
+    for (final r in _refresh.values.where((r) => mine(r.session))) {
       _revokedFamilies.add(r.session.familyId);
     }
-    devices.removeWhere((_, v) => v.$1 == userId);
+    return _dropDevices(userId, tenantId);
   }
 
   void removeMember(String? access, String userId) {
@@ -1317,7 +1347,7 @@ class DemoServer {
     final m = _member(userId, c.tenant.id);
     if (m == null) throw _err(404, ErrorCodes.notFound, 'Pessoa não encontrada na equipe.');
     members.remove(m);
-    _revokeUser(userId);
+    _revokeUser(userId, c.tenant.id);
     _emit(c.tenant.id, AppEvent.sessionRevoked, {}, onlyUser: userId);
     _log('member_removed', c.tenant.id, {'user_id': userId, 'by': c.user.id});
   }
@@ -1328,9 +1358,9 @@ class DemoServer {
     if (_member(userId, c.tenant.id) == null) {
       throw _err(404, ErrorCodes.notFound, 'Pessoa não encontrada na equipe.');
     }
-    _revokeUser(userId);
+    final dropped = _revokeUser(userId, c.tenant.id);
     _emit(c.tenant.id, AppEvent.sessionRevoked, {}, onlyUser: userId);
-    _log('sessions_revoked', c.tenant.id, {'user_id': userId, 'by': c.user.id});
+    _log('sessions_revoked', c.tenant.id, {'user_id': userId, 'by': c.user.id, 'devices': dropped});
   }
 
   TeamMember setMemberDuty(String? access, String userId, DutyStatus s) {
@@ -1401,7 +1431,7 @@ class DemoServer {
     if (!const {'android', 'ios', 'macos'}.contains(platform)) {
       throw _err(422, ErrorCodes.validation, 'Plataforma inválida.');
     }
-    devices[token] = (c.user.id, platform);
+    devices[token] = (c.user.id, platform, c.tenant.id);
   }
 
   void unregisterDevice(String? access, String token) {

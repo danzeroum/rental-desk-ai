@@ -167,9 +167,7 @@ async def remove(ctx: ManagerCtx, user_id: uuid.UUID) -> Response:
             await team.remove(
                 session, tenant_id=ctx.tenant_id, user_id=user_id, by=ctx.user_id, now=ctx.now()
             )
-            await ctx.state.sessions.revoke_user(
-                session, ctx.tenant_id, user_id, by=ctx.user_id, devices=True
-            )
+            await ctx.state.sessions.revoke_user(session, ctx.tenant_id, user_id, by=ctx.user_id)
     except team.TeamError as exc:
         raise ApiError(exc.code, str(exc)) from exc
     await _auth(ctx).end_all_sessions(user_id)  # painel também (igual à remoção pelo painel)
@@ -185,9 +183,7 @@ async def _require_member(ctx: AppContext, user_id: uuid.UUID) -> None:
 async def revoke_sessions(ctx: ManagerCtx, user_id: uuid.UUID) -> Response:
     await _require_member(ctx, user_id)
     async with ctx.db() as session:
-        await ctx.state.sessions.revoke_user(
-            session, ctx.tenant_id, user_id, by=ctx.user_id, devices=False
-        )
+        await ctx.state.sessions.revoke_user(session, ctx.tenant_id, user_id, by=ctx.user_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

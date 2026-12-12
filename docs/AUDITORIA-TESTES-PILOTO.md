@@ -81,16 +81,17 @@ rotas e dos caminhos de erro.
 | `workers/app_push.py` | 89,4% | 94,1% | erro de credencial do FCM |
 | `workers/conversation_desk.py` | 89,2% | 90,9% | ramos de corrida em reatribuir |
 | `workers/inbound_media.py` | 91,1% | 91,1% | falha de armazenamento no meio do download |
-| `workers/media_purge.py` | 77,8% | 77,8% | erro de disco ao apagar (só log) |
-| `adapters/media_storage.py` | 83,3% | 83,3% | caminhos de erro do sistema de arquivos |
+| `workers/media_purge.py` | 77,8% | 77,8% → **98,9%**² | só o ramo "rodada sem nada expurgado" do log final |
+| `adapters/media_storage.py` | 83,3% | 83,3% → **100%**² | — |
 | `api/webchat.py` | 93,2% | 96,2% | — |
 | `web/routes_conversa.py` | 96,2% | 96,7% | — |
 
 ¹ Medido antes dos 8 testes de sessão. `logout_refresh` (linhas 154–169) passou a ser coberto
-por `test_bateria_sessoes.py`.
+por `test_bateria_sessoes.py`. Depois do PR de fechamento (seção 7), `api/app/sessions.py` está
+em **100%**.
 
-`media_purge` e `media_storage` ficam abaixo de 85% só em ramos de erro de disco, que apenas
-registram log e seguem. O comportamento principal (apagar no prazo, sem URL pública) tem teste.
+² Depois do PR de fechamento (seção 7). Os testes de disco que falha revelaram três bugs reais
+(seção 7), que foram corrigidos.
 
 ## 4. Bugs encontrados
 
@@ -119,12 +120,14 @@ registram log e seguem. O comportamento principal (apagar no prazo, sem URL púb
 
 ## 5. Riscos residuais
 
-- **Revogar sessões pelo gestor mantém os aparelhos.**
-  - É uma decisão do D098: só a remoção da equipe apaga os aparelhos.
-  - Um aparelho perdido cujas sessões foram revogadas continua recebendo push até alguém entrar
-    nele de novo ou o FCM invalidar o token.
-  - O payload não leva PII (pilar 4), então o risco é baixo.
-  - Recomendação: avaliar apagar os aparelhos também na revogação, num PR de produto.
+- ~~**Revogar sessões pelo gestor mantém os aparelhos.**~~ **Resolvido (D103, seção 7).**
+  Encerrar as sessões (app ou painel) apaga os aparelhos de push da pessoa naquela imobiliária.
+  O replay do refresh e a saída da última sessão apagam os que sobram.
+- ~~**Ramos de erro de disco de `media_purge`/`media_storage` sem teste.**~~ **Resolvido
+  (D103, seção 7)**, com três bugs corrigidos.
+- **Envio de imagem pela equipe com disco cheio** responde com erro genérico. O contrato do app
+  não tem um código "armazenamento indisponível". Nada fica gravado pela metade (sem `.tmp`, sem
+  mensagem), então a equipe pode tentar de novo. Recomendação: código próprio num PR de contrato.
 - **iOS sem execução no CI desta conta.** O workflow do macOS depende de permissão e
   assinatura. O app foi validado em Android (JDK 21), em testes de widget e no `app-smoke`
   contra a API real.
@@ -148,3 +151,60 @@ O único bug de produto achado (byte nulo → 500) está corrigido e coberto.
 
 Os riscos residuais acima dependem de contas externas (FCM, Cloud API, Apple) ou são decisões de
 produto já registradas, não defeitos.
+
+## 7. Fechamento dos riscos de código (PR de fechamento, D103)
+
+Base: `main` em `870cc39` (depois de danzeroum/rental-desk-ai#52). Sem migração nova.
+
+**Revogação com aparelhos.**
+- Um serviço único, `AppSessionService.revoke_user`, atende o app e o painel. Ele revoga as
+  sessões e apaga os `app_device` de `(tenant_id, user_id)` sob FORCE RLS, com filtro explícito
+  de `tenant_id`.
+- O painel ganhou o botão "Encerrar sessões do app…". O "Remover" do painel passou a fazer o
+  mesmo que o do app.
+- Prova em `tests/integration/test_revogacao_aparelhos.py` (11 testes):
+  - o push não sai mais para quem foi encerrado;
+  - a pessoa em duas imobiliárias mantém B intacta;
+  - o replay com e sem outra sessão viva;
+  - a última saída limpa os órfãos;
+  - o novo login registra o aparelho e volta a receber push;
+  - trilha e logs só com a contagem, sem token, hash ou PII.
+
+**Bugs reais achados e corrigidos.**
+1. **Remover pelo painel não encerrava as sessões do app.** Pelo app, encerrava.
+2. **Renovar o token de quem saiu da equipe desfazia a revogação.** O `raise` acontecia dentro
+   da transação.
+3. **`media_purge`: um `PermissionError` ou `OSError` num arquivo derrubava a rodada.**
+   - Caía a transação da imobiliária inteira e o laço de todas as imobiliárias.
+   - Agora a imagem que falhou não recebe `purged_at` e volta na próxima rodada.
+   - As demais imagens e imobiliárias seguem.
+4. **`media_storage`: escrita com disco cheio ou sem permissão deixava `.tmp` órfão.** E um erro
+   de E/S na leitura virava 500.
+   - Agora vira `MediaStorageIOError`, com mensagem e log sem caminho.
+   - A imagem pedida responde 404.
+
+**Testes do disco que falha:**
+- `tests/unit/test_media_storage_resiliencia.py` (24);
+- `tests/integration/test_media_purge_resiliencia.py` (10).
+
+Esses 34 testes cobrem `ENOSPC`, `EACCES` e `EIO` na escrita, no rename e no mkdir, além da
+leitura, da exclusão idempotente, das chaves hostis, do lote com falha no meio, de uma
+imobiliária com erro, do caso vazio, do prazo de 90 dias, do RLS e da remoção do titular.
+Dezesseis deles falham no código anterior. Na revogação, 10 dos 11 falham.
+
+**Números depois do fechamento:**
+
+| Medição | Antes (#52) | Depois |
+|---|---|---|
+| Testes do backend | 2626 | 2671 (+45), 2 pulados, 0 falhas |
+| Testes do Flutter | 281 | 286 (+5) |
+| Cobertura do backend | 94,3% | 94,6% (19.660 instruções) |
+| `api/app/sessions.py` | 86,7% | 100% |
+| `adapters/media_storage.py` | 83,3% | 100% |
+| `workers/media_purge.py` | 77,8% | 98,9% |
+
+**Portões:** `make lint`, pip-audit, bandit, semgrep, `make mapa`, `flutter analyze`,
+`flutter test` e `make app-smoke` verdes.
+
+**Veredito mantido: PRONTO para o piloto.** Os riscos que restam dependem de contas externas
+(FCM, Cloud API, Apple) ou são de contrato (código para "armazenamento indisponível").

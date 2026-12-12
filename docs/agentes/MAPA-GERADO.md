@@ -383,6 +383,7 @@
 | GET | `/painel/membros/{user_id}/plantao` | `app/web/routes_settings.py:duty_page` |
 | POST | `/painel/membros/{user_id}/plantao` | `app/web/routes_settings.py:save_duty` |
 | POST | `/painel/membros/{user_id}/remover` | `app/web/routes_settings.py:remove_member` |
+| POST | `/painel/membros/{user_id}/sessoes/encerrar` | `app/web/routes_settings.py:end_app_sessions` |
 | GET | `/painel/menu` | `app/web/routes_panel.py:menu_page` |
 | GET | `/painel/midias/{media_id}` | `app/web/routes_conversa.py:media_file` |
 | GET | `/painel/passagens` | `app/web/routes_panel.py:handoff_list` |
@@ -510,6 +511,7 @@
 | `tests/unit/test_crypto.py` | — |
 | `tests/unit/test_db_url.py` | — |
 | `tests/unit/test_entrada_nul.py` | Bug achado pela bateria do piloto: byte nulo (`\x00`) no texto virava erro 500 (o Postgres |
+| `tests/unit/test_factories_slug.py` | O slug de teste não pode carregar dígitos: ele vai no link do aviso de privacidade da 1ª |
 | `tests/unit/test_fcm_push.py` | FCM HTTP v1 (D099): OAuth2 da conta de serviço, cache do token, payload sem PII, aparelho |
 | `tests/unit/test_google_calendar.py` | Cliente HTTP do Google Agenda (D089) com transporte de mentira: free/busy, erros de |
 | `tests/unit/test_google_sheet.py` | — |
@@ -524,6 +526,7 @@
 | `tests/unit/test_markdown.py` | — |
 | `tests/unit/test_masking.py` | — |
 | `tests/unit/test_media_lgpd.py` | D101: imagem no chat. Tipo pelos magic bytes, limite de 5 MB e nenhum metadado no arquivo |
+| `tests/unit/test_media_storage_resiliencia.py` | Disco que falha de propósito no `LocalMediaStorage` (D101/D102, adendo D103). |
 | `tests/unit/test_messages.py` | — |
 | `tests/unit/test_meta_errors.py` | — |
 | `tests/unit/test_midia_recebida.py` | D102: imagem recebida do cliente — leitura da foto do Telegram, download pela Bot API sem |
@@ -588,6 +591,7 @@
 | `tests/integration/test_live_simulator.py` | Simulador comercial do operador (`/operador/simulador`): acesso, pipeline real, saída |
 | `tests/integration/test_marca_balcao_certo.py` | Fase 1 do redesenho (D070): marca e casca nova nas telas de acesso, públicas e do painel, |
 | `tests/integration/test_marca_v3.py` | Marca v3 do Assistente Certo (D088): ativos sem estilo nem script (CSP), macro `marca()` na |
+| `tests/integration/test_media_purge_resiliencia.py` | Expurgo das imagens com disco que falha de propósito (D101, adendo D103), contra o Postgres |
 | `tests/integration/test_midia_recebida.py` | D102: imagem recebida do cliente (WhatsApp e Telegram), do webhook ao disco. |
 | `tests/integration/test_migrations.py` | Migrações: modelos e banco sem divergência; ida e volta limpas. |
 | `tests/integration/test_modalities.py` | Modalidades (D052) ponta a ponta: demo de venda e locação anual, simulador do operador, |
@@ -616,6 +620,7 @@
 | `tests/integration/test_reset_command.py` | Comando `/reset` do Telegram (D065): reinicia a conversa em demos e testes. |
 | `tests/integration/test_retention.py` | Retenção diária: conversa parada há mais de 180 dias perde nome e telefone do hóspede. |
 | `tests/integration/test_retomada_humana.py` | Operação real (D087): resposta pelo app do WhatsApp silencia só aquela conversa pelo tempo |
+| `tests/integration/test_revogacao_aparelhos.py` | Revogação de sessões leva junto os aparelhos de push (D098, adendo D103), sob FORCE RLS. |
 | `tests/integration/test_sales_demo.py` | Kit de demonstração para vendas: link com token, conversa pelo pipeline real, aviso ao |
 | `tests/integration/test_scheduler.py` | Scheduler: trava por tarefa, intervalo e consulta global com o papel de operação. |
 | `tests/integration/test_shadow.py` | Modo sombra (SPEC seção 11): registrar sem enviar, sem passagem real, conferir e ativar. |

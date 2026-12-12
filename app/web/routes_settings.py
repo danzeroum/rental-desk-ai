@@ -15,6 +15,7 @@ from fastapi.responses import HTMLResponse, Response
 from pydantic import ValidationError
 from sqlalchemy import select, update
 
+from app.api.app.sessions import AppSessionService
 from app.core.audit import append_audit
 from app.domain.hours import WEEKDAYS, BusinessHours, InvalidHoursError
 from app.domain.institutional import (
@@ -400,12 +401,40 @@ async def remove_member(request: Request, user_id: uuid.UUID, ctx: ManagerCtx) -
             await team.remove(
                 session, tenant_id=ctx.tenant_id, user_id=user_id, by=ctx.user_id, now=ctx.now()
             )
+            await _app_sessions(request).revoke_user(
+                session, ctx.tenant_id, user_id, by=ctx.user_id
+            )  # mesma regra da remoção pelo app: sessões do app e aparelhos de push (D103)
     except team.TeamError as exc:
         if exc.code == "NOT_FOUND":
             raise HTTPException(status.HTTP_404_NOT_FOUND) from exc
         return await _team(request, ctx, error=str(exc))
     await auth(request).end_all_sessions(user_id)
     return redirect("/painel/equipe")
+
+
+SESSIONS_ENDED: Final = "Sessões do app encerradas. A pessoa precisa entrar de novo no aplicativo."
+
+
+def _app_sessions(request: Request) -> AppSessionService:
+    service: AppSessionService = request.app.state.app_api.sessions
+    return service
+
+
+@router.post("/membros/{user_id}/sessoes/encerrar")
+async def end_app_sessions(request: Request, user_id: uuid.UUID, ctx: ManagerCtx) -> Response:
+    """Encerra as sessões do app da pessoa nesta imobiliária e apaga os aparelhos de push dela
+    aqui (D103). Mesmo serviço da rota do app; o painel dela segue aberto."""
+    await verify_csrf(request)
+    async with ctx.db() as session:
+        member = await session.scalar(
+            select(TenantMember.id).where(
+                TenantMember.tenant_id == ctx.tenant_id, TenantMember.user_id == user_id
+            )
+        )  # fmt: skip
+        if member is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND)
+        await _app_sessions(request).revoke_user(session, ctx.tenant_id, user_id, by=ctx.user_id)
+    return await _team(request, ctx, notice=SESSIONS_ENDED)
 
 
 # --- Meus avisos (consentimento da própria pessoa) -----------------------------------------
