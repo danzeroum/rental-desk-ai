@@ -509,6 +509,7 @@
 | `tests/unit/test_config.py` | — |
 | `tests/unit/test_crypto.py` | — |
 | `tests/unit/test_db_url.py` | — |
+| `tests/unit/test_entrada_nul.py` | Bug achado pela bateria do piloto: byte nulo (`\x00`) no texto virava erro 500 (o Postgres |
 | `tests/unit/test_fcm_push.py` | FCM HTTP v1 (D099): OAuth2 da conta de serviço, cache do token, payload sem PII, aparelho |
 | `tests/unit/test_google_calendar.py` | Cliente HTTP do Google Agenda (D089) com transporte de mentira: free/busy, erros de |
 | `tests/unit/test_google_sheet.py` | — |
@@ -561,6 +562,11 @@
 | `tests/integration/test_app_isolamento.py` | Isolamento entre imobiliárias em todas as rotas do app (RLS com FORCE) e tempo real (SSE). |
 | `tests/integration/test_app_passagens.py` | Passagens e conversa no app móvel (D098): papéis, assumir concorrente, envio idempotente por |
 | `tests/integration/test_audit_log.py` | Trilha de auditoria: só inclusão, encadeada por hash, detecta adulteração. |
+| `tests/integration/test_bateria_jornadas.py` | Bateria do piloto, pilar 2: jornadas que atravessam camadas (app + painel + banco). |
+| `tests/integration/test_bateria_lgpd.py` | Bateria do piloto, pilar 4: prova de **zero PII** numa jornada inteira do app. |
+| `tests/integration/test_bateria_resiliencia.py` | Bateria do piloto, pilar 5: resiliência. |
+| `tests/integration/test_bateria_seguranca.py` | Bateria do piloto, pilar 1: matriz de segurança sobre **todas** as rotas com id. |
+| `tests/integration/test_bateria_sessoes.py` | Bateria do piloto, pilar 3: ciclo de vida da sessão do app além do caminho feliz. |
 | `tests/integration/test_calendar_sync.py` | Calendários iCal (RF26): bloqueios do Airbnb em até 15 min, falhas e validade das datas. |
 | `tests/integration/test_catalogo_telas.py` | Fase 6 do redesenho (D075): Datas e calendários com abas e Planilha com resumo no topo e barra |
 | `tests/integration/test_channels_service.py` | Serviço de canais (D061) direto, sem o painel: estados, mensagens de erro claras e limpeza. |

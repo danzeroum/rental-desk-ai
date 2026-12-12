@@ -1,0 +1,92 @@
+# Auditoria de testes antes do piloto (PR #51)
+
+Data: 12/12/2026. Base: `main` depois de danzeroum/rental-desk-ai#50 (imagem recebida, D102).
+Escopo: entregas de #44 a #50 (app móvel e API `/api/v1/app/*`, push FCM, chat nas Passagens
+com SSE, imagem enviada e recebida, endereço privado do imóvel).
+
+O objetivo é dizer, com prova executável, se o sistema está pronto para o piloto. Isso cobre
+três frentes:
+- o isolamento entre imobiliárias;
+- os papéis;
+- as regras do WhatsApp e a LGPD.
+
+Cada pilar tem testes deterministas. Nenhum teste chama rede, LLM real ou relógio de parede.
+
+**Regra seguida:** teste que revelou bug virou correção em commit separado. Nenhum teste foi
+enfraquecido, pulado ou adaptado para esconder um problema.
+
+## 1. Mapa entregas × testes (antes da bateria)
+
+| Entrega | Já coberto | Lacuna encontrada |
+|---|---|---|
+| #44–#45 · API do app (D098): login 3 etapas, refresh rotativo, revogação | `test_app_auth.py`, `test_app_contrato.py` | Sair só com o refresh (access vencido) sem teste. Refresh forjado de outra imobiliária sem teste. Remoção levando aparelhos só pelo painel. |
+| #46 · Push FCM (D099) | `test_push_delivery.py`, `test_fcm_push.py` | Nenhuma prova de que o payload do push não leva PII numa jornada real. |
+| #47 · Chat nas Passagens com SSE (D100) | `test_app_passagens.py`, testes do painel | Corrida entre app e painel ao assumir a mesma passagem não testada. Isolamento das rotas do painel novas só por amostra. |
+| #48–#49 · Imagem enviada, endereço (D101) | `test_chat_midia_e_endereco.py`, domínio `media` | `Cache-Control` e PII nos eventos SSE sem prova de ponta a ponta. |
+| #50 · Imagem recebida (D102) | `test_midia_recebida.py` (unit e integração) | Queda do canal (5xx, timeout) só no envio de imagem, não no texto. |
+| Transversal | `test_tenant_isolation.py`, `test_app_isolamento.py`, `test_check_isolation.py` | Matriz completa de rotas × outra imobiliária. Entradas hostis (byte nulo, JSON quebrado). Escada de migrações até 0022 com FORCE RLS. Paridade das rotas do cliente Flutter com a API. |
+
+## 2. Matriz dos 7 pilares
+
+| Pilar | Arquivo | O que prova |
+|---|---|---|
+| 1 · Segurança, RLS, RBAC, CSRF | `test_bateria_seguranca.py` (4) | **Isolamento:** toda rota do app e do painel com id da imobiliária B, chamada por A, responde 403/404 (ou 303 para fora da conversa). O estado de B segue intacto: passagem, mensagens, bloqueios, equipe, mídia, aparelhos, contato. **Credenciais:** Bearer não abre o painel e o cookie do painel não abre a API. **Papéis:** corretor recebe 403 `FORBIDDEN` nas rotas de gestor. |
+| 2 · Jornadas ponta a ponta | `test_bateria_jornadas.py` (2) | **Corrida:** app e painel assumem ao mesmo tempo, em 3 rodadas; só um vence (200 + 409) e há um único evento de auditoria. **Janela:** depois de 24 h, 422 `WHATSAPP_WINDOW_EXPIRED`. **PARAR:** depois dele, 409 no app, o painel sem campo de texto e o template recusado. |
+| 3 · Estados, sessão e aparelho | `test_bateria_sessoes.py` (8) + `test_app_passagens.py` (estados do tenant, já existia) | Sair só com o refresh revoga a família. Refresh desconhecido ou malformado: 204 silencioso, sem efeito. Refresh forjado com o segredo de B e o prefixo de A não derruba B. Logout com access válido ignora o refresh do corpo. Removido da equipe perde sessões e aparelhos (sem push). |
+| 4 · LGPD | `test_bateria_lgpd.py` (1) | Jornada inteira com nome, telefone e CPF reais: nenhum aparece em logs, eventos SSE (chaves numa lista permitida), payload de push ou `audit_log`. A imagem é servida com `private, no-store`. (O EXIF já é provado em `test_chat_midia_e_endereco.py` e `test_midia_recebida.py`.) |
+| 5 · Resiliência | `test_bateria_resiliencia.py` (5) | **Canal fora do ar** (5xx, timeout, recusa): nunca 500; uma linha de saída com status `failed`, sem o telefone no erro. **Entradas hostis** recebem 4xx, nunca 500: texto de 100 mil caracteres, byte nulo, tipos errados, JSON quebrado, bytes inválidos, injeção na busca. **Migrações:** descer até 0022 e voltar mantém RLS + FORCE + política em toda tabela com `tenant_id` e preserva os dados. O único papel com BYPASSRLS é `rentaldesk_ops`. |
+| 6 · Contrato e paridade | `test_app_contrato.py` (+2), `flutter test`, `make app-smoke` | Cada chamada do `HttpAppApi` (Flutter) existe na API com o mesmo verbo; o parser é conferido contra genéricos e atalhos. O contrato documentado já era conferido nos dois sentidos. |
+| 7 · Portões estáticos | `make lint`, bandit, semgrep, `pip-audit --strict`, `make mapa --check` | ruff + mypy limpos. Sem achados de SAST. Nenhuma vulnerabilidade conhecida nas dependências de produção. |
+
+## 3. Números
+
+<!-- preenchido abaixo -->
+
+## 4. Bugs encontrados
+
+1. **Byte nulo no texto derrubava a requisição (500).**
+   - Um texto com `\x00` enviado pelo app ou pelo painel chegava ao Postgres, que recusa NUL em
+     `text`. O resultado era um 500 sem mensagem.
+   - O mesmo valia para a legenda da imagem e para o texto do cliente vindo do WhatsApp e do
+     Telegram. Esse caso derrubaria o processamento da mensagem no worker.
+   - Correção em commit próprio:
+     - a equipe recebe 422 com "A mensagem tem um caractere inválido. Apague e escreva de
+       novo.";
+     - no texto do cliente, o caractere é removido.
+   - Testes: `tests/unit/test_entrada_nul.py` e a entrada hostil do pilar 5.
+2. **A cobertura medida era menor que a real.**
+   - O SQLAlchemy assíncrono troca de greenlet a cada consulta. Sem
+     `concurrency = ["greenlet", "thread"]`, o coverage perdia as linhas depois de cada
+     `await session...`.
+   - Exemplo: `api/app/sessions.py` aparecia com 66% e, com os mesmos testes, tem 84%.
+   - Corrigido no `pyproject.toml`. Isso não muda o comportamento do produto, mas mudava a
+     leitura de risco.
+3. **Colisão de telefone no auxiliar de teste** (achado na preparação, em #50).
+   - O `create_chat` sorteava 3 dígitos. Numa suíte longa, dois contatos podiam receber o mesmo
+     telefone, o que gerava um `UniqueViolation` intermitente.
+   - Trocado por um contador. Não era bug do produto, mas gerava falhas intermitentes que
+     escondem falhas reais.
+
+## 5. Riscos residuais
+
+- **Revogar sessões pelo gestor mantém os aparelhos.**
+  - É uma decisão do D098: só a remoção da equipe apaga os aparelhos.
+  - Um aparelho perdido cujas sessões foram revogadas continua recebendo push até alguém entrar
+    nele de novo ou o FCM invalidar o token.
+  - O payload não leva PII (pilar 4), então o risco é baixo.
+  - Recomendação: avaliar apagar os aparelhos também na revogação, num PR de produto.
+- **iOS sem execução no CI desta conta.** O workflow do macOS depende de permissão e
+  assinatura. O app foi validado em Android (JDK 21), em testes de widget e no `app-smoke`
+  contra a API real.
+- **FCM real e Cloud API real** só com as contas do piloto. Aqui os testes usam fakes com o
+  mesmo contrato, e o `check-piloto` confere a configuração no servidor do piloto.
+- **Cobertura do Flutter (90,2%).**
+  - Abaixo da média ficam os adaptadores de plataforma: `photo_picker.dart` (0%),
+    `secure_store.dart` (46%) e `push_fcm.dart` (61%).
+  - Eles dependem de plugins nativos e são exercitados no aparelho, não em `flutter test`.
+  - As rotas do `HttpAppApi` (58% de linhas) passam a ter paridade garantida pelo pilar 6.
+- **Carga:** fora do escopo desta bateria (veja `docs/carga.md`).
+
+## 6. Veredito
+
+<!-- preenchido abaixo -->

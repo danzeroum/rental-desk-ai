@@ -26,6 +26,7 @@ from sqlalchemy import func, select, update
 from app.core.config import Settings
 from app.core.rls import tenant_session
 from app.models import (
+    AppDevice,
     Block,
     Contact,
     ConversationMedia,
@@ -75,7 +76,7 @@ class Other:
         self.team, self.chat, self.ids = team, chat, ids
 
     @classmethod
-    async def create(cls, ops: Sessions, app: Sessions) -> Other:
+    async def create(cls, ops: Sessions, app: Sessions, client: AppClient | None = None) -> Other:
         team = await create_team(ops, app)
         await seed_catalog(ops, app, team.tenant_id)
         chat = await create_chat(app, team.tenant_id)
@@ -106,7 +107,16 @@ class Other:
             "media_id": str(media.id), "user_id": str(team.corretor.user_id),
             "code": str(code), "block_id": str(block), "snapshot_id": str(snapshot),
         }  # fmt: skip
-        return cls(team, chat, ids)
+        other = cls(team, chat, ids)
+        if client is not None:  # um aparelho de B registrado de verdade
+            client.login(team.corretor)
+            token = "fcm-da-outra-" + "x" * 30
+            assert (
+                client.post("/devices", {"platform": "android", "token": token}).status_code == 204
+            )
+            ids["token"] = token
+            client.tokens = {}
+        return other
 
     def path(self, template: str) -> str:
         """Troca cada `{param}` pelo id de B; sem id conhecido, um UUID qualquer."""
@@ -125,6 +135,7 @@ class Other:
                 "blocks": await session.scalar(select(func.count()).select_from(Block)),
                 "members": await session.scalar(select(func.count()).select_from(TenantMember)),
                 "media": await session.scalar(select(func.count()).select_from(ConversationMedia)),
+                "devices": await session.scalar(select(func.count()).select_from(AppDevice)),
                 "contact": await session.scalar(
                     select(Contact.opted_out_at).where(Contact.id == self.chat.contact_id)
                 ),
@@ -149,7 +160,7 @@ async def test_app_api_never_reaches_another_tenant(
     client: AppClient, app_sessions: Sessions, ops_sessions: Sessions
 ) -> None:
     mine = await create_team(ops_sessions, app_sessions)
-    other = await Other.create(ops_sessions, app_sessions)
+    other = await Other.create(ops_sessions, app_sessions, client)
     before = await other.state(app_sessions)
     client.login(mine.gestor)
     routes = routes_with_ids(client.http.app, API)
@@ -163,6 +174,11 @@ async def test_app_api_never_reaches_another_tenant(
             method, API + path, headers=client._headers(None),
             json=body if method in {"POST", "PUT"} else None,
         )  # fmt: skip
+        if (method, template) == ("DELETE", f"{API}/devices/{{token}}"):
+            # Sair do aparelho é idempotente e só vale para o próprio usuário: 204 sem efeito
+            # (o aparelho de B continua registrado, conferido no estado abaixo).
+            assert response.status_code == 204
+            continue
         assert_refused(method, template, response.status_code, response.text)
     assert await other.state(app_sessions) == before
 
@@ -180,10 +196,7 @@ async def test_panel_never_reaches_another_tenant(
             "codigo": other.ids["code"], "user_id": str(mine.corretor.user_id)}  # fmt: skip
     for method, template in routes:
         path = other.path(template)
-        if method == "GET":
-            response = panel.get(path, follow_redirects=False)
-        else:
-            response = panel.post(path, form, follow_redirects=False)
+        response = panel.get(path) if method == "GET" else panel.post(path, form)
         location = response.headers.get("location", "")
         # Painel sem JS: a ação recusada volta por PRG (303) para uma página da própria
         # imobiliária, nunca para a de B; o estado de B é conferido no fim.
@@ -203,6 +216,7 @@ async def test_each_credential_only_opens_its_own_door(
     page = panel.http.get("/painel/passagens", headers=bearer, follow_redirects=False)
     assert page.status_code == 303 and page.headers["location"] == "/login"
 
+    panel.clock.advance(seconds=60)  # o código TOTP do app não vale de novo (anti-replay)
     assert panel.login(team.gestor.email, team.gestor.totp_secret).status_code == 303
     assert panel.get("/painel/passagens").status_code == 200  # o cookie vale no painel…
     api = panel.http.get(API + "/passagens", follow_redirects=False)

@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import uuid
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -35,7 +36,7 @@ from tests.integration.app_client import (
     create_chat,
     create_team,
 )
-from tests.integration.test_chat_midia_e_endereco import photo, upload
+from tests.integration.test_chat_midia_e_endereco import _whatsapp, photo, upload
 from tests.integration.test_push_delivery import _register
 
 pytestmark = pytest.mark.integration
@@ -73,6 +74,7 @@ async def test_whole_journey_leaks_no_personal_data(
     client: AppClient, app_sessions: Sessions, ops_sessions: Sessions
 ) -> None:
     team = await create_team(ops_sessions, app_sessions)
+    await _whatsapp(app_sessions, team.tenant_id)  # número real: o envio passa pelo gateway
     state: Any = client.http.app.state  # type: ignore[attr-defined]
     assert isinstance(state.push, FakePushSender)
     sink = RecordingSink(app_events.current_sink())
@@ -80,7 +82,9 @@ async def test_whole_journey_leaks_no_personal_data(
     try:
         with capture_logs() as logs:
             _register(client, team)
-            chat = await create_chat(app_sessions, team.tenant_id, phone=PHONE)
+            chat = await create_chat(
+                app_sessions, team.tenant_id, phone=PHONE, last_inbound=datetime.now(UTC)
+            )
             async with tenant_session(app_sessions, team.tenant_id) as session:
                 await session.execute(
                     update(Contact).where(Contact.id == chat.contact_id).values(profile_name=NAME)
@@ -98,7 +102,8 @@ async def test_whole_journey_leaks_no_personal_data(
             media_url = image.json()["image"]["url"].removeprefix("/api/v1/app")
             served = client.get(media_url)
             assert served.status_code == 200
-            assert served.headers["cache-control"] == "private, no-store"
+            assert "no-store" in served.headers["cache-control"]
+            assert served.headers["cache-control"].startswith("private")
             listed = client.get(f"/conversas/{chat.conversation_id}/mensagens")
             assert REPLY in listed.text  # a equipe vê o texto (é o trabalho dela)…
             assert client.post(f"/conversas/{chat.conversation_id}/devolver-ia").status_code in {

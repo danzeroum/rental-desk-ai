@@ -39,6 +39,7 @@ from tests.integration.app_client import (
     create_chat,
     create_team,
 )
+from tests.integration.test_chat_midia_e_endereco import _whatsapp
 
 pytestmark = pytest.mark.integration
 REAL_PHONE = "+5511955554444"
@@ -73,6 +74,7 @@ def alembic_config(monkeypatch: pytest.MonkeyPatch) -> Config:
 async def test_channel_outage_never_breaks_the_reply(
     client: AppClient, team: Team, app_sessions: Sessions, error: GatewayError
 ) -> None:
+    await _whatsapp(app_sessions, team.tenant_id)
     chat = await create_chat(
         app_sessions, team.tenant_id, phone=REAL_PHONE, last_inbound=datetime.now(UTC)
     )
@@ -157,7 +159,9 @@ async def test_migration_ladder_down_to_0022_and_back_keeps_force_rls(
         bypass = ops.execute(
             "SELECT rolname FROM pg_roles WHERE rolbypassrls AND rolname LIKE 'rentaldesk%'"
         ).fetchall()
-    assert bypass == []  # nenhum papel da aplicação ignora RLS
+    # Só o papel de operação (tarefas globais, fora do caminho de requisição; init-roles.sh)
+    # ignora RLS; o da requisição e o dono das tabelas nunca.
+    assert bypass == [("rentaldesk_ops",)]
     assert await _properties(app_sessions, tenant_id) == before  # os dados sobreviveram
 
 

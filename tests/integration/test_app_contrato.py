@@ -229,3 +229,34 @@ async def test_stream_events_are_documented() -> None:
     text = _doc()
     documented = set(re.findall(r"^\| `([a-z_]+\.[a-z_]+)` \|", text, re.MULTILINE))
     assert documented == app_events.TYPES
+
+
+# --- Sem banco: cliente Flutter x API (bateria do piloto, pilar 6) ---------------------------
+
+CLIENT = DOC.parents[1] / "lib" / "data" / "http_app_api.dart"
+
+
+def client_routes(source: str) -> set[tuple[str, str]]:
+    """Rotas que o `HttpAppApi` chama: `_dio.verbo<T>('/caminho/$x', ...)` e os atalhos."""
+    calls = re.findall(r"_dio\.(get|post|put|delete|patch)<[^(]*?>\(\s*'(/[^']*)'", source)
+    calls += [("post", path) for path in re.findall(r"_handoffPost\(\s*'(/[^']*)'", source)]
+    return {
+        (method.upper(), re.sub(r"\$\{[^}]*\}|\$[A-Za-z_]\w*", "{}", path))
+        for method, path in calls
+    }
+
+
+def test_client_routes_parser_reads_every_call() -> None:
+    source = CLIENT.read_text(encoding="utf-8")
+    found = client_routes(source)
+    assert ("POST", "/auth/refresh") in found
+    assert ("GET", "/midias/{}") in found  # genérico `List<int>` no meio
+    assert ("POST", "/passagens/{}/assumir") in found  # atalho `_handoffPost`
+    direct = len(re.findall(r"_dio\.(?:get|post|put|delete|patch)<", source))
+    assert direct + source.count("_handoffPost('") >= len(found)
+
+
+def test_flutter_client_only_calls_routes_the_api_has() -> None:
+    """O app nunca chama rota que não existe nem com o verbo errado (achado vira 404/405)."""
+    missing = client_routes(CLIENT.read_text(encoding="utf-8")) - mounted_routes()
+    assert missing == set(), "o app chama rotas que a API não tem"

@@ -78,6 +78,9 @@ filterwarnings = ["error::DeprecationWarning:app.*"]
 [tool.coverage.run]
 source = ["app"]
 branch = true
+# SQLAlchemy assíncrono troca de greenlet a cada consulta; sem isto o coverage perde as linhas
+# depois de um `await session...` e subestima a cobertura (achado da bateria do piloto, #51).
+concurrency = ["greenlet", "thread"]
 
 [tool.coverage.report]
 fail_under = 80

@@ -81,7 +81,7 @@ async def test_app_and_panel_race_for_the_same_handoff(
         def by_panel(url: str = url, start: Barrier = start, csrf: str = csrf) -> int:
             start.wait()
             return panel.http.post(
-                f"/painel{url}", data={"onde": "conversa", "csrf_token": csrf}, headers=HX
+                f"/painel{url}", data={"onde": "conversa", "csrf": csrf}, headers=HX
             ).status_code
 
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -129,7 +129,7 @@ async def test_window_then_stop_journey_across_app_and_panel(
     )
     assert closed.status_code == 422 and _code(closed) == "WHATSAPP_WINDOW_EXPIRED"
     detail = client.get(f"/conversas/{chat.conversation_id}").json()
-    assert detail["whatsapp_window"]["open"] is False
+    assert detail["whatsapp_window"]["can_send_freeform"] is False
 
     async with tenant_session(app_sessions, team.tenant_id) as session:  # cliente: PARAR
         await session.execute(
@@ -145,11 +145,15 @@ async def test_window_then_stop_journey_across_app_and_panel(
     )
     assert stopped.status_code == 409, stopped.text
     templates = client.get(f"/conversas/{chat.conversation_id}/templates")
-    assert templates.status_code in {200, 409}
-    if templates.status_code == 200:
-        assert all(not t.get("can_send", False) for t in templates.json().get("items", []))
+    assert templates.status_code < 500
+    model = client.post(
+        f"/conversas/{chat.conversation_id}/mensagens",
+        {"template": "retomar_contato", "client_id": str(uuid.uuid4())},
+    )
+    assert model.status_code in {409, 422}, model.text  # nem modelo depois do PARAR
 
     panel.http.cookies.clear()
+    panel.clock.advance(seconds=60)  # o código TOTP do app não vale de novo (anti-replay)
     assert panel.login(team.corretor.email, team.corretor.totp_secret).status_code == 303
     page = panel.get(f"/painel/passagens/{chat.handoff_id}").text
     assert 'name="text"' not in page  # o painel também não oferece resposta
