@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -99,3 +100,62 @@ def test_schema_refs_resolve_offline_from_sibling_schemas() -> None:
     laudo = _laudo(ITEM)
     found = pse_gate.problems(laudo, _triagem(ITEM), schema, (finding,))
     assert found == ["laudo fora do schema: 'id' is a required property"]
+
+
+# --- ratificação dos aceites de risco ----------------------------------------------------------
+
+RATIFIED = {
+    "status": "aceite_formal_com_prazo",
+    "ratificado_por": "Dono do Produto",
+    "data_ratificacao": "2026-12-12",
+    "prazo_revisao": "2027-01-11",
+    "justificativa": "DPA de adesão online, aceito antes do go-live",
+}
+
+
+def _risk(**ratificacao: object) -> dict[str, Any]:
+    triagem = _triagem(ITEM)
+    triagem["achados"][0].update(classe="aceite_de_risco", ratificacao=ratificacao or None)
+    return triagem
+
+
+def test_risk_acceptance_without_ratification_fails() -> None:
+    found = pse_gate.problems(_laudo(ITEM), _risk())
+    assert found == [f"aceite de risco sem ratificação: {pse_gate.Key(*ITEM)}"]
+
+
+def test_incomplete_or_badly_dated_ratification_fails() -> None:
+    incomplete = pse_gate.ratification_problems(_risk(**{**RATIFIED, "ratificado_por": " "}))
+    assert incomplete == [f"ratificação incompleta (ratificado_por): {pse_gate.Key(*ITEM)}"]
+    bad_date = pse_gate.ratification_problems(_risk(**{**RATIFIED, "prazo_revisao": "jan/27"}))
+    assert bad_date == [f"ratificação com data inválida (use AAAA-MM-DD): {pse_gate.Key(*ITEM)}"]
+    backwards = pse_gate.ratification_problems(_risk(**{**RATIFIED, "prazo_revisao": "2026-01-01"}))
+    assert backwards == [f"prazo de revisão anterior à ratificação: {pse_gate.Key(*ITEM)}"]
+
+
+def test_ratified_acceptance_passes_until_its_review_date() -> None:
+    triagem = _risk(**RATIFIED)
+    assert pse_gate.problems(_laudo(ITEM), triagem, today=date(2027, 1, 11)) == []
+    assert pse_gate.problems(_laudo(ITEM), triagem, today=date(2027, 1, 12)) == [
+        f"aceite vencido em 2027-01-11, revise com o dono: {pse_gate.Key(*ITEM)}"
+    ]
+
+
+def test_indeterminate_and_findingless_acceptances_need_ratification_too() -> None:
+    triagem = {
+        "achados": [],
+        "indeterminados": [{"check": "S-07", "classe": "aceite_de_risco"}],
+        "aceites_sem_achado": [{"id": "AUDIT-LOG", "classe": "aceite_de_risco"}],
+    }
+    assert pse_gate.ratification_problems(triagem) == [
+        "aceite de risco sem ratificação: indeterminado S-07",
+        "aceite de risco sem ratificação: aceite AUDIT-LOG",
+    ]
+
+
+def test_committed_risk_acceptances_are_all_ratified() -> None:
+    """Sem data: o vencimento é cobrado pelo `make pse-check`, não por todo PR do repositório."""
+    triagem = yaml.safe_load((ROOT / "docs" / "pse" / "triagem.yaml").read_text(encoding="utf-8"))
+    assert pse_gate.ratification_problems(triagem) == []
+    risks = pse_gate._risk_items(triagem)
+    assert len(risks) == 15  # 3 DPA + 10 S-08 + S-07 + expurgo do audit_log

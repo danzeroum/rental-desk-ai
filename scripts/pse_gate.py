@@ -7,7 +7,10 @@ confronta cada achado com `docs/pse/triagem.yaml`, onde cada item tem classe, mo
 - item da triagem que não acontece mais → FALHA (triagem velha: o defeito foi corrigido, tire o
   item para o aceite não ficar valendo por inércia);
 - check indeterminado fora da lista `indeterminados` da triagem → FALHA;
-- laudo fora do schema `laudo-pse-1.0` ou entrada inválida (exit 30) → FALHA.
+- laudo fora do schema `laudo-pse-1.0` ou entrada inválida (exit 30) → FALHA;
+- `aceite_de_risco` sem ratificação completa (status, quem, quando, prazo de revisão,
+  justificativa) → FALHA; com `today`, aceite cujo prazo de revisão já passou → FALHA (o aceite
+  vence e volta para o dono do produto decidir).
 
 O casamento é por (check, arquivo, título) — sem a linha, que muda a cada edição do arquivo.
 
@@ -19,12 +22,18 @@ from __future__ import annotations
 import json
 import sys
 from dataclasses import dataclass
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import yaml
 
 INVALID_INPUT = 30
+RISK = "aceite_de_risco"
+RATIFICATION_FIELDS = (
+    "status", "ratificado_por", "data_ratificacao", "prazo_revisao", "justificativa",
+)  # fmt: skip
 ARGS_WITH_SCHEMA = 4
 
 
@@ -61,6 +70,7 @@ def problems(
     triagem: dict[str, Any],
     schema: dict[str, Any] | None = None,
     refs: tuple[dict[str, Any], ...] = (),
+    today: date | None = None,
 ) -> list[str]:
     out: list[str] = []
     if laudo.get("exit_code") == INVALID_INPUT:
@@ -75,6 +85,41 @@ def problems(
         f"check indeterminado sem justificativa na triagem: {c}"
         for c in sorted(indeterminate_ids(laudo) - allowed)
     ]
+    return out + ratification_problems(triagem, today)
+
+
+def _risk_items(triagem: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    items = [
+        *((str(Key(str(i["check"]), str(i["arquivo"]), str(i["titulo"]))), i)
+          for i in triagem.get("achados", [])),
+        *((f"indeterminado {i['check']}", i) for i in triagem.get("indeterminados", [])),
+        *((f"aceite {i.get('id')}", i) for i in triagem.get("aceites_sem_achado", [])),
+    ]  # fmt: skip
+    return [(label, item) for label, item in items if item.get("classe") == RISK]
+
+
+def ratification_problems(triagem: dict[str, Any], today: date | None = None) -> list[str]:
+    """Aceite de risco só vale ratificado por gente, com data e prazo; vencido, volta a reprovar."""
+    out: list[str] = []
+    for label, item in _risk_items(triagem):
+        ratification = item.get("ratificacao")
+        if not isinstance(ratification, dict):
+            out.append(f"aceite de risco sem ratificação: {label}")
+            continue
+        missing = [f for f in RATIFICATION_FIELDS if not str(ratification.get(f) or "").strip()]
+        if missing:
+            out.append(f"ratificação incompleta ({', '.join(missing)}): {label}")
+            continue
+        try:
+            signed = date.fromisoformat(str(ratification["data_ratificacao"]))
+            review = date.fromisoformat(str(ratification["prazo_revisao"]))
+        except ValueError:
+            out.append(f"ratificação com data inválida (use AAAA-MM-DD): {label}")
+            continue
+        if review < signed:
+            out.append(f"prazo de revisão anterior à ratificação: {label}")
+        elif today is not None and review < today:
+            out.append(f"aceite vencido em {review.isoformat()}, revise com o dono: {label}")
     return out
 
 
@@ -109,7 +154,8 @@ def main(argv: list[str]) -> int:
             for p in sorted(schema_path.parent.glob("*.json"))
             if p != schema_path
         )
-    found = problems(laudo, triagem, schema, refs)
+    today = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+    found = problems(laudo, triagem, schema, refs, today=today)
     for line in found:
         print(f"PSE: {line}", file=sys.stderr)
     total = len(laudo.get("findings", []))

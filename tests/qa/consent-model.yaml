@@ -45,7 +45,9 @@ fora_do_consentimento:
       responder quem escreveu primeiro (WhatsApp, Telegram, chat do site). A 1a resposta de toda
       conversa traz o link do aviso de privacidade com a versao vigente
       (/privacidade/{slug}/v{n}, app/workers/pipeline.py privacy_url; RF02); o aviso e imutavel por
-      versao e a mensagem enviada fica no historico e no audit_log.
+      versao, a conversa guarda qual versao recebeu (conversation.privacy_notice_id,
+      app/workers/ingest.py current_notice_id) e a mensagem enviada fica no historico e no
+      audit_log.
   - id: opt_out_parar
     descricao: >-
       "PARAR" (e sinonimos em app/domain/messages.py STOP_WORDS) grava contact.opted_out_at e o

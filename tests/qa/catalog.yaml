@@ -12,7 +12,9 @@
 #     sem passagem em aberto — app/workers/retention.py;
 #   - imagens do chat: MEDIA_RETENTION_DAYS (padrão 90 dias ≈ 0,25 ano) — app/workers/media_purge.py;
 #   - áudio bruto: apagado depois da transcrição (não é persistido em tabela);
-#   - audit_log: 5 anos (prazo a confirmar com advogado, SPEC §9).
+#   - audit_log: 5 anos (prazo-alvo; expurgo automático na v1.x, D105);
+#   - opt-out (PARAR) e consentimento revogado: registro mínimo de supressão por 5 anos (D105);
+#   - conta da equipe desligada: acesso cai na hora (D103), cadastro mínimo até 5 anos (D105).
 # `retention_years: 0` = sem prazo numérico no SPEC: o dado vive enquanto durar o vínculo
 # (conta da equipe, contrato da imobiliária) e sai por ação explícita (remoção do membro,
 # cancelamento). O motivo fica em `retention_note`.
@@ -26,8 +28,10 @@ tables:
         legal_basis: execucao_de_contrato   # procedimentos preliminares a pedido do titular (Art. 7o V)
         retention_years: 0.5
         retention_note: >-
-          apagado pela retencao diaria apos 180 dias sem conversa; quem pediu PARAR mantem so o
-          telefone para o opt-out continuar valendo (D048)
+          apagado pela retencao diaria apos 180 dias sem conversa. Quem pediu PARAR fica so com o
+          registro minimo de supressao (telefone + opted_out_at; nome e id do canal saem) por ate
+          5 anos ou ate voltar a escrever por conta propria, para o bloqueio de recontato
+          continuar valendo (D048, SPEC §9, D105). Expurgo automatico aos 5 anos: v1.x
       profile_name:
         class: personal
         owner: atendimento (imobiliaria controladora)
@@ -115,16 +119,16 @@ tables:
         owner: gestor da imobiliaria
         purpose: WhatsApp do membro da equipe que aceitou receber avisos ativos
         legal_basis: consentimento
-        retention_years: 0
+        retention_years: 5
         retention_note: >-
-          o registro revogado fica como prova do consentimento (Art. 8o par. 2o); sem prazo
-          numerico no SPEC — pendencia juridica registrada em docs/pse/TRIAGEM-PSE.md
+          o registro revogado fica como prova do consentimento e da supressao (Art. 8o par. 2o) por
+          5 anos depois da revogacao (SPEC §9, D105). Expurgo automatico aos 5 anos: v1.x
       evidence:
         class: personal
         owner: gestor da imobiliaria
         purpose: prova do aceite (versao do texto e canal)
         legal_basis: consentimento
-        retention_years: 0
+        retention_years: 5
   tenant_member:
     fields:
       whatsapp_phone:
@@ -141,20 +145,24 @@ tables:
         owner: operador (Assistente Certo)
         purpose: login da equipe no painel e no app
         legal_basis: execucao_de_contrato
-        retention_years: 0
-        retention_note: enquanto durar a conta; sem prazo numerico no SPEC
+        retention_years: 5
+        retention_note: >-
+          ao sair da equipe o acesso cai na hora (app_session revogada, app_device apagado, D103);
+          o cadastro minimo ligado a auditoria fica ate 5 anos (exercicio regular de direitos,
+          Art. 7o VI). Anonimizacao automatica 90 dias apos o desligamento: v1.x (SPEC §9, D105)
       display_name:
         class: personal
         owner: operador (Assistente Certo)
         purpose: nome exibido para a equipe
         legal_basis: execucao_de_contrato
-        retention_years: 0
+        retention_years: 5
       password_hash:
         class: personal
         owner: operador (Assistente Certo)
         purpose: autenticacao (argon2id)
         legal_basis: execucao_de_contrato
         retention_years: 0
+        retention_note: credencial, nao cadastro; vive enquanto a conta existir e sai na anonimizacao pos-desligamento (v1.x, D105)
       totp_secret_enc:
         class: personal
         owner: operador (Assistente Certo)
@@ -190,8 +198,9 @@ tables:
         legal_basis: obrigacao_legal
         retention_years: 5
         retention_note: >-
-          SPEC §9 (prazo a confirmar com advogado). Nao existe expurgo automatico da trilha:
-          lacuna registrada em docs/pse/TRIAGEM-PSE.md
+          prazo-alvo de 5 anos (SPEC §9, D105). A trilha nao leva dado pessoal
+          (tests/integration/test_bateria_lgpd.py). O expurgo automatico entra na v1.x; ate la o
+          aceite esta ratificado em docs/pse/triagem.yaml
   tenant:
     fields:
       contact_phone:

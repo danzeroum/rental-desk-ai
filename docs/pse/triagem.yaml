@@ -1,12 +1,14 @@
-# Triagem dos achados da pse-suite (docs/pse/TRIAGEM-PSE.md explica). Gerada da rodada "Depois"
-# e revisada a mao; classes: aceite_de_risco (ratificacao humana), aceite, falso_positivo, nao_aplicavel.
+# Triagem dos achados da pse-suite (docs/pse/TRIAGEM-PSE.md explica). Classes: aceite_de_risco
+# (ratificado pelo dono do produto, com prazo de revisao), aceite, falso_positivo, nao_aplicavel.
 versao: 1
 suite:
   nome: pse-suite
   versao: 0.24.0
   commit: b5ed2a67b82c8a24f3764006b7ac1572a3314240
-regra: 'Nenhum achado e escondido: o laudo sai inteiro e o portao (scripts/pse_gate.py) so confere que
-  cada achado tem classe, motivo e prova aqui. Achado novo ou item que sumiu reprova.'
+regra: 'Nenhum achado e escondido: o laudo sai inteiro e o portao (scripts/pse_gate.py) confere que cada
+  achado tem classe, motivo e prova aqui. Achado novo ou item que sumiu reprova. Todo aceite_de_risco
+  precisa de ratificacao (status, ratificado_por, data_ratificacao, prazo_revisao, justificativa); aceite
+  vencido reprova o make pse-check.'
 achados:
 - check: P-01
   severidade: ALTO
@@ -55,8 +57,17 @@ achados:
   arquivo: .privacy/third-party-manifest.yml
   titulo: Integracao 'meta-whatsapp-cloud-api' sem DPA assinado
   classe: aceite_de_risco
-  ratificacao: pendente
-  dono: humano (juridico)
+  ratificacao: &id001
+    status: aceite_temporario_com_condicao_bloqueante_de_go_live
+    ratificado_por: Daniel Lau Pereira Soares
+    data_ratificacao: '2026-12-12'
+    prazo_revisao: '2027-01-11'
+    justificativa: Os provedores operam sob DPA padrao de adesao online. O dono do produto vai assinar/aceitar
+      os termos nos paineis de producao e anexar data e evidencia ao manifesto antes de ligar trafego
+      real da imobiliaria piloto.
+    condicao: 'Nenhum trafego real da imobiliaria piloto antes de dpa_signed: true com data e evidencia
+      no manifesto (docs/lancamento.md, item 7).'
+  dono: dono do produto
   motivo: 'DPA com o provedor ainda nao assinado (docs/lancamento.md item 7). A integracao e obrigatoria
     em producao; o manifesto declara dpa_signed: false porque e o fato.'
   saida: 'assinar/aceitar o DPA do provedor, guardar em docs/juridico e trocar para dpa_signed: true +
@@ -66,8 +77,8 @@ achados:
   arquivo: .privacy/third-party-manifest.yml
   titulo: Integracao 'llm-provider' sem DPA assinado
   classe: aceite_de_risco
-  ratificacao: pendente
-  dono: humano (juridico)
+  ratificacao: *id001
+  dono: dono do produto
   motivo: 'DPA com o provedor ainda nao assinado (docs/lancamento.md item 7). A integracao e obrigatoria
     em producao; o manifesto declara dpa_signed: false porque e o fato.'
   saida: 'assinar/aceitar o DPA do provedor, guardar em docs/juridico e trocar para dpa_signed: true +
@@ -77,8 +88,8 @@ achados:
   arquivo: .privacy/third-party-manifest.yml
   titulo: Integracao 'transcriber' sem DPA assinado
   classe: aceite_de_risco
-  ratificacao: pendente
-  dono: humano (juridico)
+  ratificacao: *id001
+  dono: dono do produto
   motivo: 'DPA com o provedor ainda nao assinado (docs/lancamento.md item 7). A integracao e obrigatoria
     em producao; o manifesto declara dpa_signed: false porque e o fato.'
   saida: 'assinar/aceitar o DPA do provedor, guardar em docs/juridico e trocar para dpa_signed: true +
@@ -328,8 +339,15 @@ achados:
   arquivo: .privacy/third-party-manifest.yml
   titulo: '''meta-whatsapp-cloud-api'' processa fora do BR sem base de transferencia'
   classe: aceite_de_risco
-  ratificacao: pendente
-  dono: humano (juridico)
+  ratificacao: &id002
+    status: aceite_formal_com_prazo
+    ratificado_por: Daniel Lau Pereira Soares
+    data_ratificacao: '2026-12-12'
+    prazo_revisao: '2027-03-12'
+    justificativa: Os provedores essenciais (Meta, LLM, FCM) e os demais desta lista operam fora do Brasil
+      sob clausulas-padrao internacionais (SCCs). A transparencia esta no aviso de privacidade (https://buildtovalue.com.br/privacidade),
+      com acompanhamento da adequacao as clausulas-padrao brasileiras da ANPD (Res. CD/ANPD 19/2024).
+  dono: dono do produto
   motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
     19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
   saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
@@ -338,8 +356,8 @@ achados:
   arquivo: .privacy/third-party-manifest.yml
   titulo: '''whatsapp-click-to-chat'' processa fora do BR sem base de transferencia'
   classe: aceite_de_risco
-  ratificacao: pendente
-  dono: humano (juridico)
+  ratificacao: *id002
+  dono: dono do produto
   motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
     19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
   saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
@@ -348,8 +366,8 @@ achados:
   arquivo: .privacy/third-party-manifest.yml
   titulo: '''telegram-bot-api'' processa fora do BR sem base de transferencia'
   classe: aceite_de_risco
-  ratificacao: pendente
-  dono: humano (juridico)
+  ratificacao: *id002
+  dono: dono do produto
   motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
     19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
   saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
@@ -358,8 +376,8 @@ achados:
   arquivo: .privacy/third-party-manifest.yml
   titulo: '''llm-provider'' processa fora do BR sem base de transferencia'
   classe: aceite_de_risco
-  ratificacao: pendente
-  dono: humano (juridico)
+  ratificacao: *id002
+  dono: dono do produto
   motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
     19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
   saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
@@ -368,8 +386,8 @@ achados:
   arquivo: .privacy/third-party-manifest.yml
   titulo: '''transcriber'' processa fora do BR sem base de transferencia'
   classe: aceite_de_risco
-  ratificacao: pendente
-  dono: humano (juridico)
+  ratificacao: *id002
+  dono: dono do produto
   motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
     19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
   saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
@@ -378,8 +396,8 @@ achados:
   arquivo: .privacy/third-party-manifest.yml
   titulo: '''google-firebase-fcm'' processa fora do BR sem base de transferencia'
   classe: aceite_de_risco
-  ratificacao: pendente
-  dono: humano (juridico)
+  ratificacao: *id002
+  dono: dono do produto
   motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
     19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
   saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
@@ -388,8 +406,8 @@ achados:
   arquivo: .privacy/third-party-manifest.yml
   titulo: '''google-calendar-oauth'' processa fora do BR sem base de transferencia'
   classe: aceite_de_risco
-  ratificacao: pendente
-  dono: humano (juridico)
+  ratificacao: *id002
+  dono: dono do produto
   motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
     19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
   saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
@@ -398,8 +416,8 @@ achados:
   arquivo: .privacy/third-party-manifest.yml
   titulo: '''google-sheets-drive'' processa fora do BR sem base de transferencia'
   classe: aceite_de_risco
-  ratificacao: pendente
-  dono: humano (juridico)
+  ratificacao: *id002
+  dono: dono do produto
   motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
     19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
   saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
@@ -408,8 +426,8 @@ achados:
   arquivo: .privacy/third-party-manifest.yml
   titulo: '''google-maps-link'' processa fora do BR sem base de transferencia'
   classe: aceite_de_risco
-  ratificacao: pendente
-  dono: humano (juridico)
+  ratificacao: *id002
+  dono: dono do produto
   motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
     19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
   saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
@@ -418,8 +436,8 @@ achados:
   arquivo: .privacy/third-party-manifest.yml
   titulo: '''ical-feeds-de-plataformas'' processa fora do BR sem base de transferencia'
   classe: aceite_de_risco
-  ratificacao: pendente
-  dono: humano (juridico)
+  ratificacao: *id002
+  dono: dono do produto
   motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
     19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
   saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
@@ -455,9 +473,29 @@ indeterminados:
   motivo: A exportacao do titular existe so no painel (sessao por cookie + CSRF + gestor), nao na API
     com bearer que a sonda usa. Coberta por tests/integration/test_subject_rights.py::test_panel_export_and_erase.
 - check: S-07
-  classe: lacuna_para_decisao
-  ratificacao: pendente
-  dono: humano (produto/arquitetura)
+  classe: aceite_de_risco
+  ratificacao:
+    status: aceite_formal_para_v1x
+    ratificado_por: Daniel Lau Pereira Soares
+    data_ratificacao: '2026-12-12'
+    prazo_revisao: '2027-06-12'
+    justificativa: Cada rota da API tem finalidade unica e deterministica (atendimento imobiliario e gestao
+      de visitas), ja inventariada em tests/qa/catalog.yaml. Registrar a finalidade por requisicao de
+      leitura geraria custo desproporcional na v1.x. Revisao na v2.0.
+  dono: dono do produto
   motivo: A API nao propaga finalidade por cabecalho (X-Purpose); a trilha de auditoria registra evento,
     ator e ids, mas nao a finalidade por leitura. S-22 tambem fica pulado por isso. Decidir se a 1.x adota
     finalidade por requisicao.
+aceites_sem_achado:
+- id: AUDIT-LOG-EXPURGO
+  descricao: audit_log sem job de expurgo automatico na v1.0 (prazo-alvo de 5 anos, SPEC §9)
+  classe: aceite_de_risco
+  dono: dono do produto
+  prova: tests/integration/test_bateria_lgpd.py::test_whole_journey_leaks_no_personal_data
+  ratificacao:
+    status: aceite_formal_para_v1_0
+    ratificado_por: Daniel Lau Pereira Soares
+    data_ratificacao: '2026-12-12'
+    prazo_revisao: '2027-06-12'
+    justificativa: A trilha e comprovadamente livre de dado pessoal (test_bateria_lgpd.py), o prazo-alvo
+      de 5 anos esta declarado no SPEC §9 e a automacao do expurgo esta planejada para a v1.x.

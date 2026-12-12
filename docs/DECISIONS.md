@@ -2982,3 +2982,53 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - **Rodar a suíte como dependência de dev:** arrasta dependências que o app não usa.
   - **Limite por IP:** o app móvel atrás de NAT de operadora puniria a equipe inteira.
   - **Limite no Caddy:** não conhece a sessão e não devolve o envelope de erro do contrato.
+
+---
+
+## D105 · Aviso de privacidade gravado na conversa, prazos de guarda e ratificação dos aceites PSE
+
+- **Contexto:** a auditoria PSE (D104) deixou três pendências técnicas simples e quatro aceites de
+  risco para o dono do produto. Ele decidiu em 12/12/2026.
+- **`conversation.privacy_notice_id` passa a ser preenchido (RF02):**
+  - Ao abrir uma conversa nova, `app/workers/ingest.py` (`current_notice_id`) grava a versão
+    vigente do aviso da imobiliária. É a mesma versão que vai no link da 1ª resposta.
+  - Imobiliária sem aviso, criada antes do onboarding gravar a v1, ganha a v1 com o texto padrão.
+    A corrida entre dois primeiros contatos cai no `ON CONFLICT` da chave `(tenant_id, version)`.
+  - Conversas antigas não são reescritas. Não há migração.
+  - **A variável `PRIVACY_NOTICE_VERSION` foi pedida e não foi criada:**
+    - A coluna é chave estrangeira (UUID) para `privacy_notice`, um texto imutável com hash,
+      versionado por imobiliária com número inteiro.
+    - Gravar ali um rótulo global ("2026-12-v1") exigiria migração e trocaria a prova forte
+      (qual texto, com qual hash) por um rótulo sem vínculo com o texto mostrado.
+    - Uma variável que não decide nada seria controle de enfeite. Publicar um aviso novo continua
+      sendo gravar a versão seguinte em `privacy_notice`.
+- **Prazos de guarda (SPEC §9, `tests/qa/catalog.yaml`):**
+  - **Opt-out (PARAR) e consentimento revogado:** registro mínimo de supressão por 5 anos, ou até
+    o titular voltar a escrever.
+  - **Conta da equipe desligada:** o acesso cai na hora (D103), e o cadastro mínimo fica até 5
+    anos.
+  - **`audit_log`:** 5 anos.
+  - **Fica para a v1.x:** os expurgos automáticos aos 5 anos e a anonimização 90 dias depois do
+    desligamento.
+- **Provedor de transcrição:** continua no manifesto. `TRANSCRIBER_PROVIDER=fake` é recusado em
+  produção (`app/core/config.py`), e todo áudio recebido passa por
+  `app/workers/processor.py` → `Transcriber.transcribe`.
+- **Aceites ratificados** (`docs/pse/triagem.yaml`, por Daniel Lau Pereira Soares, 12/12/2026):
+
+  | Aceite | Status | Revisão |
+  |---|---|---|
+  | DPA de Meta, LLM e transcrição (S-04) | temporário, **bloqueia o go-live** até `dpa_signed: true` com evidência | 2027-01-11 |
+  | Transferência internacional (S-08 ×10) | formal, com prazo | 2027-03-12 |
+  | Finalidade por requisição de leitura (S-07) | formal para a v1.x | 2027-06-12 |
+  | `audit_log` sem expurgo automático | formal para a v1.0 | 2027-06-12 |
+
+- **O portão passa a cobrar a ratificação** (`scripts/pse_gate.py`):
+  - Todo `aceite_de_risco`, inclusive indeterminado e aceite sem achado, precisa de status,
+    quem, quando, prazo e justificativa.
+  - No `make pse-check`, um aceite com prazo vencido reprova.
+  - O teste do repositório só cobra a ratificação completa, não a data. Assim um aceite vencido
+    não trava PRs que não têm nada a ver com ele.
+- **Alternativas descartadas:**
+  - **Tirar o transcritor do manifesto:** seria falso, porque ele roda em produção.
+  - **Migração para guardar o rótulo do aviso:** a chave estrangeira já prova mais.
+  - **Vencimento cobrado em todo PR:** travaria hotfix por causa de uma pendência jurídica.

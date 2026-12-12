@@ -616,6 +616,7 @@
 | `tests/integration/test_piloto_numero.py` | Piloto com chip de teste (D090): o operador vincula o número de teste, troca pelo oficial e |
 | `tests/integration/test_piloto_trava.py` | Piloto (D090): trava humana, idempotência e situações da imobiliária junto com a visita. |
 | `tests/integration/test_pipeline.py` | Pipeline de resposta (M5) com banco real: contexto → motor → envio → gravação. |
+| `tests/integration/test_privacy_notice_link.py` | RF02: toda conversa nova guarda o aviso de privacidade vigente (privacy_notice_id nunca nulo). |
 | `tests/integration/test_public_and_security.py` | Páginas de produto (RF31) e revisão de segurança automática das rotas (M11). |
 | `tests/integration/test_push_delivery.py` | Entrega do push contra o banco real (D099): FCM HTTP v1 simulado na camada HTTP, aparelho |
 | `tests/integration/test_queue.py` | Fila em Redis real: debounce (RF05), prioridade e limite anti-abuso (RF20). |

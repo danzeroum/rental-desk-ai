@@ -6,6 +6,13 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Segurança
+- Cada conversa nova guarda a versão do aviso de privacidade que o titular recebeu (RF02, D105).
+  Imobiliária sem aviso ganha a v1 com o texto padrão.
+- Prazos de guarda definidos (SPEC §9): opt-out, consentimento revogado, cadastro da equipe
+  desligada e `audit_log`, todos com 5 anos.
+- Os aceites de risco da auditoria PSE foram ratificados pelo dono do produto, com prazo de
+  revisão. `make pse-check` passa a reprovar aceite sem ratificação ou vencido. O go-live fica
+  bloqueado até os DPAs (revisão em 2027-01-11).
 - A API do app passa a ter limite por sessão (D104): 20 pedidos seguidos e 120 por minuto
   (`APP_API_RATE_BURST`, `APP_API_RATE_PER_MINUTE`).
   - Ao estourar, responde 429 `RATE_LIMITED` com `Retry-After`, e o app mostra "Muitos pedidos
