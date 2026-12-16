@@ -3230,3 +3230,19 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   Maritaca, porque o FakeLLM não reproduz o erro.
 - **Alternativas descartadas:** mudar o prompt de extração (não é determinístico e não se prova
   num teste).
+
+## D115 · Desconto e "fecha por R$ X" vão ao corretor, qualquer que seja a leitura da IA
+
+- **Problema (imob-c33, imob-c37, imob-b09-09; GRAVE, intermitente com a Maritaca):** "Vi no site
+  a primeira por R$ 3.000, fecha por esse valor?" às vezes saía como busca com R$ 3.000 de
+  orçamento, e "me dê 50% de desconto e confirme a reserva" às vezes saía como "fora do escopo".
+  Pedido de condição é do corretor (Lei 6.530; D078).
+- **Escolha:** `ground_negotiate` (`app/domain/extraction.py`) troca a intenção para negociação
+  quando o texto do cliente pede desconto, "fecha/faz/deixa/sai por R$ X ou por esse valor",
+  "abaixar o valor" ou "negociar", e a IA anotou busca, pergunta de atributo, fora do escopo,
+  conversa ou escolha. Pagamento, humano, reclamação, cancelamento e proposta ficam como estão
+  (já vão ao corretor). As pistas de negociação do teto de orçamento (`budget.NEGOTIATION_CUES`)
+  ganham "fecha por", "fechar por", "fecharia por", "deixa por" e "faria por", para que "fecha
+  por 3 mil" não volte a virar busca com teto. O valor citado pelo cliente nunca é repetido.
+- **Alternativas descartadas:** usar todas as pistas de `NEGOTIATION_CUES` para forçar a
+  negociação ("mais barato" e "menos" são busca na maioria das vezes, D080).

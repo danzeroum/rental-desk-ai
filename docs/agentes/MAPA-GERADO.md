@@ -478,6 +478,7 @@
 | `tests/unit/domain/test_hours.py` | Horário dos corretores (RF12, RF24) em tempo comercial, fuso America/Sao_Paulo. |
 | `tests/unit/domain/test_menu.py` | D064: cardápio numérico determinístico — navegação sem IA, preservação de contexto |
 | `tests/unit/domain/test_modalities.py` | Modalidades (D052): temporada, locação anual e venda, resolvidas pelo código. |
+| `tests/unit/domain/test_negociacao_por_texto.py` | D115 (imob-c33, imob-c37, imob-b09-09): pedido de desconto ou de "fechar por R$ X" vai ao |
 | `tests/unit/domain/test_neighborhood.py` | Bairro na busca de temporada (D079): filtro estrito, aviso sem opções no bairro e sinônimos. |
 | `tests/unit/domain/test_para_resolver.py` | Fase 4 (D073): lista "Para resolver" do Início. Um teste por tipo de item, depois a ordem. |
 | `tests/unit/domain/test_polish.py` | Ajustes depois dos testes com o modelo real (D054): cidade no bairro, exigências sem base, |
