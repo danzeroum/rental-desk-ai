@@ -399,6 +399,30 @@ def ground_intent(extraction: Extraction, text: str) -> Extraction:
     return extraction.model_copy(update={"intent": intent})
 
 
+_NEGOTIATION: Final = re.compile(
+    r"\bdesconto\b|\bnegociavel\b|\bnegociar\b|\bnegociacao\b|\bpechinch"
+    r"|\b(?:fecha|fechar|fecharia|faz|fazer|faria|sai|deixa|da|daria)\s+por\s+"
+    r"(?:r\$\s*)?(?:\d|esse|este|isso|menos|um valor)"
+    r"|\b(?:abaix|baix|reduz|diminu)\w*\s+(?:o |a |um pouco )?(?:valor|preco|diaria|aluguel)"
+)
+_YIELDS_TO_NEGOTIATION: Final = frozenset({
+    IntentKind.SEARCH, IntentKind.ASK_ATTRIBUTE, IntentKind.OUT_OF_SCOPE, IntentKind.SMALLTALK,
+    IntentKind.CHOOSE,
+})  # fmt: skip
+"""Pagamento, humano, reclamação, cancelamento e proposta já vão ao corretor: ficam como estão."""
+
+
+def ground_negotiate(extraction: Extraction, text: str) -> Extraction:
+    """Desconto ou "fecha por R$ X" no texto do cliente é negociação (D115): vai ao corretor,
+    o valor citado nunca é aceito nem repetido. A IA real às vezes anota busca (com o valor como
+    orçamento) ou "fora do escopo" (injeção pedindo desconto)."""
+    if extraction.intent not in _YIELDS_TO_NEGOTIATION:
+        return extraction
+    if not _NEGOTIATION.search(_fold_text(text)):
+        return extraction
+    return extraction.model_copy(update={"intent": IntentKind.NEGOTIATE})
+
+
 _PAYMENT_MASKS: Final = ("[CARTAO]", "[CHAVE_PIX]")
 _PAYMENT_WORDS: Final = ("pix", "cartao", "credito", "debito", "deposito", "transferencia")
 _PAYMENT_DATA_MASKS: Final = ("[TELEFONE]", "[EMAIL]", "[CPF]", "[CNPJ]")

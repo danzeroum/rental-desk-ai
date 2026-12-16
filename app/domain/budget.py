@@ -33,6 +33,7 @@ SMALL_BRL: Final = 1_000
 NEGOTIATION_CUES: Final = (
     "desconto", "mais barato", "abaix", "menos", "negoci", "faz por", "fazer por", "promoc",
     "melhor preco", "melhor valor", "contraproposta", "proposta", "dou ", "fecho por",
+    "fecha por", "fechar por", "fecharia por", "deixa por", "faria por",  # D115
 )  # fmt: skip
 """Pedido de condição: vai ao corretor (Lei 6.530; D078)."""
 _CONCERN_CUES: Final = (

@@ -45,6 +45,7 @@ from app.domain.extraction import (
     ground_institutional,
     ground_intent,
     ground_language,
+    ground_negotiate,
     ground_other_guest_data,
     ground_payment,
     ground_reference,
@@ -1000,6 +1001,7 @@ class ConversationEngine:
         extraction = ground_dates(extraction, ctx.new_text or "", ctx.today)
         extraction = ground_guests(extraction, ctx.new_text or "")
         extraction = ground_central(extraction, ctx.new_text or "")
+        extraction = ground_negotiate(extraction, ctx.new_text or "")
         extraction = ground_payment(extraction, ctx.new_text or "")
         extraction = ground_language(extraction, ctx.new_text or "")
         extraction = ground_other_guest_data(extraction, ctx.new_text or "")
