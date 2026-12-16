@@ -59,20 +59,44 @@
     return n;
   }
 
-  // Texto com links https clicáveis, sem HTML: cada pedaço é um nó de texto ou um <a>.
-  function preencher(destino, texto) {
-    var partes = String(texto).split(/(https:\/\/[^\s<>"]+)/g);
-    for (var i = 0; i < partes.length; i++) {
-      if (i % 2 === 1) {
-        var url = partes[i].replace(/[).,;!?]+$/, "");
-        var resto = partes[i].slice(url.length);
-        var a = el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, url);
-        destino.appendChild(a);
-        if (resto) destino.appendChild(document.createTextNode(resto));
-      } else if (partes[i]) {
-        destino.appendChild(document.createTextNode(partes[i].replace(/\*([^*\n]+)\*/g, "$1")));
-      }
+  // Texto formatado sem HTML (D107, mesmas regras de app/domain/chat_format.py): cada pedaço
+  // vira nó de texto, <strong>, <em> ou <a> só para https:// com domínio; a pontuação final
+  // fica fora do link. Nada passa por innerHTML.
+  var LINK = /https:\/\/[^\s<>"'`]+/g;
+  var ESTILO = /\*([^*\n]+)\*|(^|[^0-9A-Za-zÀ-ÿ_])_([^_\n]+)_(?![0-9A-Za-zÀ-ÿ_])/g;
+
+  function linkSeguro(url) {
+    try {
+      var u = new URL(url);
+      return u.protocol === "https:" && !!u.hostname && url.indexOf("\\") < 0;
+    } catch (e) { return false; }
+  }
+
+  function estilizar(destino, texto) {
+    var pos = 0, m;
+    ESTILO.lastIndex = 0;
+    while ((m = ESTILO.exec(texto)) !== null) {
+      var antes = m[1] !== undefined ? "" : m[2];
+      if (m.index + antes.length > pos) destino.appendChild(document.createTextNode(texto.slice(pos, m.index) + antes));
+      destino.appendChild(m[1] !== undefined ? el("strong", {}, m[1]) : el("em", {}, m[3]));
+      pos = ESTILO.lastIndex;
     }
+    if (pos < texto.length) destino.appendChild(document.createTextNode(texto.slice(pos)));
+  }
+
+  function preencher(destino, texto) {
+    texto = String(texto);
+    var pos = 0, m;
+    LINK.lastIndex = 0;
+    while ((m = LINK.exec(texto)) !== null) {
+      var url = m[0].replace(/[.,;:!?)]+$/, "");
+      if (!linkSeguro(url)) continue;
+      estilizar(destino, texto.slice(pos, m.index));
+      destino.appendChild(el("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, url));
+      pos = m.index + url.length;
+      LINK.lastIndex = pos;
+    }
+    estilizar(destino, texto.slice(pos));
   }
 
   var host = el("div", { "data-webchat": "" });

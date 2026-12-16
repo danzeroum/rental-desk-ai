@@ -42,6 +42,35 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Test-drive por link · Fase 2: fidelidade de celular — concluído em 16/12/2026
+
+**O que mudou (D107):**
+- **Formatador único** (`app/domain/chat_format.py`): *negrito*, _itálico_ e links. Só `https://`
+  com domínio vira link, com `target=_blank` e `rel="noopener noreferrer"`. A pontuação final fica
+  fora do link e todo o resto é escapado. O `webchat.js` segue as mesmas regras, só com nós DOM.
+- **Telefone dentro de link** (`wa.me/…`, `?phone=…`, `/tel/…`) passa a ser mascarado antes da IA
+  e dos logs. Um teste de integração confere o prompt que a IA recebe no test-drive.
+- **Modo Cliente sem sugestões.** As sugestões ficam no painel da Apresentação; o clique só
+  preenche o campo.
+- **Cabeçalho mais baixo:** o subtítulo passa a ser "test-drive · simulação", em uma linha. O
+  "Recomeçar" continua discreto.
+
+**Números:**
+| Portão | Resultado |
+|---|---|
+| `verificar.sh` (banco recriado) | 2.784 passaram, 4 skips antigos, ouro 114/114, cobertura 94,45% |
+| bandit e semgrep (como no CI) | limpos |
+| Altura da conversa (Playwright, `scripts/verificar_celular.py`) | iPhone 13: 559 de 664 px (**84,2%**); iPhone SE: 463 de 568 px (**81,5%**). Antes do ajuste, o SE tinha 77,6% |
+| XSS no navegador (`javascript:`, `data:`, `http://`, aspas, `<script>`, `<img onerror>`, `<svg onload>`) | 0 elemento ativo; só os 2 links https viram `<a>`, nas telas e no `webchat.js` |
+| Testes novos | 17 do formatador e do filtro, 3 do JS sem HTML cru, 7 da máscara em link, 2 de integração (escape na tela e prompt mascarado) |
+
+Custo de IA da fase: R$ 0,00 (só FakeLLM).
+
+**Próxima fase:** bateria de cerca de 40 conversas (Camada A com FakeLLM no `verificar.sh`;
+Camada B com a Maritaca).
+
+---
+
 ## Test-drive por link · Fase 1: link para imobiliária real — concluído em 16/12/2026
 
 **O que mudou (D106):**

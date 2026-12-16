@@ -2,6 +2,12 @@
 {% set state = view.state %}
 <h2>O que o assistente anotou</h2>
 <section class="bloco">
+  <h3>Experimente perguntar</h3>
+  <div class="sugestoes">
+    {% for frase in suggestions %}<button type="button" class="chip" data-frase="{{ frase }}">{{ frase }}</button>{% endfor %}
+  </div>
+</section>
+<section class="bloco">
   <h3>Pedido</h3>
   <dl class="fatos">
     {% for f in state.facts %}<div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>{% endfor %}

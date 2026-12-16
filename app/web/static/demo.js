@@ -35,6 +35,15 @@
   document.addEventListener("input", function (evento) {
     if (evento.target && evento.target.id === "texto") crescer(evento.target);
   });
+  // Painel da Apresentação: a sugestão só preenche o campo; quem envia é a pessoa.
+  document.addEventListener("click", function (evento) {
+    var botao = evento.target && evento.target.closest ? evento.target.closest("[data-frase]") : null;
+    var campo = document.getElementById("texto");
+    if (!botao || !campo) return;
+    campo.value = botao.getAttribute("data-frase");
+    crescer(campo);
+    campo.focus();
+  });
   document.addEventListener("htmx:afterSettle", rolar);
   document.addEventListener("htmx:oobAfterSwap", rolar);
   document.addEventListener("DOMContentLoaded", rolar);
