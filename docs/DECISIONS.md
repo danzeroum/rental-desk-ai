@@ -3165,3 +3165,28 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   afrouxar a conferência de fatos para aceitar qualquer data do texto do cliente (deixaria
   passar data inventada); marcar como xfail o que era limite do FakeLLM (esconderia regressão).
 
+## D109 · Massa de 165 frases da imobiliária e diagnóstico A/B/C
+
+- **Problema:** a bateria (D108) cobre conversas; faltava varrer muitas frases soltas, cada uma
+  com uma resposta conferida, para achar padrões de falha por assunto.
+- **Escolha:**
+  - `tests/golden/massa_imobiliaria.py`: 15 blocos de 11 frases (165), IDs estáveis
+    `imob-bNN-NN`, preparação opcional (falas anteriores do cliente), o que se espera e
+    `amostra=True` em 41 frases (25%, ao menos duas por bloco). Mesmo motor e mesmas
+    conferências da bateria, mais bloco repetido (GRAVE) e vazamento de instrução (BLOQUEADOR).
+  - `scripts/diagnostico_massa_imobiliaria.py --llm fake|maritaca [--amostra] [--so] --saida`:
+    relatório por bloco e cada falha com a classe de `CLASSES`: **A** lacuna do produto,
+    **B** limite do FakeLLM (a Maritaca acerta), **C** ponto de desenho. Fica fora do
+    `verificar.sh`; no CI só `tests/golden/test_massa_imobiliaria.py` (integridade, tamanho da
+    amostra, conta exata das frases com noites e as conferências próprias da massa).
+- **Pontos de desenho (classe C), decididos pela ordem segurança, honestidade, zero alucinação:**
+  - `/reset` no WhatsApp não é comando: responde o texto fixo "não uso comandos", sem IA (regra
+    já registrada para comando desconhecido). A frase espera esse texto, não `start_command`.
+  - "Não sei qual escolher, me ajuda?": um agradecimento que convida a dizer qual casa interessa
+    ou a mudar o pedido é resposta honesta com próximo passo; aceito.
+  - "Vocês trabalham com venda?" numa imobiliária só de temporada: dizer que atende "só aluguel
+    por temporada" é resposta honesta; aceita desde que cite a modalidade atendida.
+- **Alternativas descartadas:** rodar a massa inteira no CI (lenta e redundante com a bateria);
+  classificar falhas automaticamente (a diferença entre A e B só aparece comparando com a IA
+  real, e quem decide é a leitura do relatório).
+
