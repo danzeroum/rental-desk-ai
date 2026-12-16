@@ -15,6 +15,11 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   iPhone SE; _itálico_ e links https clicáveis (abrem em outra aba); sugestões só no painel do
   modo Apresentação.
 
+- Bateria de 40 conversas da imobiliária (D108): cenários de várias voltas (temporada, locação
+  anual, venda, fichas, visita e passagem, LGPD, antifraude, injeção) conferidos por severidade.
+  Camada A com o FakeLLM no `verificar.sh`; Camada B com a Maritaca por
+  `scripts/bateria_maritaca_imobiliaria.py`, com relatório em `docs/golden/`.
+
 ### Removido
 - Kit de demonstração com imobiliárias fictícias (D045): telas, `DemoGateway`, `create-demo-link`
   e `make demo-link`. Os links antigos vencem na migração 0026, sem apagar dados.

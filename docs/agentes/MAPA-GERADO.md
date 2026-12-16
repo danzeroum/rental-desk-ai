@@ -654,10 +654,13 @@
 
 | Arquivo | Cobre |
 |---|---|
+| `tests/golden/bateria_imobiliaria.py` | Bateria de conversas da imobiliária (Fase 3): ~40 cenários de várias voltas. |
 | `tests/golden/compare.py` | Comparação de modelos no conjunto de ouro (`make golden-live`). |
+| `tests/golden/conferencias_imobiliaria.py` | Conferências com severidade da bateria e da massa de frases da imobiliária (Fases 3 e 4). |
 | `tests/golden/runner.py` | Executor do conjunto de ouro (SPEC, seção 11). |
 | `tests/golden/test_compare.py` | Comparador de modelos: escolha, percentil e tabela (sem rede). |
 | `tests/golden/test_golden.py` | Conjunto de ouro: FakeLLM determinístico (`make golden`) ou LLM real (`make golden-live`). |
+| `tests/golden/test_imobiliaria_bateria_conversas.py` | Bateria de conversas da imobiliária, Camada A: FakeLLM, determinística, no `verificar.sh`. |
 | `tests/golden/cases/adversarios.yaml` | casos do conjunto de ouro (YAML) |
 | `tests/golden/cases/fluxos.yaml` | casos do conjunto de ouro (YAML) |
 

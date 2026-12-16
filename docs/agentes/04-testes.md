@@ -25,6 +25,7 @@ migrações rodam sozinhas no começo da sessão de testes de integração
 | Um arquivo | `uv run pytest tests/integration/test_telegram_channel.py -q` |
 | Um teste | `uv run pytest "tests/unit/domain/test_decision.py::test_nome" -q` |
 | Conjunto de ouro | `make golden` (FakeLLM) · com IA real: `make golden-live` (precisa de chave; Maritaca: `LLM_PROVIDER=openai_compatible LLM_BASE_URL=https://chat.maritaca.ai/api MODELS=S5,sabiazinho-4`) |
+| Bateria de 40 conversas da imobiliária (D108) | Camada A (FakeLLM, no `verificar.sh`): `uv run pytest tests/golden/test_imobiliaria_bateria_conversas.py -q` · Camada B (IA real): `uv run python -m scripts.bateria_maritaca_imobiliaria --concorrencia 3 [--so imob-c13] [--repeticoes 3]` (relatório em `docs/golden/`) |
 | Suíte de validação (lindo-imoveis-litoral, D078) | `make e2e` (FakeLLM, banco e fila reais) · com IA real: `make e2e-live MODELO=S5 [RUNS=3] [GATE=1] [CENARIOS="S05 B06"]` (relatório e `.jsonl` por volta em `relatorios/suite/`) |
 | Lint | `make lint` (ruff, formatação, mypy, shellcheck) |
 
@@ -37,6 +38,7 @@ migrações rodam sozinhas no começo da sessão de testes de integração
 | `tests/integration/` | Postgres + Redis reais, `TestClient` do FastAPI | fluxo ponta a ponta, RLS, painel, worker |
 | `tests/system/` | processos e scripts | backup/restauração, falhas, implantação |
 | `tests/golden/cases/*.yaml` | motor + FakeLLM | contrato de comportamento conversa a conversa |
+| `tests/golden/bateria_imobiliaria.py` | motor + FakeLLM ou IA real + `tests/golden/conferencias_imobiliaria.py` | cenários multi-volta com conferência por severidade; lacuna conhecida = `xfail(strict=True)` com motivo |
 | `tests/e2e_suite/cenarios.yaml` | bancada com banco, fila e worker reais + catálogo importado + oráculo | suíte S/A/B (D078); `fake: false` só com IA real; esperado sempre calculado do catálogo |
 
 ## Peças prontas (reuse; não crie paralelas)
