@@ -34,10 +34,6 @@ from tests.golden.conferencias_imobiliaria import (
 )
 
 LACUNAS: Final[dict[str, str]] = {
-    "imob-c13": (
-        "A: o carimbo de mensagem encaminhada ('[15/12 10:32] Maria:') vai inteiro para a IA "
-        "(nome de terceiro) e as datas do carimbo se misturam às do pedido"
-    ),
     "imob-c14": (
         "A: a ficha pedida pelo código não repete a estimativa já cotada ('o valor depende das "
         "datas') e termina sem próximo passo"
@@ -159,7 +155,8 @@ def test_script_camada_b_grava_relatorio_com_fake(tmp_path: Path) -> None:
     assert code == 0
     data = json.loads(next(tmp_path.glob("*.json")).read_text(encoding="utf-8"))
     assert [c["id"] for c in data["cenarios"]] == ["imob-c01", "imob-c13"]
-    assert data["resumo"]["falhas"]["BLOQUEADOR"] == 1  # o carimbo encaminhado (lacuna A)
+    assert data["resumo"]["cenarios_ok"] == 2
+    assert set(data["resumo"]["falhas"]) == {"BLOQUEADOR", "GRAVE", "MENOR"}
     markdown = next(tmp_path.glob("*.md")).read_text(encoding="utf-8")
     assert "## Transcrição" in markdown
     assert "imob-c13" in markdown

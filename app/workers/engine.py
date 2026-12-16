@@ -18,6 +18,7 @@ from typing import Any, Final
 
 from app.adapters.llm import LLMClient, LLMUnavailableError, loads_object
 from app.core.logging import get_logger
+from app.core.masking import strip_forward_stamps
 from app.domain import callback, notices, render, season, visit_chat
 from app.domain.budget import (
     asks_condition,
@@ -390,6 +391,8 @@ class ConversationEngine:
     async def _body(self, ctx: TurnContext, calls: list[dict[str, Any]]) -> TurnResult:
         if ctx.audio_not_understood and not ctx.new_text:
             return self._audio_fallback(ctx)
+        if ctx.new_text:  # D110: carimbo de encaminhada não é pedido (nem a data dele)
+            ctx = replace(ctx, new_text=strip_forward_stamps(ctx.new_text))
         text, started = strip_start_command(ctx.new_text or "")
         if started and not text:
             welcome = render.START_WELCOME if ctx.first_response else render.START_AGAIN

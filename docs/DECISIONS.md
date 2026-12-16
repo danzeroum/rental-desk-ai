@@ -3190,3 +3190,19 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   classificar falhas automaticamente (a diferença entre A e B só aparece comparando com a IA
   real, e quem decide é a leitura do relatório).
 
+
+## D110 · Carimbo de mensagem encaminhada sai antes da IA, dos logs e das regras
+
+- **Problema (imob-c13, imob-b14-06; BLOQUEADOR):** o cliente cola uma mensagem copiada do
+  WhatsApp ("[15/12 10:32] Maria: quero casa pra 8 de 05/12 a 08/12"). O nome de outra pessoa ia
+  inteiro para a IA e para os logs, e a data do carimbo se misturava às datas do pedido (a busca
+  caía fora da tabela).
+- **Escolha:** `strip_forward_stamps` (`app/core/masking.py`) tira, no começo de cada linha, o
+  carimbo `[data hora] Nome:` nos três formatos do WhatsApp (`[15/12 10:32]`,
+  `[15/12/2026, 10:32]`, `[10:32, 15/12/2026]`). Roda dentro de `mask_pii` (prompts e logs) e no
+  começo do motor (regras determinísticas de datas e pessoas). Texto sem carimbo no começo da
+  linha não muda ("Maria: quero casa" fica como está: sem o carimbo não há como saber que é
+  encaminhada).
+- **Alternativas descartadas:** trocar o nome por `[NOME]` (a IA não precisa do marcador, e a
+  data do carimbo continuaria confundindo as datas); mascarar todo nome próprio (pegaria nome
+  de casa e de bairro).
