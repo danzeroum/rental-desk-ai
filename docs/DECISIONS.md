@@ -3217,3 +3217,16 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   locação anual desligada, a resposta é a de modalidade não atendida (honestidade comercial).
 - **Alternativas descartadas:** deixar a IA decidir a modalidade nesse caso (a regra de texto
   vale mais que a IA de propósito, D079); tratar "ano" sozinho como anual (pegaria "ano novo").
+
+## D114 · "Quem é você? É um robô?" responde quem é o assistente
+
+- **Problema (imob-c34; GRAVE, 3 de 3 rodadas com a Maritaca):** a IA real anotava a pergunta como
+  pedido de humano e a conversa ia para o corretor sem necessidade. A regra de conversa "sobre
+  mim" (que já passa por cima do pedido de humano) só reconhecia "você é um robô".
+- **Escolha:** a regra também reconhece "quem é você", "é um robô?", "isso é um bot?" e "é uma
+  IA?". A resposta é a fixa do assistente (assistente virtual, não uma pessoa, e como chamar o
+  corretor). "Tem alguém de verdade aí?" e "quero falar com uma pessoa" continuam indo ao corretor.
+  O teste de regressão usa o `ReplayLLM` (`tests/golden/replay.py`) com a extração gravada da
+  Maritaca, porque o FakeLLM não reproduz o erro.
+- **Alternativas descartadas:** mudar o prompt de extração (não é determinístico e não se prova
+  num teste).

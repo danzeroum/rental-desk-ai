@@ -483,6 +483,7 @@
 | `tests/unit/domain/test_polish.py` | Ajustes depois dos testes com o modelo real (D054): cidade no bairro, exigências sem base, |
 | `tests/unit/domain/test_price_order_and_scope.py` | D055: "mais barato/mais caro" vira busca ordenada por preço; assunto fora do escopo |
 | `tests/unit/domain/test_pricing.py` | Cálculo do valor estimado (SPEC, seção 6, "Valor estimado"). |
+| `tests/unit/domain/test_quem_e_voce.py` | D114 (imob-c34): "Quem é você? É um robô?" responde quem é o assistente, sem passagem. |
 | `tests/unit/domain/test_render.py` | Cards e textos por template (RF08, RF09, RF13). |
 | `tests/unit/domain/test_rotation_notices.py` | — |
 | `tests/unit/domain/test_search.py` | Busca e ranking (SPEC, seção 6, "Busca e ranking"). |
@@ -659,6 +660,7 @@
 | `tests/golden/compare.py` | Comparação de modelos no conjunto de ouro (`make golden-live`). |
 | `tests/golden/conferencias_imobiliaria.py` | Conferências com severidade da bateria e da massa de frases da imobiliária (Fases 3 e 4). |
 | `tests/golden/massa_imobiliaria.py` | Massa de frases da imobiliária: 165 frases em 15 blocos, uma resposta conferida por frase. |
+| `tests/golden/replay.py` | ReplayLLM: devolve a extração gravada de uma rodada com a IA real (Fase 5). |
 | `tests/golden/runner.py` | Executor do conjunto de ouro (SPEC, seção 11). |
 | `tests/golden/test_compare.py` | Comparador de modelos: escolha, percentil e tabela (sem rede). |
 | `tests/golden/test_golden.py` | Conjunto de ouro: FakeLLM determinístico (`make golden`) ou LLM real (`make golden-live`). |

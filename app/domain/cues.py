@@ -48,6 +48,8 @@ _PATTERNS: Final = (
         r"|\bguarda (?:pra mim )?(?:esse|essa|o|a) \w*\d")),
     (Cue.ABOUT_ME, re.compile(
         r"\b(?:voce|vc) e (?:uma |um )?(?:pessoa|humano|robo|bot|sistema|ia|maquina)"
+        # D114: "quem é você?", "é um robô?", "isso é um bot?" (a IA real lia como pedir humano).
+        r"|\bquem e (?:voce|vc)\b|\be (?:um |uma )?(?:robo|bot|ia|maquina)\s*\?"
         r"|pessoa fisica ou sistema|sistema automatico|o que (?:voce|vc) (?:consegue )?"
         r"(?:resolve|faz|consegue fazer)|quem responde pel[ao]s? informac|posso responsabiliz")),
     (Cue.GOODBYE, re.compile(
