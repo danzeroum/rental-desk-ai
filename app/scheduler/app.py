@@ -24,7 +24,6 @@ from app.core.db import async_url, create_engine
 from app.core.redis import create_redis
 from app.core.rls import scoped_session_factory
 from app.main import build_queue
-from app.sales_demo import purge_sales_demos
 from app.scheduler.alerts import ALERT_EVERY_SECONDS, AlertService
 from app.scheduler.quality import QUALITY_EVERY_SECONDS, refresh_quality, tenants_with_number
 from app.scheduler.recovery import RECOVERY_EVERY_SECONDS, reschedule_stuck
@@ -39,17 +38,21 @@ from app.scheduler.runner import (
 from app.workers import agenda
 from app.workers.app_push import configure_app_events
 from app.workers.calendars import SYNC_EVERY_SECONDS, CalendarService
+from app.workers.demo_purge import purge_demo_tenants
 from app.workers.handoffs import HandoffService
 from app.workers.media_purge import PURGE_EVERY_SECONDS, run_media_purge
 from app.workers.reminders import ReminderService, reminder_due
 from app.workers.reports import ReportService, report_due
 from app.workers.retention import RETENTION_CHECK_SECONDS, run_retention
 from app.workers.sheets import SheetSyncService
+from app.workers.test_drive import PURGE_EVERY_SECONDS as TEST_DRIVE_EVERY_SECONDS
+from app.workers.test_drive import TestDriveService
 
 ESCALATION_EVERY_SECONDS = 60
 REMINDER_CHECK_SECONDS = 300
 REMINDER_KEY_SECONDS = 2 * 24 * 3600
 DEMO_PURGE_CHECK_SECONDS = 900
+TEST_DRIVE_PURGE_SECONDS = TEST_DRIVE_EVERY_SECONDS
 HOLD_EXPIRY_EVERY_SECONDS = 300
 
 
@@ -87,7 +90,7 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
     redis = create_redis(settings)
     sessions, gateway, keyring = (
         scoped_session_factory(engine),
-        build_gateway(settings, redis),
+        build_gateway(settings),
         build_keyring(settings),
     )
     mailer = build_mailer(settings)
@@ -164,9 +167,15 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
     media_storage = build_media_storage(settings)
 
     async def purge_demos() -> int:
-        return await purge_sales_demos(
+        return await purge_demo_tenants(
             redis, ops_engine, sessions, now=datetime.now(UTC), storage=media_storage
         )
+
+    test_drive = TestDriveService(sessions=sessions, queue=queue, storage=media_storage)
+
+    async def purge_test_drives() -> int:
+        """D106: links do test-drive vencidos têm as conversas apagadas a cada 5 min."""
+        return await test_drive.purge_expired(ops_engine)
 
     async def expire_holds() -> int:
         """D085: pré-agendamento vencido sem confirmação do corretor vira `expired`."""
@@ -198,6 +207,7 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
         Job("calendarios", SYNC_EVERY_SECONDS, sync_calendars),
         Job("planilha_google", SYNC_EVERY_SECONDS, sync_sheets),
         Job("limpeza_demo", DEMO_PURGE_CHECK_SECONDS, purge_demos),
+        Job("expurgo_test_drive", TEST_DRIVE_PURGE_SECONDS, purge_test_drives),
         Job("retencao", RETENTION_CHECK_SECONDS, retain),
         Job("expurgo_midias", PURGE_EVERY_SECONDS, purge_media),
         Job("pre_agendamentos", HOLD_EXPIRY_EVERY_SECONDS, expire_holds),

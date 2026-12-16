@@ -108,6 +108,15 @@ async def test_cannot_update_or_delete_other_tenant_rows(
             text(f"UPDATE {table} SET tenant_id = tenant_id WHERE tenant_id = :b"),  # noqa: S608
             {"b": str(tenant_b)},
         )
+        if table == "demo_link":
+            # D106: a aplicação não apaga links (nem do próprio tenant); o expurgo apaga as
+            # conversas dos visitantes e guarda o link como registro.
+            with pytest.raises(ProgrammingError, match="permission denied"):
+                async with conn.begin_nested():
+                    await conn.execute(text("DELETE FROM demo_link WHERE tenant_id = :b"),
+                                       {"b": str(tenant_b)})  # fmt: skip
+            assert updated.rowcount == 0
+            return
         deleted = await conn.execute(
             text(f"DELETE FROM {table} WHERE tenant_id = :b"),  # noqa: S608
             {"b": str(tenant_b)},

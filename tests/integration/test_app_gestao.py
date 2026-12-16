@@ -21,6 +21,7 @@ from app.workers.brokers import brokers_on_duty
 from tests.factories import create_tenant
 from tests.integration.app_client import (
     KEYRING,
+    LEAD_PHONES,
     AppClient,
     Sessions,
     Team,
@@ -254,7 +255,7 @@ async def test_push_goes_only_to_online_devices_without_pii(
         stored = list(await session.scalars(select(AppDevice.token_cipher)))
     assert all(FCM_TOKEN.encode() not in cipher for cipher in stored)  # cifrado no banco
 
-    chat = await create_chat(app_sessions, team.tenant_id)
+    chat = await create_chat(app_sessions, team.tenant_id, phone=next(LEAD_PHONES))
     sender = FakePushSender()
     dispatcher = PushDispatcher(sessions=app_sessions, keyring=KEYRING, sender=sender)
     conversation = str(chat.conversation_id)

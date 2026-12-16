@@ -158,3 +158,26 @@ async def test_media_and_address_migration_goes_down_and_up_with_data(
     with psycopg.connect(TEST_DATABASE_URL) as app, app.transaction():
         app.execute("SELECT set_config('app.current_tenant_id', %s, true)", (str(uuid.uuid4()),))
         assert app.execute("SELECT count(*) FROM conversation_media").fetchone() == (0,)
+
+
+def test_test_drive_migration_expires_legacy_links(alembic_config: Config) -> None:
+    """D106: os links do kit antigo (sem imobiliária) ganham os padrões novos e vencem na hora,
+    já marcados como expurgados, antes de qualquer NOT NULL. Nenhum é apagado."""
+    link_id = uuid.uuid4()
+    command.downgrade(alembic_config, "0025")
+    try:
+        with psycopg.connect(TEST_DATABASE_OPS_URL, autocommit=True) as ops:
+            ops.execute(
+                "INSERT INTO demo_link (id, token_hash, label) VALUES (%s, %s, 'kit antigo')",
+                (link_id, uuid.uuid4().hex * 2),
+            )
+    finally:
+        command.upgrade(alembic_config, "head")
+    with psycopg.connect(TEST_DATABASE_OPS_URL, autocommit=True) as ops:
+        row = ops.execute(
+            "SELECT tenant_id, mode, max_messages, messages_used, expires_at <= now(), "
+            "purged_at IS NOT NULL, label FROM demo_link WHERE id = %s",
+            (link_id,),
+        ).fetchone()
+        ops.execute("DELETE FROM demo_link WHERE id = %s", (link_id,))
+    assert row == (None, "cliente", 200, 0, True, True, "kit antigo")

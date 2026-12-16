@@ -3032,3 +3032,57 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - **Tirar o transcritor do manifesto:** seria falso, porque ele roda em produção.
   - **Migração para guardar o rótulo do aviso:** a chave estrangeira já prova mais.
   - **Vencimento cobrado em todo PR:** travaria hotfix por causa de uma pendência jurídica.
+
+## D106 · Test-drive por link para imobiliária real (substitui o kit D045)
+
+- **Problema:** o kit de vendas (D045/D046) mostrava imobiliárias fictícias (Maré Alta, Pousada
+  Recanto da Enseada), com números `demo-…`, um `DemoGateway` e um corretor fictício. O cliente não
+  via o próprio catálogo, e o kit mantinha um gateway paralelo ao produto. O dono do produto decidiu
+  substituí-lo por um test-drive por link para qualquer imobiliária real.
+- **Escolha:**
+  - **Quem recebe link:** imobiliária `active`, com planilha aprovada e fora de `OUT_OF_SERVICE`.
+    Suspensa ou arquivada fecha o link na hora (conferido a cada visita e a cada mensagem).
+  - **Configuração:** validade de 4 h, 3 dias ou 7 dias; limite de 10 a 2000 mensagens (padrão 200),
+    compartilhado por todos os visitantes do link; rótulo; modo **Cliente** ou **Apresentação**.
+  - **Visitante:** cookie `rd_demo` (httponly, secure, samesite=lax, `path=/demo`), com o id da
+    imobiliária (não é segredo) e um segredo guardado só em hash. Assim a visita é achada sob o RLS
+    daquela imobiliária, sem tabela global de visitantes. Cada visitante ganha um telefone fictício
+    de 15 dígitos na sub-faixa `TEST_DRIVE_PREFIX` (faixa do simulador + "9"); as personas do
+    simulador têm 13, então as faixas nunca se cruzam. Os testes não usam números literais dessa
+    sub-faixa (há uma varredura que proíbe).
+  - **Caminho:** `ingest_for_tenant` → debounce → worker → IA → decisão e busca → cartões Jinja →
+    validador → `audit_log`. A resposta é gravada como `simulated` e nunca vai à Meta.
+  - **Passagem:** aparece só na tela, nos dois modos, com o aviso de que é simulação e ninguém foi
+    chamado (honestidade comercial). Não sai aviso por WhatsApp nem push (`PushDispatcher` ignora
+    conversa de telefone simulado) e não entra no escalonamento.
+  - **Telefones simulados fora do que é real:** as métricas e o relatório (`collect_period`) não
+    contam conversas, passagens e respostas simuladas, e a agenda real não é oferecida a eles. Antes,
+    o simulador do operador também contava nas métricas; a correção vale para os dois.
+  - **Cota atômica:** `UPDATE … SET messages_used = messages_used + 1 WHERE messages_used <
+    max_messages AND link aberto RETURNING`. A partir de 80%, a tela diz quanto resta.
+  - **Expurgo escopado ao link:** revogar apaga na hora os contatos dos telefones de `demo_visitor`
+    daquele link (conversas, mensagens, buscas e passagens em cascata), as imagens em disco e os
+    visitantes. Marca `purged_at` e grava `test_drive_purged` só com contagens. Link vencido é
+    expurgado pelo scheduler a cada 5 min. Outro link, conversas reais, métricas e `audit_log` não
+    mudam. A limpeza diária das `is_demo` pula a sub-faixa.
+  - **RLS:** `demo_link` deixa de ser global (sai de `GLOBAL_TABLES`) e ganha `tenant_id` e FORCE
+    RLS. A leitura vale para o próprio tenant, para um operador ativo ou para quem traz o hash do token
+    (`app.demo_token_hash`, por transação, via `token_session`). Criar e alterar exige tenant ou
+    operador. DELETE continua revogado da aplicação (desde a 0009): o link fica como registro. Por
+    isso o teste genérico de isolamento confere, para `demo_link`, que o DELETE é **negado**, em vez
+    de contar zero linhas apagadas. `demo_visitor` segue a política `tenant_isolation` com FORCE.
+  - **Links do kit antigo (migração 0026):** ganham os padrões novos (modo cliente, limite 200) e
+    vencem na hora, já marcados como expurgados, antes de qualquer NOT NULL. Nada é apagado. Ficam
+    sem imobiliária, e o CHECK `tenant_or_legacy` só aceita `tenant_id` nulo em link expurgado.
+    Atribuí-los a uma imobiliária seria inventar um dono.
+  - **O que sai:** `app/sales_demo.py`, `app/importer/sales_demo.py`,
+    `app/workers/sales_demo_chat.py`, `app/adapters/demo_gateway.py`, as telas do kit, o comando
+    `create-demo-link` e o `make demo-link`, porque o link agora exige escolher a imobiliária e o
+    modo na tela do operador, com o motivo de inelegibilidade à vista. As imobiliárias fictícias já
+    criadas em produção não são apagadas: o operador pode arquivá-las. `seed_demo` e
+    `seed_listing_demo` continuam como dados de teste.
+- **Alternativas descartadas:**
+  - **Manter o `DemoGateway`:** seria um segundo caminho de envio para manter e auditar.
+  - **Visitante em tabela global:** exigiria leitura sem tenant no caminho de requisição.
+  - **Esconder a passagem no modo Cliente:** daria a impressão de que alguém foi chamado.
+  - **Apagar os links antigos:** contraria "nenhum dado é apagado" e perde o registro.

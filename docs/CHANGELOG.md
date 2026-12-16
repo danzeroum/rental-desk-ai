@@ -5,6 +5,20 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Adicionado
+- Test-drive por link (D106): em `/operador/demo` o operador cria um link para qualquer imobiliária
+  ativa com planilha aprovada (validade, limite de mensagens, rótulo e modo Cliente ou
+  Apresentação). Cada visitante conversa pelo pipeline do produto com um telefone fictício só dele;
+  nada vai à Meta e ninguém é chamado. Revogar ou vencer apaga só as conversas daquele link.
+
+### Removido
+- Kit de demonstração com imobiliárias fictícias (D045): telas, `DemoGateway`, `create-demo-link`
+  e `make demo-link`. Os links antigos vencem na migração 0026, sem apagar dados.
+
+### Corrigido
+- Conversas de telefone simulado (simulador e test-drive) não contam mais nas métricas e no
+  relatório, não geram push e não oferecem horário da agenda real.
+
 ### Documentação
 - Diagnóstico do test-drive e das baterias de conversa, com a linha de base da Maritaca
   (`docs/golden/diagnostico-imobiliaria-2026-12-16.md`).

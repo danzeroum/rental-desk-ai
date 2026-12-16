@@ -27,6 +27,7 @@ from app.workers.app_push import PushDispatcher
 from tests.factories import create_tenant
 from tests.integration.app_client import (
     KEYRING,
+    LEAD_PHONES,
     AppClient,
     Person,
     Sessions,
@@ -157,7 +158,7 @@ async def test_unregistered_token_is_removed_under_force_rls(
     tokens = _register(client, team)
     dead = tokens[team.corretor.user_id]
     fcm.replies[dead] = lambda: httpx2.Response(404, json=UNREGISTERED)
-    chat = await create_chat(app_sessions, team.tenant_id)
+    chat = await create_chat(app_sessions, team.tenant_id, phone=next(LEAD_PHONES))
 
     with structlog.testing.capture_logs() as logs:
         await _dispatcher(app_sessions, sender).dispatch(
@@ -230,7 +231,7 @@ async def test_pause_only_cuts_new_handoff_alerts(
     client: AppClient, team: Team, app_sessions: Sessions, fcm: Fcm, sender: FcmPushSender
 ) -> None:
     tokens = _register(client, team)
-    chat = await create_chat(app_sessions, team.tenant_id)
+    chat = await create_chat(app_sessions, team.tenant_id, phone=next(LEAD_PHONES))
     client.login(team.corretor)
     assert client.post(f"/passagens/{chat.handoff_id}/assumir", {}).status_code == 200
     _pause(client, team.corretor)

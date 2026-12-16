@@ -8,7 +8,7 @@
 #   4. Constrói a imagem, aplica as migrações e sobe tudo (Caddy, app, worker, scheduler,
 #      Postgres, Redis, backup).
 #   5. Cria o operador e imprime o convite; cria as imobiliárias de demonstração.
-#   6. Cria um link do kit de demonstração para vendas.
+#   6. Mostra onde criar o link do test-drive (/operador/demo).
 #   7. Com --testes, roda lint e a suíte de testes (precisa de uv).
 #   8. Grava ACESSO-LOCAL.md (fora do git) com os endereços e os próximos passos.
 #
@@ -124,11 +124,10 @@ SEED="$("${COMPOSE[@]}" exec -T scheduler python -m app.cli seed-demo 2>> "${LOG
   || fail "não consegui criar a demonstração (detalhes em teste-local.log)"
 while IFS= read -r line; do info "${line}"; done <<< "${SEED}"
 
-# --- 6. Link do kit de vendas -------------------------------------------------------
-step "6/8 Criando um link do kit de demonstração"
-DEMO_LINK="$("${COMPOSE[@]}" exec -T app python -m app.cli create-demo-link --label "teste local $(date +%d/%m)" 2>> "${LOG}" | tail -n 1)" \
-  || fail "não consegui criar o link da demo (detalhes em teste-local.log)"
-info "link criado (revogável em ${BASE_URL}/operador/demo)"
+# --- 6. Test-drive por link -----------------------------------------------------------
+step "6/8 Test-drive por link"
+DEMO_LINK="${BASE_URL}/operador/demo (entre como operador e crie o link da Imobiliária Demo Riviera)"
+info "crie e revogue links de test-drive em ${BASE_URL}/operador/demo"
 
 # --- 7. Testes (opcional) -----------------------------------------------------------
 step "7/8 Testes automáticos"
@@ -162,7 +161,7 @@ Arquivo só seu (fora do git). Guia completo: docs/teste-local.md.
 | Painel | ${BASE_URL} |
 | E-mail do operador (login) | ${OPERATOR_EMAIL} |
 | Convite do operador (vale 72 h, uso único) | ${INVITE} |
-| Kit de demonstração (abra no celular ou no navegador) | ${DEMO_LINK} |
+| Test-drive por link (abra o link criado no celular ou no navegador) | ${DEMO_LINK} |
 | Saúde do sistema | ${BASE_URL}/status |
 | Ajuda | ${BASE_URL}/ajuda |
 

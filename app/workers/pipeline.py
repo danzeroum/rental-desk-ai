@@ -33,6 +33,7 @@ from app.domain.institutional import profile_from
 from app.domain.modality import normalize, stocked
 from app.domain.prompts import HistoryItem
 from app.domain.search import is_data_stale
+from app.domain.simulation import is_simulated_phone
 from app.domain.state import ConversationState, load_state
 from app.models import (
     Block,
@@ -339,8 +340,15 @@ class ResponsePipeline:
                 conversation_id=conversation.id,
                 audio_not_understood=any(m.transcription_failed for m in batch.messages),
             )  # fmt: skip
-            if agenda.enabled(tenant.agenda_config) and tenant.status != TenantStatus.SHADOW:
+            contact = await session.get(Contact, conversation.contact_id)
+            simulated = contact is not None and is_simulated_phone(contact.phone_e164)
+            if (
+                agenda.enabled(tenant.agenda_config)
+                and tenant.status != TenantStatus.SHADOW
+                and not simulated
+            ):
                 # D085: em sombra nada é reservado de verdade; segue a passagem de sempre.
+                # D106: telefone simulado (simulador, test-drive) não segura horário real.
                 context = replace(context, agenda=agenda.ServiceAgenda(
                     self.sessions, tenant.id, conversation.id, now, self._agenda_sync()
                 ))  # fmt: skip

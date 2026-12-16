@@ -25,6 +25,8 @@ from app.models import (
     Conversation,
     ConversationMedia,
     DataSnapshot,
+    DemoLink,
+    DemoVisitor,
     Handoff,
     Intent,
     Message,
@@ -246,5 +248,18 @@ async def seed_tenant_data(
                               mime_type="image/jpeg", size_bytes=10, sha256="0" * 64,
                               expires_at=now + timedelta(days=90)),
         ])  # fmt: skip
+        # Test-drive por link (D106): um link e um visitante por imobiliária.
+        link = DemoLink(
+            tenant_id=tenant_id,
+            token_hash=uuid.uuid4().hex * 2,
+            label="teste",
+            mode="cliente",
+            expires_at=now + timedelta(hours=4),
+            max_messages=200,
+        )
+        s.add(link)
+        await s.flush()
+        s.add(DemoVisitor(tenant_id=tenant_id, link_id=link.id, cookie_hash=uuid.uuid4().hex * 2,
+                          phone_e164=f"+{uuid.uuid4().int % 10**13:013d}"))  # fmt: skip
         ids.update(resource_id=resource.id)
     return ids

@@ -33,7 +33,7 @@ O M12 (tenant próprio, demos por segmento) só começa depois da `v1.0.0`.
      incluindo as cláusulas de transferência internacional (LGPD art. 33; cláusulas-padrão da ANPD)
      com a Meta, o provedor de IA e o de transcrição (D050).
 3. **Chave da IA** (`LLM_API_KEY`, `LLM_MODEL`) → `make golden-live` → escolher o modelo pela tabela
-   (item 2). A mesma chave deixa o kit de demonstração com a IA real.
+   (item 2). A mesma chave deixa o test-drive por link com a IA real.
 4. **VPS de homologação + domínio** → `sudo ./deploy/install.sh` com `ENV=staging` → `make seed-demo`
    → criar os links de demonstração em `/operador/demo`. **A partir daqui dá para vender** com o kit
    (seção abaixo), mesmo sem o WhatsApp aprovado.
@@ -47,36 +47,33 @@ O M12 (tenant próprio, demos por segmento) só começa depois da `v1.0.0`.
    sombra.
 10. Itens 1 a 7 verdes → **tag `v1.0.0`** (passos acima) → M12.
 
-## Kit de demonstração para vendas
+## Test-drive por link (D106)
 
-Funciona **sem o WhatsApp oficial**: o visitante conversa numa tela com aparência de WhatsApp, e as
-respostas saem do mesmo pipeline do produto (debounce, extração, motor, cartões, passagem). Os números
-das imobiliárias de demonstração começam com `demo-` e nunca saem para a Meta (D045).
+Substitui o kit de demonstração com imobiliárias fictícias (D045). Funciona **sem número de
+WhatsApp**: o visitante conversa numa tela de celular, e as respostas saem do mesmo pipeline do
+produto (debounce, extração, decisão e busca no código, cartões Jinja, validador, `audit_log`),
+com o catálogo **real** de uma imobiliária ativa.
 
-- **Empresas fictícias**, marcadas como demonstração: **Imobiliária Maré Alta** (8 casas) e **Pousada
-  Recanto da Enseada** (6 quartos, no mesmo domínio de casas, D046). `make seed-demo` cria ou renova as
-  duas, junto com a Demo Riviera do painel.
-- **Duas telas lado a lado** (empilhadas no celular): a conversa do hóspede e o WhatsApp do corretor,
-  com o aviso "responda 1" e o botão **Responder 1**, que assume a conversa do mesmo jeito que no
-  WhatsApp.
-- **IA:** sem chave, usa o FakeLLM (entende os pedidos das sugestões e parecidos); com `LLM_API_KEY`
-  configurada, usa a IA real. Nada mais muda.
-- **Acesso por link com token**, sem login de painel. O operador cria em **Operador → Demonstração**
-  (`/operador/demo`), dá um rótulo (sem telefone nem e-mail), copia o link (ele aparece uma vez só) e
-  pode **revogar** a qualquer momento: o link e as visitas abertas param na hora. Cada visita dura 4 h,
-  com até 80 mensagens.
-- **Nenhum dado real:** o visitante recebe um telefone fictício (+55 009…), e as empresas, casas, preços
-  e fotos são inventados. **Todo dia às 3h** o scheduler apaga contatos, conversas e telas de todas as
-  imobiliárias de demonstração.
+- **Quem recebe link:** qualquer imobiliária ativa, com planilha aprovada e fora de suspensa ou
+  arquivada. Imobiliária suspensa ou arquivada fecha os links dela na hora.
+- **Como criar:** **Operador → Test-drive por link** (`/operador/demo`): imobiliária, validade (4 h,
+  3 dias ou 7 dias), limite de mensagens (10 a 2000, padrão 200, compartilhado por todos os
+  visitantes), rótulo (sem telefone nem e-mail) e modo (**Cliente** ou **Apresentação**). O link
+  aparece uma vez só; o banco guarda só o hash.
+- **Cada visitante** ganha um telefone fictício só dele, numa sub-faixa reservada. Nada sai para a
+  Meta nem para o celular de ninguém: a passagem ao corretor aparece só na tela, como simulação.
+- **Revogar** fecha o link e apaga na hora as conversas dos visitantes daquele link (contatos,
+  mensagens, buscas, passagens e imagens). Link vencido é apagado pelo scheduler a cada 5 min. As
+  conversas reais da imobiliária, as métricas e o `audit_log` não mudam.
+- **IA:** sem chave, usa o FakeLLM; com `LLM_API_KEY`, a IA real. Nada mais muda.
 
 Roteiro de 5 minutos para a reunião:
 
-1. Abra o link no celular do cliente e escolha a Maré Alta.
-2. Toque em "Casa para 8 pessoas de 28/12 a 02/01 com piscina": cartões com pacote Réveillon, valores e
-   o aviso "sujeito à confirmação do corretor". Os valores vêm da planilha, não da IA.
-3. "Quero a primeira": role até o celular do corretor e mostre o aviso que chega no WhatsApp dele.
-4. Toque em **Responder 1**: o corretor assume e o assistente fica em silêncio nessa conversa.
-5. "Recomeçar" e repita com a Pousada, se o cliente for pousada.
+1. Crie o link da imobiliária do cliente em modo **Apresentação** e abra no celular.
+2. "Casa para 8 pessoas de 28/12 a 02/01 com piscina": cartões com valores da planilha e o aviso
+   "sujeito à confirmação do corretor". Ao lado, o painel mostra o que o assistente anotou.
+3. "Quero a primeira": a tela mostra a simulação da passagem ao corretor.
+4. Depois da reunião, revogue o link em `/operador/demo`.
 
 ## Pendências humanas consolidadas
 

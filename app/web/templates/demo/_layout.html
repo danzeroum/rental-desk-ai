@@ -1,11 +1,11 @@
 <!doctype html>
-{% from "_icones.html" import marca %}
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="robots" content="noindex, nofollow">
-  <title>{% block title %}Demonstração{% endblock %} · Assistente Certo</title>
+  <meta name="theme-color" content="#0b6e5f">
+  <title>{% block title %}Test-drive{% endblock %} · Assistente Certo</title>
   <link rel="icon" href="{{ static_url('marca/favicon.svg') }}" type="image/svg+xml">
   <link rel="icon" href="{{ static_url('marca/favicon.ico') }}" sizes="any">
   <link rel="apple-touch-icon" href="{{ static_url('marca/apple-touch-icon.png') }}">
@@ -15,10 +15,6 @@
   <script src="{{ static_url('demo.js') }}" defer></script>
 </head>
 <body class="demo" hx-headers='{"x-csrf-token": "{{ csrf }}"}'>
-  <header class="demo-topo">
-    <strong class="demo-marca">{{ marca(30) }} Assistente Certo</strong>
-    <span class="selo-demo">Demonstração · dados fictícios · nada vai para o WhatsApp</span>
-  </header>
   {% block content %}{% endblock %}
 </body>
 </html>

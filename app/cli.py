@@ -4,7 +4,6 @@
     python -m app.cli reset-totp --email ana@exemplo.com
     python -m app.cli create-tenant --name "Imobiliária Sol" --gestor-email gestor@sol.com
     python -m app.cli seed-demo [--phone-number-id 1234]   # token em DEMO_WHATSAPP_TOKEN
-    python -m app.cli create-demo-link --label "visita à Imobiliária X"
     python -m app.cli set-modalities --slug demo-rodrigues --modalities locacao_anual,venda
     python -m app.cli convert-demo-listings --slug demo-rodrigues [--mode hybrid] [--dry-run]
     python -m app.cli set-institutional-profile --slug demo-rodrigues \
@@ -36,7 +35,7 @@ from sqlalchemy.pool import NullPool
 
 from app.adapters.factory import build_keyring, build_mailer
 from app.core.audit import append_audit
-from app.core.config import Settings, get_settings
+from app.core.config import get_settings
 from app.core.db import async_url, create_engine
 from app.core.erasure_ledger import ErasureLedger
 from app.core.erasure_ledger import parse as parse_ledger
@@ -59,12 +58,9 @@ from app.domain.institutional import (
 from app.domain.modality import InvalidModalityError, labels, parse_list
 from app.domain.render import brl
 from app.importer.convert import Mode
-from app.main import build_queue
 from app.models import AppUser, Tenant
 from app.onboarding import OnboardingError, create_tenant
-from app.sales_demo import seed_sales_demos
 from app.web.auth import AuthService
-from app.workers.sales_demo_chat import DemoAccessError, SalesDemoChat
 from app.workers.subject_rights import replay_erasures
 
 
@@ -109,23 +105,6 @@ async def create_operator(service: AuthService, email: str, name: str) -> str:
     return await service.send_invite(user, None)
 
 
-async def create_demo_link(service: AuthService, label: str, settings: Settings) -> str:
-    """Link do kit de vendas sem passar pelo painel (revogável em /operador/demo)."""
-    redis = create_redis(settings)
-    try:
-        chat = SalesDemoChat(sessions=service.db, redis=redis, queue=build_queue(redis, settings))
-        token, _ = await chat.create_link(label, None)
-    except DemoAccessError as exc:
-        raise CliError(str(exc)) from exc
-    finally:
-        await redis.aclose()
-    base = settings.public_base_url.rstrip("/")
-    return (
-        "Link da demonstração (aparece só agora; revogue em /operador/demo):\n"
-        f"{base}/demo/entrar/{token}"
-    )
-
-
 async def reset_totp(service: AuthService, email: str) -> None:
     async with global_session(service.db) as session:
         user = await session.scalar(select(AppUser).where(AppUser.email == _normalize(email)))
@@ -148,8 +127,6 @@ def _parser() -> argparse.ArgumentParser:
     tenant.add_argument("--gestor-name", default="Gestor")
     demo = commands.add_parser("seed-demo", help="cria ou renova a Imobiliária Demo Riviera")
     demo.add_argument("--phone-number-id", default=None, help="número de teste da Meta (opcional)")
-    link = commands.add_parser("create-demo-link", help="cria um link do kit de demonstração")
-    link.add_argument("--label", required=True, help="para quem é o link (sem telefone/e-mail)")
     replay = commands.add_parser(
         "replay-erasures", help="depois de restaurar um backup: reaplica o livro de eliminações"
     )
@@ -220,7 +197,6 @@ async def _seed_demo(service: AuthService, phone_number_id: str | None) -> str:
             now=datetime.now(UTC), phone_number_id=phone_number_id,
             access_token=os.environ.get("DEMO_WHATSAPP_TOKEN") or None,
         )  # fmt: skip
-        sales = await seed_sales_demos(ops, service.db, service.keyring, now=datetime.now(UTC))
         listing = await seed_listing_demo(ops, service.db, now=datetime.now(UTC))
     except DemoError as exc:
         raise CliError(str(exc)) from exc
@@ -230,10 +206,9 @@ async def _seed_demo(service: AuthService, phone_number_id: str | None) -> str:
     phone = " com o número de teste" if result.phone_connected else " (sem número: só pelo painel)"
     lines = [
         f"Demo {verb}{phone}: planilha versão {result.snapshot_version} aprovada ({result.slug}).",
-        *(f"Kit de vendas: {s.name} pronta (planilha versão {s.snapshot_version})." for s in sales),
         f"Venda e locação anual: {listing.slug} pronta "
         f"(planilha versão {listing.snapshot_version}).",
-        "Links do kit de vendas: crie e revogue em /operador/demo.",
+        "Test-drive por link: crie e revogue em /operador/demo.",
     ]
     return "\n".join(lines)
 
@@ -346,8 +321,6 @@ async def _run(args: argparse.Namespace) -> str:
             )
         if args.command == "seed-demo":
             return await _seed_demo(service, args.phone_number_id)
-        if args.command == "create-demo-link":
-            return await create_demo_link(service, args.label, get_settings())
         if args.command == "replay-erasures":
             ledger = ErasureLedger(get_settings().erasure_ledger_path)
             if ledger.path is None:
