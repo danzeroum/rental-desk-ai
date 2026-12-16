@@ -147,6 +147,7 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
         link_checker=build_link_checker(settings),
         mailer=mailer,
         public_base_url=settings.public_base_url,
+        max_properties=settings.importer_max_properties,
     )
 
     async def sync_calendars() -> int:

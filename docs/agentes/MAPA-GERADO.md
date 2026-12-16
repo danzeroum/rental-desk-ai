@@ -499,6 +499,7 @@
 | `tests/unit/importer/test_cells.py` | — |
 | `tests/unit/importer/test_cli.py` | — |
 | `tests/unit/importer/test_convert.py` | Conversão de catálogo de demonstração: temporada → venda e locação anual (D053). |
+| `tests/unit/importer/test_max_properties.py` | Limite de linhas da aba Imoveis configurável por `IMPORTER_MAX_PROPERTIES` (D116). |
 | `tests/unit/importer/test_modalities_import.py` | Planilha com imóveis de venda e locação anual (D052). |
 | `tests/unit/importer/test_validate.py` | — |
 | `tests/unit/importer/test_workbook.py` | — |

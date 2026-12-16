@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import uuid
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import pytest
@@ -16,6 +16,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.adapters.mailer import FakeMailer
 from app.core.config import Settings
 from app.core.rls import global_session, tenant_session
+from app.importer.listing_sample import build_listing_sample
+from app.importer.model import WorkbookData
 from app.importer.sample import build_sample
 from app.importer.workbook import build_workbook
 from app.models import (
@@ -136,6 +138,38 @@ async def test_upload_with_errors_saves_nothing(
     assert await _count(app_sessions, team.tenant_id, DataSnapshot) == 0
     too_big = _upload(panel, b"x" * (5 * 1024 * 1024 + 1))
     assert too_big.status_code == 413
+
+
+def _catalog(rows: int) -> bytes:
+    base = build_listing_sample().properties[0]
+    properties = [replace(base, code=f"V{n:05d}", title=f"Casa {n}") for n in range(1, rows + 1)]
+    return build_workbook(WorkbookData(properties=properties))
+
+
+async def test_upload_limit_comes_from_settings(
+    team: Team, app_sessions: Sessions, settings: Settings
+) -> None:
+    """D116: o painel usa IMPORTER_MAX_PROPERTIES; acima dele, nada é gravado."""
+    limited = settings.model_copy(update={"importer_max_properties": 100})
+    with panel_client(limited) as panel:
+        assert panel.app.state.sheets.max_properties == 100
+        panel.login(team.gestor_email)
+        refused = _upload(panel, _catalog(101))
+        assert refused.status_code == 400 and "mais de 100 linhas preenchidas" in refused.text
+        assert await _count(app_sessions, team.tenant_id, DataSnapshot) == 0
+        accepted = _upload(panel, _catalog(100))
+        assert accepted.status_code == 303
+        assert "100 casas" in panel.get(accepted.headers["location"]).text
+
+
+async def test_upload_accepts_more_than_the_old_1000_by_default(
+    panel: PanelClient, team: Team
+) -> None:
+    assert panel.app.state.sheets.max_properties == 3000
+    panel.login(team.gestor_email)
+    response = _upload(panel, _catalog(1551))
+    assert response.status_code == 303
+    assert "1551 casas" in panel.get(response.headers["location"]).text
 
 
 async def test_template_download(panel: PanelClient, team: Team) -> None:

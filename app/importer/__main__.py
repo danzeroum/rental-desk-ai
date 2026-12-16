@@ -13,8 +13,15 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from pydantic import ValidationError
+
 from app.adapters.link_checker import FakeLinkChecker, HttpLinkChecker, LinkChecker
-from app.core.config import TIMEZONE
+from app.core.config import (
+    IMPORTER_MAX_PROPERTIES_CEILING,
+    IMPORTER_MAX_PROPERTIES_FLOOR,
+    TIMEZONE,
+    ImporterSettings,
+)
 from app.importer.model import ImportReport
 from app.importer.sample import build_sample
 from app.importer.service import prepare_import
@@ -60,9 +67,23 @@ def main(argv: list[str] | None = None) -> int:
         args.out.write_bytes(build_workbook(build_sample(args.season)))
         print(f"Planilha de exemplo gravada em {args.out}")
         return 0
+    try:
+        max_properties = ImporterSettings().importer_max_properties
+    except ValidationError:
+        print(
+            f"IMPORTER_MAX_PROPERTIES inválido: use um número de {IMPORTER_MAX_PROPERTIES_FLOOR} "
+            f"a {IMPORTER_MAX_PROPERTIES_CEILING}.",
+            file=sys.stderr,
+        )
+        return 2
     checker: LinkChecker = HttpLinkChecker() if args.links else FakeLinkChecker()
     report = asyncio.run(
-        prepare_import(args.file.read_bytes(), today=_today().date(), link_checker=checker)
+        prepare_import(
+            args.file.read_bytes(),
+            today=_today().date(),
+            link_checker=checker,
+            max_properties=max_properties,
+        )
     )
     _print_report(report)
     return 0 if report.ok else 1

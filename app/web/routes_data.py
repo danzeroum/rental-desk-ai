@@ -90,8 +90,9 @@ async def upload(request: Request, ctx: ManagerCtx) -> Response:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Escolha o arquivo da planilha.")
     content = await _read_upload(file)
     report: ImportReport = await prepare_import(
-        content, today=_today(ctx), link_checker=request.app.state.link_checker
-    )
+        content, today=_today(ctx), link_checker=request.app.state.link_checker,
+        max_properties=request.app.state.settings.importer_max_properties,
+    )  # fmt: skip
     if not report.ok:
         return render(
             request, "panel/data_errors.html",

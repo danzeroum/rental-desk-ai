@@ -42,6 +42,18 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Importador · limite de imóveis por `IMPORTER_MAX_PROPERTIES` (D116) — 16/12/2026
+
+- A aba Imoveis aceita até `IMPORTER_MAX_PROPERTIES` linhas (padrão 3.000; trava de 100 a
+  10.000), no painel, na planilha Google e na linha de comando. Antes: 1.000 fixo.
+- Testes: `tests/unit/importer/test_max_properties.py` (1.551 aceitos, 3.000 aceitos e 3.001
+  recusados no padrão; 100/101 e 4.000/3.100 por configuração; trava na inicialização; linha de
+  comando), `test_compose.py` (variável no contêiner e no `.env.example`) e dois testes de
+  upload em `test_panel_manager.py`. Sem a mudança em `app/`, os testes falham ("mais de 1000
+  linhas preenchidas" para 1.551 imóveis).
+
+---
+
 ## Imobiliária · Fase 6: roteiro ao vivo e relatório final — concluído em 16/12/2026
 
 - `docs/teste-ao-vivo-imobiliaria.md`: 15 frases em ordem para o link de test-drive, o que conferir

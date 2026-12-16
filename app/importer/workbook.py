@@ -19,6 +19,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
 
+from app.core.config import IMPORTER_MAX_PROPERTIES_DEFAULT
 from app.domain.catalog import TYPE_LABELS
 from app.domain.modality import LABELS
 from app.importer.model import Issue, RawRow, Severity, WorkbookData
@@ -247,18 +248,16 @@ def _header_map(sheet: Sheet, header: tuple[object, ...], issues: list[Issue]) -
     return mapping
 
 
-def _read_sheet(ws: Any, sheet: Sheet, issues: list[Issue]) -> list[RawRow]:
+def _read_sheet(ws: Any, sheet: Sheet, issues: list[Issue], max_rows: int) -> list[RawRow]:
     rows = ws.iter_rows(values_only=True)
     header = next(rows, ())
     mapping = _header_map(sheet, tuple(header), issues)
     result: list[RawRow] = []
     for number, values in enumerate(rows, start=2):
-        if number > sheet.max_rows + 1:
+        if number > max_rows + 1:
             if any(v is not None for v in values):
                 issues.append(
-                    Issue(
-                        Severity.ERROR, sheet.name, f"mais de {sheet.max_rows} linhas preenchidas"
-                    )
+                    Issue(Severity.ERROR, sheet.name, f"mais de {max_rows} linhas preenchidas")
                 )
                 break
             continue
@@ -273,8 +272,14 @@ def _read_sheet(ws: Any, sheet: Sheet, issues: list[Issue]) -> list[RawRow]:
     return result
 
 
-def read_workbook(content: bytes) -> tuple[dict[str, list[RawRow]], list[Issue]]:
-    """Linhas brutas por aba + problemas de estrutura (abas e colunas)."""
+def read_workbook(
+    content: bytes, *, max_properties: int = IMPORTER_MAX_PROPERTIES_DEFAULT
+) -> tuple[dict[str, list[RawRow]], list[Issue]]:
+    """Linhas brutas por aba + problemas de estrutura (abas e colunas).
+
+    `max_properties` é o teto da aba Imoveis (`IMPORTER_MAX_PROPERTIES`, D116); as outras abas
+    seguem o teto do esquema.
+    """
     _check_container(content)
     try:
         wb = load_workbook(BytesIO(content), read_only=True, data_only=True)
@@ -290,7 +295,8 @@ def read_workbook(content: bytes) -> tuple[dict[str, list[RawRow]], list[Issue]]
                 severity = Severity.ERROR if sheet.name in REQUIRED_SHEETS else Severity.WARNING
                 issues.append(Issue(severity, sheet.name, f"aba '{sheet.name}' não encontrada"))
                 continue
-            raw[sheet.name] = _read_sheet(wb[actual], sheet, issues)
+            limit = max_properties if sheet is IMOVEIS else sheet.max_rows
+            raw[sheet.name] = _read_sheet(wb[actual], sheet, issues, limit)
     finally:
         wb.close()
     return raw, issues
