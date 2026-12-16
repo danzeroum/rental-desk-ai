@@ -235,11 +235,6 @@ async def test_operator_creates_link_and_visitor_talks_through_the_product(
     assert await worker.drain() == 1
     conversation = panel.get("/demo/conversa").text
     assert LEGAL_NOTICE in conversation and SEARCH_TEXT in conversation
-    panel.post("/demo/enviar", {"text": "<script>x</script> veja javascript:alert(1)"}, headers=HX)
-    fragment = panel.get("/demo/conversa").text
-    assert "<script>x" not in fragment and "&lt;script&gt;x" in fragment
-    assert 'href="javascript' not in fragment
-    await worker.drain()
     assert worker.gateway.sent == []  # nada vai à Meta
     async with tenant_session(app_sessions, tenant_id) as session:
         out = await session.scalar(select(Message).where(Message.direction == Direction.OUTBOUND))
@@ -249,6 +244,26 @@ async def test_operator_creates_link_and_visitor_talks_through_the_product(
 
     panel.http.cookies.delete(DEMO_COOKIE)
     assert panel.get(f"/demo/entrar/{'x' * 43}").status_code == 403  # token errado
+
+
+async def test_visitor_text_is_escaped_on_the_page(
+    panel: PanelClient, app_sessions: Sessions, ops_sessions: Sessions, keyring: Keyring
+) -> None:
+    """D107: o que o visitante digita volta escapado; só links https viram <a>."""
+    tenant_id, _ = await setup_tenant(app_sessions, ops_sessions, keyring)
+    operator_id, _ = await _operator(app_sessions)
+    settings = td.parse_settings("xss", "4h", "200", "cliente")
+    token, _ = panel.run(panel.app.state.test_drive.create_link, operator_id, tenant_id, settings)
+    assert panel.get(f"/demo/entrar/{token}").status_code == 303
+    text = '<script>x</script> javascript:alert(1) "aspas" https://a.com.br/x.'
+    assert panel.post("/demo/enviar", {"text": text}, headers=HX).status_code == 200
+    fragment = panel.get("/demo/conversa").text
+    assert "<script>x" not in fragment and "&lt;script&gt;x" in fragment
+    assert 'href="javascript' not in fragment and "&#34;aspas&#34;" in fragment
+    assert (
+        '<a href="https://a.com.br/x" target="_blank" rel="noopener noreferrer">'
+        "https://a.com.br/x</a>." in fragment
+    )
 
 
 # --- Visitantes e cota ----------------------------------------------------------------------
