@@ -56,12 +56,12 @@ _INTENT_WORDS: Final = (
     ("human", ("corretor", "atendente", "humano", "pessoa de verdade", "falar com alguem")),
     ("commercial_inquiry", ("colocar para alugar", "por para alugar", "alugar futuramente", "anunciar meu", "anunciar o meu", "vender minha casa", "vender meu apartamento", "quer vender", "quero vender", "vendem", "administram", "administracao de aluguel", "investir", "investimento", "rentabilidade")),
     ("info", ("horario de atendimento", "que horas voces", "horario de funcionamento", "endereco da imobiliaria", "onde fica a imobiliaria", "onde voces ficam", "qual o endereco", "regioes voces atendem", "regiao voces atendem", "creci", "telefone da imobiliaria", "atendem em")),
-    ("negotiate", ("desconto", "faz mais barato", "fazer mais barato", "abaixar", "abaixa o", "negociar", "faz por", "combinado com o dono")),
+    ("negotiate", ("desconto", "faz mais barato", "fazer mais barato", "abaixar", "abaixa o", "negociar", "faz por", "fecha por", "fechar por", "combinado com o dono")),
     ("payment", ("pix", "pagar", "pagamento", "boleto", "sinal", "cartao")),
     ("cancel", ("cancelar", "cancelamento", "desistir")),
     ("complaint", ("reclamacao", "reclamar", "pessimo", "absurdo", "horrivel")),
     ("guarantee", ("caucao", "fiador", "seguro fianca", "seguro-fianca")),
-    ("visit", ("agendar uma visita", "agendar visita", "marcar uma visita", "marcar visita", "visitar o imovel", "ver pessoalmente")),
+    ("visit", ("agendar uma visita", "agendar visita", "marcar uma visita", "marcar visita", "visitar o imovel", "ver pessoalmente", "quero visitar", "fazer uma visita")),
     ("proposal", ("proposta", "permuta", "financiamento", "financiar", "fgts")),
     ("out_of_scope", ("emprego", "vaga de trabalho", "sorvete", "pizza", "receita de", "previsao do tempo")),
     ("choose", ("quero a ", "fico com", "vou querer", "gostei da", "pode reservar", "quero essa", "vamos de")),
@@ -77,6 +77,11 @@ _QUESTION_ATTRIBUTES: Final = {
     "garagem": "vagas", "praia": "praia", "cabem": "capacidade",
 }  # fmt: skip
 """Só em pergunta sobre uma casa (não viram filtro de busca)."""
+_DETAILS: Final = ("me fala mais", "mais detalhes", "quanto fica", "quanto sai", "quanto custa")
+"""Pedido de ficha de uma casa citada (vira pergunta sobre ela, não busca nova)."""
+_MORE_OPTIONS: Final = ("outras opcoes", "outra opcao", "mais opcoes")
+_OFFERED: Final = re.compile(r"\*([^*\n]+)\* \(([A-Z0-9-]+)\)")
+"""Cards do histórico: o modelo real liga o nome da casa ao código que veio ao lado."""
 _GREETINGS: Final = ("oi", "ola", "bom dia", "boa tarde", "boa noite", "obrigad", "valeu")
 _MODALITY_WORDS: Final = (
     ("venda", ("comprar", "compra de", "a venda", "investimento", "financiamento", "adquirir")),
@@ -159,12 +164,21 @@ class FakeLLM:
         text = _fold(last.group(1) if last else "")
         slots = self._slots(text, today)
         intent = self._intent(text, slots)
-        refers_to = self._reference(text)
+        refers_to = self._reference(text) or self._named(text, user)
         known = {**_ATTRIBUTES, **_QUESTION_ATTRIBUTES}
         attribute = next((v for k, v in known.items() if k in text), None) if "?" in text else None
         if intent == "search" and attribute and refers_to is not None:
             intent = "ask_attribute"
-        if intent == "search" and "tem " in text and "?" in text and not _has_slots(slots):
+        if intent == "search" and refers_to and any(w in text for w in _DETAILS):
+            intent, attribute = "ask_attribute", attribute or "detalhes"
+        more = any(w in text for w in _MORE_OPTIONS)
+        if (
+            intent == "search"
+            and "tem " in text
+            and "?" in text
+            and not _has_slots(slots)
+            and not more
+        ):
             intent = "ask_attribute"
             attribute = attribute or text.split("tem ", 1)[1].rstrip("?! .")
         if intent == "info":
@@ -197,6 +211,13 @@ class FakeLLM:
                 return ordinal
         match = _CODE.search(text)
         return match.group(1).upper() if match else None
+
+    @staticmethod
+    def _named(text: str, user: str) -> str | None:
+        for title, code in _OFFERED.findall(user):
+            if _fold(title) in text:
+                return str(code)
+        return None
 
     @staticmethod
     def _slots(text: str, today: date) -> dict[str, Any]:

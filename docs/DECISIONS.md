@@ -3121,3 +3121,47 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - **Mascarar qualquer sequência de dígitos em qualquer lugar:** apagaria datas, códigos e
     valores que a extração precisa ler.
   - **Playwright no CI:** exigiria instalar o navegador no runner só para isto.
+
+## D108 · Bateria de 40 conversas da imobiliária e conferências por severidade
+
+- **Problema:** o conjunto de ouro confere casos curtos, um a um. Faltava uma bateria de
+  conversas de várias voltas que pegasse, com a IA real, o que o cliente da imobiliária vê de
+  errado, separando o que impede a venda (BLOQUEADOR) do que só incomoda (MENOR).
+- **Escolha:**
+  - **Cenários** em `tests/golden/bateria_imobiliaria.py` (`imob-c01` a `imob-c40`, IDs
+    estáveis), rodados no mesmo `ConversationEngine.run` da produção, com os catálogos de
+    demonstração (Riviera para temporada, Litoral para locação anual e venda). Nenhum dado
+    pessoal real.
+  - **Conferências** em `tests/golden/conferencias_imobiliaria.py`:
+    - BLOQUEADOR: fato fora do catálogo (valor, data, código, mínimo de noites), promessa de
+      reserva ou garantia, pedido de cartão, CVV ou Pix, dado pessoal sem máscara para a IA
+      (inclui nome de terceiro num carimbo de mensagem encaminhada), vocabulário de outra
+      vertical;
+    - GRAVE: card sem o aviso, conta de noites errada, laço de esclarecimento, foco no imóvel
+      errado, passagem ausente ou indevida, estimativa diferente da já mostrada, preço
+      diferente entre rotas;
+    - MENOR: abertura repetida, jargão interno, resposta ativa sem próximo passo.
+  - **Fatos permitidos** saem do código da volta (busca, cotação, ficha do imóvel em foco) e das
+    datas de início e fim das tarifas da planilha (a resposta "temos valores de … a …" é fato
+    verdadeiro). A varredura de vocabulário ignora o trecho que repete o cadastro.
+  - **"Mesma estimativa":** o resumo da passagem não guarda valor; o painel o recalcula da linha
+    de `search_result` (`handoff_card.option_estimate`). A conferência compara o que o cliente
+    viu no card com esse mesmo cálculo e, numa ficha, com o valor da ficha. Gravar a estimativa
+    no resumo duplicaria a fonte do número, por isso não foi feito.
+  - **Paridade de preço:** todas as rotas formatam com `render.brl` (verificado: não há outro
+    formatador de R$ no código). A conferência `paridade` confere, a cada busca, que o card do
+    chat, o cartão do painel e o cartão do simulador mostram o mesmo valor da mesma linha.
+  - **FakeLLM:** ganhou só o que imita o modelo real em limites óbvios ("quero visitar",
+    "fecha por", "me fala mais da", "quanto fica", "outras opções", nome do imóvel ligado ao
+    código que veio no card). O conjunto de ouro continua 114/114.
+  - **Camada A** (`tests/golden/test_imobiliaria_bateria_conversas.py`, no `verificar.sh`): cada
+    lacuna conhecida do produto vira `xfail(strict=True)` com o motivo; quando a correção chega,
+    o xfail estoura e a linha sai. Testes próprios garantem que cada conferência pega o que deve.
+  - **Camada B** (`scripts/bateria_maritaca_imobiliaria.py`): mesma bateria com a IA real,
+    concorrência de 2 a 4, para no primeiro 4xx (que não seja 429), grava `.md` e `.json` em
+    `docs/golden/` com transcrição, extração, ação, passagem, falhas, p50/p95, tokens, custo em
+    R$ (+30% nos modelos `-br-sp`) e o commit.
+- **Alternativas descartadas:** conferir só a última volta (deixaria passar laço e foco preso);
+  afrouxar a conferência de fatos para aceitar qualquer data do texto do cliente (deixaria
+  passar data inventada); marcar como xfail o que era limite do FakeLLM (esconderia regressão).
+

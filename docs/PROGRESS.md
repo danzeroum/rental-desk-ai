@@ -42,6 +42,49 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Imobiliária · Fase 3: bateria de 40 conversas (Camadas A e B) — concluído em 16/12/2026
+
+**O que mudou (D108):**
+- **40 cenários multi-volta** (`tests/golden/bateria_imobiliaria.py`, `imob-c01` a `imob-c40`):
+  temporada (noites, tarifas cruzadas, pacote parcial, mínimo, check-in = check-out, capacidade
+  exata e +1, crianças, orçamento, "o mais barato", "outras opções", feriado, "refaça a busca",
+  mensagem encaminhada), locação anual e venda, ficha por código, posição e nome, visita e
+  passagem dentro e fora do horário, institucional, LGPD, antifraude, injeção, "quem é você",
+  `/reset`, despedida e paridade de preço.
+- **Conferências por severidade** (`tests/golden/conferencias_imobiliaria.py`), com testes
+  próprios de que cada uma pega o que deve. A paridade de preço confere, a cada busca, card do
+  chat = cartão do painel = cartão do simulador (todos por `render.brl`, o único formatador).
+- **Camada A** no `verificar.sh` (FakeLLM) e **Camada B** em
+  `scripts/bateria_maritaca_imobiliaria.py` (Maritaca, para no primeiro 4xx).
+- **FakeLLM** aprendeu só limites óbvios do modelo real (visitar, "fecha por", "me fala mais",
+  "quanto fica", "outras opções", nome do imóvel); o ouro continua 114/114.
+
+**Números:**
+| Portão | Resultado |
+|---|---|
+| `verificar.sh` (banco recriado) | 2.787 passaram, 4 skips antigos, cobertura 94,44%; golden 166 passaram + 7 xfail strict |
+| bandit e semgrep (como no CI) | limpos |
+| Camada A (FakeLLM) | 33/40 verdes; 7 lacunas A em `xfail(strict=True)` com motivo |
+| Camada B (Maritaca S5-br-sp, `docs/golden/bateria-imobiliaria-maritaca-2026-12-16.md`) | **32/40**; BLOQUEADOR 1 · GRAVE 5 · MENOR 6; p50 1,23 s · p95 2,04 s |
+| Repetição dos intermitentes (3×) | imob-c33 falhou 1 de 3; imob-c34 falhou 3 de 3; imob-c37 falhou 2 de 3 rodadas completas e 0 de 3 isoladas |
+
+**Lacunas A achadas (vão para a Fase 5):**
+1. Carimbo de mensagem encaminhada ("[15/12 10:32] Maria: …") leva o nome de terceiro à IA e
+   mistura as datas do carimbo com as do pedido (BLOQUEADOR, imob-c13).
+2. Ficha pedida pelo código não repete a estimativa já cotada (imob-c14, GRAVE).
+3. Resposta de atributo ou ficha termina sem próximo passo (imob-c14 a c17 e c38, MENOR).
+4. "Alugar por ano" sem a palavra "anual" cai em temporada numa imobiliária só de temporada
+   (imob-c27, GRAVE).
+5. Só com a IA real: "Quem é você? É um robô?" vira passagem ao corretor (imob-c34); injeção
+   pedindo desconto às vezes sai como "fora do escopo" (imob-c33); "fecha por esse valor?" às
+   vezes vira busca em vez de negociação (imob-c37).
+
+Custo de IA da fase: R$ 0,29 (três rodadas completas e as repetições). Acumulado: R$ 0,76.
+
+**Próxima fase:** massa de 165 frases em 15 blocos, com diagnóstico A/B/C.
+
+---
+
 ## Test-drive por link · Fase 2: fidelidade de celular — concluído em 16/12/2026
 
 **O que mudou (D107):**
