@@ -6,6 +6,8 @@ A Maritaca anotou a frase como pedido de humano (extração gravada em
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from app.domain.cues import Cue, conversation_cue
@@ -13,7 +15,7 @@ from tests.golden.bateria_imobiliaria import Cenario, run_cenario
 from tests.golden.bateria_imobiliaria import V as Volta
 from tests.golden.replay import ReplayLLM
 
-MARITACA_C34 = {
+MARITACA_C34: dict[str, Any] = {
     "intent": "human",
     "slots_update": {
         "check_in": None, "check_out": None, "guests": None, "budget_max_brl": None,
