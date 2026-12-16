@@ -32,10 +32,19 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   e aos logs (D107).
 - Conversas de telefone simulado (simulador e test-drive) não contam mais nas métricas e no
   relatório, não geram push e não oferecem horário da agenda real.
+- Mensagem encaminhada: o carimbo `[hora, data] Nome:` sai antes da IA, dos logs e das regras
+  (D110).
+- Toda resposta sobre um imóvel termina com o próximo passo, antes do aviso do corretor (D111).
+- A ficha de um imóvel já cotado repete a mesma estimativa da cotação (D112).
+- "Alugar por ano", "ao ano" e "anualmente" são locação anual (D113).
+- "Quem é você? É um robô?" responde quem é o assistente, sem passar ao corretor (D114).
+- Pedido de desconto e "fecha por R$ X" vão ao corretor, qualquer que seja a leitura da IA (D115).
 
 ### Documentação
 - Diagnóstico do test-drive e das baterias de conversa, com a linha de base da Maritaca
   (`docs/golden/diagnostico-imobiliaria-2026-12-16.md`).
+- Roteiro de teste ao vivo do test-drive (`docs/teste-ao-vivo-imobiliaria.md`) e relatório final
+  da imobiliária (`docs/golden/relatorio-final-imobiliaria-2026-12-16.md`).
 
 ### Segurança
 - Cada conversa nova guarda a versão do aviso de privacidade que o titular recebeu (RF02, D105).
