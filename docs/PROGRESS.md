@@ -42,6 +42,21 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Test-drive para imobiliária em implantação (D117) — 16/12/2026
+
+- `/operador/demo` libera o link para imobiliária `active` ou `onboarding` com planilha aprovada;
+  `shadow`, `suspended` e `archived` continuam fechadas, com o motivo na tela.
+- O worker atende, em implantação, só o telefone fictício do visitante do test-drive
+  (`test_drive.worker_answers`); o cliente real de quem está em implantação continua sem
+  resposta (`test_inactive_tenant_does_not_answer` segue verde).
+- Testes: `tests/unit/domain/test_test_drive.py` (elegibilidade, motivos e a exceção do worker) e
+  `tests/integration/test_test_drive.py` (imobiliária em implantação sem número na Meta: link
+  criado, visitante respondido com o card e o aviso do corretor, nada à Meta, situação
+  inalterada; sem planilha, recusada; suspensa ou arquivada fecha o link). Sem a mudança em
+  `app/`, 15 testes falham; só liberar a tela deixava o visitante sem resposta.
+
+---
+
 ## Importador · limite de imóveis por `IMPORTER_MAX_PROPERTIES` (D116) — 16/12/2026
 
 - A aba Imoveis aceita até `IMPORTER_MAX_PROPERTIES` linhas (padrão 3.000; trava de 100 a

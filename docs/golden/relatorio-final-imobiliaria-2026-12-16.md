@@ -82,12 +82,13 @@ alucinação, e em dúvida "o corretor confirma".
 
 ### 6.1 Conferir, só leitura, se a Rita existe e atende aos requisitos
 
-Requisitos do test-drive (`eligibility_problem`): imobiliária com situação `active` (fora de
-implantação, sombra, suspensa ou arquivada) e com planilha aprovada.
+Requisitos do test-drive (`eligibility_problem`): imobiliária com situação `active` ou, desde a
+D117, `onboarding` (em implantação, ainda sem número na Meta), sempre com planilha aprovada.
+Modo sombra, suspensa e arquivada ficam fechadas.
 
-Pelo painel: `/operador` → a Rita deve aparecer como **ativa** e com catálogo aprovado; em
-`/operador/demo` a lista de imobiliárias mostra a Rita e, se ela não puder receber o link, o
-motivo (não ativa, suspensa ou sem planilha aprovada).
+Pelo painel: `/operador` → a Rita deve aparecer como **ativa** ou **em implantação**, com
+catálogo aprovado; em `/operador/demo` a lista de imobiliárias mostra a Rita e, se ela não puder
+receber o link, o motivo (modo sombra, suspensa, arquivada ou sem planilha aprovada).
 
 Pelo banco, numa transação somente leitura, na VPS:
 
@@ -95,8 +96,9 @@ Pelo banco, numa transação somente leitura, na VPS:
 docker compose --project-directory . -f deploy/docker-compose.yml --env-file .env exec -T postgres psql -U postgres -d rentaldesk -c "BEGIN TRANSACTION READ ONLY; SELECT t.name, t.slug, t.status, t.active_snapshot_id IS NOT NULL AS tem_planilha, (SELECT count(*) FROM data_snapshot s WHERE s.tenant_id = t.id AND s.status = 'approved') AS aprovadas FROM tenant t WHERE t.slug = 'rita-imoveis'; ROLLBACK;"
 ```
 
-Esperado: uma linha, `status = active`, `tem_planilha = t`, `aprovadas = 1`. Se não houver linha,
-confira o slug no painel; se a situação for `shadow` ou `onboarding`, ative pelo painel antes.
+Esperado: uma linha, `status = active` ou `onboarding`, `tem_planilha = t`, `aprovadas = 1`. Se não
+houver linha, confira o slug no painel. Em `shadow`, o test-drive fica fechado (o assistente não
+responde ao cliente em sombra): ative ou volte para a implantação pelo painel antes.
 
 ### 6.2 Atualizar a VPS
 

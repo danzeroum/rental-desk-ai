@@ -27,7 +27,7 @@
       <option value="{{ t.id }}"{% if t.problem %} disabled{% endif %}>{{ t.name }}{% if t.problem %} — {{ t.problem }}{% endif %}</option>
       {% endfor %}
     </select></label>
-  <p class="dica">Só aparecem habilitadas as imobiliárias ativas, com planilha aprovada e fora de suspensão.</p>
+  <p class="dica">Só aparecem habilitadas as imobiliárias atendendo ou em implantação, com planilha aprovada (fora de modo sombra, suspensão e arquivo).</p>
   <label>Rótulo
     <input name="label" maxlength="120" required placeholder="ex.: test-drive da Imobiliária Exemplo, 20/12"></label>
   <p class="dica">Só para você reconhecer o link. Não escreva telefone nem e-mail.</p>

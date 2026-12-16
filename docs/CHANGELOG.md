@@ -6,6 +6,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Test-drive por link também para imobiliária em implantação com planilha aprovada (D117), antes
+  de ter número na Meta. Modo sombra, suspensa e arquivada continuam fechadas.
 - Limite de imóveis por planilha configurável em `IMPORTER_MAX_PROPERTIES` (D116): padrão
   3.000 (antes, 1.000 fixo), aceito de 100 a 10.000. Vale no painel, na planilha Google e em
   `python -m app.importer check`; o arquivo continua limitado a 5 MB.

@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 from redis.asyncio import Redis
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.adapters.fake_llm import FakeLLM
@@ -45,8 +45,10 @@ from app.models import (
     Message,
     Tenant,
     TenantMember,
+    TenantRoute,
+    WhatsAppAccount,
 )
-from app.models.enums import Direction, MemberRole
+from app.models.enums import Direction, MemberRole, TenantStatus
 from app.web.routes_demo import DEMO_COOKIE
 from app.workers.app_push import PushDispatcher, device_context
 from app.workers.demo_purge import purge_contacts
@@ -57,6 +59,7 @@ from app.workers.processor import ConversationProcessor
 from app.workers.queue import WorkQueue
 from app.workers.reports import collect_period
 from app.workers.test_drive import TestDriveError, TestDriveService, Visit
+from tests.factories import create_tenant
 from tests.golden.runner import RecordingLLM
 from tests.integration.app_client import create_chat
 from tests.integration.panel_client import PanelClient, panel_client, user_with_password
@@ -187,20 +190,20 @@ async def test_operator_creates_link_and_visitor_talks_through_the_product(
     keyring: Keyring,
 ) -> None:  # fmt: skip
     tenant_id, _ = await setup_tenant(app_sessions, ops_sessions, keyring)
-    onboarding, _ = await setup_tenant(app_sessions, ops_sessions, keyring)
-    await _set_status(ops_sessions, onboarding, "onboarding")
+    shadow, _ = await setup_tenant(app_sessions, ops_sessions, keyring)
+    await _set_status(ops_sessions, shadow, "shadow")
     operator_id, email = await _operator(app_sessions)
     panel.login(email)
     page = panel.get("/operador/demo").text
     assert f'value="{tenant_id}"' in page
-    assert re.search(rf'value="{onboarding}"[^>]*disabled', page)  # inelegível, com o motivo
-    assert "ainda não está ativa" in page
+    assert re.search(rf'value="{shadow}"[^>]*disabled', page)  # inelegível, com o motivo
+    assert "modo sombra" in page
 
     form = {"tenant_id": str(tenant_id), "label": "Rita", "validity": "3d", "mode": "cliente"}
     bad = panel.post("/operador/demo", form | {"max_messages": "5"})
     assert bad.status_code == 400 and "10 a 2000" in bad.text
-    closed = panel.post("/operador/demo", form | {"tenant_id": str(onboarding)})
-    assert closed.status_code == 400 and "ainda não está ativa" in closed.text
+    closed = panel.post("/operador/demo", form | {"tenant_id": str(shadow)})
+    assert closed.status_code == 400 and "modo sombra" in closed.text
     created = panel.post("/operador/demo", form | {"max_messages": "50"})
     assert created.status_code == 200, created.text
     found = re.search(r"/demo/entrar/([\w-]+)", created.text)
@@ -473,6 +476,66 @@ async def test_expired_link_is_purged_by_the_scheduler(
     async with tenant_session(drive.app, drive.tenant_id) as session:
         stored = await session.get(DemoLink, link.id)
     assert stored is not None and stored.purged_at is not None
+
+
+async def test_onboarding_agency_with_approved_catalog_gets_a_working_link(
+    panel: PanelClient, app_sessions: Sessions, ops_sessions: Sessions, redis: Redis,
+    keyring: Keyring,
+) -> None:  # fmt: skip
+    """D117: em implantação (sem número na Meta), mas com planilha no ar, o test-drive abre e o
+    visitante é atendido pelo produto; nada vai à Meta. Sem planilha, continua fechado."""
+    tenant_id, _ = await setup_tenant(
+        app_sessions, ops_sessions, keyring, status=TenantStatus.ONBOARDING
+    )
+    async with tenant_session(app_sessions, tenant_id) as session:  # sem número na Meta ainda
+        await session.execute(delete(WhatsAppAccount))
+        await session.execute(delete(TenantRoute))
+    bare = await create_tenant(
+        ops_sessions, "Imobiliária Sem Planilha", status=TenantStatus.ONBOARDING
+    )
+    _, email = await _operator(app_sessions)
+    panel.login(email)
+    page = panel.get("/operador/demo").text
+    assert re.search(rf'value="{tenant_id}"(?![^>]*disabled)', page)  # elegível
+    assert re.search(rf'value="{bare}"[^>]*disabled', page)
+    assert "ainda não tem planilha aprovada" in page
+
+    form = {"label": "implantação", "validity": "4h", "max_messages": "50", "mode": "cliente"}
+    refused = panel.post("/operador/demo", form | {"tenant_id": str(bare)})
+    assert refused.status_code == 400 and "ainda não tem planilha aprovada" in refused.text
+    created = panel.post("/operador/demo", form | {"tenant_id": str(tenant_id)})
+    assert created.status_code == 200, created.text
+    found = re.search(r"/demo/entrar/([\w-]+)", created.text)
+    assert found
+    assert panel.get(f"/demo/entrar/{found.group(1)}").status_code == 303
+
+    worker = Worker(app_sessions, redis, keyring, panel.clock)
+    assert panel.post("/demo/enviar", {"text": SEARCH_TEXT}, headers=HX).status_code == 200
+    assert await worker.drain() == 1
+    conversation = panel.get("/demo/conversa").text
+    assert LEGAL_NOTICE in conversation and SEARCH_TEXT in conversation
+    assert worker.gateway.sent == []  # nada vai à Meta
+    async with tenant_session(app_sessions, tenant_id) as session:
+        out = await session.scalar(select(Message).where(Message.direction == Direction.OUTBOUND))
+        status = await session.scalar(select(Tenant.status).where(Tenant.id == tenant_id))
+        accounts = await session.scalar(select(func.count()).select_from(WhatsAppAccount))
+    assert out is not None and out.delivery_status == "simulated"
+    assert status == "onboarding"  # o test-drive não muda a situação da imobiliária
+    assert accounts == 0
+
+
+@pytest.mark.parametrize("status", ["suspended", "archived"])
+async def test_onboarding_agency_suspended_or_archived_closes_the_link(
+    drive: Drive, ops_sessions: Sessions, status: str
+) -> None:
+    await _set_status(ops_sessions, drive.tenant_id, "onboarding")
+    token, _ = await drive.link()
+    cookie, _ = await drive.visitor(token)
+    await _set_status(ops_sessions, drive.tenant_id, status)
+    assert await drive.service.visit(cookie) is None
+    assert await drive.service.open_link(token) is None
+    with pytest.raises(TestDriveError, match="suspensa ou arquivada"):
+        await drive.link()
 
 
 async def test_suspended_agency_closes_the_link(drive: Drive, ops_sessions: Sessions) -> None:
