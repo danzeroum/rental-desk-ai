@@ -11,11 +11,17 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   Apresentação). Cada visitante conversa pelo pipeline do produto com um telefone fictício só dele;
   nada vai à Meta e ninguém é chamado. Revogar ou vencer apaga só as conversas daquele link.
 
+- Test-drive no celular (D107): a conversa ocupa pelo menos 80% da tela no iPhone 13 e no
+  iPhone SE; _itálico_ e links https clicáveis (abrem em outra aba); sugestões só no painel do
+  modo Apresentação.
+
 ### Removido
 - Kit de demonstração com imobiliárias fictícias (D045): telas, `DemoGateway`, `create-demo-link`
   e `make demo-link`. Os links antigos vencem na migração 0026, sem apagar dados.
 
 ### Corrigido
+- Telefone dentro de um link (`wa.me/…`, `?phone=…`) agora sai mascarado antes de chegar à IA
+  e aos logs (D107).
 - Conversas de telefone simulado (simulador e test-drive) não contam mais nas métricas e no
   relatório, não geram push e não oferecem horário da agenda real.
 

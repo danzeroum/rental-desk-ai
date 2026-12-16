@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from app.core.masking import mask_pii, mask_structured
@@ -60,3 +62,27 @@ def test_structured_keeps_ids_and_dates_but_masks_free_text() -> None:
     assert masked["inbound_message_ids"] == [uid] and masked["nested"]["snapshot_id"] == uid
     assert "ana@x.com" not in masked["text"] and "123.456.789-09" not in masked["text"]
     assert masked["nested"]["obs"] == "chave [CHAVE_PIX]"  # em texto livre, continua mascarado
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "https://wa.me/1133334444",
+        "https://wa.me/11987654321",
+        "https://x.com/tel/98765-4321",
+        "https://x.com/t/987654321?ref=site",
+        "wa.me/5511987654321",
+        "https://api.whatsapp.com/send?phone=11987654321&text=oi",
+    ],
+)
+def test_phone_inside_a_link_never_survives(raw: str) -> None:
+    """D107: o telefone dentro de um link (wa.me, ?phone=, caminho) sai mascarado, com ou sem
+    DDI e DDD; nenhum trecho de 8 ou mais dígitos fica no link."""
+    masked = mask_pii(f"me chama em {raw} por favor")
+    assert re.search(r"\d(?:[\d.\-()]*\d){7,}", masked) is None, masked
+    assert masked.startswith("me chama em ") and masked.endswith(" por favor")
+
+
+def test_link_without_phone_is_kept() -> None:
+    text = "veja https://imob.com.br/imovel/CASA01?foto=2 de 15/12/2026"
+    assert mask_pii(text) == text

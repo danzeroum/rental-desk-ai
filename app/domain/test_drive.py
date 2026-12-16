@@ -207,3 +207,18 @@ HANDOFF_NOTICE: Final = (
     "Simulação: aqui o assistente passaria a conversa a um corretor da imobiliária. "
     "Neste test-drive ninguém foi chamado; pode continuar conversando."
 )
+
+
+SUGGESTIONS: Final = (
+    "Quero uma casa para 6 pessoas de 27/12 a 02/01",
+    "Tem alguma opção mais barata?",
+    "Me mostra outras opções",
+    "Aceita animal de estimação?",
+    "Quero alugar por ano, até 3 mil por mês",
+    "Quero comprar um apartamento de 2 quartos",
+    "Quero agendar uma visita",
+    "Quero falar com um corretor",
+)
+"""Frases que o apresentador pode tocar no painel da Apresentação (o clique só preenche o campo;
+quem envia é a pessoa). O modo Cliente não mostra sugestões: a conversa fica limpa, como no
+WhatsApp."""

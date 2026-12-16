@@ -3086,3 +3086,38 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - **Visitante em tabela global:** exigiria leitura sem tenant no caminho de requisição.
   - **Esconder a passagem no modo Cliente:** daria a impressão de que alguém foi chamado.
   - **Apagar os links antigos:** contraria "nenhum dado é apagado" e perde o registro.
+
+## D107 · Fidelidade de celular e formatação segura da conversa
+
+- **Problema:** o test-drive precisa parecer a conversa de verdade no celular, sem abrir brecha.
+  Três pontos: o texto do assistente traz negrito, itálico e links; o visitante pode colar
+  qualquer coisa; e a máscara de dados pessoais não pegava telefone dentro de link
+  (`wa.me/1133334444`, `/tel/98765-4321`).
+- **Escolha:**
+  - **Formatador único e puro (`app/domain/chat_format.py`):** quebra o texto em trechos (texto,
+    negrito, itálico, link). O filtro Jinja do test-drive escapa cada trecho e só emite
+    `<strong>`, `<em>` e `<a target="_blank" rel="noopener noreferrer">`. Só `https://` com
+    domínio vira link; `http://`, `javascript:` e `data:` ficam como texto. A pontuação final
+    fica fora do link, e aspas, `<` e `>` encerram o link. `_` colado em letra não vira itálico.
+  - **`webchat.js`** aplica as mesmas regras só com nós DOM. Um teste no CI proíbe
+    `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` e `new Function`
+    nos scripts da conversa.
+  - **Máscara:** depois dos padrões de sempre, dentro de um link (`https?://`, `www.`, `wa.me/`),
+    qualquer trecho com 8 ou mais dígitos, com ou sem separadores, vira `[TELEFONE]`. Fora de
+    link, a regra antiga continua, sem pegar datas nem códigos. Um teste de integração confere o
+    prompt que a IA recebe no test-drive.
+  - **Tela:** a conversa ocupa ≥ 80% da altura visível (dvh + safe-area), medida com o Playwright:
+    iPhone 13 com 84,2% e iPhone SE com 81,5%. O subtítulo do cabeçalho não quebra linha, e o
+    "Recomeçar" fica discreto no topo. O modo Cliente não tem sugestões nem botões além de
+    Enviar e Recomeçar. As sugestões ficam no painel da Apresentação, e o clique só preenche o
+    campo.
+  - **Verificação no navegador (`scripts/verificar_celular.py`):** desenha a tela com os templates
+    do produto e uma conversa cheia de armadilhas de XSS, abre no Chromium emulando os dois
+    aparelhos e confere altura, botões, links e elementos ativos. Fica fora do `verificar.sh`
+    porque exige Node com o Playwright. No CI fica o teste estático do JS e os testes do
+    formatador, que cobrem a mesma regra.
+- **Alternativas descartadas:**
+  - **Biblioteca de sanitização de HTML:** dependência pesada para três marcadores.
+  - **Mascarar qualquer sequência de dígitos em qualquer lugar:** apagaria datas, códigos e
+    valores que a extração precisa ler.
+  - **Playwright no CI:** exigiria instalar o navegador no runner só para isto.

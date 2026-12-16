@@ -38,12 +38,19 @@ _PATTERNS: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
 )
 
 
+_LINK: Final = re.compile(r"(?:https?://|www\.|wa\.me/)\S+", re.IGNORECASE)
+_LINK_DIGITS: Final = re.compile(r"\+?\d(?:[\d.\-()]*\d){7,}")
+"""Dentro de um link, 8 ou mais dígitos (com ou sem separadores) são tratados como telefone
+(D107): `wa.me/1133334444`, `?phone=…`, `/tel/98765-4321`. Fora de link a regra é a de cima,
+que não pega datas nem códigos."""
+
+
 def mask_pii(text: str) -> str:
     """Troca CPF, CNPJ, cartão, e-mail, chave Pix aleatória, telefone e token de bot por
     marcadores."""
     for pattern, replacement in _PATTERNS:
         text = pattern.sub(replacement, text)
-    return text
+    return _LINK.sub(lambda link: _LINK_DIGITS.sub("[TELEFONE]", link.group(0)), text)
 
 
 _ID_KEYS: Final = re.compile(r"(^id$|_id$|_ids$|_by$|hash|^at$|_at$)")

@@ -47,7 +47,7 @@ from app.models import (
     TenantMember,
 )
 from app.models.enums import Direction, MemberRole
-from app.web.routes_demo import DEMO_COOKIE, whatsapp_text
+from app.web.routes_demo import DEMO_COOKIE
 from app.workers.app_push import PushDispatcher, device_context
 from app.workers.demo_purge import purge_contacts
 from app.workers.engine import ConversationEngine
@@ -57,6 +57,7 @@ from app.workers.processor import ConversationProcessor
 from app.workers.queue import WorkQueue
 from app.workers.reports import collect_period
 from app.workers.test_drive import TestDriveError, TestDriveService, Visit
+from tests.golden.runner import RecordingLLM
 from tests.integration.app_client import create_chat
 from tests.integration.panel_client import PanelClient, panel_client, user_with_password
 from tests.integration.test_pipeline import (  # noqa: F401 - fixtures
@@ -87,11 +88,12 @@ class Worker:
 
     def __init__(self, app: Sessions, redis: Redis, keyring: Keyring, clock: Any) -> None:
         self.queue, self.gateway = WorkQueue(redis), FakeWhatsAppGateway()
+        self.llm = RecordingLLM(FakeLLM())
         handoffs = HandoffService(
             sessions=app, gateway=self.gateway, keyring=keyring, mailer=FakeMailer()
         )
         pipeline = ResponsePipeline(
-            sessions=app, engine=ConversationEngine(FakeLLM()), gateway=self.gateway,
+            sessions=app, engine=ConversationEngine(self.llm), gateway=self.gateway,
             keyring=keyring, public_base_url="https://app", handoffs=handoffs, clock=clock,
         )  # fmt: skip
         self.processor = ConversationProcessor(
@@ -180,10 +182,6 @@ async def _set_status(ops: Sessions, tenant_id: uuid.UUID, status: str) -> None:
 # --- Tela e operador ------------------------------------------------------------------------
 
 
-def test_whatsapp_text_bold_and_escape() -> None:
-    assert str(whatsapp_text("*Casa* <b>")) == "<strong>Casa</strong> &lt;b&gt;"
-
-
 async def test_operator_creates_link_and_visitor_talks_through_the_product(
     panel: PanelClient, app_sessions: Sessions, ops_sessions: Sessions, redis: Redis,
     keyring: Keyring,
@@ -227,7 +225,9 @@ async def test_operator_creates_link_and_visitor_talks_through_the_product(
     cookie = entered.headers["set-cookie"]
     assert all(part in cookie.lower() for part in ("httponly", "secure", "path=/demo"))
     assert "noindex" in entered.headers["x-robots-tag"]
-    assert "Imobiliária Demo Riviera" in panel.get("/demo").text
+    page = panel.get("/demo").text
+    assert "Imobiliária Demo Riviera" in page and "simulação" in page
+    assert "data-frase" not in page  # modo Cliente: conversa limpa, sem sugestões (D107)
 
     worker = Worker(app_sessions, redis, keyring, panel.clock)
     sent = panel.post("/demo/enviar", {"text": SEARCH_TEXT}, headers=HX)
@@ -235,6 +235,11 @@ async def test_operator_creates_link_and_visitor_talks_through_the_product(
     assert await worker.drain() == 1
     conversation = panel.get("/demo/conversa").text
     assert LEGAL_NOTICE in conversation and SEARCH_TEXT in conversation
+    panel.post("/demo/enviar", {"text": "<script>x</script> veja javascript:alert(1)"}, headers=HX)
+    fragment = panel.get("/demo/conversa").text
+    assert "<script>x" not in fragment and "&lt;script&gt;x" in fragment
+    assert 'href="javascript' not in fragment
+    await worker.drain()
     assert worker.gateway.sent == []  # nada vai à Meta
     async with tenant_session(app_sessions, tenant_id) as session:
         out = await session.scalar(select(Message).where(Message.direction == Direction.OUTBOUND))
@@ -306,6 +311,21 @@ async def test_quota_warns_from_eighty_percent(drive: Drive) -> None:
     assert (await drive.service.view(visit)).quota.warning is None
     await drive.service.say(visit, "m7")
     assert "Restam 2 mensagens" in ((await drive.service.view(visit)).quota.warning or "")
+
+
+async def test_phone_inside_a_link_reaches_the_ai_masked(drive: Drive) -> None:
+    """D107: o telefone dentro de um link (wa.me, ?phone=) nunca chega à IA sem `mask_pii`, e o
+    telefone fictício do visitante também não."""
+    token, _ = await drive.link()
+    _, visit = await drive.visitor(token)
+    text = "me chama no https://wa.me/1133334444 ou https://api.whatsapp.com/send?phone=11987650003"
+    await drive.chat(visit, text)
+    prompts = drive.worker.llm.prompts
+    assert prompts and any("[TELEFONE]" in p for p in prompts)
+    for prompt in prompts:
+        assert re.search(r"\d{8,}", prompt) is None
+        assert "33334444" not in prompt and "87650003" not in prompt
+        assert visit.phone.removeprefix("+")[-8:] not in prompt
 
 
 # --- Passagem simulada ----------------------------------------------------------------------

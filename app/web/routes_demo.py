@@ -8,7 +8,6 @@ imobiliária sair de serviço (suspensa ou arquivada) fecha a conversa na hora.
 
 from __future__ import annotations
 
-import re
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Final
@@ -18,6 +17,7 @@ from fastapi.responses import HTMLResponse, Response
 from markupsafe import Markup, escape
 
 from app.domain import test_drive as td
+from app.domain.chat_format import Kind, Piece, split_message
 from app.web.auth import PanelSession
 from app.web.common import local_time, redirect, render, templates, verify_csrf
 from app.web.routes_operator import Operator
@@ -26,19 +26,24 @@ from app.workers.test_drive import TestDriveError, TestDriveService, Visit
 router = APIRouter()
 DEMO_COOKIE: Final = "rd_demo"
 NOINDEX: Final = {"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store"}
-_BOLD: Final = re.compile(r"\*([^*\n]+)\*")
 
 
 def whatsapp_text(text: str) -> Markup:
-    """Negrito do WhatsApp (*texto*) com escape de HTML; as quebras ficam no CSS.
+    """Texto da conversa como HTML seguro (D107): cada trecho de `split_message` é escapado;
+    só os marcadores viram tags (negrito, itálico e link https que abre em outra aba)."""
+    return Markup("").join(_piece_html(piece) for piece in split_message(text))
 
-    Só literais viram HTML: cada trecho do texto passa por `escape` (dentro ou fora do negrito).
-    """
-    parts = _BOLD.split(text)  # pares = texto comum; ímpares = dentro de *...*
-    return Markup("").join(
-        Markup("<strong>{}</strong>").format(part) if index % 2 else escape(part)
-        for index, part in enumerate(parts)
-    )
+
+_PIECE_HTML: Final = {
+    Kind.LINK: Markup('<a href="{0}" target="_blank" rel="noopener noreferrer">{0}</a>'),
+    Kind.BOLD: Markup("<strong>{0}</strong>"),
+    Kind.ITALIC: Markup("<em>{0}</em>"),
+}
+
+
+def _piece_html(piece: Piece) -> Markup:
+    template = _PIECE_HTML.get(piece.kind)
+    return template.format(piece.text) if template is not None else escape(piece.text)
 
 
 templates.env.filters["whatsapp"] = whatsapp_text
@@ -88,7 +93,7 @@ async def _context(
     view = await service(request).view(visit)
     return {
         "visit": visit, "view": view, "error": error, "oob": oob,
-        "handoff_notice": td.HANDOFF_NOTICE,
+        "handoff_notice": td.HANDOFF_NOTICE, "suggestions": td.SUGGESTIONS,
     }  # fmt: skip
 
 
