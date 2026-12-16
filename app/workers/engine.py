@@ -17,8 +17,8 @@ from datetime import date, datetime, timedelta
 from typing import Any, Final
 
 from app.adapters.llm import LLMClient, LLMUnavailableError, loads_object
-from app.core.masking import strip_forward_stamps
 from app.core.logging import get_logger
+from app.core.masking import strip_forward_stamps
 from app.domain import callback, notices, render, season, visit_chat
 from app.domain.budget import (
     asks_condition,
