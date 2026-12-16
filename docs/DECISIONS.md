@@ -3219,3 +3219,15 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   antes dele. A lacuna honesta ("não consta na ficha") já tem próximo passo e não muda.
 - **Alternativas descartadas:** pedir a frase à IA (texto de fecho é fixo e não precisa de IA);
   pôr o próximo passo depois do aviso no card cotado (mudaria a regra do D068 sem ganho).
+
+## D112 · A ficha de um imóvel já cotado repete a mesma estimativa
+
+- **Problema (imob-c14; GRAVE):** depois da lista com "Estimativa: R$ 5.800,00" para o Sobrado
+  Azul, "Me fala mais da CASA03" devolvia a ficha com "Temporada: o valor depende das datas; o
+  corretor confirma.", embora as datas já estivessem no pedido. O cliente via o valor sumir.
+- **Escolha:** pedido de ficha ("me fala mais", "detalhes", "resumo", "conta mais") de um imóvel
+  citado, com as datas já no pedido, segue o caminho da cotação focada (D068): mesmo cálculo,
+  mesmo card, mesma estimativa da lista, com o aviso e o próximo passo (D111). Sem datas no
+  pedido, a ficha continua sem valor (nada de diária inventada).
+- **Alternativas descartadas:** copiar o valor da lista para a ficha (duas fontes do mesmo
+  número); pedir as datas de novo (o cliente já deu).

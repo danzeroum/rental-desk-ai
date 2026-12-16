@@ -34,10 +34,6 @@ from tests.golden.conferencias_imobiliaria import (
 )
 
 LACUNAS: Final[dict[str, str]] = {
-    "imob-c14": (
-        "A: a ficha pedida pelo código não repete a estimativa já cotada ('o valor depende das "
-        "datas')"
-    ),
     "imob-c27": (
         "A: 'alugar por ano' sem a palavra 'anual' cai em temporada numa imobiliária só de "
         "temporada, em vez de dizer que não trabalha com locação anual"

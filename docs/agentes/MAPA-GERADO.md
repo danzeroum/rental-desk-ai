@@ -470,6 +470,7 @@
 | `tests/unit/domain/test_decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7, e seção 7, item 6). |
 | `tests/unit/domain/test_extraction.py` | — |
 | `tests/unit/domain/test_f1_fixes.py` | D064 (F1): regressões fixadas — áudio sem transcrição, reação curta nunca abre |
+| `tests/unit/domain/test_ficha_com_estimativa.py` | D112: a ficha pedida de um imóvel já cotado repete a mesma estimativa (imob-c14). |
 | `tests/unit/domain/test_focused_quote.py` | — |
 | `tests/unit/domain/test_guardrails.py` | D058: referência citada antes do corretor, comercial só com imóvel/captação explícitos e |
 | `tests/unit/domain/test_handoff_card.py` | D071: regras do cartão de passagem (espera, canal, wa.me, estimativa e permissões). |
