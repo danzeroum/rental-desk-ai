@@ -1309,6 +1309,8 @@ class ConversationEngine:
         text = ctx.new_text or ""
         # O atributo que a IA anotou também conta ("valor para 6 pessoas", D078): era preço.
         price = _wants_price(text) or _wants_price(decision.attribute or "")
+        # D112: a ficha ("me fala mais da CASA03") com datas já no pedido traz a estimativa.
+        price = price or render.attribute_topic(decision.attribute, text) == "details"
         if decision.action is Action.ANSWER_ATTRIBUTE and not price:
             return False  # pergunta de atributo segue a resposta de atributo
         nights = nights_from_text(text) is not None
