@@ -42,6 +42,44 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Imobiliária · Fase 6: roteiro ao vivo e relatório final — concluído em 16/12/2026
+
+- `docs/teste-ao-vivo-imobiliaria.md`: 15 frases em ordem para o link de test-drive, o que conferir
+  em cada uma e como reportar um problema (print, frase exata, horário, rótulo do link).
+- `docs/golden/relatorio-final-imobiliaria-2026-12-16.md`: PRs, números finais, custo, decisões
+  D106–D115, o que ficou de fora e o passo a passo do primeiro link real.
+
+---
+
+## Imobiliária · Fase 5: correções por causa raiz — concluído em 16/12/2026
+
+**O que mudou (um micro-PR por causa, D110–D115):**
+| PR | Decisão | Causa corrigida | Cenários |
+|---|---|---|---|
+| danzeroum/rental-desk-ai#60 | D110 | Carimbo `[10:42, 16/12] Nome:` de mensagem encaminhada chegava à IA e às regras | c13, b14-06 |
+| danzeroum/rental-desk-ai#61 | D111 | Resposta sobre um imóvel (atributo, fotos, ficha cotada) terminava sem próximo passo | c15, c16, c17, c38 + 14 frases |
+| danzeroum/rental-desk-ai#62 | D112 | "Me fala mais da casa X" depois da cotação não repetia a estimativa | c14 |
+| danzeroum/rental-desk-ai#63 | D113 | "Alugar por ano" sem a palavra "anual" caía em temporada | c27 |
+| danzeroum/rental-desk-ai#64 | D114 | "Quem é você? É um robô?" não respondia quem é o assistente | c34 |
+| danzeroum/rental-desk-ai#65 | D115 | "Fecha por R$ X" virava busca por teto em vez de negociação com o corretor | c33, c37, b09-09 |
+
+Cada correção tem teste de unidade que falha sem ela (conferido com `git stash` de `app/`). As
+duas que dependem da leitura da IA (D114, D115) usam as extrações gravadas da Maritaca
+(`tests/golden/replay.py`). O dicionário `LACUNAS` ficou vazio: **nenhum xfail strict restante**.
+
+**Números (topo da pilha):**
+| Portão | Resultado |
+|---|---|
+| Bateria com a Maritaca (`bateria-imobiliaria-maritaca-2026-12-16-fase5.md`) | **40/40**; BLOQUEADOR 0 · GRAVE 0 · MENOR 0; p95 1,84 s |
+| Massa com a Maritaca (`massa-imobiliaria-maritaca-2026-12-16-fase5.md`) | **165/165**; 0 · 0 · 0; p95 1,52 s |
+| Amostra com a Maritaca | **41/41** |
+| Repetições dos casos antes intermitentes (c13, c27, c33, c34, c37, 3× cada) | 15/15 |
+| Massa com FakeLLM | 133/165; 0 BLOQUEADOR, 0 MENOR; as 32 restantes são classe B (limite do FakeLLM) |
+
+Custo de IA da fase: R$ 0,34. Acumulado das Fases 0–5: **R$ 1,56**.
+
+---
+
 ## Imobiliária · Fase 4: massa de 165 frases com diagnóstico A/B/C — concluído em 16/12/2026
 
 **O que mudou (D109):**
