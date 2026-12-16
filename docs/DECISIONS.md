@@ -3206,3 +3206,16 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Alternativas descartadas:** trocar o nome por `[NOME]` (a IA não precisa do marcador, e a
   data do carimbo continuaria confundindo as datas); mascarar todo nome próprio (pegaria nome
   de casa e de bairro).
+
+## D111 · Resposta sobre um imóvel sempre termina com o próximo passo
+
+- **Problema (imob-c14 a c17, c38 e 15 frases da massa; MENOR):** "Sobrado Azul (CASA03):
+  churrasqueira, sim." e a ficha cotada terminavam sem dizer ao cliente o que fazer depois. Com a
+  IA real e com o FakeLLM, igual: a causa é o texto fixo, não a IA.
+- **Escolha:** `render.with_next_step` acrescenta, sem IA, "Quer saber mais alguma coisa deste
+  imóvel? Se ele te interessar, me diga que eu chamo um corretor." à resposta de atributo, à ficha
+  e ao card cotado, quando a resposta ainda não termina em pergunta. No card cotado o aviso
+  "sujeito à confirmação do corretor" continua sendo a última linha (D068): o próximo passo entra
+  antes dele. A lacuna honesta ("não consta na ficha") já tem próximo passo e não muda.
+- **Alternativas descartadas:** pedir a frase à IA (texto de fecho é fixo e não precisa de IA);
+  pôr o próximo passo depois do aviso no card cotado (mudaria a regra do D068 sem ganho).

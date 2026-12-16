@@ -588,6 +588,24 @@ NO_RESULTS: Final = (
     "Não encontrei casas na nossa base para esse pedido. Se quiser, mude as datas, o número de "
     "pessoas ou os itens que precisa, ou peça para falar com um corretor."
 )
+PROPERTY_NEXT_STEP: Final = (
+    "Quer saber mais alguma coisa deste imóvel? Se ele te interessar, me diga que eu chamo um "
+    "corretor."
+)
+"""D111: resposta sobre um imóvel (atributo, ficha, cotação) sempre termina com o próximo passo."""
+
+
+def with_next_step(text: str) -> str:
+    """Acrescenta o próximo passo quando a resposta não termina em pergunta. No card cotado o
+    aviso legal continua sendo a última linha (D068): o próximo passo entra antes dele."""
+    body = text.removesuffix(LEGAL_NOTICE).rstrip()
+    if body.endswith("?"):
+        return text
+    if body != text.rstrip():
+        return f"{body}\n\n{PROPERTY_NEXT_STEP}\n\n{LEGAL_NOTICE}"
+    return f"{text}\n\n{PROPERTY_NEXT_STEP}"
+
+
 ATTRIBUTE_UNKNOWN: Final = (
     "Essa informação não consta na ficha do imóvel. Se quiser, peço para um corretor confirmar "
     "com você."

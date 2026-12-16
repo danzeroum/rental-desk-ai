@@ -1229,7 +1229,7 @@ class ConversationEngine:
         prop = ctx.catalog.property(decision.property_code or "") if ctx.catalog else None
         answer = self._from_record(ctx, decision, prop) if prop else None
         if answer is not None:
-            return TurnResult(answer, decision.state)
+            return TurnResult(render.with_next_step(answer), decision.state)
         # RF09: sem dado → lacuna honesta + pendência no resumo (D080).
         pending = f"{decision.property_code}: {decision.attribute or 'item não identificado'}"
         questions = list(dict.fromkeys([*decision.state.pending_questions, pending]))[-10:]
@@ -1373,7 +1373,9 @@ class ConversationEngine:
         )
         if blocked:
             return TurnResult(render.QUOTE_UNAVAILABLE, state, focused_quote=True)
-        text = render.render_quote_card(prop, calculated, stay, confirmed=ctx.data_fresh)
+        text = render.with_next_step(
+            render.render_quote_card(prop, calculated, stay, confirmed=ctx.data_fresh)
+        )
         state = record_offer(state, [prop.code])
         query_json = {
             "modality": str(Modality.TEMPORADA),
