@@ -21,7 +21,7 @@ from app.adapters.google_sheet import SheetError, SheetSource
 from app.adapters.link_checker import LinkChecker
 from app.adapters.mailer import Mailer, MailError
 from app.core.audit import append_audit
-from app.core.config import TIMEZONE
+from app.core.config import IMPORTER_MAX_PROPERTIES_DEFAULT, TIMEZONE
 from app.core.logging import bind_context, get_logger
 from app.core.rls import tenant_session
 from app.importer.analyze import analyze_workbook
@@ -63,10 +63,13 @@ class SheetSyncService:
         link_checker: LinkChecker,
         mailer: Mailer,
         public_base_url: str,
+        max_properties: int = IMPORTER_MAX_PROPERTIES_DEFAULT,
         clock: Clock = _utcnow,
     ) -> None:
         self.sessions, self.source, self.link_checker = sessions, source, link_checker
         self.mailer, self.clock = mailer, clock
+        self.max_properties = max_properties
+        """Teto da aba Imoveis (`IMPORTER_MAX_PROPERTIES`, D116)."""
         self.panel_url = f"{public_base_url.rstrip('/')}/painel/dados"
 
     async def sync(self, tenant_id: uuid.UUID) -> SyncOutcome | None:
@@ -82,7 +85,7 @@ class SheetSyncService:
         except SheetError as exc:
             return await self._failed(tenant_id, str(exc), now)
         today = now.astimezone(TIMEZONE).date()
-        report = analyze_workbook(content, today=today)
+        report = analyze_workbook(content, today=today, max_properties=self.max_properties)
         if not report.ok:
             errors = "; ".join(i.describe() for i in report.errors[:MAX_ERRORS_SHOWN])
             return await self._failed(tenant_id, f"a planilha tem erros: {errors}", now)
@@ -111,7 +114,11 @@ class SheetSyncService:
                 else None
             )
             if active is not None and await active_catalog_hash(session, active) == catalog_hash:
-                report = analyze_workbook(content, today=now.astimezone(TIMEZONE).date())
+                report = analyze_workbook(
+                    content,
+                    today=now.astimezone(TIMEZONE).date(),
+                    max_properties=self.max_properties,
+                )
                 blocks = blocks_json(report.data)
                 await replace_sheet_blocks(
                     session, tenant_id, blocks, BlockSource.GOOGLE_SHEET, None
@@ -123,7 +130,10 @@ class SheetSyncService:
                 return SyncOutcome.BLOCKS
         # Casa, tarifa ou regra mudou: rascunho para aprovação (com conferência dos links de fotos).
         report = await prepare_import(
-            content, today=now.astimezone(TIMEZONE).date(), link_checker=self.link_checker
+            content,
+            today=now.astimezone(TIMEZONE).date(),
+            link_checker=self.link_checker,
+            max_properties=self.max_properties,
         )
         async with tenant_session(self.sessions, tenant_id) as session:
             pending = await session.scalar(

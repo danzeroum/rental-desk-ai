@@ -6,6 +6,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Limite de imóveis por planilha configurável em `IMPORTER_MAX_PROPERTIES` (D116): padrão
+  3.000 (antes, 1.000 fixo), aceito de 100 a 10.000. Vale no painel, na planilha Google e em
+  `python -m app.importer check`; o arquivo continua limitado a 5 MB.
+
 - Test-drive por link (D106): em `/operador/demo` o operador cria um link para qualquer imobiliária
   ativa com planilha aprovada (validade, limite de mensagens, rótulo e modo Cliente ou
   Apresentação). Cada visitante conversa pelo pipeline do produto com um telefone fictício só dele;

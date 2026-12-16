@@ -108,6 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             sessions=app.state.sessions, source=build_sheet_source(settings),
             link_checker=app.state.link_checker, mailer=app.state.mailer,
             public_base_url=settings.public_base_url,
+            max_properties=settings.importer_max_properties,
         )  # fmt: skip
         app.state.push = build_push(settings)
         app.state.media = build_media_storage(settings)

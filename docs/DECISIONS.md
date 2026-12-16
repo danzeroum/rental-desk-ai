@@ -3271,3 +3271,26 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   por 3 mil" não volte a virar busca com teto. O valor citado pelo cliente nunca é repetido.
 - **Alternativas descartadas:** usar todas as pistas de `NEGOTIATION_CUES` para forçar a
   negociação ("mais barato" e "menos" são busca na maioria das vezes, D080).
+
+## D116 · Limite de imóveis da planilha por `IMPORTER_MAX_PROPERTIES` (padrão 3.000)
+
+- **Contexto:** a aba Imoveis aceitava no máximo 1.000 linhas, fixo no esquema (D019). Catálogos
+  de imobiliárias maiores (~1.500 imóveis num único snapshot) eram recusados com "mais de 1000
+  linhas preenchidas" e teriam de ser fatiados em várias planilhas, o que o snapshot único não
+  permite.
+- **Escolha:** o teto da aba Imoveis vem de `IMPORTER_MAX_PROPERTIES` (padrão **3000**), com
+  trava rígida de **100 a 10.000**: fora disso o app, o worker e o scheduler não sobem (erro de
+  validação da configuração) e `python -m app.importer check` sai com código 2 e mensagem clara.
+  O limite vale nos três caminhos de importação: upload no painel, planilha Google sincronizada
+  e a linha de comando. A mensagem de erro mostra o limite configurado. A variável entra no
+  `x-app-env` do docker-compose (senão o `.env` não chegaria ao contêiner) e no `.env.example`.
+  `ImporterSettings` lê só essa variável, para a linha de comando funcionar sem banco nem
+  segredos; `Settings` herda o mesmo campo.
+- **O que não muda (D019):** arquivo de até 5 MB, 100 MB descompactados, 500 entradas no zip,
+  Tarifas e Bloqueios com 20.000 linhas e Regras com 50. Uma planilha de 1.551 imóveis tem
+  ~125 KB, então os 5 MB continuam sendo o teto efetivo contra arquivo grande. A planilha
+  modelo continua com validação de células nas primeiras 1.000 linhas (`TEMPLATE_ROWS`); as
+  linhas seguintes são aceitas e validadas na importação do mesmo jeito.
+- **Alternativas descartadas:** só trocar a constante para 3.000 (voltaria a exigir mudança de
+  código no próximo catálogo maior); limite por imobiliária no banco (sem pedido de produto e
+  exigiria tela e migração); sem teto (abre abuso de CPU e memória na validação).

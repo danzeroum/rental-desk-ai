@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.link_checker import LinkChecker
 from app.core.audit import append_audit
+from app.core.config import IMPORTER_MAX_PROPERTIES_DEFAULT
 from app.core.logging import get_logger
 from app.importer.analyze import analyze_workbook
 from app.importer.model import ImportReport, Issue, RateData, Severity, WorkbookData
@@ -32,9 +33,18 @@ class SnapshotStateError(Exception):
     """Ação incompatível com o estado da versão; a mensagem vai para o painel."""
 
 
-async def prepare_import(content: bytes, *, today: date, link_checker: LinkChecker) -> ImportReport:
-    """Valida o arquivo e confere os links de fotos (aviso, não bloqueia). Não usa o banco."""
-    report = analyze_workbook(content, today=today)
+async def prepare_import(
+    content: bytes,
+    *,
+    today: date,
+    link_checker: LinkChecker,
+    max_properties: int = IMPORTER_MAX_PROPERTIES_DEFAULT,
+) -> ImportReport:
+    """Valida o arquivo e confere os links de fotos (aviso, não bloqueia). Não usa o banco.
+
+    `max_properties`: teto de imóveis da configuração (`IMPORTER_MAX_PROPERTIES`, D116).
+    """
+    report = analyze_workbook(content, today=today, max_properties=max_properties)
     if not report.ok:
         return report
     urls = [p.photos_url for p in report.data.properties if p.photos_url]

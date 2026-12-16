@@ -47,6 +47,16 @@ def test_app_env_carries_webchat_limits() -> None:
     assert all(f"{name}=" in example for name in fields)
 
 
+def test_app_env_carries_importer_limit() -> None:
+    """D116: o limite de imóveis da planilha chega ao contêiner e está no .env.example."""
+    compose = yaml.safe_load((ROOT / "deploy" / "docker-compose.yml").read_text())
+    env = compose["x-app-env"]
+    fields = {name.upper() for name in Settings.model_fields if name.startswith("importer_")}
+    assert fields == {"IMPORTER_MAX_PROPERTIES"} and fields <= env.keys()
+    assert env["IMPORTER_MAX_PROPERTIES"] == "${IMPORTER_MAX_PROPERTIES:-3000}"
+    assert "\nIMPORTER_MAX_PROPERTIES=3000\n" in (ROOT / ".env.example").read_text()
+
+
 def test_long_running_services_restart_and_report_health() -> None:
     """D087: todo serviço de longa duração volta sozinho se o processo cair, e os críticos têm
     healthcheck; o do app testa a prontidão (Postgres e Redis), não só o processo."""

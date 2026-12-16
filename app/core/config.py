@@ -52,7 +52,27 @@ class LLMProvider(StrEnum):
     FAKE = "fake"
 
 
-class Settings(BaseSettings):
+IMPORTER_MAX_PROPERTIES_DEFAULT = 3000
+"""Linhas da aba Imoveis aceitas numa planilha (D116)."""
+IMPORTER_MAX_PROPERTIES_FLOOR = 100
+IMPORTER_MAX_PROPERTIES_CEILING = 10_000
+"""Teto rígido: acima disso a validação de uma planilha vira abuso de memória e CPU."""
+
+
+class ImporterSettings(BaseSettings):
+    """O que o importador lê do ambiente. Sozinha, serve ao `python -m app.importer check`,
+    que roda sem banco nem segredos; o app e o worker leem o mesmo campo por `Settings`."""
+
+    model_config = SettingsConfigDict(env_file=None, extra="ignore", frozen=True)
+
+    importer_max_properties: int = Field(
+        default=IMPORTER_MAX_PROPERTIES_DEFAULT,
+        ge=IMPORTER_MAX_PROPERTIES_FLOOR,
+        le=IMPORTER_MAX_PROPERTIES_CEILING,
+    )
+
+
+class Settings(ImporterSettings):
     """Todas as variáveis aceitas estão documentadas em `.env.example`."""
 
     model_config = SettingsConfigDict(env_file=None, extra="ignore", frozen=True)

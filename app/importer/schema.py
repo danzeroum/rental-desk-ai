@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
+from app.core.config import IMPORTER_MAX_PROPERTIES_DEFAULT
+
 
 class Kind(StrEnum):
     CODE = "code"
@@ -39,6 +41,8 @@ class Sheet:
     name: str
     columns: tuple[Column, ...]
     max_rows: int
+    """Teto de linhas. Na aba Imoveis vale o padrão; quem lê a planilha passa o limite
+    configurado (`IMPORTER_MAX_PROPERTIES`, D116)."""
     help: str
 
     def column(self, name: str) -> Column:
@@ -51,7 +55,7 @@ def _attr(name: str, label: str) -> Column:
 
 IMOVEIS: Final = Sheet(
     name="Imoveis",
-    max_rows=1000,
+    max_rows=IMPORTER_MAX_PROPERTIES_DEFAULT,
     help=(
         "Uma linha por imóvel. O código liga esta aba às outras. A coluna modalidades diz se o "
         "imóvel é de temporada, locação anual ou venda (vazio = temporada)."
