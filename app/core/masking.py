@@ -45,9 +45,27 @@ _LINK_DIGITS: Final = re.compile(r"\+?\d(?:[\d.\-()]*\d){7,}")
 que não pega datas nem códigos."""
 
 
+_STAMP_TIME: Final = r"\d{1,2}:\d{2}(?::\d{2})?"
+_STAMP_DATE: Final = r"\d{1,2}/\d{1,2}(?:/\d{2,4})?"
+_FORWARD_STAMP: Final = re.compile(
+    rf"^[ \t]*\[(?:{_STAMP_DATE},? {_STAMP_TIME}|{_STAMP_TIME},? {_STAMP_DATE})\]"
+    r"[ \t]*[^:\n\[\]]{1,60}:[ \t]*",
+    re.MULTILINE,
+)
+"""Carimbo de mensagem copiada do WhatsApp no começo da linha: "[15/12 10:32] Maria: ",
+"[15/12/2026, 10:32] João: " ou "[10:32, 15/12/2026] Ana: " (D110)."""
+
+
+def strip_forward_stamps(text: str) -> str:
+    """Tira o carimbo de mensagem encaminhada: o nome é de outra pessoa (dado pessoal de
+    terceiro) e a data e a hora são da conversa original, não do pedido."""
+    return _FORWARD_STAMP.sub("", text)
+
+
 def mask_pii(text: str) -> str:
     """Troca CPF, CNPJ, cartão, e-mail, chave Pix aleatória, telefone e token de bot por
-    marcadores."""
+    marcadores, depois de tirar o carimbo de mensagem encaminhada (nome de terceiro)."""
+    text = strip_forward_stamps(text)
     for pattern, replacement in _PATTERNS:
         text = pattern.sub(replacement, text)
     return _LINK.sub(lambda link: _LINK_DIGITS.sub("[TELEFONE]", link.group(0)), text)

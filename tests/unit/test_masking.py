@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from app.core.masking import mask_pii, mask_structured
+from app.core.masking import mask_pii, mask_structured, strip_forward_stamps
 
 
 @pytest.mark.parametrize(
@@ -86,3 +86,36 @@ def test_phone_inside_a_link_never_survives(raw: str) -> None:
 def test_link_without_phone_is_kept() -> None:
     text = "veja https://imob.com.br/imovel/CASA01?foto=2 de 15/12/2026"
     assert mask_pii(text) == text
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("[15/12 10:32] Maria: Quero casa para 8", "Quero casa para 8"),
+        ("[15/12/2026, 10:32] João da Silva: oi", "oi"),
+        ("[10:32, 15/12/2026] Ana Paula: tudo bem?", "tudo bem?"),
+        ("[15/12 10:32:05] Maria: oi", "oi"),
+        ("[15/12 10:32] Maria: oi\n[15/12 10:33] Maria: somos 6", "oi\nsomos 6"),
+        ("  [3/1 9:05] Zé: casa", "casa"),
+    ],
+)
+def test_forwarded_stamp_with_third_party_name_never_reaches_the_ai(
+    raw: str, expected: str
+) -> None:
+    """Mensagem encaminhada traz o nome de outra pessoa e a hora da conversa original: nenhum
+    dos dois é pedido do cliente (LGPD: nome de terceiro não vai à IA nem aos logs)."""
+    assert strip_forward_stamps(raw) == expected
+    assert mask_pii(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "[nota] Quero casa",
+        "Maria: quero casa",
+        "Quero de 10/12 a 15/12 [urgente]",
+        "Chego 15/12 10:32 Maria: ok",
+    ],
+)
+def test_text_without_forward_stamp_is_kept(text: str) -> None:
+    assert strip_forward_stamps(text) == text

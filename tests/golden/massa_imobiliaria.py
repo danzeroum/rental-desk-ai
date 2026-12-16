@@ -521,10 +521,6 @@ CLASSES: Final[dict[str, tuple[str, str]]] = {
     ),
     "imob-b13-06": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
     "imob-b14-02": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
-    "imob-b14-06": (
-        "A",
-        "A: carimbo de mensagem encaminhada leva o nome de terceiro à IA (mesma causa de imob-c13)",
-    ),
     "imob-b14-10": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
     "imob-b15-09": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
     "imob-b15-11": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
