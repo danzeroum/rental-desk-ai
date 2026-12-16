@@ -3040,7 +3040,8 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   via o próprio catálogo, e o kit mantinha um gateway paralelo ao produto. O dono do produto decidiu
   substituí-lo por um test-drive por link para qualquer imobiliária real.
 - **Escolha:**
-  - **Quem recebe link:** imobiliária `active`, com planilha aprovada e fora de `OUT_OF_SERVICE`.
+  - **Quem recebe link:** imobiliária `active`, com planilha aprovada e fora de `OUT_OF_SERVICE`
+    (ampliado pela D117: também `onboarding` com planilha aprovada).
     Suspensa ou arquivada fecha o link na hora (conferido a cada visita e a cada mensagem).
   - **Configuração:** validade de 4 h, 3 dias ou 7 dias; limite de 10 a 2000 mensagens (padrão 200),
     compartilhado por todos os visitantes do link; rótulo; modo **Cliente** ou **Apresentação**.
@@ -3294,3 +3295,27 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Alternativas descartadas:** só trocar a constante para 3.000 (voltaria a exigir mudança de
   código no próximo catálogo maior); limite por imobiliária no banco (sem pedido de produto e
   exigiria tela e migração); sem teto (abre abuso de CPU e memória na validação).
+
+## D117 · Test-drive também para imobiliária em implantação com planilha aprovada
+
+- **Contexto:** uma imobiliária criada para o test-drive costuma ainda não ter número de WhatsApp
+  vinculado na Meta, então fica em implantação (`onboarding`) mesmo com a planilha aprovada no
+  ar. A D106 só liberava o link para `active`.
+- **Escolha:**
+  - **Quem recebe link:** `active` **ou** `onboarding`, sempre com planilha aprovada
+    (`active_snapshot_id`). Suspensa e arquivada continuam fechadas (o link também fecha na hora
+    se a situação mudar). Modo sombra (`shadow`) continua fechado: ali o assistente não responde
+    ao cliente (a resposta fica só no registro), e o visitante ficaria sem resposta. A tela diz
+    o motivo de cada caso.
+  - **Worker:** o processador pulava toda conversa de imobiliária fora de `active`/`shadow`
+    (`TENANT_INACTIVE`), então só liberar a tela deixaria o visitante sem resposta. A exceção é
+    estreita (`test_drive.worker_answers`): em implantação, só a conversa de um telefone da
+    sub-faixa do test-drive é processada. Esse número só nasce no serviço de test-drive, a
+    resposta é gravada como `simulated` e nunca vai à Meta, e a passagem fica no painel sem
+    WhatsApp nem push (D106). O cliente real de uma imobiliária em implantação e as personas do
+    simulador continuam sem resposta; suspensa e arquivada não atendem ninguém.
+  - O test-drive não muda a situação da imobiliária.
+- **Alternativas descartadas:** pôr a imobiliária em `active` só para o test-drive (ela passaria a
+  responder clientes reais assim que tivesse número); liberar o modo sombra (o visitante não
+  veria resposta); rodar o motor direto, como o simulador do painel (o test-drive deixaria de
+  passar pelo caminho do produto, que é o que ele demonstra).

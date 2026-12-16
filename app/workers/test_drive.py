@@ -1,12 +1,13 @@
 """Test-drive por link (D106): o link do operador, a visita e o expurgo escopado ao link.
 
-O operador escolhe em `/operador/demo` uma imobiliária ativa e com planilha aprovada, a
-validade, o limite de mensagens, o rótulo e o modo. Quem abre o link (`/demo/entrar/<token>`)
-ganha um cookie (`rd_demo`) e um telefone fictício só dele, na sub-faixa do test-drive. Cada
-mensagem entra pelo caminho do produto (`ingest_for_tenant` → debounce → worker → IA → decisão
-e busca no código → cartões Jinja → validador → `audit_log`). A resposta a esse telefone é
-gravada como `simulated` e nunca vai à Meta; a passagem ao corretor fica no painel, sem aviso
-por WhatsApp e sem push (`HandoffService.dispatch_new`, `PushDispatcher`).
+O operador escolhe em `/operador/demo` uma imobiliária ativa ou em implantação (D117), com
+planilha aprovada, a validade, o limite de mensagens, o rótulo e o modo. Quem abre o link
+(`/demo/entrar/<token>`) ganha um cookie (`rd_demo`) e um telefone fictício só dele, na
+sub-faixa do test-drive. Cada mensagem entra pelo caminho do produto (`ingest_for_tenant` →
+debounce → worker → IA → decisão e busca no código → cartões Jinja → validador → `audit_log`). A
+resposta a esse telefone é gravada como `simulated` e nunca vai à Meta; a passagem ao corretor
+fica no painel, sem aviso por WhatsApp e sem push (`HandoffService.dispatch_new`,
+`PushDispatcher`).
 
 **Cota.** O limite de mensagens é do link e vale para todos os visitantes. Cada mensagem
 consome uma unidade num único UPDATE atômico (`… WHERE messages_used < max_messages

@@ -1,9 +1,9 @@
 """Test-drive por link (D106): regras puras, sem I/O.
 
-O operador gera, para uma imobiliária real e ativa, um link que qualquer pessoa abre no
-celular para conversar com o assistente daquela imobiliária, pelo caminho do produto. Este
-módulo decide o que o link pode ser (validade, limite, modo), quem pode receber um link, que
-telefone fictício cada visitante ganha e o que a tela diz sobre a cota.
+O operador gera, para uma imobiliária real atendendo ou em implantação (D117), um link que
+qualquer pessoa abre no celular para conversar com o assistente daquela imobiliária, pelo
+caminho do produto. Este módulo decide o que o link pode ser (validade, limite, modo), quem
+pode receber um link, que telefone fictício cada visitante ganha e o que a tela diz sobre a cota.
 
 **Telefones.** Cada visitante ganha um número na sub-faixa `TEST_DRIVE_PREFIX`, dentro da
 faixa do simulador (`SIMULATED_PREFIX`, DDD 00, que não existe). Toda resposta a esses números
@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Final
 
-from app.domain.lifecycle import ACTIVE, OUT_OF_SERVICE
+from app.domain.lifecycle import ACTIVE, ONBOARDING, OUT_OF_SERVICE, SHADOW
 from app.domain.simulation import SIMULATED_PREFIX
 
 TEST_DRIVE_PREFIX: Final = f"{SIMULATED_PREFIX}9"
@@ -109,16 +109,28 @@ def parse_settings(label: str, validity: str, max_messages: str, mode: str) -> L
 # --- Quem pode receber um link ---------------------------------------------------------------
 
 
+TEST_DRIVE_STATUSES: Final = frozenset({ACTIVE, ONBOARDING})
+"""Situações que recebem test-drive (D117). Em implantação a imobiliária ainda não tem número na
+Meta, mas o test-drive não usa número nenhum: basta a planilha aprovada."""
+
+
 def eligibility_problem(*, status: str, has_catalog: bool) -> str | None:
     """`None` se a imobiliária pode receber um test-drive; senão, o motivo para a tela.
 
-    Só imobiliária ativa (fora de implantação, sombra, suspensa ou arquivada) e com planilha
-    aprovada: o visitante precisa ver respostas reais, com o catálogo da imobiliária.
+    Imobiliária atendendo ou em implantação (D117), sempre com planilha aprovada: o visitante
+    precisa ver respostas reais, com o catálogo dela. Suspensa ou arquivada fecha. Em modo sombra
+    o assistente não responde ao cliente (a resposta fica só no registro), então o visitante
+    ficaria sem resposta: fecha também.
     """
     if status in OUT_OF_SERVICE:
         return "A imobiliária está suspensa ou arquivada: o test-drive fica fechado."
-    if status != ACTIVE:
-        return "A imobiliária ainda não está ativa (implantação ou modo sombra)."
+    if status == SHADOW:
+        return (
+            "A imobiliária está em modo sombra: o assistente não responde ao cliente, então o "
+            "test-drive fica fechado."
+        )
+    if status not in TEST_DRIVE_STATUSES:
+        return "A imobiliária não pode receber test-drive nesta situação."
     if not has_catalog:
         return "A imobiliária ainda não tem planilha aprovada."
     return None
@@ -189,6 +201,20 @@ class Quota:
 
 def is_test_drive_phone(phone: str | None) -> bool:
     return bool(phone) and _DIGITS.sub("", phone or "").startswith(TEST_DRIVE_PREFIX)
+
+
+ANSWERING_STATUSES: Final = frozenset({ACTIVE, SHADOW})
+"""Situações em que o worker processa qualquer conversa (em sombra, sem enviar ao cliente)."""
+
+
+def worker_answers(*, status: str, phone: str | None) -> bool:
+    """O worker processa esta conversa? Atendendo ou em sombra, sim. Em implantação, só a do
+    visitante do test-drive (D117): o número dele é fictício, a resposta é gravada como
+    `simulated` e nunca vai à Meta. O cliente real de quem está em implantação continua sem
+    resposta, e suspensa ou arquivada não atende ninguém."""
+    if status in ANSWERING_STATUSES:
+        return True
+    return status == ONBOARDING and is_test_drive_phone(phone)
 
 
 def visitor_phone(

@@ -28,11 +28,12 @@ from app.core.audit import append_audit
 from app.core.crypto import Keyring
 from app.core.logging import bind_context, get_logger
 from app.core.rls import tenant_session
+from app.domain import test_drive as td
 from app.domain.messages import OPT_OUT_CONFIRMED, is_reset_command, is_resume, is_stop
 from app.domain.render import RESET_CONFIRMED
 from app.domain.simulation import is_simulated_phone
 from app.models import Contact, Conversation, Message, Tenant
-from app.models.enums import ConversationStatus, Direction, MessageKind, TenantStatus
+from app.models.enums import ConversationStatus, Direction, MessageKind
 from app.workers.channel import ChannelMissingError, channel_for
 from app.workers.channels import contact_channel_enabled
 from app.workers.inbound_media import InboundMediaReceiver
@@ -55,7 +56,7 @@ def utcnow() -> datetime:
 class SkipReason(StrEnum):
     NOTHING_PENDING = "nothing_pending"
     TENANT_PAUSED = "tenant_paused"
-    TENANT_INACTIVE = "tenant_inactive"  # em implantação, suspensa ou arquivada: não atende
+    TENANT_INACTIVE = "tenant_inactive"  # suspensa, arquivada ou em implantação (D117)
     MEMBER_COMMAND = "member_command"  # mensagem de corretor/gestor, não de hóspede
     OPTED_OUT = "opted_out"
     OPT_OUT_NOW = "opt_out_now"  # "PARAR": confirma uma vez e passa a não responder
@@ -262,7 +263,9 @@ class ConversationProcessor:
         skip: SkipReason | None = None
         if tenant.paused_at is not None:
             skip = SkipReason.TENANT_PAUSED
-        elif tenant.status not in {TenantStatus.ACTIVE, TenantStatus.SHADOW}:
+        elif not td.worker_answers(
+            status=tenant.status, phone=contact.phone_e164 if contact else None
+        ):
             skip = SkipReason.TENANT_INACTIVE
         elif contact is None or contact.opted_out_at is not None:
             skip = SkipReason.OPTED_OUT

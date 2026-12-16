@@ -51,16 +51,58 @@ def test_label_is_trimmed_to_limit() -> None:
     [
         ("active", True, True),
         ("active", False, False),
-        ("onboarding", True, False),
-        ("shadow", True, False),
+        ("onboarding", True, True),  # D117: sem número na Meta ainda, com planilha no ar
+        ("onboarding", False, False),
+        ("shadow", True, False),  # sombra não responde ao cliente: o visitante ficaria sem resposta
         ("suspended", True, False),
         ("archived", True, False),
     ],
 )
-def test_only_active_with_approved_catalog_is_eligible(
+def test_active_or_onboarding_with_approved_catalog_is_eligible(
     status: str, catalog: bool, ok: bool
 ) -> None:
     assert (td.eligibility_problem(status=status, has_catalog=catalog) is None) is ok
+
+
+@pytest.mark.parametrize(
+    ("status", "catalog", "reason"),
+    [
+        ("onboarding", False, "ainda não tem planilha aprovada"),
+        ("shadow", True, "modo sombra"),
+        ("suspended", True, "suspensa ou arquivada"),
+        ("archived", False, "suspensa ou arquivada"),
+    ],
+)
+def test_refusal_reason_names_the_cause(status: str, catalog: bool, reason: str) -> None:
+    problem = td.eligibility_problem(status=status, has_catalog=catalog)
+    assert problem is not None and reason in problem
+
+
+@pytest.mark.parametrize(
+    ("status", "phone", "answered"),
+    [
+        ("active", "real", True),
+        ("shadow", "real", True),  # sombra processa (a resposta fica só no registro)
+        ("active", "test_drive", True),
+        ("onboarding", "test_drive", True),  # D117: só o visitante do test-drive
+        ("onboarding", "real", False),  # cliente real de quem está em implantação: não atende
+        ("onboarding", "persona", False),  # simulador do operador: fora da exceção
+        ("onboarding", None, False),
+        ("suspended", "test_drive", False),
+        ("archived", "test_drive", False),
+        ("suspended", "real", False),
+    ],
+)
+def test_worker_answers_onboarding_only_for_test_drive_visitors(
+    status: str, phone: str | None, answered: bool
+) -> None:
+    numbers = {
+        "real": "+5513988887777",
+        "test_drive": td.visitor_phone(set()),
+        "persona": PERSONAS[0].phone,
+        None: None,
+    }
+    assert td.worker_answers(status=status, phone=numbers[phone]) is answered
 
 
 def test_link_status_precedence() -> None:
