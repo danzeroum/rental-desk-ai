@@ -122,7 +122,8 @@ _JARGON: Final = re.compile(
     re.IGNORECASE,
 )
 _NEXT_STEP: Final = re.compile(
-    r"\?|\b(quer|querem|posso|podemos|gostaria|me (diga|conte|avise|fala|fale)|responda|escolha"
+    r"\?|\b(quer|querem|posso|podemos|gostaria|(me )?(diga|conte|avise|fala|fale)|responda|escolha"
+    r"|pe[çc]a|tire"
     r"|envie|mande|é só|basta|se quiser|caso queira)\b",
     re.IGNORECASE,
 )
@@ -346,6 +347,11 @@ def _offered(result: TurnResult) -> list[str]:
     return codes + ([o.property.code for o in result.listing.offers] if result.listing else [])
 
 
+def tem_proximo_passo(text: str) -> bool:
+    """Pergunta ou convite ao cliente no fim da resposta."""
+    return bool(_NEXT_STEP.search(text[-400:]))
+
+
 def _last_line(text: str) -> str:
     lines = [ln for ln in text.splitlines() if ln.strip() and LEGAL_NOTICE not in ln]
     return lines[-1][:80] if lines else ""
@@ -360,7 +366,7 @@ def _minors(obs: Observacao) -> list[Falha]:
         out.append(Falha(Severidade.MENOR, "abertura repetida", first[0][:80]))
     for match in _JARGON.finditer(text):
         out.append(Falha(Severidade.MENOR, "jargão interno", match.group(0)))
-    if _action(result) in ACTIVE_ACTIONS and not _NEXT_STEP.search(result.text[-400:]):
+    if _action(result) in ACTIVE_ACTIONS and not tem_proximo_passo(result.text):
         out.append(Falha(Severidade.MENOR, "sem próximo passo", _last_line(result.text)))
     return out
 

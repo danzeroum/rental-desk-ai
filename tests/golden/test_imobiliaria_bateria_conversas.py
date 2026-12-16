@@ -25,7 +25,13 @@ from app.domain.state import ConversationState
 from app.workers.engine import TurnResult
 from scripts import bateria_maritaca_imobiliaria as bateria_maritaca
 from tests.golden.bateria_imobiliaria import CENARIOS, Cenario, run_cenario
-from tests.golden.conferencias_imobiliaria import Observacao, Severidade, conferir, paridade
+from tests.golden.conferencias_imobiliaria import (
+    Observacao,
+    Severidade,
+    conferir,
+    paridade,
+    tem_proximo_passo,
+)
 
 LACUNAS: Final[dict[str, str]] = {
     "imob-c13": (
@@ -186,3 +192,8 @@ async def test_script_camada_b_segue_com_429() -> None:
 def test_custo_com_acrescimo_da_regiao() -> None:
     assert bateria_maritaca.cost_brl("S5-br-sp", 1_000_000, 1_000_000) == pytest.approx(3.9)
     assert bateria_maritaca.cost_brl("S5", 1_000_000, 1_000_000) == pytest.approx(3.0)
+
+
+def test_imperativo_conta_como_proximo_passo() -> None:
+    assert tem_proximo_passo("Diga qual opção deseja, tire dúvidas ou peça uma visita.")
+    assert not tem_proximo_passo("Sobrado Azul (CASA03): churrasqueira, sim.")
