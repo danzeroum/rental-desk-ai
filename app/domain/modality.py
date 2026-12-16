@@ -106,8 +106,10 @@ def labels(modalities: Iterable[Modality]) -> list[str]:
 _RENT: Final = re.compile(r"\b(?:alu+g\w*|algu(?:el|ar)|locac(?:ao|oes)|locasao|locaca|locar)\b")
 """Aluguel, com os erros de digitação comuns: "alugar", "aluguel", "alugel", "locaçao", "locar"."""
 _ANNUAL: Final = re.compile(
-    r"\b(?:anual|mensal|por mes|ao mes|12 meses|longo prazo|morar|residencial|fixo)\b"
+    r"\b(?:anual|anualmente|mensal|por mes|ao mes|12 meses|longo prazo|morar|residencial|fixo)\b"
+    r"|\b(?:por|ao|de|para) (?:(?:1|um) )?ano\b(?! novo)"
 )
+"""D113: "por ano", "ao ano", "de 1 ano" também são locação anual ("ano novo" não)."""
 _SEASON: Final = re.compile(
     r"\b(?:temporada|diarias?|noites?|feriado|fim de semana|final de semana|reveillon|"
     r"ano novo|natal|carnaval|ferias|pacote)\b|\b\d{1,2}/\d{1,2}\b"
