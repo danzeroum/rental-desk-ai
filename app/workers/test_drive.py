@@ -401,10 +401,11 @@ class TestDriveService:
                 )
             )
         )
+        if link.tenant_id is None:  # link do kit antigo: nunca abre (`_usable` já recusa)
+            raise TestDriveError("Este link não abre mais.")
         phone = td.visitor_phone({p for p in taken if p})
         if phone is None:
             raise TestDriveError("Muitos visitantes nesta imobiliária agora. Tente de novo.")
-        assert link.tenant_id is not None  # noqa: S101 - _usable garantiu
         session.add(DemoVisitor(tenant_id=link.tenant_id, link_id=link.id,
                                 cookie_hash=cookie_hash, phone_e164=phone))  # fmt: skip
         await session.flush()
