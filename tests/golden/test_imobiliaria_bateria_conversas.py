@@ -36,16 +36,12 @@ from tests.golden.conferencias_imobiliaria import (
 LACUNAS: Final[dict[str, str]] = {
     "imob-c14": (
         "A: a ficha pedida pelo código não repete a estimativa já cotada ('o valor depende das "
-        "datas') e termina sem próximo passo"
+        "datas')"
     ),
-    "imob-c15": "A: a resposta de atributo pela posição termina sem próximo passo",
-    "imob-c16": "A: a resposta de atributo pelo nome termina sem próximo passo",
-    "imob-c17": "A: as respostas de atributo pelo código terminam sem próximo passo",
     "imob-c27": (
         "A: 'alugar por ano' sem a palavra 'anual' cai em temporada numa imobiliária só de "
         "temporada, em vez de dizer que não trabalha com locação anual"
     ),
-    "imob-c38": "A: a ficha da opção cotada pela posição termina sem próximo passo",
 }
 
 

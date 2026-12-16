@@ -95,12 +95,15 @@ async def test_link_of_the_property_in_focus_without_ai() -> None:
     before = chat.llm.count
     result = await chat.say("me passa o link dele")
     assert chat.llm.count == before  # sem IA
-    assert result.text == f"Fotos de *{prop.title} ({prop.code})*: {prop.photos_url}"
+    photos = f"Fotos de *{prop.title} ({prop.code})*: {prop.photos_url}"
+    assert result.text == f"{photos}\n\n{render.PROPERTY_NEXT_STEP}"  # D111
     assert result.handoff is None and chat.state.active_listing_code == focused
     second = chat.catalog.property(chat.state.last_offered[1])
     assert second is not None
     by_position = await chat.say("tem fotos do segundo?")
-    assert by_position.text.endswith(str(second.photos_url))
+    assert by_position.text.startswith(
+        f"Fotos de *{second.title} ({second.code})*: {second.photos_url}"
+    )
     assert chat.llm.count == before
 
 

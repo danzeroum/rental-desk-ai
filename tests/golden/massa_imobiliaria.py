@@ -433,66 +433,11 @@ async def run_frase(frase: Frase, llm: LLMClient | None = None) -> FraseRelatori
 CLASSES: Final[dict[str, tuple[str, str]]] = {
     "imob-b03-05": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
     "imob-b03-07": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
-    "imob-b03-08": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
-    "imob-b04-09": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
-    "imob-b05-01": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
-    "imob-b05-02": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
-    "imob-b05-05": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
-    "imob-b05-06": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
-    "imob-b05-07": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
-    "imob-b05-09": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
-    "imob-b06-01": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
     "imob-b06-02": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
-    "imob-b06-04": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
     "imob-b06-05": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
     "imob-b06-06": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
-    "imob-b06-07": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
-    "imob-b06-08": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
-    "imob-b06-09": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
-    "imob-b06-10": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
     "imob-b06-11": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
+    "imob-b06-08": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
     "imob-b07-06": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
     "imob-b07-09": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
     "imob-b08-02": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
@@ -515,10 +460,7 @@ CLASSES: Final[dict[str, tuple[str, str]]] = {
     "imob-b11-11": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
     "imob-b12-05": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
     "imob-b12-07": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
-    "imob-b13-04": (
-        "A",
-        "A: resposta de atributo ou ficha termina sem próximo passo (mesma causa de imob-c15)",
-    ),
+    "imob-b13-04": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
     "imob-b13-06": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
     "imob-b14-02": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
     "imob-b14-10": ("B", "B: limite do FakeLLM (a Maritaca acerta)"),
