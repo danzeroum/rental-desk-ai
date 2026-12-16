@@ -36,7 +36,64 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Revogação limpa aparelhos de push e resiliência de disco na mídia (D103) | ✅ concluído | PR próprio | entra na próxima versão |
 | Auditoria pse-suite v0.24.0: régua `make pse-check` e rate limit do app (D104) | ✅ concluído | danzeroum/rental-desk-ai#54 | entra na próxima versão |
 | Aviso de privacidade na conversa, prazos de guarda e aceites PSE ratificados (D105) | ✅ concluído (go-live bloqueado até os DPAs, revisão 2027-01-11) | danzeroum/rental-desk-ai#54 | entra na próxima versão |
+| Test-drive por link e bateria de conversas · Fase 0 (diagnóstico) | ✅ concluído | PR próprio | documentação |
+| Test-drive por link · Fases 1 a 6 | 🚧 em andamento | um PR por fase | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
+
+---
+
+## Test-drive por link e bateria de conversas · Fase 0: diagnóstico — concluído em 16/12/2026
+
+### O que mudou e por quê
+- Só documentação. O diagnóstico está em `docs/golden/diagnostico-imobiliaria-2026-12-16.md`:
+  - mapa do kit D045, do simulador, da e2e_suite, do golden e da bateria do piloto, com as
+    sobreposições;
+  - quatro riscos de abrir o test-drive numa imobiliária real: push, métricas, agenda e
+    limpeza diária.
+
+### Números
+- `verificar.sh` (banco recriado): 2.706 testes passaram, 0 falhou, 4 skips antigos; ouro
+  FakeLLM 114/114; cobertura de 94,6%.
+- Golden com a Maritaca (S5-br-sp): 143/150 voltas; 0 fato fora da base; 68/68 cards com
+  aviso; passagem 97%; p95 de 2,1 s; R$ 0,20.
+- e2e_suite com a Maritaca: 135 execuções, 219 voltas; 0 violação crítica; passagem 48/48;
+  p95 de 1,5 s; R$ 0,27.
+  - Inconsistentes entre repetições: A02, A08 e B01.
+- Bateria e massa: ainda não existem (Fases 3 e 4).
+- Custo da Maritaca na fase: R$ 0,47.
+
+### Plano das Fases 1 a 6 (cada uma com branch, portões, relatório, PR e merge)
+1. **Test-drive por link** (substitui o kit D045):
+   - `demo_link` passa a ter `tenant_id`, validade, cota e modo, com FORCE RLS (leitura global
+     só pelo hash do token);
+   - `demo_visitor` guarda o telefone de cada visitante, numa sub-faixa do simulador;
+   - cota atômica num UPDATE;
+   - expurgo escopado ao link (ao revogar e no scheduler a cada 5 min);
+   - sem push, fora das métricas e sem agenda real para telefones simulados;
+   - migração segura dos links antigos.
+2. **Fidelidade de celular:**
+   - modo Cliente sem botões;
+   - conversa com ≥80% da altura (medida no iPhone 13 e no SE);
+   - *negrito*, _itálico_ e links https seguros;
+   - webchat só com nós DOM;
+   - testes de XSS e de máscara.
+3. **Bateria de ~40 conversas:**
+   - Camada A (FakeLLM, no `verificar.sh`);
+   - Camada B (Maritaca, mesmo `ConversationEngine.run`), com severidade
+     BLOQUEADOR/GRAVE/MENOR e relatório em `docs/golden/`.
+4. **Massa de 150–180 frases** em 15 blocos:
+   - classificação A/B/C;
+   - amostra de ~25% com a Maritaca;
+   - travas determinísticas no CI.
+5. **Correções por causa raiz** em micro-PRs:
+   - teste de regressão primeiro (ReplayLLM quando o FakeLLM não reproduz) e prova com
+     `git stash`;
+   - laço até Maritaca 40/40, amostra 100% e BLOQUEADOR = 0.
+6. **Roteiro do teste ao vivo e relatório final**, com o passo a passo do primeiro link da
+   Rita Imóveis.
+
+### Depende de humano
+- Nada nesta fase.
 
 ---
 

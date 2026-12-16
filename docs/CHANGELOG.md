@@ -5,6 +5,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Documentação
+- Diagnóstico do test-drive e das baterias de conversa, com a linha de base da Maritaca
+  (`docs/golden/diagnostico-imobiliaria-2026-12-16.md`).
+
 ### Segurança
 - Cada conversa nova guarda a versão do aviso de privacidade que o titular recebeu (RF02, D105).
   Imobiliária sem aviso ganha a v1 com o texto padrão.
