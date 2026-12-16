@@ -33,12 +33,7 @@ from tests.golden.conferencias_imobiliaria import (
     tem_proximo_passo,
 )
 
-LACUNAS: Final[dict[str, str]] = {
-    "imob-c27": (
-        "A: 'alugar por ano' sem a palavra 'anual' cai em temporada numa imobiliária só de "
-        "temporada, em vez de dizer que não trabalha com locação anual"
-    ),
-}
+LACUNAS: Final[dict[str, str]] = {}
 
 
 def _param(cenario: Cenario) -> object:

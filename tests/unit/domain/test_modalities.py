@@ -438,3 +438,27 @@ def test_cheapest_rent_ties_break_by_monthly_total() -> None:
         ListingQuery(Modality.LOCACAO_ANUAL, sort_order=SortOrder.PRICE_ASC), [pricey, cheap]
     )
     assert [o.property.code for o in outcome.offers] == ["ZZ02", "ZZ01"]
+
+
+SEASON_ONLY = (Modality.TEMPORADA,)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Quero alugar uma casa por ano",
+        "Alugar apartamento ao ano",
+        "Preciso alugar anualmente",
+        "aluguel de 1 ano",
+        "quero alugar por um ano",
+    ],
+)
+def test_rent_by_the_year_is_annual_even_in_a_season_only_agency(text: str) -> None:
+    """D113 (imob-c27): "por ano" é locação anual; numa imobiliária só de temporada o motor
+    diz que não trabalha com ela, em vez de pedir datas de temporada."""
+    assert rental_in_text(text, SEASON_ONLY) is Modality.LOCACAO_ANUAL
+
+
+@pytest.mark.parametrize("text", ["Quero alugar no ano novo", "alugar para o réveillon do ano"])
+def test_new_year_is_still_season(text: str) -> None:
+    assert rental_in_text(text, SEASON_ONLY) is Modality.TEMPORADA

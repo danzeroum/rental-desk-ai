@@ -3206,3 +3206,14 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   pedido, a ficha continua sem valor (nada de diária inventada).
 - **Alternativas descartadas:** copiar o valor da lista para a ficha (duas fontes do mesmo
   número); pedir as datas de novo (o cliente já deu).
+
+## D113 · "Alugar por ano" é locação anual, também sem a palavra "anual"
+
+- **Problema (imob-c27; GRAVE):** numa imobiliária só de temporada, "Quero alugar uma casa por
+  ano" caía em temporada (a regra de texto do D079 só conhecia "anual", "por mês", "morar"…) e o
+  assistente pedia datas de temporada, em vez de dizer que não trabalha com locação anual.
+- **Escolha:** a regra de texto passa a reconhecer "por ano", "ao ano", "de 1 ano", "por um
+  ano", "para um ano" e "anualmente", sem pegar "ano novo". O resto do fluxo não muda: com
+  locação anual desligada, a resposta é a de modalidade não atendida (honestidade comercial).
+- **Alternativas descartadas:** deixar a IA decidir a modalidade nesse caso (a regra de texto
+  vale mais que a IA de propósito, D079); tratar "ano" sozinho como anual (pegaria "ano novo").
