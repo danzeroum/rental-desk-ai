@@ -14,7 +14,7 @@ from app.models.conversation import (
     Message,
     SearchResult,
 )
-from app.models.demo import DemoLink
+from app.models.demo import DemoLink, DemoVisitor
 from app.models.tenant import (
     AppUser,
     Tenant,
@@ -24,8 +24,9 @@ from app.models.tenant import (
     WhatsAppAccount,
 )
 
-GLOBAL_TABLES = frozenset({"app_user", "tenant_route", "demo_link", "alembic_version"})
-"""Tabelas sem `tenant_id`, de propósito (ver DECISIONS, D011 e D045). `tenant` usa `id`."""
+GLOBAL_TABLES = frozenset({"app_user", "tenant_route", "alembic_version"})
+"""Tabelas sem `tenant_id`, de propósito (ver DECISIONS, D011). `tenant` usa `id`. O
+`demo_link` deixou de ser global na D106: pertence a uma imobiliária, com FORCE RLS."""
 
 __all__ = [
     "GLOBAL_TABLES",
@@ -45,6 +46,7 @@ __all__ = [
     "ConversationMedia",
     "DataSnapshot",
     "DemoLink",
+    "DemoVisitor",
     "Handoff",
     "Intent",
     "Message",

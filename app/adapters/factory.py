@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-from redis.asyncio import Redis
-
-from app.adapters.demo_gateway import DemoGateway, DemoOutbox, RoutingGateway
 from app.adapters.fake_llm import FakeLLM
 from app.adapters.google_calendar import FakeGoogleCalendar, GoogleCalendarApi, HttpGoogleCalendar
 from app.adapters.google_sheet import (
@@ -39,8 +36,9 @@ from app.core.logging import get_logger
 log = get_logger(__name__)
 
 
-def build_gateway(settings: Settings, redis: Redis | None = None) -> WhatsAppGateway:
-    """Com `redis`, os números `demo-` do kit de vendas vão para o gateway de demonstração."""
+def build_gateway(settings: Settings) -> WhatsAppGateway:
+    """Gateway do WhatsApp. Telefones simulados (simulador e test-drive, D106) nem chegam
+    aqui: `send_reply` grava a resposta como `simulated` antes de escolher o gateway."""
     real: WhatsAppGateway = FakeWhatsAppGateway()
     if settings.whatsapp_provider is WhatsAppProvider.CLOUD_API:
         real = CloudApiGateway(
@@ -48,9 +46,7 @@ def build_gateway(settings: Settings, redis: Redis | None = None) -> WhatsAppGat
             auth_header=settings.whatsapp_auth_header,
             auth_scheme=settings.whatsapp_auth_scheme,
         )
-    if redis is None:
-        return real
-    return RoutingGateway(real, DemoGateway(DemoOutbox(redis)))
+    return real
 
 
 def build_telegram(settings: Settings) -> TelegramGateway:

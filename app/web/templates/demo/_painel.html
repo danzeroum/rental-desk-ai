@@ -1,0 +1,37 @@
+{# Modo Apresentação: o que o assistente anotou (tudo lido do banco, como na Demonstração ao Vivo). #}
+{% set state = view.state %}
+<h2>O que o assistente anotou</h2>
+<section class="bloco">
+  <h3>Pedido</h3>
+  <dl class="fatos">
+    {% for f in state.facts %}<div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>{% endfor %}
+    {% if state.required %}<div><dt>Exigências</dt><dd>{{ state.required | join(', ') }}</dd></div>{% endif %}
+  </dl>
+  {% if state.intent %}<p class="dica">Entendido como: {{ state.intent }}</p>{% endif %}
+</section>
+<section class="bloco">
+  <h3>Decisão</h3>
+  {% if state.decision %}
+  <p><strong>{{ state.decision.action }}</strong></p>
+  <p class="dica">{{ state.decision.explanation }}</p>
+  {% for n in state.decision.notes %}<p class="dica">{{ n }}</p>{% endfor %}
+  {% else %}<p class="dica">Ainda nenhuma resposta nesta conversa.</p>{% endif %}
+</section>
+<section class="bloco">
+  <h3>Imóveis mostrados</h3>
+  {% if state.search and state.search.properties %}
+  <p class="dica">{{ state.search.criteria }}</p>
+  <ul class="imoveis">
+    {% for p in state.search.properties %}
+    <li><strong>{{ p.code }}</strong> · {{ p.title }} <span class="dica">{{ p.neighborhood }}{% if p.capacity_label %} · {{ p.capacity_label }}{% endif %}</span><br>{{ p.price_label }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="dica">Nenhuma busca ainda.</p>{% endif %}
+</section>
+<section class="bloco">
+  <h3>Passagens ao corretor</h3>
+  {% for h in state.handoffs %}
+  <p><strong>{{ h.reason }}</strong> · {{ h.when }} · {{ h.status_label }}<br><span class="dica">{{ h.summary }}</span></p>
+  {% else %}<p class="dica">Nenhuma passagem.</p>{% endfor %}
+  <p class="dica">No test-drive ninguém é chamado: a passagem fica só no painel da imobiliária, marcada como simulada.</p>
+</section>

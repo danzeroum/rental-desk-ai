@@ -42,6 +42,48 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Test-drive por link · Fase 1: link para imobiliária real — concluído em 16/12/2026
+
+**O que mudou (D106):**
+- **Link:** em `/operador/demo` o operador cria um link para uma imobiliária ativa, com planilha
+  aprovada e fora de suspensa ou arquivada. Configura validade (4 h, 3 dias ou 7 dias), limite de
+  mensagens (10 a 2000, padrão 200), rótulo e modo (Cliente ou Apresentação). As inelegíveis
+  aparecem desabilitadas, com o motivo.
+- **Visitante:** cada um ganha um telefone fictício só dele, na sub-faixa do test-drive. A conversa
+  segue o caminho do produto; a resposta é `simulated` e não vai à Meta.
+- **Passagem:** fica só na tela, com o aviso de simulação. Não sai WhatsApp nem push, e não entra
+  no escalonamento.
+- **Cota:** um UPDATE atômico, compartilhado pelos visitantes. Avisa a partir de 80%.
+- **Expurgo escopado ao link:** acontece ao revogar e, para link vencido, pelo scheduler a cada
+  5 min. Grava `test_drive_purged` só com contagens. A limpeza diária das `is_demo` pula a
+  sub-faixa.
+- **RLS e migração:** `demo_link` com `tenant_id` e FORCE RLS (leitura por tenant, operador ou
+  hash do token; sem DELETE) e `demo_visitor` com FORCE RLS. A migração 0026 vence e marca como
+  expurgados os links do kit antigo, sem apagar nada.
+- **Telefones simulados** saem das métricas, do relatório, do push e da agenda real.
+- **Kit D045 removido:** imobiliárias fictícias, `DemoGateway`, telas antigas, `create-demo-link`
+  e `make demo-link`.
+
+**Números:**
+| Portão | Resultado |
+|---|---|
+| `verificar.sh` (banco recriado) | 2.749 passaram, 4 skips antigos, ouro 114/114, cobertura 94,45% |
+| Testes novos | 19 de unidade (`test_test_drive.py`), 12 de integração (`test_test_drive.py`), migração dos links antigos |
+| lint (ruff + mypy) | limpo em 403 arquivos |
+
+Custo de IA da fase: R$ 0,00 (só FakeLLM; as baterias com a Maritaca começam na Fase 3).
+
+**Ajustes de teste com motivo:**
+- O isolamento genérico confere que o DELETE em `demo_link` é **negado** (antes contava zero
+  linhas).
+- Os testes de push usam telefone de cliente comum, porque conversa simulada não gera push.
+- O gerador de telefones do `app_client` não cai mais na sub-faixa do test-drive.
+
+**Próxima fase:** fidelidade de celular (formatação segura, altura da conversa medida no iPhone 13 e
+no iPhone SE, telefone em link mascarado para a IA).
+
+---
+
 ## Test-drive por link e bateria de conversas · Fase 0: diagnóstico — concluído em 16/12/2026
 
 ### O que mudou e por quê

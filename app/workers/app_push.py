@@ -8,6 +8,8 @@ Três avisos, sempre com conteúdo fixo e só ids (nada de nome, telefone ou tex
 - `visita.atualizada` quando a visita fica **confirmada**: o corretor dono da visita (mesmo em
   pausa) e os gestores no plantão — menos quem confirmou, que já sabe.
 
+Conversa de telefone simulado (simulador e test-drive, D106) não gera push.
+
 Aparelho que o FCM diz não existir mais é apagado na hora, na sessão RLS da imobiliária
 (papel da aplicação, sem `BYPASSRLS`). Falha passageira (rede, 429, 5xx) só vai para o log: a
 ação que gerou o evento já terminou e não é desfeita.
@@ -38,7 +40,16 @@ from app.core.crypto import Keyring
 from app.core.logging import get_logger
 from app.core.rls import tenant_session
 from app.domain.agenda import CONFIRMED
-from app.models import AppDevice, Booking, Handoff, Resource, TenantMember
+from app.domain.simulation import is_simulated_phone
+from app.models import (
+    AppDevice,
+    Booking,
+    Contact,
+    Conversation,
+    Handoff,
+    Resource,
+    TenantMember,
+)
 from app.models.enums import DutyStatus, MemberRole
 
 log = get_logger(__name__)
@@ -104,6 +115,9 @@ class PushDispatcher:
         if message is None:
             return
         async with tenant_session(self.sessions, event.tenant_id) as session:
+            if await _simulated_conversation(session, event):
+                log.info("push_simulado_ignorado", tipo=event.type)
+                return
             audience = await self._audience(session, event)
             devices = await self._devices(session, audience) if audience else []
         stale: list[uuid.UUID] = []
@@ -162,6 +176,20 @@ class PushDispatcher:
             for device_id, cipher, user_id, role, duty in rows
             if user_id != audience.skip and _wants(audience, user_id, role, duty)
         ]
+
+
+async def _simulated_conversation(session: AsyncSession, event: AppEvent) -> bool:
+    """Conversa de telefone simulado (Demonstração ao Vivo, test-drive D106): ninguém da equipe
+    é chamado, nem por push. O tempo real do painel e do app continua."""
+    conversation_id = event.data.get("conversation_id")
+    if not conversation_id:
+        return False
+    phone = await session.scalar(
+        select(Contact.phone_e164)
+        .join(Conversation, Conversation.contact_id == Contact.id)
+        .where(Conversation.id == uuid.UUID(str(conversation_id)))
+    )
+    return is_simulated_phone(phone)
 
 
 def _wants(audience: Audience, user_id: uuid.UUID, role: str, duty: str) -> bool:

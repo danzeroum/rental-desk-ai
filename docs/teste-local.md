@@ -1,7 +1,7 @@
 # Teste local: subir o Rental Desk AI no seu computador e conhecer tudo
 
 Este guia leva de "nada instalado" até o produto rodando no seu computador, com dados fictícios,
-e depois percorre cada parte do que foi construído (M0 a M11 e o kit de demonstração), dizendo
+e depois percorre cada parte do que foi construído (M0 a M11 e o test-drive por link), dizendo
 onde ver, o que testar e onde está no código.
 
 Nada aqui fala com o WhatsApp de verdade nem envia e-mail: o WhatsApp, o e-mail e a transcrição
@@ -51,9 +51,8 @@ Opções:
    (`alembic upgrade head`, 9 migrações), depois todo o resto. Espera o `/health` responder pelo Caddy
    em HTTPS.
 5. **Cria o operador** (você) e imprime o **convite**: o link onde você cria a senha. Cria as
-   **imobiliárias de demonstração**: Demo Riviera (10 casas, para o painel), Maré Alta (8 casas) e
-   Pousada Recanto da Enseada (6 quartos), as duas últimas para o kit de vendas.
-6. **Cria um link do kit de demonstração** para vendas.
+   **imobiliárias de demonstração** (a Demo Riviera, com 10 casas).
+6. **Mostra onde criar o link do test-drive** (`/operador/demo`, seção 4.4).
 7. **Testes**, se você pediu `--testes`.
 8. **Grava `ACESSO-LOCAL.md`** (fora do git) com o painel, o convite, o link da demo e os próximos
    passos. A saída detalhada de cada comando fica em `teste-local.log`.
@@ -109,7 +108,7 @@ Os itens do menu, na ordem:
 | Menu | O que testar | Requisitos / código |
 |---|---|---|
 | **Início** | Resumo: assistente ligado ou pausado, datas em dia, passagens aguardando, versão da planilha. | `routes_panel.py` |
-| **Passagens** | Conversas que o assistente passou a um corretor: motivo, resumo do pedido, assumir pelo painel, registrar o desfecho (fechou/perdeu e por quê). Faça antes o kit (4.4) na Maré Alta e veja a passagem aparecer aqui, como suporte da Maré Alta. | RF12–RF17 · `app/workers/handoffs.py` |
+| **Passagens** | Conversas que o assistente passou a um corretor: motivo, resumo do pedido, assumir pelo painel, registrar o desfecho (fechou/perdeu e por quê). Faça antes o test-drive (4.4) na Demo Riviera e veja a passagem aparecer aqui, como suporte da Demo Riviera. | RF12–RF17 · `app/workers/handoffs.py` |
 | **Datas** | Bloqueios de casas: criar, ver origem (planilha, painel, calendário, WhatsApp do corretor), confirmar as datas do dia. A noite da saída fica livre. | RF10, RF20 · `routes_panel.py` |
 | **Meus avisos** | Aceite dos avisos por WhatsApp (passagem, lembrete das 9h, resumo semanal) e o botão para desligar o resumo semanal por e-mail. Sem aceite, nada sai. | SPEC 9, RF18, RF32 |
 | **Resultados** | Hoje, 7 e 30 dias: contatos, passagens, fechamentos, valor das opções enviadas e gráfico de contatos por dia. Só números agregados. | RF30 · `routes_results.py` |
@@ -147,28 +146,35 @@ No **Simulador**, escreva como um hóspede. Sugestões para a Demo Riviera:
 - **Toda resposta grava `audit_log`** encadeado por hash, que não pode ser alterado nem apagado
   (trigger no Postgres).
 
-### 4.4 Kit de demonstração para vendas · `/demo`
+### 4.4 Test-drive por link · `/operador/demo` e `/demo`
 
-Abra o link de demonstração do `ACESSO-LOCAL.md`, de preferência no celular. Na mesma rede Wi-Fi,
-troque `localhost` pelo IP do computador; o celular também vai avisar do certificado.
-
-1. Escolha a **Imobiliária Maré Alta**.
-2. Toque em "Casa para 8 pessoas de 28/12 a 02/01 com piscina": aparece "digitando…" (o debounce
-   espera o hóspede terminar de escrever), depois os cartões.
-3. "Quero a primeira": a tela ao lado (no celular, mais abaixo) mostra o **WhatsApp do corretor**
-   recebendo o aviso "Nova passagem… Responda 1".
-4. Toque em **Responder 1**: o corretor assume, e o assistente fica em silêncio nessa conversa por 24 h.
-5. "Recomeçar" gera um hóspede novo. Repita com a **Pousada Recanto da Enseada** (6 quartos).
-6. Como operador, entre como suporte na Maré Alta → **Passagens**: a passagem está lá, assumida
-   "pelo WhatsApp".
-7. Em `/operador/demo`, revogue o link: a tela da demo passa a dizer "link expirado ou revogado".
+1. Como operador, abra **Operador → Test-drive por link** (`/operador/demo`). Escolha a
+   **Imobiliária Demo Riviera** (ativa e com planilha aprovada; as que não podem receber link
+   aparecem desabilitadas, com o motivo), a validade (4 h, 3 dias ou 7 dias), o limite de
+   mensagens (10 a 2000, padrão 200), um rótulo e o modo:
+   - **Cliente:** só a conversa, como o cliente final veria;
+   - **Apresentação:** a conversa e, ao lado, o painel "O que o assistente anotou" (pedido,
+     decisão, imóveis mostrados e passagens).
+2. Copie o link (ele aparece uma vez só) e abra no celular. Na mesma rede Wi-Fi, troque
+   `localhost` pelo IP do computador; o celular também vai avisar do certificado.
+3. "Casa para 8 pessoas de 28/12 a 02/01 com piscina": aparece "digitando…" (o debounce espera o
+   visitante terminar de escrever), depois os cartões com o aviso "sujeito à confirmação do
+   corretor".
+4. "Quero a primeira": a tela avisa que é uma simulação de passagem e que ninguém foi chamado; a
+   conversa continua. Nenhum WhatsApp nem push sai.
+5. Abra o mesmo link em outro navegador: é outro visitante, com outro telefone fictício, e um não
+   vê a conversa do outro. "Recomeçar" (no cabeçalho) dá um telefone novo.
+6. Em `/operador/demo`, revogue o link: a tela passa a dizer que o link não abre mais, e as
+   conversas dos visitantes daquele link são apagadas na hora (o `audit_log` guarda só as
+   contagens, em `test_drive_purged`).
 
 Por baixo, a mensagem do visitante segue exatamente o caminho de uma mensagem do webhook do WhatsApp
-(fila → worker → motor → envio). Só o envio é desviado: os números `demo-…` gravam no Redis em vez de
-chamar a Meta. Todo dia às 3h as conversas das imobiliárias de demonstração são apagadas.
+(debounce → worker → IA → decisão e busca → cartões → validador → `audit_log`). A resposta a um
+telefone da sub-faixa do test-drive é gravada como `simulated` e nunca vai à Meta. Link vencido é
+expurgado pelo scheduler a cada 5 min.
 
-Detalhes: `docs/DECISIONS.md` D045 e D046; código em `app/web/routes_demo.py`,
-`app/workers/sales_demo_chat.py`, `app/adapters/demo_gateway.py`.
+Detalhes: `docs/DECISIONS.md` D106; código em `app/web/routes_demo.py`,
+`app/workers/test_drive.py` e `app/domain/test_drive.py`.
 
 ### 4.5 Páginas públicas
 
@@ -270,7 +276,7 @@ make test-deps-down
 | Pasta | O que cobre |
 |---|---|
 | `tests/unit` | Domínio puro: preço (período que cruza tarifas, pacote parcial, mínimo de noites, check-in = check-out), busca, decisão, validador, máscara, horário, iCal. |
-| `tests/integration` | Banco real com RLS: isolamento entre imobiliárias, webhook com assinatura, fila, passagem, painel (login, CSRF), planilha, kit de demonstração. |
+| `tests/integration` | Banco real com RLS: isolamento entre imobiliárias, webhook com assinatura, fila, passagem, painel (login, CSRF), planilha, test-drive por link. |
 | `tests/system` | Percursos completos: implantação do zero até "atendendo", falhas (Redis/Postgres fora), backup e restauração. |
 | `tests/golden` | 65 conversas de fluxo + 35 adversárias: zero fato fora da base, 100% dos cartões com aviso, passagem correta. |
 | `tests/load` | 200 conversas em 10 imobiliárias (`make load`; resultado em `docs/carga.md`). |

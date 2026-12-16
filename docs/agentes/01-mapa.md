@@ -59,11 +59,11 @@ dados prontos (ex.: `Catalog`, `ConversationState`) e devolve decisões/textos.
 | `app/workers/channels.py` | **canais por imobiliária** (Telegram, chat do site, liga/desliga WhatsApp), D061/D082 | `channel.py`, `app/domain/webchat.py` |
 | `app/workers/simulator.py` | simulador do **painel do gestor** (`/painel/simulador`), sem fila | os dois abaixo |
 | `app/workers/live_simulator.py` | **Demonstração ao Vivo** do operador (`/operador/simulador`): pipeline real, telefones `+55 00 99999-0xxx` | `simulator.py` |
-| `app/workers/sales_demo_chat.py` + `app/adapters/demo_gateway.py` | **kit de demonstração para vendas** (`/demo/...`), números `demo-…` | os simuladores |
+| `app/workers/test_drive.py` + `app/domain/test_drive.py` | **test-drive por link** (`/operador/demo` e `/demo/...`, D106): imobiliária real, um telefone fictício por visitante na sub-faixa `+55 00 99999 09…`, cota atômica e expurgo escopado ao link | `live_simulator.py` (leitura da conversa), `demo_purge.py` (limpeza das `is_demo`) |
 | `app/domain/simulation.py` | regras puras da Demonstração ao Vivo (rótulos, telefones simulados) | `simulator.py` |
 | `app/domain/retention.py` | prazo de retenção (puro) | `app/workers/retention.py` (aplica no banco) |
 | `app/domain/health.py` / `app/workers/health.py` / `app/api/health.py` / `app/core/healthcheck.py` | saúde da imobiliária (regras) / coleta / `/health` HTTP / teste do Docker | — |
-| `app/demo.py` / `app/sales_demo.py` | demos "Riviera" e "Litoral" (seed) / kit de vendas | `app/importer/sample.py`, `app/importer/listing_sample.py` (os dados) |
+| `app/demo.py` | demos "Riviera" e "Litoral" (seed) | `app/importer/sample.py`, `app/importer/listing_sample.py` (os dados) |
 | `app/domain/notices.py` | avisos ativos (templates da Meta) e resumo da passagem | `app/domain/messages.py` (textos fixos curtos), `app/domain/render.py` (cards e respostas) |
 | `tenant.contact_phone` | telefone da imobiliária para o hóspede | `institutional_profile["contact_phone"]` (texto do perfil, D058) |
 

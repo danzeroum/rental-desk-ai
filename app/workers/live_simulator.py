@@ -264,17 +264,7 @@ class LiveSimulator:
 
     @staticmethod
     async def _oldest_pending(session: AsyncSession, persona: sim.Persona) -> datetime | None:
-        oldest: datetime | None = await session.scalar(
-            select(func.min(Message.created_at))
-            .join(Conversation, Conversation.id == Message.conversation_id)
-            .join(Contact, Contact.id == Conversation.contact_id)
-            .where(
-                Contact.phone_e164 == persona.phone,
-                Message.direction == Direction.INBOUND,
-                Message.processed_at.is_(None),
-            )
-        )
-        return oldest
+        return await oldest_pending(session, persona.phone)
 
     # --- Estado ao vivo --------------------------------------------------------------------
 
@@ -282,45 +272,12 @@ class LiveSimulator:
         self, tenant_id: uuid.UUID, user_id: uuid.UUID, persona: sim.Persona
     ) -> SimulatorState:
         info = await self._require_eligible(tenant_id, user_id)
-        now = self.clock()
         state = SimulatorState(
             info.name, info.warning,
             {"phone": persona.phone, "display": persona.display, "label": persona.label},
         )  # fmt: skip
         async with tenant_session(self.sessions, tenant_id, user_id=user_id) as session:
-            conversation = await session.scalar(
-                select(Conversation)
-                .join(Contact, Contact.id == Conversation.contact_id)
-                .where(Contact.phone_e164 == persona.phone)
-                .order_by(Conversation.created_at.desc())
-                .limit(1)
-            )
-            if conversation is None:
-                state.facts = sim.slot_facts({})
-                return state
-            oldest = await self._oldest_pending(session, persona)
-            typing = sim.typing_state(oldest, now)
-            state.typing, state.stalled, state.busy = (
-                typing.typing,
-                typing.stalled,
-                sim.busy(oldest, now),
-            )
-            if conversation.muted_until is not None and conversation.muted_until > now:
-                state.warning = sim.HUMAN_WARNING
-            slots = (conversation.state_json or {}).get("slots") or {}
-            state.facts, state.required = sim.slot_facts(slots), sim.required_labels(slots)
-            state.messages = await self._messages(session, conversation.id)
-            state.intent = await self._intent(session, conversation.id)
-            events = await self._events(session, conversation.id)
-            state.decision = _decision(events)
-            state.facts = sim.with_refused_modality(state.facts, _last_decision(events))
-            state.facts += sim.focus_facts(conversation.state_json or {})
-            state.timeline = [
-                _timeline_entry(e) for e in events if e.event_type not in TIMELINE_SKIP
-            ]
-            state.search = await self._search(session, conversation.id)
-            state.handoffs = await self._handoffs(session, conversation.id)
-        return state
+            return await read_conversation(session, state, persona.phone, self.clock())
 
     @staticmethod
     async def _messages(session: AsyncSession, conversation_id: uuid.UUID) -> list[ChatMessage]:
@@ -405,6 +362,56 @@ class LiveSimulator:
             )
             for h in rows
         ]
+
+
+async def oldest_pending(session: AsyncSession, phone: str) -> datetime | None:
+    """Mensagem mais antiga deste telefone que o worker ainda não tratou."""
+    oldest: datetime | None = await session.scalar(
+        select(func.min(Message.created_at))
+        .join(Conversation, Conversation.id == Message.conversation_id)
+        .join(Contact, Contact.id == Conversation.contact_id)
+        .where(
+            Contact.phone_e164 == phone,
+            Message.direction == Direction.INBOUND,
+            Message.processed_at.is_(None),
+        )
+    )
+    return oldest
+
+
+async def read_conversation(
+    session: AsyncSession, state: SimulatorState, phone: str, now: datetime
+) -> SimulatorState:
+    """Preenche `state` com a última conversa deste telefone, lida só do banco (sessão RLS da
+    imobiliária): mensagens, pedido, decisão, busca, passagens e trilha. Serve à Demonstração
+    ao Vivo e ao painel "O que o assistente anotou" do test-drive (D106)."""
+    conversation = await session.scalar(
+        select(Conversation)
+        .join(Contact, Contact.id == Conversation.contact_id)
+        .where(Contact.phone_e164 == phone)
+        .order_by(Conversation.created_at.desc())
+        .limit(1)
+    )
+    if conversation is None:
+        state.facts = sim.slot_facts({})
+        return state
+    oldest = await oldest_pending(session, phone)
+    typing = sim.typing_state(oldest, now)
+    state.typing, state.stalled, state.busy = typing.typing, typing.stalled, sim.busy(oldest, now)
+    if conversation.muted_until is not None and conversation.muted_until > now:
+        state.warning = sim.HUMAN_WARNING
+    slots = (conversation.state_json or {}).get("slots") or {}
+    state.facts, state.required = sim.slot_facts(slots), sim.required_labels(slots)
+    state.messages = await LiveSimulator._messages(session, conversation.id)
+    state.intent = await LiveSimulator._intent(session, conversation.id)
+    events = await LiveSimulator._events(session, conversation.id)
+    state.decision = _decision(events)
+    state.facts = sim.with_refused_modality(state.facts, _last_decision(events))
+    state.facts += sim.focus_facts(conversation.state_json or {})
+    state.timeline = [_timeline_entry(e) for e in events if e.event_type not in TIMELINE_SKIP]
+    state.search = await LiveSimulator._search(session, conversation.id)
+    state.handoffs = await LiveSimulator._handoffs(session, conversation.id)
+    return state
 
 
 def _card(result: dict[str, Any], prop: Property | None, query: dict[str, Any]) -> PropertyCard:

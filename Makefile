@@ -18,7 +18,7 @@ help: ## Lista os comandos
 	@deploy/gen-env.sh .env
 
 # --- Sistema -----------------------------------------------------------------
-.PHONY: up down logs ps migrate operator tenant reset-totp seed-demo demo-link template backup restore restore-drill check-isolation check-piloto
+.PHONY: up down logs ps migrate operator tenant reset-totp seed-demo template backup restore restore-drill check-isolation check-piloto
 up: .env ## Sobe tudo (gera .env com segredos na primeira vez)
 	$(COMPOSE) up -d --build --wait
 
@@ -51,10 +51,6 @@ reset-totp: ## Apaga o autenticador de quem perdeu o celular (EMAIL=...)
 
 seed-demo: ## Cria/renova a Imobiliária Demo Riviera (RF25); PNID=<número de teste> e DEMO_WHATSAPP_TOKEN no shell
 	$(COMPOSE) exec -T -e DEMO_WHATSAPP_TOKEN scheduler python -m app.cli seed-demo $(if $(PNID),--phone-number-id "$(PNID)")
-
-demo-link: ## Cria um link do kit de demonstração (LABEL="visita à Imobiliária X")
-	@test -n "$(LABEL)" || { echo 'use: make demo-link LABEL="visita à Imobiliária X"' >&2; exit 2; }
-	$(COMPOSE) exec -T app python -m app.cli create-demo-link --label "$(LABEL)"
 
 template: ## Gera a planilha modelo (planilha-modelo.xlsx) e o exemplo Demo Riviera
 	$(UV) python -m app.importer template --out planilha-modelo.xlsx

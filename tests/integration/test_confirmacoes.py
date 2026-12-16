@@ -78,18 +78,23 @@ async def test_pause_asks_but_resume_does_not(panel: PanelClient, team: Team) ->
 
 
 async def test_revoke_demo_link_asks_naming_the_link(
-    panel: PanelClient, app_sessions: Sessions
+    panel: PanelClient, team: Team, app_sessions: Sessions
 ) -> None:
     user_id, email, password_hash = user_with_password("op")
     async with global_session(app_sessions) as session:
         session.add(AppUser(id=user_id, email=email, display_name="Op", is_operator=True,
                             password_hash=password_hash))  # fmt: skip
+    panel.login(team.gestor_email)
+    _approve_sample(panel)
     panel.login(email)
     label = f"visita {uuid.uuid4().hex[:6]}"
-    panel.post("/operador/demo", {"label": label})
-    link = next(i for i in panel.run(panel.app.state.sales_demo.links) if i.label == label)
+    form = {"tenant_id": str(team.tenant_id), "label": label, "validity": "4h",
+            "max_messages": "200", "mode": "cliente"}  # fmt: skip
+    assert panel.post("/operador/demo", form).status_code == 200
+    links = panel.run(panel.app.state.test_drive.links, user_id)
+    row = next(i for i in links if i.link.label == label)
     forms = _confirm_forms(panel.get("/operador/demo").text)
-    assert forms[f"/operador/demo/{link.id}/revogar"] == f"Revogar o link “{label}”?"
+    assert forms[f"/operador/demo/{row.link.id}/revogar"] == f"Revogar o link “{label}”?"
 
 
 async def test_channels_shows_each_notice_once(panel: PanelClient, team: Team) -> None:

@@ -46,9 +46,9 @@ from app.workers.engine import ConversationEngine
 from app.workers.handoffs import HandoffService
 from app.workers.live_simulator import LiveSimulator
 from app.workers.queue import WorkQueue
-from app.workers.sales_demo_chat import SalesDemoChat
 from app.workers.sheets import SheetSyncService
 from app.workers.simulator import Simulator
+from app.workers.test_drive import TestDriveService
 from app.workers.visits import VisitService
 
 log = get_logger(__name__)
@@ -75,7 +75,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             mailer=app.state.mailer,
             public_base_url=settings.public_base_url,
         )
-        app.state.gateway = build_gateway(settings, app.state.redis)
+        app.state.gateway = build_gateway(settings)
         app.state.telegram = build_telegram(settings)
         app.state.simulator = Simulator(
             sessions=app.state.sessions, engine=ConversationEngine(build_llm(settings)),
@@ -99,9 +99,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             visits=app.state.visits,
         )
         app.state.live_simulator = LiveSimulator(sessions=app.state.sessions, queue=app.state.queue)
-        app.state.sales_demo = SalesDemoChat(
-            sessions=app.state.sessions, redis=app.state.redis, queue=app.state.queue
-        )
         app.state.link_checker = build_link_checker(settings)
         app.state.calendars = CalendarService(
             sessions=app.state.sessions, fetcher=build_fetcher(settings), keyring=app.state.keyring,
@@ -118,10 +115,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             sessions=app.state.sessions, keyring=app.state.keyring, sender=app.state.push,
         )))  # fmt: skip
 
-        def clock() -> datetime:  # relógio do login (testes controlam) vale para o app móvel
+        def clock() -> datetime:  # relógio do login (os testes controlam): app móvel e test-drive
             now: datetime = app.state.auth.clock()
             return now
 
+        app.state.test_drive = TestDriveService(
+            sessions=app.state.sessions, queue=app.state.queue, storage=app.state.media,
+            clock=clock,
+        )  # fmt: skip
         app.state.app_api = AppState(
             tokens=AppTokens(jwt_key(settings), issuer=settings.app_jwt_issuer, clock=clock),
             sessions=AppSessionService(app.state.sessions, clock), clock=clock,

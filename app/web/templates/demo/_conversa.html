@@ -1,0 +1,17 @@
+{# Conversa do visitante (trocada pelo HTMX). Com `oob`, leva junto o painel da Apresentação. #}
+{% set state = view.state %}
+<div class="mensagens" data-total="{{ state.messages | length }}{{ 't' if state.typing }}">
+  <p class="sistema">Test-drive: conversa simulada com o assistente de {{ visit.tenant_name }}.
+    Nada vai para o WhatsApp de ninguém, e a conversa é apagada quando o link vence.</p>
+  {% if view.warning %}<p class="sistema aviso" role="status">{{ view.warning }}</p>{% endif %}
+  {% for m in state.messages %}
+  <div class="balao {{ 'meu' if m.inbound else 'dele' }}"><p>{{ m.text | whatsapp }}</p><time>{{ m.time }}</time></div>
+  {% endfor %}
+  {% if view.handed_off %}<p class="sistema passagem" role="status">{{ handoff_notice }}</p>{% endif %}
+  {% if state.typing %}<p class="digitando" role="status">{{ 'o assistente está demorando; tente de novo em instantes' if state.stalled else 'digitando…' }}</p>{% endif %}
+  {% if view.quota.warning %}<p class="sistema cota" role="status">{{ view.quota.warning }}</p>{% endif %}
+  {% if error %}<p class="sistema erro" role="alert">{{ error }}</p>{% endif %}
+</div>
+{% if oob and visit.presentation %}
+<div id="painel-conteudo" hx-swap-oob="true">{% include "demo/_painel.html" %}</div>
+{% endif %}

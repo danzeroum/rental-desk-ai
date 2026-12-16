@@ -64,7 +64,7 @@ português; identificadores são em inglês.
 |---|---|---|---|
 | Simulador do painel | `/painel/simulador` | `app/workers/simulator.py` | gestor na implantação |
 | Demonstração ao Vivo | `/operador/simulador` | `app/workers/live_simulator.py`, `app/domain/simulation.py` | operador mostrando o produto |
-| Kit de demonstração para vendas | `/demo/...` | `app/workers/sales_demo_chat.py`, `app/adapters/demo_gateway.py` | vendedor com link de acesso |
+| Test-drive por link | `/operador/demo` (criar e revogar), `/demo/...` (visitante) | `app/workers/test_drive.py`, `app/domain/test_drive.py` | imobiliária real experimentando o assistente pelo celular (D106) |
 
 ## Siglas
 

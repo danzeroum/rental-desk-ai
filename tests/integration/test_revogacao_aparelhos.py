@@ -31,6 +31,7 @@ from app.workers.app_push import PushDispatcher
 from tests.factories import create_tenant
 from tests.integration.app_client import (
     KEYRING,
+    LEAD_PHONES,
     AppClient,
     Person,
     Sessions,
@@ -104,7 +105,7 @@ async def _trail(app: Sessions, tenant_id: uuid.UUID, event_type: str) -> list[d
 async def _push_team(app: Sessions, tenant_id: uuid.UUID) -> FakePushSender:
     """Dispara `passagem.criada` para a equipe e devolve o que teria saído."""
     sender = FakePushSender()
-    chat = await create_chat(app, tenant_id)
+    chat = await create_chat(app, tenant_id, phone=next(LEAD_PHONES))
     data = {"handoff_id": str(chat.handoff_id), "conversation_id": str(chat.conversation_id)}
     event = AppEvent(tenant_id, HANDOFF_CREATED, audience=TEAM, data=data)
     await PushDispatcher(sessions=app, keyring=KEYRING, sender=sender).dispatch(event)

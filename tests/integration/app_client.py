@@ -41,7 +41,14 @@ from tests.integration.panel_client import BASE_URL, PASSWORD, Clock
 # Números do simulador (nunca vão à Meta) sem repetir no processo: 3 dígitos aleatórios
 # colidiam na mesma imobiliária (`uq_contact_tenant_id_phone_e164`) em suíte completa.
 _PHONES: Iterator[str] = (
-    f"+5500999990{n % 100_000:05d}" for n in itertools.count(secrets.randbelow(100_000))
+    # Primeiro dígito até 8: o 9 depois da faixa do simulador é a sub-faixa do test-drive (D106).
+    f"+5500999990{n % 90_000:05d}"
+    for n in itertools.count(secrets.randbelow(90_000))
+)
+LEAD_PHONES: Iterator[str] = (
+    # Cliente comum (fora da faixa simulada): conversa que chama a equipe, inclusive por push.
+    f"+5511900{n % 1_000_000:06d}"
+    for n in itertools.count(secrets.randbelow(1_000_000))
 )
 
 Sessions = async_sessionmaker[AsyncSession]

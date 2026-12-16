@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from typing import Any, Final
 
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.mailer import Mailer, MailError
@@ -32,7 +32,8 @@ from app.domain.report import (
     week_before,
     whatsapp_params,
 )
-from app.models import AuditLog, Conversation, Handoff, Tenant, WeeklyReport
+from app.domain.simulation import SIMULATED_PREFIX
+from app.models import AuditLog, Contact, Conversation, Handoff, Tenant, WeeklyReport
 from app.models.enums import ConsentPurpose
 from app.workers.brokers import manager_emails, managers_with_consent
 from app.workers.channel import ChannelMissingError, channel_for
@@ -170,6 +171,13 @@ class PeriodData:
     """Primeira mensagem de cada conversa do período (para a série por dia do RF30)."""
 
 
+def _simulated_contacts() -> Select[uuid.UUID]:
+    """Contatos de telefone simulado (Demonstração ao Vivo e test-drive, D106): não são
+    clientes da imobiliária e ficam fora das métricas (RF18, RF30). Assim, apagar as conversas
+    de um test-drive não muda nenhum número já mostrado."""
+    return select(Contact.id).where(Contact.phone_e164.like(f"+{SIMULATED_PREFIX}%"))
+
+
 async def collect_period(
     session: AsyncSession, tenant: Tenant, period: tuple[date, date]
 ) -> PeriodData:
@@ -180,7 +188,9 @@ async def collect_period(
         for c in (
             await session.execute(
                 select(Conversation).where(
-                    Conversation.first_inbound_at >= start, Conversation.first_inbound_at < end
+                    Conversation.first_inbound_at >= start,
+                    Conversation.first_inbound_at < end,
+                    Conversation.contact_id.not_in(_simulated_contacts()),
                 )
             )
         ).scalars()
@@ -190,7 +200,15 @@ async def collect_period(
         HandoffFacts(h.created_at, h.assumed_at, h.outcome)
         for h in (
             await session.execute(
-                select(Handoff).where(Handoff.created_at >= start, Handoff.created_at < end)
+                select(Handoff).where(
+                    Handoff.created_at >= start,
+                    Handoff.created_at < end,
+                    Handoff.conversation_id.not_in(
+                        select(Conversation.id).where(
+                            Conversation.contact_id.in_(_simulated_contacts())
+                        )
+                    ),
+                )
             )
         ).scalars()
     ]
@@ -198,6 +216,7 @@ async def collect_period(
         await session.execute(
             select(AuditLog.payload).where(
                 AuditLog.event_type == "response_sent",
+                AuditLog.payload["simulated"].as_boolean().is_not(True),
                 AuditLog.created_at >= start,
                 AuditLog.created_at < end,
             )

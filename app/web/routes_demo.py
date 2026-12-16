@@ -1,35 +1,31 @@
-"""Kit de demonstração para vendas: conversa com aparência de WhatsApp + celular do corretor.
+"""Test-drive por link (D106): o visitante conversa com o assistente de uma imobiliária real.
 
-Sem login de painel: o acesso é por link com token (`/demo/entrar/<token>`), criado e
-revogado pelo operador em `/operador/demo`. Mesmo pipeline do produto, em números `demo-…`
-que nunca saem para o WhatsApp.
+Sem login de painel: o acesso é por link com token (`/demo/entrar/<token>`), criado e revogado
+pelo operador em `/operador/demo`. O token vira um cookie de visita (`rd_demo`, até o link
+vencer) e sai do endereço. Toda requisição confere o link no banco: revogar, vencer ou a
+imobiliária sair de serviço (suspensa ou arquivada) fecha a conversa na hora.
 """
 
 from __future__ import annotations
 
 import re
 import uuid
+from datetime import UTC, datetime
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, Response
 from markupsafe import Markup, escape
 
-from app.importer.sales_demo import SALES_DEMOS, DemoAgency
+from app.domain import test_drive as td
 from app.web.auth import PanelSession
 from app.web.common import local_time, redirect, render, templates, verify_csrf
 from app.web.routes_operator import Operator
-from app.workers.sales_demo_chat import (
-    VISIT_TTL,
-    DemoAccessError,
-    SalesDemoChat,
-    Visit,
-    agency_by_pnid,
-)
+from app.workers.test_drive import TestDriveError, TestDriveService, Visit
 
 router = APIRouter()
 DEMO_COOKIE: Final = "rd_demo"
-NOINDEX: Final = {"X-Robots-Tag": "noindex, nofollow"}
+NOINDEX: Final = {"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "no-store"}
 _BOLD: Final = re.compile(r"\*([^*\n]+)\*")
 
 
@@ -48,26 +44,19 @@ def whatsapp_text(text: str) -> Markup:
 templates.env.filters["whatsapp"] = whatsapp_text
 
 
-def chat(request: Request) -> SalesDemoChat:
-    service: SalesDemoChat = request.app.state.sales_demo
-    return service
+def service(request: Request) -> TestDriveService:
+    found: TestDriveService = request.app.state.test_drive
+    return found
 
 
 async def current_visit(request: Request) -> Visit:
-    visit = await chat(request).visit(request.cookies.get(DEMO_COOKIE))
+    visit = await service(request).visit(request.cookies.get(DEMO_COOKIE))
     if visit is None:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "link expirado ou revogado")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "link vencido ou revogado")
     return visit
 
 
 VisitDep = Annotated[Visit, Depends(current_visit)]
-
-
-def _agency(pnid: str) -> DemoAgency:
-    agency = agency_by_pnid(pnid)
-    if agency is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND)
-    return agency
 
 
 def _page(request: Request, name: str, context: dict[str, object], code: int = 200) -> Response:
@@ -78,70 +67,64 @@ def _page(request: Request, name: str, context: dict[str, object], code: int = 2
 
 @router.get("/demo/entrar/{token}")
 async def enter(request: Request, token: str) -> Response:
-    cookie = await chat(request).start_visit(token)
-    if cookie is None:
+    cookie = await service(request).open_link(token)
+    visit = await service(request).visit(cookie) if cookie else None
+    if cookie is None or visit is None:
         return _page(request, "demo/invalid.html", {}, status.HTTP_403_FORBIDDEN)
+    left = int((visit.expires_at - datetime.now(UTC)).total_seconds())
     response = redirect("/demo")
     response.set_cookie(
         DEMO_COOKIE, cookie, httponly=True, secure=True, samesite="lax", path="/demo",
-        max_age=int(VISIT_TTL.total_seconds()),
+        max_age=max(left, 60),
     )  # fmt: skip
     response.headers.update(NOINDEX)
     return response
 
 
+async def _context(
+    request: Request, visit: Visit, error: str | None = None, *, oob: bool = True
+) -> dict[str, object]:
+    """`oob`: o fragmento leva junto o painel da Apresentação (troca fora da conversa)."""
+    view = await service(request).view(visit)
+    return {
+        "visit": visit, "view": view, "error": error, "oob": oob,
+        "handoff_notice": td.HANDOFF_NOTICE,
+    }  # fmt: skip
+
+
 @router.get("/demo", response_class=HTMLResponse)
-async def choose(request: Request, visit: VisitDep) -> Response:
-    return _page(request, "demo/choose.html", {"agencies": SALES_DEMOS})
+async def conversation(request: Request) -> Response:
+    visit = await service(request).visit(request.cookies.get(DEMO_COOKIE))
+    if visit is None:
+        return _page(request, "demo/invalid.html", {}, status.HTTP_403_FORBIDDEN)
+    return _page(request, "demo/chat.html", await _context(request, visit, oob=False))
 
 
-@router.get("/demo/{pnid}", response_class=HTMLResponse)
-async def conversation(request: Request, pnid: str, visit: VisitDep) -> Response:
-    agency = _agency(pnid)
-    view = await chat(request).view(visit, agency)
-    return _page(request, "demo/chat.html", {"agency": agency, "view": view, "visit": visit})
+@router.get("/demo/conversa", response_class=HTMLResponse)
+async def fragment(request: Request, visit: VisitDep) -> Response:
+    """Fragmento atualizado pelo HTMX enquanto a página está aberta."""
+    return _page(request, "demo/_conversa.html", await _context(request, visit))
 
 
-@router.get("/demo/{pnid}/telas", response_class=HTMLResponse)
-async def panes(request: Request, pnid: str, visit: VisitDep) -> Response:
-    """Fragmento atualizado pelo HTMX a cada 1,5 s."""
-    agency = _agency(pnid)
-    view = await chat(request).view(visit, agency)
-    return _page(request, "demo/_panes.html", {"agency": agency, "view": view, "visit": visit})
-
-
-async def _act(request: Request, pnid: str, visit: Visit, action: str) -> Response:
+@router.post("/demo/enviar")
+async def send(request: Request, visit: VisitDep) -> Response:
     form = await verify_csrf(request)
-    agency, service, error = _agency(pnid), chat(request), None
+    error = None
     try:
-        if action == "enviar":
-            await service.say(visit, agency, str(form.get("text", "")))
-        elif action == "assumir":
-            await service.broker_assume(visit, agency)
-        else:
-            visit = await service.restart(visit)
-    except DemoAccessError as exc:
+        await service(request).say(visit, str(form.get("text", "")))
+    except TestDriveError as exc:
         error = str(exc)
     if not request.headers.get("hx-request"):
-        return redirect(f"/demo/{agency.pnid}")
-    view = await service.view(visit, agency)
-    context = {"agency": agency, "view": view, "visit": visit, "error": error}
-    return _page(request, "demo/_panes.html", context)
+        return redirect("/demo")
+    fresh = await service(request).visit(request.cookies.get(DEMO_COOKIE)) or visit
+    return _page(request, "demo/_conversa.html", await _context(request, fresh, error))
 
 
-@router.post("/demo/{pnid}/enviar")
-async def send(request: Request, pnid: str, visit: VisitDep) -> Response:
-    return await _act(request, pnid, visit, "enviar")
-
-
-@router.post("/demo/{pnid}/assumir")
-async def assume(request: Request, pnid: str, visit: VisitDep) -> Response:
-    return await _act(request, pnid, visit, "assumir")
-
-
-@router.post("/demo/{pnid}/recomecar")
-async def restart(request: Request, pnid: str, visit: VisitDep) -> Response:
-    return await _act(request, pnid, visit, "recomecar")
+@router.post("/demo/recomecar")
+async def restart(request: Request, visit: VisitDep) -> Response:
+    await verify_csrf(request)
+    await service(request).restart(visit, request.cookies.get(DEMO_COOKIE) or "")
+    return redirect("/demo")
 
 
 # --- Operador: criar e revogar links ---------------------------------------------------
@@ -151,8 +134,17 @@ async def _links_page(
     request: Request, operator: PanelSession, extra: dict[str, object] | None = None,
     code: int = 200,
 ) -> Response:  # fmt: skip
-    links = await chat(request).links()
-    context = {"links": links, "fmt": local_time, **(extra or {})}
+    svc = service(request)
+    context = {
+        "links": await svc.links(operator.user_uuid),
+        "tenants": await svc.tenants(operator.user_uuid),
+        "validities": td.VALIDITIES,
+        "default_validity": td.DEFAULT_VALIDITY,
+        "modes": td.MODE_LABELS,
+        "limits": (td.MIN_MESSAGES, td.DEFAULT_MESSAGES, td.MAX_MESSAGES),
+        "fmt": local_time,
+        **(extra or {}),
+    }
     return render(request, "operator/demo_links.html", context, code)
 
 
@@ -165,15 +157,34 @@ async def links_page(request: Request, operator: Operator) -> Response:
 async def create_link(request: Request, operator: Operator) -> Response:
     form = await verify_csrf(request)
     try:
-        token, _ = await chat(request).create_link(str(form.get("label", "")), operator.user_uuid)
-    except DemoAccessError as exc:
+        settings = td.parse_settings(
+            str(form.get("label", "")), str(form.get("validity", "")),
+            str(form.get("max_messages", "")), str(form.get("mode", "")),
+        )  # fmt: skip
+    except td.LinkError as exc:
+        return await _links_page(request, operator, {"error": str(exc)}, 400)
+    try:
+        tenant_id = uuid.UUID(str(form.get("tenant_id", "")))
+    except ValueError:
+        return await _links_page(request, operator, {"error": "Escolha a imobiliária."}, 400)
+    try:
+        token, link = await service(request).create_link(operator.user_uuid, tenant_id, settings)
+    except TestDriveError as exc:
         return await _links_page(request, operator, {"error": str(exc)}, 400)
     base = request.app.state.settings.public_base_url.rstrip("/")
-    return await _links_page(request, operator, {"new_link": f"{base}/demo/entrar/{token}"})
+    created: dict[str, object] = {"new_link": f"{base}/demo/entrar/{token}", "label": link.label}
+    return await _links_page(request, operator, created)
 
 
 @router.post("/operador/demo/{link_id}/revogar")
 async def revoke_link(request: Request, link_id: uuid.UUID, operator: Operator) -> Response:
     await verify_csrf(request)
-    await chat(request).revoke(link_id, operator.user_uuid)
-    return await _links_page(request, operator, {"notice": "Link revogado: deixou de abrir."})
+    try:
+        result = await service(request).revoke(operator.user_uuid, link_id)
+    except TestDriveError as exc:
+        return await _links_page(request, operator, {"error": str(exc)}, 404)
+    notice = (
+        f"Link revogado: deixou de abrir. Apagadas as conversas de {result.contacts} "
+        f"telefone(s) de visitante."
+    )
+    return await _links_page(request, operator, {"notice": notice})

@@ -1,14 +1,17 @@
 {% extends "operator/_layout.html" %}
+{% from "_icones.html" import icone_aviso %}
 {% set atual = "links" %}
-{% block title %}Links da demonstração{% endblock %}
+{% block title %}Test-drive por link{% endblock %}
 {% block content %}
-<header class="cabecalho"><div><h1>Links da demonstração para vendas</h1>
-<p class="dica">Quem tem o link conversa com a Imobiliária Maré Alta e a Pousada Recanto da Enseada (fictícias),
-  sem login e sem WhatsApp. Visitas duram 4 horas; revogar encerra as visitas abertas na hora.
-  Conversas da demonstração são apagadas todo dia.</p></div></header>
+<header class="cabecalho"><div><h1>Test-drive por link</h1>
+<p class="dica">Quem tem o link conversa, sem login, com o assistente de uma imobiliária real, com o catálogo
+  aprovado dela. Nada vai para o WhatsApp de ninguém e ninguém da equipe é chamado: as passagens ficam só
+  no painel, marcadas como simuladas. Quando o link vence ou é revogado, as conversas dele são apagadas.</p></div></header>
+{% if error %}<p class="aviso erro" role="alert">{{ icone_aviso("erro") }}<span>{{ error }}</span></p>{% endif %}
+{% if notice %}<p class="aviso ok" role="status">{{ icone_aviso("ok") }}<span>{{ notice }}</span></p>{% endif %}
 {% if new_link %}
 <section class="cartao" role="status">
-  <h2>Link criado</h2>
+  <h2>Link criado: {{ label }}</h2>
   <p>Copie agora: ele não aparece de novo.</p>
   <p class="acoes"><code class="chave" id="link-novo">{{ new_link }}</code>
     <button type="button" class="secundario" data-copiar="link-novo" hidden>Copiar</button></p>
@@ -16,34 +19,58 @@
 {% endif %}
 <form method="post" action="/operador/demo" class="cartao">
   <input type="hidden" name="csrf" value="{{ csrf }}">
-  <label>Para quem é o link
-    <input name="label" maxlength="120" required placeholder="ex.: visita à Imobiliária Exemplo, 25/11"></label>
-  <p class="dica">Só um rótulo para você reconhecer o link. Não escreva telefone nem e-mail.</p>
+  <h2>Novo link</h2>
+  <label>Imobiliária
+    <select name="tenant_id" required>
+      <option value="">Escolha…</option>
+      {% for t in tenants %}
+      <option value="{{ t.id }}"{% if t.problem %} disabled{% endif %}>{{ t.name }}{% if t.problem %} — {{ t.problem }}{% endif %}</option>
+      {% endfor %}
+    </select></label>
+  <p class="dica">Só aparecem habilitadas as imobiliárias ativas, com planilha aprovada e fora de suspensão.</p>
+  <label>Rótulo
+    <input name="label" maxlength="120" required placeholder="ex.: test-drive da Imobiliária Exemplo, 20/12"></label>
+  <p class="dica">Só para você reconhecer o link. Não escreva telefone nem e-mail.</p>
+  <fieldset><legend>Validade</legend>
+    {% for v in validities %}
+    <label class="opcao"><input type="radio" name="validity" value="{{ v.key }}"{% if v.key == default_validity %} checked{% endif %}> {{ v.label }}</label>
+    {% endfor %}
+  </fieldset>
+  <label>Limite de mensagens (para todos os visitantes do link)
+    <input name="max_messages" type="number" inputmode="numeric" min="{{ limits[0] }}" max="{{ limits[2] }}" value="{{ limits[1] }}" required></label>
+  <fieldset><legend>Modo</legend>
+    {% for key, text in modes.items() %}
+    <label class="opcao"><input type="radio" name="mode" value="{{ key }}"{% if loop.first %} checked{% endif %}> {{ text }}</label>
+    {% endfor %}
+  </fieldset>
   <button>Criar link</button>
 </form>
 <section class="cartao">
 <h2>Links criados</h2>
 <div class="tabela"><table class="responsiva">
-  <thead><tr><th>Rótulo</th><th>Criado</th><th>Último uso</th><th>Visitas</th><th>Situação</th><th><span class="oculto">Ações</span></th></tr></thead>
+  <thead><tr><th>Imobiliária</th><th>Rótulo</th><th>Modo</th><th>Criado</th><th>Vence</th><th>Mensagens</th><th>Visitas</th><th>Situação</th><th><span class="oculto">Ações</span></th></tr></thead>
   <tbody>
-  {% for link in links %}
+  {% for row in links %}{% set link = row.link %}
   <tr>
+    <td data-rotulo="Imobiliária">{{ row.tenant_name }}</td>
     <td data-rotulo="Rótulo"><span>{{ link.label }}</span></td>
+    <td data-rotulo="Modo">{{ row.mode_label }}</td>
     <td data-rotulo="Criado">{{ fmt(link.created_at, "%d/%m %H:%M") }}</td>
-    <td data-rotulo="Último uso">{{ fmt(link.last_used_at, "%d/%m %H:%M") }}</td>
+    <td data-rotulo="Vence">{{ fmt(link.expires_at, "%d/%m %H:%M") }}</td>
+    <td data-rotulo="Mensagens">{{ link.messages_used }} de {{ link.max_messages }}</td>
     <td data-rotulo="Visitas">{{ link.visits }}</td>
-    <td data-rotulo="Situação">{% if link.revoked_at %}<span class="selo sem-ponto">Revogado em {{ fmt(link.revoked_at, "%d/%m %H:%M") }}</span>{% else %}<span class="selo ok">Ativo</span>{% endif %}</td>
-    <td data-rotulo="">{% if not link.revoked_at %}
+    <td data-rotulo="Situação"><span class="selo{{ ' ok' if row.status == 'ativo' else ' sem-ponto' }}">{{ row.status_label }}</span></td>
+    <td data-rotulo="">{% if not link.revoked_at and not link.purged_at %}
       <form method="post" action="/operador/demo/{{ link.id }}/revogar"
             data-confirmar="Revogar o link “{{ link.label }}”?"
-            data-confirmar-detalhe="As visitas abertas com este link terminam na hora."
+            data-confirmar-detalhe="O link deixa de abrir na hora e as conversas feitas com ele são apagadas."
             data-confirmar-botao="Revogar">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <button class="terciario">Revogar…<span class="oculto"> {{ link.label }}</span></button>
       </form>{% endif %}</td>
   </tr>
   {% else %}
-  <tr><td colspan="6">Nenhum link criado.</td></tr>
+  <tr><td colspan="9">Nenhum link criado.</td></tr>
   {% endfor %}
   </tbody>
 </table></div>

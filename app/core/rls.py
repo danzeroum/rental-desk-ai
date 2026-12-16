@@ -92,3 +92,18 @@ async def global_session(
     """
     async with factory(info={TENANT_KEY: None, USER_KEY: user_id}) as session, session.begin():
         yield session
+
+
+@asynccontextmanager
+async def token_session(
+    factory: async_sessionmaker[AsyncSession], token_hash: str
+) -> AsyncIterator[AsyncSession]:
+    """Transação sem tenant que enxerga só o `demo_link` daquele hash (D106).
+
+    Quem abre um link do test-drive ainda não sabe a imobiliária: a política `demo_link_read`
+    mostra a linha cujo `token_hash` é o desta transação (`app.demo_token_hash`, `SET LOCAL`),
+    e nada mais. As tabelas de negócio continuam vazias aqui, como no `global_session`.
+    """
+    async with global_session(factory) as session:
+        await session.execute(_SET_CONFIG, {"name": "app.demo_token_hash", "value": token_hash})
+        yield session

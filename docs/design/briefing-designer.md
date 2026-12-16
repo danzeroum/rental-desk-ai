@@ -33,7 +33,7 @@ Público e momentos de uso:
      `operator/_nav.html` (menu do operador)
    - `panel/` — painel da imobiliária (início, passagens, datas, planilha, configurações, canais…)
    - `operator/` — área do operador (saúde, rastreio, Demonstração ao Vivo, links de demo)
-   - `demo/` — kit de demonstração para vendas
+   - `demo/` — test-drive por link (conversa de celular e painel da Apresentação)
    - `public/`, `login.html`, `totp*.html`, `password_*.html` — acesso e páginas públicas
 5. Estilo e comportamento: `app/web/static/painel.css` (todo o visual do painel, ~80 linhas),
    `app/web/static/simulador.css` + `simulador.js`, `app/web/static/demo.css` + `demo.js`.
