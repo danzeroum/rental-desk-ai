@@ -20,6 +20,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   Camada A com o FakeLLM no `verificar.sh`; Camada B com a Maritaca por
   `scripts/bateria_maritaca_imobiliaria.py`, com relatório em `docs/golden/`.
 
+- Massa de 165 frases da imobiliária em 15 blocos (D109), com diagnóstico por bloco e classes
+  A/B/C em `scripts/diagnostico_massa_imobiliaria.py`.
+
 ### Removido
 - Kit de demonstração com imobiliárias fictícias (D045): telas, `DemoGateway`, `create-demo-link`
   e `make demo-link`. Os links antigos vencem na migração 0026, sem apagar dados.

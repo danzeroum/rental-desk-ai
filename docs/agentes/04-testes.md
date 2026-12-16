@@ -26,6 +26,7 @@ migrações rodam sozinhas no começo da sessão de testes de integração
 | Um teste | `uv run pytest "tests/unit/domain/test_decision.py::test_nome" -q` |
 | Conjunto de ouro | `make golden` (FakeLLM) · com IA real: `make golden-live` (precisa de chave; Maritaca: `LLM_PROVIDER=openai_compatible LLM_BASE_URL=https://chat.maritaca.ai/api MODELS=S5,sabiazinho-4`) |
 | Bateria de 40 conversas da imobiliária (D108) | Camada A (FakeLLM, no `verificar.sh`): `uv run pytest tests/golden/test_imobiliaria_bateria_conversas.py -q` · Camada B (IA real): `uv run python -m scripts.bateria_maritaca_imobiliaria --concorrencia 3 [--so imob-c13] [--repeticoes 3]` (relatório em `docs/golden/`) |
+| Massa de 165 frases da imobiliária (D109) | CI: `uv run pytest tests/golden/test_massa_imobiliaria.py -q` · diagnóstico: `uv run python -m scripts.diagnostico_massa_imobiliaria --llm fake\|maritaca [--amostra] [--so imob-b05-01] --saida <pasta>` |
 | Suíte de validação (lindo-imoveis-litoral, D078) | `make e2e` (FakeLLM, banco e fila reais) · com IA real: `make e2e-live MODELO=S5 [RUNS=3] [GATE=1] [CENARIOS="S05 B06"]` (relatório e `.jsonl` por volta em `relatorios/suite/`) |
 | Lint | `make lint` (ruff, formatação, mypy, shellcheck) |
 
