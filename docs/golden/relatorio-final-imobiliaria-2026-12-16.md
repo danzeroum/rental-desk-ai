@@ -33,7 +33,7 @@ Ordem de merge: 55 → 56 → 57 → 58 → 59 → 60 → 61 → 62 → 63 → 6
 | Casos antes intermitentes, 3× cada (c13, c27, c33, c34, c37) | — | **15/15** |
 | xfail strict da Camada A | 7 | **0** |
 | Massa com FakeLLM | 120/165 | 133/165 (0 BLOQ, 0 MENOR; 32 frases classe B, limite do FakeLLM) |
-| `verificar.sh` com banco recriado | 2.787 passaram, cobertura 94,44% | ver o corpo do PR da Fase 6 |
+| `verificar.sh` com banco recriado | 2.787 passaram, cobertura 94,44%, golden 180 + 7 xfail | **2.855 passaram** (4 skips antigos), cobertura 94,44%, **golden 187, 0 xfail**; ruff, mypy, bandit e semgrep limpos |
 
 Relatórios: `bateria-imobiliaria-maritaca-2026-12-16-fase5.{md,json}` e
 `massa-imobiliaria-maritaca-2026-12-16-fase5.{md,json}` (finais); os arquivos sem `-fase5` são a
