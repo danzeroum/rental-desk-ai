@@ -42,6 +42,35 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Imobiliária · Fase 4: massa de 165 frases com diagnóstico A/B/C — concluído em 16/12/2026
+
+**O que mudou (D109):**
+- `tests/golden/massa_imobiliaria.py`: 15 blocos de 11 frases (`imob-b01-01` a `imob-b15-11`),
+  preparação opcional, o que se espera e amostra de 41 frases (25%). Conferências da bateria,
+  mais bloco repetido e vazamento de instrução.
+- `scripts/diagnostico_massa_imobiliaria.py --llm fake|maritaca`: relatório por bloco e classe de
+  cada falha (A lacuna, B limite do FakeLLM, C desenho). Fora do `verificar.sh`; no CI, só
+  `tests/golden/test_massa_imobiliaria.py` (integridade, amostra e conta exata).
+- Três pontos de desenho (C) decididos e registrados no D109 (`/reset` no WhatsApp, "não sei qual
+  escolher", "vocês trabalham com venda?").
+
+**Números:**
+| Portão | Resultado |
+|---|---|
+| `verificar.sh` (banco recriado) | 2.787 passaram, 4 skips antigos, cobertura 94,44%; golden 180 passaram (inclui 14 da massa) + 7 xfail strict da bateria; bandit e semgrep limpos |
+| Massa com FakeLLM | 120/165 sem falha; as 45 com falha: 15 A, 30 B (limite do FakeLLM, a Maritaca acerta) |
+| Massa com a Maritaca (`docs/golden/massa-imobiliaria-maritaca-2026-12-16.md`) | **150/165**; BLOQUEADOR 1 · GRAVE 0 · MENOR 14, todas da classe A; p95 1,54 s |
+| Amostra com a Maritaca | 38/41 |
+
+**Lacunas A confirmadas pela massa:** as mesmas causas da bateria. Ficha ou atributo sem próximo
+passo (14 frases), carimbo de encaminhada (b14-06) e "fecha por R$ X" (b09-09, intermitente).
+
+Custo de IA da fase: R$ 0,45 (duas rodadas completas da massa). Acumulado: R$ 1,21.
+
+**Próxima fase:** correções por causa raiz, um micro-PR por causa.
+
+---
+
 ## Imobiliária · Fase 3: bateria de 40 conversas (Camadas A e B) — concluído em 16/12/2026
 
 **O que mudou (D108):**
