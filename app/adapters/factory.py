@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from app.adapters.fake_llm import FakeLLM
+from app.adapters.feed_fetch import FakeFeedFetcher, FeedFetcher, HttpFeedFetcher
 from app.adapters.google_calendar import FakeGoogleCalendar, GoogleCalendarApi, HttpGoogleCalendar
 from app.adapters.google_sheet import (
     DisabledSheetSource,
@@ -154,6 +155,13 @@ def build_link_checker(settings: Settings) -> LinkChecker:
 def build_fetcher(settings: Settings) -> Fetcher:
     """Calendários iCal: testes não saem para a internet."""
     return FakeFetcher() if settings.env == Environment.TEST else HttpFetcher()
+
+
+def build_feed_fetcher(settings: Settings) -> FeedFetcher:
+    """Feed XML VRSync por link (D118): testes não saem para a internet."""
+    if settings.env == Environment.TEST:
+        return FakeFeedFetcher()
+    return HttpFeedFetcher(max_bytes=settings.importer_max_feed_bytes)
 
 
 def build_sheet_source(settings: Settings) -> SheetSource:
