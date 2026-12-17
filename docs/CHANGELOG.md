@@ -6,6 +6,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Importador de feed XML VRSync / CanalPro (D118): pelo painel (arquivo ou link) e pela linha de
+  comando (`vrsync-convert`, `check-vrsync`). O feed vira a planilha oficial em memória, passa
+  pela mesma validação e entra como rascunho. Link com travas anti-SSRF, XML sem DTD/entidades,
+  limite `IMPORTER_MAX_FEED_BYTES` (padrão 30 MB) e relatório com hashes e reconciliação.
 - Test-drive por link também para imobiliária em implantação com planilha aprovada (D117), antes
   de ter número na Meta. Modo sombra, suspensa e arquivada continuam fechadas.
 - Limite de imóveis por planilha configurável em `IMPORTER_MAX_PROPERTIES` (D116): padrão

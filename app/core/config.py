@@ -59,6 +59,13 @@ IMPORTER_MAX_PROPERTIES_CEILING = 10_000
 """Teto rígido: acima disso a validação de uma planilha vira abuso de memória e CPU."""
 
 
+IMPORTER_MAX_FEED_BYTES_DEFAULT = 30 * 1024 * 1024
+"""Tamanho máximo do feed XML VRSync, por arquivo ou URL (D118)."""
+IMPORTER_MAX_FEED_BYTES_FLOOR = 1024 * 1024
+IMPORTER_MAX_FEED_BYTES_CEILING = 100 * 1024 * 1024
+"""Teto rígido: o XML inteiro vira árvore em memória na conversão."""
+
+
 class ImporterSettings(BaseSettings):
     """O que o importador lê do ambiente. Sozinha, serve ao `python -m app.importer check`,
     que roda sem banco nem segredos; o app e o worker leem o mesmo campo por `Settings`."""
@@ -69,6 +76,11 @@ class ImporterSettings(BaseSettings):
         default=IMPORTER_MAX_PROPERTIES_DEFAULT,
         ge=IMPORTER_MAX_PROPERTIES_FLOOR,
         le=IMPORTER_MAX_PROPERTIES_CEILING,
+    )
+    importer_max_feed_bytes: int = Field(
+        default=IMPORTER_MAX_FEED_BYTES_DEFAULT,
+        ge=IMPORTER_MAX_FEED_BYTES_FLOOR,
+        le=IMPORTER_MAX_FEED_BYTES_CEILING,
     )
 
 

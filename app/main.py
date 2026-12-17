@@ -11,6 +11,7 @@ from redis.asyncio import Redis
 
 from app import __version__
 from app.adapters.factory import (
+    build_feed_fetcher,
     build_fetcher,
     build_gateway,
     build_google_calendar,
@@ -100,6 +101,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         app.state.live_simulator = LiveSimulator(sessions=app.state.sessions, queue=app.state.queue)
         app.state.link_checker = build_link_checker(settings)
+        app.state.feed_fetcher = build_feed_fetcher(settings)
         app.state.calendars = CalendarService(
             sessions=app.state.sessions, fetcher=build_fetcher(settings), keyring=app.state.keyring,
             mailer=app.state.mailer, public_base_url=settings.public_base_url,

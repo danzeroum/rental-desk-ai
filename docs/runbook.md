@@ -124,6 +124,25 @@ make seed-demo PNID=123456789012345
   os gestores compartilharem a planilha.
 - Ajuda para o gestor: `app/web/content/ajuda/calendarios.md`.
 
+## Feed XML VRSync / CanalPro (D118)
+
+- **Pelo painel:** Planilha → "Importar de Feed XML (VRSync / CanalPro)", com o arquivo `.xml` ou
+  o link do feed. Entra como rascunho; a conferência mostra o que entrou e o que ficou de fora, por
+  motivo. Nada vai ao ar sem a aprovação do gestor.
+- **Pela linha de comando** (conferir o feed de um cliente antes da implantação):
+  `docker compose exec app python -m app.importer check-vrsync <arquivo.xml|https://...>` (não grava
+  nada) ou `vrsync-convert <arquivo|link> --out imoveis.xlsx --report relatorio.json` (gera a
+  planilha para enviar pelo painel). Saída 0 só com 0 erros do validador e contas fechando
+  (`lidos = válidos + excluídos`).
+- **Limites:** `IMPORTER_MAX_FEED_BYTES` (padrão 30 MB) e `IMPORTER_MAX_PROPERTIES` (padrão
+  3.000). Pelo painel, o envio de arquivo também esbarra no limite do Caddy (20 MB); feed maior
+  vai por link. Acima do limite de imóveis a importação é recusada com a contagem (nunca corta).
+- **Recusas comuns:** "o link não aponta para a internet pública" (IP interno ou rede privada),
+  "o link não devolveu um XML" (página de login ou HTML), "o XML traz DTD ou entidades" (feed
+  fora do padrão; peça ao CRM o XML sem DOCTYPE), "redirecionamentos demais".
+- **Rastro:** auditoria `vrsync_imported` (hashes do XML, do `.xlsx` e do catálogo, contagens);
+  log `vrsync_importado`. O link do feed nunca é gravado.
+
 ## Google Agenda dos corretores (agenda de visitas, D089)
 
 Item humano, uma vez por instalação. Sem ele, a tela "Agenda de visitas" mostra o Google Agenda

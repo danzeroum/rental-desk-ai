@@ -48,13 +48,18 @@ def test_app_env_carries_webchat_limits() -> None:
 
 
 def test_app_env_carries_importer_limit() -> None:
-    """D116: o limite de imóveis da planilha chega ao contêiner e está no .env.example."""
+    """D116 e D118: os limites do importador (imóveis da planilha e tamanho do feed XML) chegam
+    ao contêiner e estão no .env.example."""
     compose = yaml.safe_load((ROOT / "deploy" / "docker-compose.yml").read_text())
     env = compose["x-app-env"]
     fields = {name.upper() for name in Settings.model_fields if name.startswith("importer_")}
-    assert fields == {"IMPORTER_MAX_PROPERTIES"} and fields <= env.keys()
+    assert fields == {"IMPORTER_MAX_PROPERTIES", "IMPORTER_MAX_FEED_BYTES"}
+    assert fields <= env.keys()
     assert env["IMPORTER_MAX_PROPERTIES"] == "${IMPORTER_MAX_PROPERTIES:-3000}"
-    assert "\nIMPORTER_MAX_PROPERTIES=3000\n" in (ROOT / ".env.example").read_text()
+    assert env["IMPORTER_MAX_FEED_BYTES"] == "${IMPORTER_MAX_FEED_BYTES:-31457280}"
+    example = (ROOT / ".env.example").read_text()
+    assert "\nIMPORTER_MAX_PROPERTIES=3000\n" in example
+    assert "\nIMPORTER_MAX_FEED_BYTES=31457280\n" in example
 
 
 def test_long_running_services_restart_and_report_health() -> None:

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Feed sem namespace, como exportam alguns CRMs. Fictício. -->
+<ListingDataFeed>
+  <Listings>
+    <Listing>
+      <ListingID>SN-10</ListingID>
+      <Title>Terreno plano de esquina</Title>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>http://example.com/terrenos/sn-10</DetailViewUrl>
+      <Details>
+        <PropertyType>Residential / Land Lot</PropertyType>
+        <ListPrice currency="BRL">350000</ListPrice>
+      </Details>
+      <Location><Neighborhood>Centro</Neighborhood></Location>
+    </Listing>
+    <Listing>
+      <ListingID>SN-11</ListingID>
+      <TransactionType>For Rent</TransactionType>
+      <DetailViewUrl>https://example.com/comercial/sn-11</DetailViewUrl>
+      <Details>
+        <PropertyType>Commercial / Office</PropertyType>
+        <RentalPrice currency="BRL" period="Monthly">2.800,00</RentalPrice>
+      </Details>
+      <Location><Neighborhood>Centro</Neighborhood></Location>
+    </Listing>
+  </Listings>
+</ListingDataFeed>

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Cada imóvel cai num motivo de exclusão (ou entra pela metade). Fictício. -->
+<ListingDataFeed xmlns="http://www.vivareal.com/schemas/1.0/VRSync">
+  <Listings>
+    <Listing>
+      <ListingID>OK01</ListingID>
+      <Title>Entra: venda com preço e link</Title>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>https://example.com/ok01</DetailViewUrl>
+      <Details><ListPrice currency="BRL">500000</ListPrice></Details>
+    </Listing>
+    <Listing>
+      <ListingID>ok01</ListingID>
+      <Title>Duplicata de OK01 (mesmo código, outra caixa)</Title>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>https://example.com/ok01-b</DetailViewUrl>
+      <Details><ListPrice currency="BRL">510000</ListPrice></Details>
+    </Listing>
+    <Listing>
+      <ListingID>SP02</ListingID>
+      <Title>Sem preço de venda</Title>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>https://example.com/sp02</DetailViewUrl>
+      <Details><ListPrice currency="BRL">0</ListPrice></Details>
+    </Listing>
+    <Listing>
+      <ListingID>SP03</ListingID>
+      <Title>Preço negativo</Title>
+      <TransactionType>For Rent</TransactionType>
+      <DetailViewUrl>https://example.com/sp03</DetailViewUrl>
+      <Details><RentalPrice currency="BRL" period="Monthly">-2500</RentalPrice></Details>
+    </Listing>
+    <Listing>
+      <ListingID>MX04</ListingID>
+      <Title>Sale/Rent com só o aluguel válido</Title>
+      <TransactionType>Sale/Rent</TransactionType>
+      <DetailViewUrl>https://example.com/mx04</DetailViewUrl>
+      <Details>
+        <ListPrice currency="BRL">sob consulta</ListPrice>
+        <RentalPrice currency="BRL" period="Monthly">3.200,00</RentalPrice>
+      </Details>
+    </Listing>
+    <Listing>
+      <ListingID>DI05</ListingID>
+      <Title>Diária de temporada</Title>
+      <TransactionType>For Rent</TransactionType>
+      <DetailViewUrl>https://example.com/di05</DetailViewUrl>
+      <Details><RentalPrice currency="BRL" period="Daily">850</RentalPrice></Details>
+    </Listing>
+    <Listing>
+      <ListingID>TP06</ListingID>
+      <Title>Temporada declarada</Title>
+      <TransactionType>For Vacation</TransactionType>
+      <DetailViewUrl>https://example.com/tp06</DetailViewUrl>
+      <Details><RentalPrice currency="BRL">600</RentalPrice></Details>
+    </Listing>
+    <Listing>
+      <ListingID>SD07</ListingID>
+      <Title>Venda com diária: só a venda entra</Title>
+      <TransactionType>Sale/Rent</TransactionType>
+      <DetailViewUrl>https://example.com/sd07</DetailViewUrl>
+      <Details>
+        <ListPrice currency="BRL">720000</ListPrice>
+        <RentalPrice currency="BRL" period="Daily">900</RentalPrice>
+      </Details>
+    </Listing>
+    <Listing>
+      <ListingID>SL08</ListingID>
+      <Title>Sem link de anúncio nem foto</Title>
+      <TransactionType>For Sale</TransactionType>
+      <Media><Item medium="image">ftp://example.com/sl08.jpg</Item></Media>
+      <Details><ListPrice currency="BRL">400000</ListPrice></Details>
+    </Listing>
+    <Listing>
+      <Title>Sem código</Title>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>https://example.com/sem-codigo</DetailViewUrl>
+      <Details><ListPrice currency="BRL">300000</ListPrice></Details>
+    </Listing>
+    <Listing>
+      <ListingID>AP 10/B</ListingID>
+      <Title>Código com espaço e barra</Title>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>https://example.com/ap10b</DetailViewUrl>
+      <Details><ListPrice currency="BRL">300000</ListPrice></Details>
+    </Listing>
+    <Listing>
+      <ListingID>US11</ListingID>
+      <Title>Preço em dólar não é convertido</Title>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>https://example.com/us11</DetailViewUrl>
+      <Details><ListPrice currency="USD">250000</ListPrice></Details>
+    </Listing>
+    <Listing>
+      <ListingID>NT12</ListingID>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>https://example.com/nt12</DetailViewUrl>
+      <Details>
+        <PropertyType>Residential / Farm Ranch</PropertyType>
+        <ListPrice currency="BRL">900000</ListPrice>
+      </Details>
+      <Location><Neighborhood>Zona Rural</Neighborhood></Location>
+    </Listing>
+    <Listing>
+      <ListingID>TT13</ListingID>
+      <Title>Tipo de negócio desconhecido</Title>
+      <TransactionType>Permuta</TransactionType>
+      <DetailViewUrl>https://example.com/tt13</DetailViewUrl>
+      <Details><ListPrice currency="BRL">300000</ListPrice></Details>
+    </Listing>
+  </Listings>
+</ListingDataFeed>

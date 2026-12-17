@@ -257,6 +257,13 @@ Internamente todo período segue a regra da estadia (noite de entrada incluída,
 
 O sistema gera o arquivo modelo (`make template` e botão no painel).
 
+**Feed XML VRSync / CanalPro (D118):** o painel (`/painel/dados`, "Importar de Feed XML") e a
+linha de comando (`python -m app.importer vrsync-convert` / `check-vrsync`) aceitam o XML que o CRM
+publica para ZAP, VivaReal e OLX, por arquivo ou link. O feed vira esta mesma planilha em memória e
+passa pela mesma validação; entra como rascunho para aprovação. Entram venda e locação anual com
+preço e link do anúncio; temporada fica de fora. O resumo do que ficou de fora, por motivo, aparece
+na conferência.
+
 ---
 
 ## 9. Segurança e LGPD (validar com advogado)

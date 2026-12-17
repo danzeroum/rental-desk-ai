@@ -42,6 +42,22 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Importador de feed XML VRSync / CanalPro (D118) — 17/12/2026
+
+- Feed → `.xlsx` oficial em memória → validação oficial → rascunho (sem autoaprovação), pelo
+  painel (`/painel/dados/feed-xml`, arquivo ou link) e pela linha de comando (`vrsync-convert`,
+  `check-vrsync`).
+- Testes: `tests/unit/importer/test_vrsync_importer.py` (portões 1 a 5: XXE e billion laughs,
+  anti-SSRF com IP fixado, redirecionamentos, tipo, corte de stream e tempo; paridade com o leitor
+  oficial; comodidades por classe; dinheiro e codificações; limites, reconciliação e CLI) e
+  `tests/integration/test_vrsync_web_and_cli.py` (portão 6: rascunho e aprovação, auditoria sem o
+  link, link pelo fetcher, recusas sem gravar, limites, CSRF, papel, outra imobiliária e paridade
+  CLI → painel). Fixtures em `tests/fixtures/vrsync/` (fictícias, `example.com`).
+- Fica de fora: temporada pelo feed (o VRSync não traz capacidade nem tarifas) e sincronização
+  periódica do link.
+
+---
+
 ## Test-drive para imobiliária em implantação (D117) — 16/12/2026
 
 - `/operador/demo` libera o link para imobiliária `active` ou `onboarding` com planilha aprovada;
