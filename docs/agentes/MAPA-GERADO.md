@@ -19,6 +19,7 @@
 |---|---|
 | `app/adapters/factory.py` | Monta os adaptadores a partir da configuração (provedor por variável de ambiente). |
 | `app/adapters/fake_llm.py` | LLM determinístico por regras, para o conjunto de ouro (`make golden`) e desenvolvimento. |
+| `app/adapters/feed_fetch.py` | Leitura do feed XML VRSync por URL (D118), com as travas de um link que vem do gestor. |
 | `app/adapters/google_calendar.py` | Google Agenda (D089): OAuth 2.0 por corretor, free/busy e eventos da visita confirmada. |
 | `app/adapters/google_sheet.py` | Planilha Google sincronizada (RF27): exporta a planilha modelo como .xlsx. |
 | `app/adapters/http_fetch.py` | Leitura de conteúdo de endereço público (calendários iCal, RF26), com limites. |
@@ -163,6 +164,8 @@
 | `app/importer/schema.py` | Planilha modelo (SPEC, seção 8): abas, colunas e tipos. |
 | `app/importer/service.py` | Importação e aprovação da planilha (RF14, RF15). |
 | `app/importer/validate.py` | Validação da planilha: linhas brutas → dados normalizados + erros e avisos. |
+| `app/importer/vrsync.py` | Feed XML VRSync / CanalPro (ZAP, VivaReal, OLX e CRMs) → planilha oficial (D118). |
+| `app/importer/vrsync_service.py` | Feed VRSync pela rota única da planilha (D118): conversão → `.xlsx` oficial em memória → |
 | `app/importer/workbook.py` | Arquivo .xlsx: gerar o modelo (com validação de células) e ler o enviado. |
 
 ### `app/`
@@ -371,6 +374,7 @@
 | POST | `/painel/conversas/{conversation_id}/modelo` | `app/web/routes_conversa.py:send_template` |
 | GET | `/painel/dados` | `app/web/routes_data.py:data_page` |
 | POST | `/painel/dados` | `app/web/routes_data.py:upload` |
+| POST | `/painel/dados/feed-xml` | `app/web/routes_data.py:import_feed` |
 | GET | `/painel/dados/modelo` | `app/web/routes_data.py:download_template` |
 | GET | `/painel/dados/{snapshot_id}` | `app/web/routes_data.py:preview` |
 | POST | `/painel/dados/{snapshot_id}/{action}` | `app/web/routes_data.py:decide` |
@@ -502,6 +506,7 @@
 | `tests/unit/importer/test_max_properties.py` | Limite de linhas da aba Imoveis configurável por `IMPORTER_MAX_PROPERTIES` (D116). |
 | `tests/unit/importer/test_modalities_import.py` | Planilha com imóveis de venda e locação anual (D052). |
 | `tests/unit/importer/test_validate.py` | — |
+| `tests/unit/importer/test_vrsync_importer.py` | Importador de feed XML VRSync / CanalPro (D118): portões 1 a 5. |
 | `tests/unit/importer/test_workbook.py` | — |
 | `tests/unit/test_access.py` | — |
 | `tests/unit/test_agent_docs.py` | O guia dos agentes (`AGENTS.md`, `docs/agentes/`) não pode mentir: todo caminho, função e alvo |
@@ -642,6 +647,7 @@
 | `tests/integration/test_test_drive.py` | Test-drive por link (D106): operador cria o link para uma imobiliária real, cada visitante |
 | `tests/integration/test_trace.py` | Rastreio do operador: trilha por imobiliária, cadeia de hash conferida, CSV e linha do tempo. |
 | `tests/integration/test_turn_idempotency.py` | D057: a mesma mensagem nunca gera duas respostas nem duas passagens, mesmo com a IA lenta |
+| `tests/integration/test_vrsync_web_and_cli.py` | Portão 6 (D118): feed VRSync ponta a ponta no painel e na linha de comando. |
 | `tests/integration/test_webchat_channel.py` | Chat do site ponta a ponta (D082): painel (sites autorizados, código, troca de chave) → |
 | `tests/integration/test_webhook_flow.py` | Fluxo do M4 de ponta a ponta: webhook → banco → debounce → worker. |
 

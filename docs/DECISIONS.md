@@ -3319,3 +3319,76 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   responder clientes reais assim que tivesse número); liberar o modo sombra (o visitante não
   veria resposta); rodar o motor direto, como o simulador do painel (o test-drive deixaria de
   passar pelo caminho do produto, que é o que ele demonstra).
+
+## D118 · Importador de feed XML VRSync / CanalPro pela rota única da planilha
+
+- **Contexto:** imobiliárias de venda e locação anual já mantêm o catálogo no CRM, que publica um
+  feed XML no padrão VRSync (o "CanalPro" de ZAP, VivaReal e OLX). Redigitar centenas de imóveis na
+  planilha modelo é o maior atrito da implantação desse público.
+- **Escolha:**
+  - **Rota única:** XML → `WorkbookData` → `.xlsx` oficial em memória (`build_workbook`) → a
+    mesma leitura e validação do envio de arquivo (`analyze_workbook` na CLI, `prepare_import`
+    no painel, com a conferência dos links de fotos) → `save_draft` como **rascunho**. Nada é
+    aprovado sozinho; o gestor confere e aprova como qualquer versão. Não há caminho paralelo
+    para o banco, nem mudança no motor conversacional, nos prompts ou em `app/domain/`.
+  - **Entradas:** painel (`POST /painel/dados/feed-xml`: arquivo `.xml` ou link, só gestor, com
+    CSRF e RLS) e linha de comando (`python -m app.importer vrsync-convert <arquivo|link> --out
+    x.xlsx [--report r.json]` e `check-vrsync`, saída 0 só com 0 erros e contas fechando).
+  - **XML seguro:** `defusedxml` com DTD, entidades e referências externas proibidas (XXE e
+    "billion laughs" recusados com mensagem). Codificação: BOM → `encoding` da declaração
+    (ISO-8859-1 lido como windows-1252) → UTF-8 estrito → windows-1252. Com e sem namespace.
+  - **Link seguro (`app/adapters/feed_fetch.py`):** só http/https na porta padrão, sem usuário e
+    senha; todos os IPs resolvidos precisam ser públicos (inclui IPv4 dentro de IPv6 e NAT64
+    `64:ff9b::/96`, que o `ipaddress` considera globais); conexão ao IP conferido (fixado), com
+    o nome no `Host` e no SNI (contra DNS rebinding); até 3 redirecionamentos, cada um conferido
+    de novo; conexão 5 s, leitura 20 s, total 30 s; sem proxy do ambiente; tipo de conteúdo e
+    começo do corpo conferidos (HTML recusado); corte durante o download ao passar do limite.
+    O link nunca vai ao log, à auditoria nem à mensagem de erro (pode levar token).
+  - **Limites:** `IMPORTER_MAX_FEED_BYTES` (padrão 30 MB, de 1 a 100 MB) e
+    `IMPORTER_MAX_PROPERTIES` (D116). Acima do limite de imóveis válidos a importação **falha**
+    com a contagem; nunca corta a lista.
+  - **Mapeamento (anti-alucinação):** `ListingID` (em maiúsculas) → `codigo`; `Title` → título
+    (sem título, "Tipo - Bairro"; sem os dois, de fora); `For Sale` → Venda (exige preço),
+    `For Rent` mensal → Locação anual, `Sale/Rent` → só as modalidades com preço; diária e
+    `For Vacation` → de fora (o feed não traz capacidade nem tarifas de temporada).
+    `PropertyAdministrationFee` → condomínio; `Iptu` (com `period`) ou `YearlyTax` (anual) →
+    IPTU mensal, anual dividido por 12 com `ROUND_HALF_UP`. Dinheiro em `Decimal`, só BRL, com a
+    regra de separadores (vírgula e ponto: o último é o decimal; só vírgula: decimal; vários
+    pontos: milhar; um ponto com 3 dígitos: milhar, com 1 ou 2: decimal); ≤ 0 ou ambíguo =
+    ausente. `link_fotos` = `DetailViewUrl` ou a 1ª imagem de `Media`; sem link, de fora.
+    Comodidades em três classes por frase inteira normalizada: atributo da unidade, política
+    explícita da unidade e **bloqueio** de infraestrutura coletiva (Party Room, Salão de Festas,
+    Pet Area, Espaço Pet, Pet Place, Dog Park...) e do ar-condicionado genérico (a coluna é "nos
+    quartos"). Nunca marca "Não". Descrição, contato e endereço não entram (dado pessoal).
+  - **Relatório:** SHA-256 do XML e do `.xlsx`, hash do catálogo (estável), `lidos = válidos +
+    excluídos`, divisão por modalidade, exclusões por motivo com amostra de códigos. No painel,
+    o resumo e as exclusões viram avisos do rascunho; a auditoria `vrsync_imported` guarda
+    hashes e contagens.
+- **Divergências do pedido frente ao repositório (registradas, sem shim):**
+  1. Cliente HTTP é `httpx2`/`httpcore2` (extensão `sni_hostname`), não `httpx`.
+  2. `defusedxml` já era dependência (sem dependência nova).
+  3. A planilha não tem área nem cidade; `ar_quartos` é "nos quartos" (genérico fica vazio).
+  4. `link_fotos` é opcional na planilha; `sem_link_fotos` é política do conversor.
+  5. `modalidades` vazio vira Temporada; o conversor sempre escreve a modalidade.
+  6. O código da planilha é restrito (`^[A-Z0-9][A-Z0-9_-]{0,19}$`): motivo novo `codigo_invalido`.
+  7. `SnapshotSource` tem CHECK (`upload`, `google_sheet`): a versão entra como `upload`, com o
+     nome do arquivo e o evento `vrsync_imported`; sem migração.
+  8. O Caddy limita o corpo a 20 MB: pelo painel, o arquivo fica em 20 MB na prática; por link e
+     pela CLI, até `IMPORTER_MAX_FEED_BYTES`.
+  9. O VRSync real usa `YearlyTax`; aceitos `Iptu` com `period` e `YearlyTax`.
+  10. Variável com o prefixo do importador: `IMPORTER_MAX_FEED_BYTES`.
+  11. `build_workbook` grava reais como número da planilha; o conversor calcula em `Decimal` e
+      centavos, e a paridade é conferida relendo o `.xlsx` pelo leitor oficial.
+  12. Testes de unidade do importador ficam em `tests/unit/importer/`.
+  13. O helper anti-SSRF existente (`link_checker`) não tinha checagem de credenciais, de tipo,
+      IP fixado nem tempo por fase: adaptador novo que reaproveita resolver e `USER_AGENT`.
+  14. Moeda diferente de BRL = ausente (sem conversão).
+  15. Título acima de 120 letras é encurtado na palavra com "…" (aviso); bairro acima de 120
+      fica vazio (aviso).
+  16. O `.xlsx` gerado leva a data de criação, então o SHA-256 dele muda a cada geração; o hash
+      do catálogo é o identificador estável do conteúdo.
+- **Alternativas descartadas:** gravar o feed direto no banco (dois validadores para manter);
+  sincronizar o feed periodicamente como a planilha Google (fica para quando houver demanda,
+  sobre esta mesma rota); importar temporada do feed (o VRSync não traz capacidade, tarifas por
+  período nem pacotes); classificar comodidades por palavra solta (marcaria "aceita pet" por
+  "Pet Area").
