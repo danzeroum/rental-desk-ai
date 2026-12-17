@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Armadilhas de comodidade: infraestrutura coletiva nunca vira política da unidade. -->
+<ListingDataFeed>
+  <Listings>
+    <Listing>
+      <ListingID>CM01</ListingID>
+      <Title>Infraestrutura do condomínio</Title>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>https://example.com/cm01</DetailViewUrl>
+      <Details>
+        <ListPrice currency="BRL">600000</ListPrice>
+        <Features>
+          <Feature>Party Room</Feature>
+          <Feature>Salão de Festas</Feature>
+          <Feature>Pet Area</Feature>
+          <Feature>Espaço Pet</Feature>
+          <Feature>Pet Place</Feature>
+          <Feature>Dog Park</Feature>
+          <Feature>Air Conditioning</Feature>
+          <Feature>Ar-condicionado</Feature>
+        </Features>
+      </Details>
+    </Listing>
+    <Listing>
+      <ListingID>CM02</ListingID>
+      <Title>Permissões e atributos explícitos</Title>
+      <TransactionType>For Rent</TransactionType>
+      <DetailViewUrl>https://example.com/cm02</DetailViewUrl>
+      <Details>
+        <RentalPrice currency="BRL" period="Monthly">2000</RentalPrice>
+        <Features>
+          <Feature>Aceita Animais</Feature>
+          <Feature>Permite Festas</Feature>
+          <Feature>  Piscina  </Feature>
+          <Feature>CHURRASQUEIRA</Feature>
+          <Feature>Mobiliado</Feature>
+          <Feature>Wi-Fi</Feature>
+          <Feature>Ar-condicionado nos quartos</Feature>
+        </Features>
+      </Details>
+    </Listing>
+  </Listings>
+</ListingDataFeed>

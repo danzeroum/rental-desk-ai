@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Feed VRSync fictício (domínio example.com, RFC 2606). Sem dado pessoal. -->
+<ListingDataFeed xmlns="http://www.vivareal.com/schemas/1.0/VRSync"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Header>
+    <Provider>CRM de Exemplo</Provider>
+    <Email>contato@example.com</Email>
+  </Header>
+  <Listings>
+    <Listing>
+      <ListingID>VD001</ListingID>
+      <Title><![CDATA[Apartamento 3 dormitórios frente ao mar]]></Title>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>https://example.com/imovel/vd001</DetailViewUrl>
+      <Media>
+        <Item medium="image" caption="Sala">https://example.com/fotos/vd001-1.jpg</Item>
+      </Media>
+      <Details>
+        <PropertyType>Residential / Apartment</PropertyType>
+        <Description><![CDATA[Ligue para o corretor (descrição nunca é importada).]]></Description>
+        <ListPrice currency="BRL">1.500.000,00</ListPrice>
+        <PropertyAdministrationFee currency="BRL">1.250,50</PropertyAdministrationFee>
+        <Iptu currency="BRL" period="Yearly">3600</Iptu>
+        <LivingArea unit="square metres">120</LivingArea>
+        <Bedrooms>3</Bedrooms>
+        <Suites>1</Suites>
+        <Bathrooms>2</Bathrooms>
+        <Garage type="Parking Space">2</Garage>
+        <Features>
+          <Feature>Pool</Feature>
+          <Feature>Party Room</Feature>
+          <Feature>Pet Area</Feature>
+          <Feature>Air Conditioning</Feature>
+        </Features>
+      </Details>
+      <Location displayAddress="Neighborhood">
+        <Country abbreviation="BR">Brasil</Country>
+        <State abbreviation="SP">São Paulo</State>
+        <City>Bertioga</City>
+        <Neighborhood>Riviera de São Lourenço</Neighborhood>
+        <Address>Rua Fictícia</Address>
+        <StreetNumber>100</StreetNumber>
+      </Location>
+      <ContactInfo>
+        <Name>Corretor de Exemplo</Name>
+        <Email>corretor@example.com</Email>
+      </ContactInfo>
+    </Listing>
+    <Listing>
+      <ListingID>la002</ListingID>
+      <Title>Casa térrea com quintal</Title>
+      <TransactionType>For Rent</TransactionType>
+      <Media>
+        <Item medium="video">https://example.com/videos/la002.mp4</Item>
+        <Item medium="image">https://example.com/fotos/la002-1.jpg</Item>
+      </Media>
+      <Details>
+        <PropertyType>Residential / Home</PropertyType>
+        <RentalPrice currency="BRL" period="Monthly">R$ 4.500,00</RentalPrice>
+        <Iptu currency="BRL" period="Monthly">150</Iptu>
+        <Bedrooms>2</Bedrooms>
+        <Bathrooms>1</Bathrooms>
+        <Features>
+          <Feature>Pets Allowed</Feature>
+          <Feature>BBQ</Feature>
+          <Feature>Furnished</Feature>
+        </Features>
+      </Details>
+      <Location>
+        <Neighborhood>Maitinga</Neighborhood>
+      </Location>
+    </Listing>
+    <Listing>
+      <ListingID>VL003</ListingID>
+      <Title>Sobrado em condomínio fechado</Title>
+      <TransactionType>Sale/Rent</TransactionType>
+      <DetailViewUrl>https://example.com/imovel/vl003</DetailViewUrl>
+      <Details>
+        <PropertyType>Residential / Condo</PropertyType>
+        <ListPrice currency="BRL">980000</ListPrice>
+        <RentalPrice currency="BRL">3500.00</RentalPrice>
+        <YearlyTax currency="BRL">1.200</YearlyTax>
+        <Bedrooms>4</Bedrooms>
+        <Garage>3</Garage>
+      </Details>
+      <Location>
+        <Neighborhood>Indaiá</Neighborhood>
+      </Location>
+    </Listing>
+  </Listings>
+</ListingDataFeed>

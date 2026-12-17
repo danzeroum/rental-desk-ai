@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE ListingDataFeed [ <!ENTITY xxe SYSTEM "file:///etc/passwd"> ]>
+<ListingDataFeed>
+  <Listings>
+    <Listing>
+      <ListingID>XX01</ListingID>
+      <Title>&xxe;</Title>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>https://example.com/xx01</DetailViewUrl>
+      <Details><ListPrice currency="BRL">100000</ListPrice></Details>
+    </Listing>
+  </Listings>
+</ListingDataFeed>

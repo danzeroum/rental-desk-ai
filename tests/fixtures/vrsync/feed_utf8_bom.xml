@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!-- Feed UTF-8 com BOM. Fictício. -->
+<ListingDataFeed>
+  <Listings>
+    <Listing>
+      <ListingID>WN01</ListingID>
+      <Title>Casa “pé na areia” – São Lourenço</Title>
+      <TransactionType>For Sale</TransactionType>
+      <DetailViewUrl>https://example.com/wn01</DetailViewUrl>
+      <Details><ListPrice currency="BRL">R$ 1.500,50</ListPrice></Details>
+      <Location><Neighborhood>São Lourenço – Módulo 08</Neighborhood></Location>
+    </Listing>
+  </Listings>
+</ListingDataFeed>
