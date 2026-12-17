@@ -5,6 +5,10 @@
 {% block content %}
 <header class="cabecalho"><div><p class="acima"><a href="/painel/dados">← Planilha</a></p><h1>A planilha tem erros</h1></div></header>
 <p class="aviso erro" role="alert">{{ icone_aviso("erro") }}<span><strong>Nada foi gravado.</strong> Corrija os pontos abaixo em <strong>{{ file_name }}</strong> e envie de novo.</span></p>
+{% if feed_summary %}
+<section class="cartao"><h2>Feed XML</h2>
+  <ul>{% for line in feed_summary %}<li>{{ line }}</li>{% endfor %}</ul></section>
+{% endif %}
 <section class="cartao"><h2>Erros (impedem a importação)</h2>
   <ul>{% for issue in report.errors %}<li>{{ issue.describe() }}</li>{% endfor %}</ul></section>
 {% if report.warnings %}

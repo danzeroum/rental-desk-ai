@@ -51,3 +51,20 @@ repassa o que estiver aqui.
 
 O painel lista os **erros** (precisam ser corrigidos; a planilha não entra) e os **avisos**
 (não impedem), com aba, linha e coluna. Nada vai ao ar antes da sua aprovação.
+
+## Importar do feed XML do seu CRM
+
+Se o seu CRM publica os imóveis para ZAP, VivaReal ou OLX, ele gera um **feed XML** (padrão
+VRSync, também chamado de CanalPro). Em **Importar de Feed XML**, envie o arquivo ou cole o link
+do feed. O painel monta a planilha para você e mostra a conferência antes de qualquer coisa ir ao
+ar.
+
+- Entram imóveis de **venda** e de **locação anual** com preço e link do anúncio.
+- Ficam de fora, com o motivo na conferência: temporada e diária (o feed não traz capacidade nem
+  tarifas), imóvel sem preço, sem link, com código repetido ou com código que a planilha não
+  aceita.
+- Comodidades só entram quando são **do imóvel** (piscina, churrasqueira, mobiliado) ou uma
+  permissão escrita (aceita animais, permite festas). Salão de festas ou espaço pet do condomínio
+  não viram "aceita pet" nem "permite festa".
+- Descrição e contato do anúncio não são importados.
+

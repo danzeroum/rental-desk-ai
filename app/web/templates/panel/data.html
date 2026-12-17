@@ -29,6 +29,17 @@
     <div class="acoes"><button>Enviar e conferir</button></div>
   </form>
 </section>
+<details class="cartao"><summary>Importar de Feed XML (VRSync / CanalPro)</summary>
+  <p class="dica">O XML que o seu CRM gera para ZAP, VivaReal e OLX. Entram imóveis de venda e de locação anual com preço e link
+    do anúncio; temporada fica de fora (o feed não traz capacidade nem tarifas). A planilha gerada entra como uma versão para
+    você conferir e aprovar, com o resumo do que ficou de fora e por quê.</p>
+  <form method="post" action="/painel/dados/feed-xml" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Arquivo XML <input type="file" name="arquivo_xml" accept=".xml,application/xml,text/xml"></label>
+    <label>ou link do feed <input name="link_feed" type="url" placeholder="https://..." autocomplete="off"></label>
+    <div class="acoes"><button>Importar e conferir</button></div>
+  </form>
+</details>
 <details class="cartao"{% if sheet %} open{% endif %}><summary>{% if sheet %}Planilha Google ligada{% else %}Usar Planilha Google em vez de arquivo{% endif %}</summary>
   {% if not service_email %}
   <p class="dica">A ligação com o Google ainda não foi configurada pelo operador. Use o envio do arquivo acima.</p>

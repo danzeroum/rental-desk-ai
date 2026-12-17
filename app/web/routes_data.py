@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import delete, select
 from starlette.datastructures import UploadFile
 
+from app.adapters.feed_fetch import FeedFetchError
 from app.core.audit import append_audit
 from app.core.config import TIMEZONE
 from app.core.logging import get_logger
@@ -26,6 +27,8 @@ from app.importer.service import (
     reject_snapshot,
     save_draft,
 )
+from app.importer.vrsync import VRSyncError
+from app.importer.vrsync_service import VRSyncImport, prepare_feed_import
 from app.importer.workbook import build_workbook
 from app.models import Block, DataSnapshot, Property, Rate, Tenant
 from app.models.enums import BlockSource, SnapshotStatus
@@ -103,6 +106,86 @@ async def upload(request: Request, ctx: ManagerCtx) -> Response:
             session, tenant_id=ctx.tenant_id, user_id=ctx.user_id, report=report,
             file_name=(file.filename or "planilha.xlsx")[:255],
         )  # fmt: skip
+    return redirect(f"/painel/dados/{snapshot.id}")
+
+
+# --- Feed XML VRSync / CanalPro (D118) ---------------------------------------------------
+
+FEED_FILE_NAME: Final = "feed-vrsync.xml"
+
+
+async def _feed_source(request: Request, form: Any) -> tuple[bytes, str, str]:
+    """Conteúdo do feed, nome para a versão e origem ("arquivo" ou "link")."""
+    max_bytes: int = request.app.state.settings.importer_max_feed_bytes
+    file, link = form.get("arquivo_xml"), str(form.get("link_feed", "")).strip()
+    if isinstance(file, UploadFile) and file.filename:
+        content = await file.read(max_bytes + 1)
+        if len(content) > max_bytes:
+            raise HTTPException(
+                status.HTTP_413_CONTENT_TOO_LARGE,
+                f"Feed maior que {max_bytes // (1024 * 1024)} MB.",
+            )
+        if not content:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "O arquivo XML está vazio.")
+        return content, file.filename[:255], "arquivo"
+    if link:
+        try:
+            return await request.app.state.feed_fetcher.fetch(link), FEED_FILE_NAME, "link"
+        except FeedFetchError as exc:
+            raise _feed_error(exc) from exc
+    raise HTTPException(status.HTTP_400_BAD_REQUEST, "Escolha o arquivo XML ou cole o link.")
+
+
+def _feed_error(exc: Exception) -> HTTPException:
+    return HTTPException(status.HTTP_400_BAD_REQUEST, f"Não importei o feed: {exc}.")
+
+
+def _feed_audit(result: VRSyncImport, origin: str, user_id: uuid.UUID) -> dict[str, Any]:
+    """Rastro da importação sem o link (pode levar token) e sem dado de imóvel."""
+    report = result.report
+    return {
+        "user_id": str(user_id), "origem": origin, "source_sha256": report.source_sha256,
+        "xlsx_sha256": report.xlsx_sha256, "catalog_hash": report.catalog_hash,
+        "lidos": report.total_listings_lidos, "validos": report.total_validos,
+        "excluidos": report.total_excluidos, "por_modalidade": report.por_modalidade,
+        "exclusoes": {reason: len(codes) for reason, codes in sorted(report.exclusoes.items())},
+    }  # fmt: skip
+
+
+@router.post("/dados/feed-xml")
+async def import_feed(request: Request, ctx: ManagerCtx) -> Response:
+    """Feed VRSync → `.xlsx` oficial → validação oficial → **rascunho** (nunca aprova)."""
+    form = await verify_csrf(request)
+    content, file_name, origin = await _feed_source(request, form)
+    settings = request.app.state.settings
+    try:
+        result = await prepare_feed_import(
+            content, today=_today(ctx), link_checker=request.app.state.link_checker,
+            max_properties=settings.importer_max_properties,
+            max_bytes=settings.importer_max_feed_bytes,
+        )  # fmt: skip
+    except VRSyncError as exc:
+        raise _feed_error(exc) from exc
+    if not result.ok:
+        return render(
+            request, "panel/data_errors.html",
+            {"report": result.validation, "file_name": file_name, "ctx": ctx,
+             "feed_summary": result.report.summary_lines()},
+            status_code=400,
+        )  # fmt: skip
+    async with ctx.db() as session:
+        snapshot = await save_draft(
+            session, tenant_id=ctx.tenant_id, user_id=ctx.user_id, report=result.validation,
+            file_name=file_name,
+        )  # fmt: skip
+        await append_audit(
+            session, tenant_id=ctx.tenant_id, event_type="vrsync_imported",
+            payload={"snapshot_id": str(snapshot.id), **_feed_audit(result, origin, ctx.user_id)},
+        )  # fmt: skip
+    log.info(
+        "vrsync_importado", origem=origin, lidos=result.report.total_listings_lidos,
+        validos=result.report.total_validos, excluidos=result.report.total_excluidos,
+    )  # fmt: skip
     return redirect(f"/painel/dados/{snapshot.id}")
 
 
