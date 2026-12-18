@@ -244,7 +244,8 @@ async def _content(source: CatalogSource, limits: Limits, fetcher: FeedFetcher) 
             return await fetcher.fetch(source.url or "")
         except FeedFetchError as exc:  # a mensagem do fetcher nunca leva o link
             raise ProvisionError(f"feed por link: {exc}") from None
-    assert source.path is not None  # noqa: S101 - caminho local conferido em detect_catalog
+    if source.path is None:  # pragma: no cover - detect_catalog sempre dá o caminho local
+        raise ProvisionError("catálogo sem arquivo")
     limit = MAX_FILE_BYTES if source.kind == SOURCE_XLSX else limits.max_feed_bytes
     if source.path.stat().st_size > limit:
         raise ProvisionError(f"{source.path.name}: passa de {limit // (1024 * 1024)} MB")

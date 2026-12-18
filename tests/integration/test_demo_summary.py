@@ -415,7 +415,7 @@ async def test_only_the_operator_sees_the_summary(
 
     for url in urls:
         anonymous = panel.get(url)
-        assert anonymous.status_code in {401, 302, 303}
+        assert anonymous.status_code == 303 and anonymous.headers["location"] == "/login"
         assert "imoveis_mais_mostrados" not in anonymous.text
     for email in (own_gestor, other_gestor):
         panel.login(email)
