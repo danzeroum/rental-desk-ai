@@ -42,6 +42,17 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Governança SaaS · Fase 1 (D121–D124) — 18/12/2026
+
+- **Etapa 1 (D121):**
+  - `app/domain/actor_mask.py`, reusada pelo D120;
+  - `app/domain/audit_integrity.py`, o loader `app/workers/audit_integrity.py` e a CLI
+    `verify-audit-chain`, com paridade com `audit_log_verify` testada;
+  - `scripts/test-restore.sh` e `make test-restore`, testado com um `docker` falso
+    (isolamento e `trap EXIT`);
+  - `tests/unit/test_module_boundaries.py`;
+  - `docs/governanca-operacional.md`.
+
 ## Dossiê LGPD & Governança por imobiliária (D120) — 18/12/2026
 
 - Rotas `/painel/dossie-lgpd` (+ `.json`, gestor) e `/operador/imobiliarias/<id>/dossie-lgpd`

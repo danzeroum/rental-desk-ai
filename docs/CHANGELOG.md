@@ -6,6 +6,14 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Governança Fase 1, Etapa 1 (D121):
+  - `python -m app.cli verify-audit-chain [--tenant-id] [--json]` recalcula a corrente do
+    `audit_log` fora do banco (saída 1 se quebrada);
+  - `make test-restore` restaura um backup real num Postgres descartável, confere migração,
+    tabelas e corrente, e mede RPO/RTO;
+  - máscara única de ator (`gestor`/`operador`/`sistema`);
+  - teste de fronteira do domínio;
+  - `docs/governanca-operacional.md`.
 - Dossiê LGPD & Governança por imobiliária (D120): `/painel/dossie-lgpd` (gestor) e
   `/operador/imobiliarias/<id>/dossie-lgpd` (operador), HTML imprimível em até 2 páginas A4 e
   JSON com `dossier_sha256`. Fatos do banco e da configuração (catálogo aprovado, pausa, aviso

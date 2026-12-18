@@ -3531,3 +3531,48 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   navegador basta); guardar o dossiê emitido no banco (o hash já permite conferir uma cópia
   contra o estado); despejar o `payload` da auditoria com máscara (lista fechada é mais segura
   que lista de bloqueio).
+
+## D121 · Governança Fase 1, Etapa 1: máscara única de ator, verificador da corrente fora do banco, restauração isolada e fronteira do domínio
+
+- **Problema:** a integridade do `audit_log` só era conferida dentro do Postgres
+  (`audit_log_verify`), sem diagnóstico para o operador; o exercício de restauração
+  (`make restore-drill`) roda no Postgres em uso; a pureza de `app/domain/` era só regra
+  escrita; e cada tela mostrava "quem fez" com seu próprio dicionário de papéis.
+- **Escolha:**
+  - **`app/domain/actor_mask.py`** é a única fonte do rótulo de ator: `gestor`, `operador`,
+    `sistema`. `corretor` vira `gestor` ("pessoa do lado da imobiliária"); valor
+    desconhecido, vazio ou não textual vira `sistema`. O Dossiê LGPD (D120) e o seu loader
+    passam a usá-la. **Divergência registrada:** a D120 mostrava `corretor` à parte; a
+    especificação desta fase pede exatamente três rótulos.
+  - **`app/domain/audit_integrity.py`** (puro) recalcula cada elo com a fórmula da migração
+    0001 (`sha256(prev || concat_ws('|', …))`). Os campos chegam já como o Postgres os escreve
+    em texto (`payload::text`, `to_char(... AT TIME ZONE 'UTC')`): o JSON canônico do `jsonb`
+    não é reimplementado em Python. Cada elo é comparado com o hash **guardado** do anterior,
+    na mesma ordem de checagem de `audit_log_verify` (seq → prev_hash → hash). Uma
+    adulteração aparece só no elo adulterado. `ChainVerifier` recebe um elo por vez (lotes de
+    1000 com `yield_per`).
+  - **CLI** `python -m app.cli verify-audit-chain [--tenant-id UUID] [--json]`: saída 0
+    íntegra, 1 quebrada. Diagnóstico com `ok`, `total_checked`, `tenants_checked` e
+    `broken_links[{tenant_id, seq, reason, actor}]`, sem payload. Com `--tenant-id` usa o
+    papel da aplicação (RLS); sem ele, `DATABASE_OPS_URL` (scheduler), como `create-tenant`.
+  - **`scripts/test-restore.sh` + `make test-restore`:**
+    - sobe um Postgres 16 descartável numa rede Docker `--internal`, com senhas aleatórias e
+      o mesmo `init-roles.sh`;
+    - restaura com o mesmo `restore-backup` da VPS (o `--swap` só no descartável) e o
+      volume `backups` montado só leitura;
+    - confere `alembic current` = head, as tabelas essenciais e `verify-audit-chain`;
+    - imprime RPO/RTO observados e destrói tudo no `trap EXIT`.
+    Frase do backup e chaves S3 vão por `-e NOME`, herdadas, fora da linha de comando.
+  - **`tests/unit/test_module_boundaries.py`** lê `app/domain/**/*.py` com `ast.parse` e
+    recusa imports de `app.web`, `app.workers`, `app.adapters`, `fastapi`, `starlette` e
+    `sqlalchemy`, também dentro de função e de `TYPE_CHECKING`. A allowlist de exceções
+    legadas está vazia (o levantamento não achou nenhuma). `app.core.config.TIMEZONE` e
+    `app.core.masking` continuam permitidos.
+  - **`docs/governanca-operacional.md`** (ligado ao runbook): monitor externo do `/health`,
+    custódia e rotação de todas as chaves do `.env.example` (mais a futura chave do
+    checkpoint Merkle), dois relógios de retenção, Game Day trimestral e matriz de gatilhos.
+- **Alternativas descartadas:**
+  - Chamar `audit_log_digest` do banco a partir da CLI: não provaria nada fora do banco.
+  - Reimplementar o texto canônico do `jsonb` em Python: frágil com números e Unicode.
+  - Testar a restauração no Postgres em uso com outro nome de banco: compartilha recursos e
+    credenciais de produção.

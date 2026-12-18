@@ -99,9 +99,11 @@
 | Arquivo | O que é (docstring) |
 |---|---|
 | `app/domain/access.py` | Motivo do acesso do suporte a dados de uma imobiliária (revisão LGPD, Risco-004). Puro. |
+| `app/domain/actor_mask.py` | Máscara única de quem fez uma ação (D121): só três rótulos, nunca nome nem e-mail. |
 | `app/domain/agenda.py` | Agenda de visitas (D085): cálculo de horários livres. Puro, sem I/O. |
 | `app/domain/app_catalog.py` | Catálogo no app móvel (D098), sem I/O: rótulo de preço, destaques e filtro da busca. |
 | `app/domain/app_rules.py` | Regras da equipe sobre conversas (D098, D100), sem I/O: quem vê, quem responde, janela de 24 h. |
+| `app/domain/audit_integrity.py` | Verificação da corrente de hash do `audit_log` fora do banco (D121). Puro: sem I/O. |
 | `app/domain/budget.py` | Escala do valor dito pelo cliente (D080). Puro, sem I/O. |
 | `app/domain/calendar_sync.py` | Agenda externa do corretor (D089): porta do motor de agendamento. Puro, sem I/O. |
 | `app/domain/callback.py` | Contato de retorno na passagem ao corretor (D083). Puro, sem I/O. |
@@ -251,6 +253,7 @@
 | `app/workers/agenda.py` | Agenda de visitas, serviço (D085, etapa 2): oferecer, segurar, confirmar, recusar, desmarcar |
 | `app/workers/app.py` | Montagem do processo `worker` a partir da configuração. |
 | `app/workers/app_push.py` | Push do app móvel (D098, D099): quem recebe e o que vai. |
+| `app/workers/audit_integrity.py` | Carregador do verificador da corrente do `audit_log` (D121). |
 | `app/workers/brokers.py` | Quem pode receber avisos ativos: corretores e gestores com WhatsApp e consentimento. |
 | `app/workers/calendar_sync.py` | Agenda externa dos corretores (D089): provedores, OAuth do Google e sincronização. |
 | `app/workers/calendars.py` | Sincronização de calendários iCal (RF26). |
@@ -477,6 +480,7 @@
 | Arquivo | Cobre |
 |---|---|
 | `tests/unit/domain/test_agenda.py` | Agenda de visitas (D085): cálculo de horários livres, oferta e validade do pré-agendamento. |
+| `tests/unit/domain/test_audit_integrity.py` | Verificador puro da corrente do audit_log (D121) e máscara única de ator. |
 | `tests/unit/domain/test_calendar_sync.py` | Agenda externa (D089), parte pura: evento sem dado pessoal, limite de novas ofertas e o |
 | `tests/unit/domain/test_callback.py` | Contato de retorno na passagem (D083): canais sem retorno pela conversa (site, Telegram). |
 | `tests/unit/domain/test_catalog_citation.py` | D060: visita/proposta citando um código do catálogo aprovado sem busca antes. |
@@ -555,6 +559,7 @@
 | `tests/unit/test_messages.py` | — |
 | `tests/unit/test_meta_errors.py` | — |
 | `tests/unit/test_midia_recebida.py` | D102: imagem recebida do cliente — leitura da foto do Telegram, download pela Bot API sem |
+| `tests/unit/test_module_boundaries.py` | Fronteira do pacote `app/domain/` (CLAUDE.md, D121): puro, sem I/O nem camada de fora. |
 | `tests/unit/test_navegacao.py` | D072: vocabulário do segmento, contagem do Início no menu e rótulos do modo suporte. |
 | `tests/unit/test_onboarding.py` | — |
 | `tests/unit/test_openai_compatible_llm.py` | D077: cliente openai_compatible (Maritaca) com transporte simulado: nada sai para a rede. |
@@ -571,6 +576,7 @@
 | `tests/unit/test_security.py` | — |
 | `tests/unit/test_simulation.py` | Regras puras do simulador comercial do operador. |
 | `tests/unit/test_telegram_adapter.py` | Adaptador do Telegram (D061): leitura do update, segredo do webhook, chats do piloto, |
+| `tests/unit/test_test_restore_script.py` | scripts/test-restore.sh (D121) com um `docker` falso: isolamento e limpeza no trap EXIT. |
 | `tests/unit/test_trace_domain.py` | Regras do rastreio sem banco (app/domain/trace.py). |
 | `tests/unit/test_transcriber.py` | — |
 | `tests/unit/test_visit_escalation.py` | Motivo dado ao corretor quando a equipe combina a visita (D089, ajustado na D090). |
@@ -593,6 +599,7 @@
 | `tests/integration/test_app_isolamento.py` | Isolamento entre imobiliárias em todas as rotas do app (RLS com FORCE) e tempo real (SSE). |
 | `tests/integration/test_app_passagens.py` | Passagens e conversa no app móvel (D098): papéis, assumir concorrente, envio idempotente por |
 | `tests/integration/test_app_rate_limit.py` | Limite de ritmo da API do app (pse-suite S-02, OWASP API4). |
+| `tests/integration/test_audit_integrity.py` | verify-audit-chain (D121): recálculo fora do banco igual a `audit_log_verify`, na CLI. |
 | `tests/integration/test_audit_log.py` | Trilha de auditoria: só inclusão, encadeada por hash, detecta adulteração. |
 | `tests/integration/test_bateria_jornadas.py` | Bateria do piloto, pilar 2: jornadas que atravessam camadas (app + painel + banco). |
 | `tests/integration/test_bateria_lgpd.py` | Bateria do piloto, pilar 4: prova de **zero PII** numa jornada inteira do app. |
@@ -721,6 +728,7 @@
 | `make check-isolation` | Auditoria de isolamento entre imobiliárias (RLS) com o papel da aplicação |
 | `make check-piloto` | Conferência antes do piloto: migrações, configuração, marca, app móvel (push, SSE, RLS) e a imobiliária (SLUG=rita-imoveis) |
 | `make restore-drill` | Exercício de restauração (RTO): restaura o último backup num banco à parte, confere e apaga |
+| `make test-restore` | Restauração isolada (D121): Postgres descartável, alembic, tabelas e verify-audit-chain; RPO/RTO (FILE=latest\|remote\|/caminho) |
 | `make dev` | Instala as dependências locais (uv) |
 | `make fmt` | Formata o código |
 | `make lint` | ruff + mypy + shellcheck |

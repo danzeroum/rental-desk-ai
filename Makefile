@@ -18,7 +18,7 @@ help: ## Lista os comandos
 	@deploy/gen-env.sh .env
 
 # --- Sistema -----------------------------------------------------------------
-.PHONY: up down logs ps migrate operator tenant provision-demo reset-totp seed-demo template backup restore restore-drill check-isolation check-piloto
+.PHONY: up down logs ps migrate operator tenant provision-demo reset-totp seed-demo template backup restore restore-drill test-restore check-isolation check-piloto
 up: .env ## Sobe tudo (gera .env com segredos na primeira vez)
 	$(COMPOSE) up -d --build --wait
 
@@ -79,6 +79,9 @@ check-piloto: ## Conferência antes do piloto: migrações, configuração, marc
 
 restore-drill: ## Exercício de restauração (RTO): restaura o último backup num banco à parte, confere e apaga
 	$(COMPOSE) exec -T backup restore-backup "$(or $(FILE),latest)"
+
+test-restore: ## Restauração isolada (D121): Postgres descartável, alembic, tabelas e verify-audit-chain; RPO/RTO (FILE=latest|remote|/caminho)
+	FILE="$(or $(FILE),latest)" bash scripts/test-restore.sh
 
 # --- Desenvolvimento ----------------------------------------------------------
 .PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa golden golden-live shellcheck security load app-smoke pse-install pse-check

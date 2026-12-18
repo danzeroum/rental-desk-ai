@@ -26,6 +26,7 @@ from datetime import datetime
 from typing import Any, Final
 
 from app.core.config import TIMEZONE
+from app.domain.actor_mask import mask_actor
 from app.domain.modality import LABELS as MODALITY_LABELS
 from app.domain.modality import ORDER as MODALITY_ORDER
 
@@ -159,13 +160,6 @@ SOURCE_LABELS: Final = {
     "upload": "planilha enviada no painel",
     "google_sheet": "planilha Google sincronizada",
 }
-ROLE_LABELS: Final = {
-    "gestor": "gestor",
-    "corretor": "corretor",
-    "operador": "operador",
-    "sistema": "sistema",
-}
-
 FORBIDDEN_PATTERNS: Final = (
     r"certificado pela anpd",
     r"iso 27001",
@@ -400,7 +394,7 @@ def summarize_event(event: RawEvent) -> dict[str, str] | None:
     return {
         "data_hora": local(event.created_at),
         "evento": label,
-        "papel": ROLE_LABELS.get(event.actor_role, "sistema"),
+        "papel": mask_actor(event.actor_role),
         "resumo": summary(event.payload, event.snapshot_hash),
     }
 
@@ -445,7 +439,7 @@ def _catalog(facts: DossierFacts) -> dict[str, Any]:
         "versao": catalog.version,
         "catalog_hash": catalog.content_hash,
         "aprovado_em": local(catalog.approved_at),
-        "aprovado_por_papel": ROLE_LABELS.get(catalog.approver_role, "sistema"),
+        "aprovado_por_papel": mask_actor(catalog.approver_role),
         "origem": SOURCE_LABELS.get(catalog.source, catalog.source),
         "imoveis_por_modalidade": {
             MODALITY_LABELS[m]: int(catalog.counts.get(m.value, 0)) for m in MODALITY_ORDER

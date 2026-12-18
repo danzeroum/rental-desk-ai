@@ -12,9 +12,15 @@
         --catalog imoveis.xlsx|feed.xml|https://... [--profile perfil.json] [--name "..."] \
         [--modalities venda,locacao_anual] [--demo-days 7] [--demo-mode cliente] \
         [--demo-limit 200] [--dry-run] [--json]
+    python -m app.cli verify-audit-chain [--tenant-id UUID] [--json]   # saída 0 íntegra, 1 quebrada
 
 `create-tenant` e `seed-demo` precisam de `DATABASE_OPS_URL` (só no contêiner do scheduler):
 inserir imobiliária é tarefa global do operador, fora do caminho de requisição.
+
+`verify-audit-chain` recalcula fora do banco a corrente de hash do `audit_log` (D121). Sem
+`--tenant-id` confere todas as imobiliárias e precisa de `DATABASE_OPS_URL`; com ele, basta o
+papel da aplicação (RLS da imobiliária). Não imprime payload nem pessoa: só `seq`, motivo e
+o rótulo do ator (gestor, operador ou sistema).
 
 `create-operator` cria (ou promove) o usuário operador e imprime o link de convite,
 válido por 72 h — também enviado por e-mail quando há SMTP. `reset-totp` apaga o
@@ -29,6 +35,7 @@ import asyncio
 import json
 import os
 import sys
+import uuid
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -59,6 +66,7 @@ from app.demo import (
     seed_listing_demo,
 )
 from app.domain import test_drive as td
+from app.domain.audit_integrity import ChainReport
 from app.domain.institutional import (
     INFO_TOPICS,
     MAX_FIELD,
@@ -71,6 +79,7 @@ from app.importer.convert import Mode
 from app.models import AppUser, Tenant
 from app.onboarding import OnboardingError, create_tenant
 from app.web.auth import AuthService
+from app.workers import audit_integrity
 from app.workers.subject_rights import replay_erasures
 
 
@@ -168,6 +177,11 @@ def _parser() -> argparse.ArgumentParser:
         profile.add_argument(f"--{topic.field.replace('_', '-')}", help=topic.label)
     totp = commands.add_parser("reset-totp", help="apaga o autenticador de um usuário")
     totp.add_argument("--email", required=True)
+    chain = commands.add_parser(
+        "verify-audit-chain", help="confere a corrente de hash do audit_log (saída 1 se quebrada)"
+    )
+    chain.add_argument("--tenant-id", type=uuid.UUID, default=None, help="só esta imobiliária")
+    chain.add_argument("--json", action="store_true", help="diagnóstico em JSON")
     _provision_parser(commands)
     return parser
 
@@ -448,9 +462,52 @@ async def _run(args: argparse.Namespace) -> str:
         return "Autenticador apagado; no próximo login a pessoa cadastra um novo."
 
 
+async def verify_audit_chain(tenant_id: uuid.UUID | None) -> ChainReport:
+    """Com `--tenant-id`, sessão RLS da imobiliária; sem ele, papel de operações (todas)."""
+    settings = get_settings()
+    if tenant_id is not None:
+        engine = create_engine(settings)
+        try:
+            async with tenant_session(scoped_session_factory(engine), tenant_id) as session:
+                return await audit_integrity.verify(session, [tenant_id])
+        finally:
+            await engine.dispose()
+    if settings.database_ops_url is None:
+        raise CliError("sem --tenant-id, rode no contêiner do scheduler (DATABASE_OPS_URL)")
+    ops = create_async_engine(async_url(str(settings.database_ops_url)), poolclass=NullPool)
+    try:
+        async with async_sessionmaker(ops)() as session, session.begin():
+            return await audit_integrity.verify(session, await audit_integrity.tenant_ids(session))
+    finally:
+        await ops.dispose()
+
+
+def chain_output(report: ChainReport, *, as_json: bool) -> str:
+    if as_json:
+        return json.dumps(report.as_dict(), ensure_ascii=False, indent=2)
+    head = (
+        f"Corrente {'íntegra' if report.ok else 'QUEBRADA'}: {report.total_checked} evento(s) "
+        f"em {report.tenants_checked} imobiliária(s) conferido(s)."
+    )
+    lines = [
+        f"  imobiliária {b.tenant_id} seq {b.seq}: {b.reason} (ator: {b.actor})"
+        for b in report.broken_links
+    ]
+    return "\n".join([head, *lines])
+
+
+def _verify_chain_main(args: argparse.Namespace) -> int:
+    configure_logging("WARNING")
+    report = asyncio.run(verify_audit_chain(args.tenant_id))
+    print(chain_output(report, as_json=args.json))  # noqa: T201 - saída do comando
+    return 0 if report.ok else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.command == "verify-audit-chain":
+            return _verify_chain_main(args)
         print(asyncio.run(_run(args)))  # noqa: T201 - saída do comando
     except CliError as exc:
         print(f"ERRO: {exc}", file=sys.stderr)  # noqa: T201

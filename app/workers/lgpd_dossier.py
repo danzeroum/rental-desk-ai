@@ -24,6 +24,7 @@ from app.core.config import (
     TranscriberProvider,
     WhatsAppProvider,
 )
+from app.domain import actor_mask
 from app.domain import lgpd_dossier as dossier
 from app.domain.institutional import profile_from
 from app.models import (
@@ -45,7 +46,7 @@ from app.workers.test_drive import PURGE_EVERY_SECONDS
 PROFILE_KEYS: Final = ("creci", "service_region", "office_address")
 """Só o que o dossiê mostra do perfil institucional (o telefone da imobiliária fica fora)."""
 ACTOR_KEYS: Final = ("user_id", "approved_by", "by")
-SYSTEM: Final = "sistema"
+SYSTEM: Final = actor_mask.SISTEMA
 
 
 def _host(url: str) -> str:
@@ -160,12 +161,14 @@ async def _tenant_facts(session: AsyncSession, tenant: Tenant) -> dossier.Tenant
     )  # fmt: skip
 
 
-async def _roles(session: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUID, str]:
-    """Papel de cada pessoa (operador, gestor ou corretor), sem nome nem e-mail."""
+async def actor_labels(
+    session: AsyncSession, ids: set[uuid.UUID]
+) -> dict[uuid.UUID, actor_mask.ActorLabel]:
+    """Rótulo mascarado de cada pessoa (`actor_mask`, D121), sem nome nem e-mail."""
     if not ids:
         return {}
     roles = {
-        row.user_id: str(row.role)
+        row.user_id: actor_mask.mask_actor(str(row.role))
         for row in await session.execute(
             select(TenantMember.user_id, TenantMember.role).where(TenantMember.user_id.in_(ids))
         )
@@ -173,7 +176,7 @@ async def _roles(session: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUID, 
     operators = await session.scalars(
         select(AppUser.id).where(AppUser.id.in_(ids), AppUser.is_operator)
     )
-    roles.update(dict.fromkeys(operators, "operador"))
+    roles.update(dict.fromkeys(operators, actor_mask.OPERADOR))
     return roles
 
 
@@ -197,7 +200,7 @@ async def _catalog(session: AsyncSession, tenant: Tenant) -> dossier.CatalogFact
         select(func.count()).select_from(Property).where(Property.snapshot_id == snapshot.id)
     )
     approver = snapshot.approved_by
-    roles = await _roles(session, {approver} if approver else set())
+    roles = await actor_labels(session, {approver} if approver else set())
     return dossier.CatalogFacts(
         version=snapshot.version, content_hash=snapshot.content_hash,
         approved_at=snapshot.approved_at, source=snapshot.source,
@@ -266,7 +269,7 @@ async def _subject(session: AsyncSession) -> dossier.SubjectFacts:
     return dossier.SubjectFacts(erasures, last_erasure, runs, last_run)
 
 
-def _actor(payload: Mapping[str, Any]) -> uuid.UUID | None:
+def actor_id(payload: Mapping[str, Any]) -> uuid.UUID | None:
     for key in ACTOR_KEYS:
         try:
             return uuid.UUID(str(payload.get(key)))
@@ -285,13 +288,13 @@ async def _events(session: AsyncSession) -> tuple[dossier.RawEvent, ...]:
             .limit(dossier.MAX_EVENTS)
         )
     )
-    actors = {_actor(row.payload) for row in rows} - {None}
-    roles = await _roles(session, {a for a in actors if a is not None})
+    actors = {actor_id(row.payload) for row in rows} - {None}
+    roles = await actor_labels(session, {a for a in actors if a is not None})
     return tuple(_raw(row, roles) for row in rows)
 
 
 def _raw(row: AuditLog, roles: Mapping[uuid.UUID, str]) -> dossier.RawEvent:
-    actor = _actor(row.payload)
+    actor = actor_id(row.payload)
     return dossier.RawEvent(
         event_type=row.event_type, created_at=row.created_at, payload=row.payload,
         snapshot_hash=row.snapshot_hash, actor_role=roles.get(actor, SYSTEM) if actor else SYSTEM,
