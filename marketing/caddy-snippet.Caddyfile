@@ -1,0 +1,61 @@
+# Landing comercial do Assistente Certo em HOST/SUBDOMÍNIO DEDICADO (ex.: site.seudominio.com.br).
+#
+# Por que um host próprio: cookies, sessão e cache do produto (/painel, /operador, /demo,
+# /privacidade) ficam no {$DOMAIN} do deploy/Caddyfile e nunca são compartilhados com a landing.
+# Este bloco só serve arquivos estáticos de marketing/site/; não fala com o app.
+#
+# Como ligar (passo a passo em marketing/README.md):
+#   1. Monte a pasta no contêiner do Caddy:  - ./marketing/site:/srv/marketing/site:ro
+#      e este arquivo:                        - ./marketing/caddy-snippet.Caddyfile:/etc/caddy/marketing.Caddyfile:ro
+#   2. No fim do deploy/Caddyfile:            import /etc/caddy/marketing.Caddyfile
+#   3. Defina MARKETING_HOST no ambiente do Caddy e aponte o DNS do subdomínio para a VPS.
+# Cabeçalhos de segurança iguais aos de deploy/Caddyfile:28-35; log com IP encurtado como em :72-89.
+
+{$MARKETING_HOST:site.example.com} {
+	root * {$MARKETING_ROOT:/srv/marketing/site}
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# REMOVER NO LANÇAMENTO PÚBLICO (junto com o <meta name="robots"> do index.html).
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	# Cache: HTML (e o CSS/JS sem hash no nome) revalida sempre, para mudanças aparecerem na hora.
+	@pagina path / /index.html *.html /styles.css /config.js
+	header @pagina Cache-Control "no-cache"
+
+	# Assets com 30 dias e immutable. Ao trocar uma imagem, troque também o NOME do arquivo
+	# (ex.: og-card-v2.png) e a referência no index.html.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=2592000, immutable"
+
+	# Rotas do produto não existem neste host: 404 seco, nunca redirect nem proxy para o app.
+	@produto path /painel /painel/* /operador /operador/* /demo /demo/* /privacidade /privacidade/* /login /api/*
+	respond @produto 404
+
+	# /assets/og-card.png sai direto com 200 OK pelo file_server: neste bloco não há redir,
+	# basic_auth, forward_auth nem reverse_proxy (o robô do WhatsApp não segue login nem
+	# aceita redirecionamento para a imagem da prévia).
+	file_server
+
+	log {
+		output file /data/logs/marketing-acesso.log {
+			roll_size 1MiB
+			roll_keep 60
+			roll_keep_for 720h
+		}
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip ip_mask 16 32
+				request>client_ip ip_mask 16 32
+			}
+		}
+	}
+}

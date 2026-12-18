@@ -1,0 +1,90 @@
+# Kit Comercial do Assistente Certo
+
+Material de venda estático, isolado do produto: nada aqui é importado pelo app, pelos testes ou
+pelo CI. Toda frase pública tem lastro em [`CAPACIDADES.md`](CAPACIDADES.md).
+
+| Arquivo | Para quê |
+|---|---|
+| `CAPACIDADES.md` | Matriz `Promessa → Fonte no código/SPEC` e termos proibidos. Comece por aqui antes de mudar qualquer texto. |
+| `site/index.html`, `site/styles.css`, `site/config.js` | Landing estática (sem build, sem CDN, fonte do sistema). |
+| `site/assets/` | `og-card.png` (1200×630, prévia do WhatsApp), favicons e símbolo copiados de `app/web/static/marca/`. |
+| `playbooks/roteiro-abordagem-e-call.md` | Mensagens de abordagem, call de 15 min e roteiro do vídeo de 60–90 s. |
+| `one-pager/assistente-certo-one-pager.html` | Folha A4 para imprimir ou salvar em PDF. |
+| `caddy-snippet.Caddyfile` | Bloco Caddy para servir a landing num subdomínio próprio. |
+
+## Abrir localmente
+
+```bash
+python3 -m http.server 8080 --directory marketing
+```
+
+Landing: `http://localhost:8080/site/` · One-pager: `http://localhost:8080/one-pager/assistente-certo-one-pager.html` (no Chrome, `Ctrl+P`).
+
+## Publicar no subdomínio dedicado
+
+1. Crie o registro DNS do subdomínio (ex.: `site.seudominio.com.br`) apontando para a VPS.
+2. No `deploy/docker-compose.yml`, serviço `caddy`, acrescente os dois volumes e a variável:
+   ```yaml
+   environment:
+     MARKETING_HOST: site.seudominio.com.br
+   volumes:
+     - ./marketing/site:/srv/marketing/site:ro
+     - ./marketing/caddy-snippet.Caddyfile:/etc/caddy/marketing.Caddyfile:ro
+   ```
+3. No fim do `deploy/Caddyfile`, acrescente `import /etc/caddy/marketing.Caddyfile`.
+4. Recarregue o Caddy (`make up`). O certificado HTTPS do subdomínio sai sozinho.
+
+Os passos 2 e 3 mexem em `deploy/` e ficam para um PR de deploy separado: este kit não altera o
+produto. A landing não compartilha cookie, sessão nem cache com `/painel`, `/operador`, `/demo` e
+`/privacidade`; essas rotas dão 404 no host da landing.
+
+## Checklist de lançamento
+
+Marque tudo antes do primeiro disparo.
+
+- [ ] **1. Domínio, WhatsApp e demo.**
+  - [ ] `site/config.js`: `SITE_ORIGIN`, `WHATSAPP_NUMBER` (só dígitos, com 55 e DDD), `WHATSAPP_PREFILL`, `DEMO_URL`.
+  - [ ] `site/index.html`, no `<head>`: troque **todas** as ocorrências de `https://SEU-SUBDOMINIO.example.com` (`canonical`, `og:url`, `og:image`, `og:image:secure_url`, `twitter:image`). O robô do WhatsApp não executa JavaScript, então o `config.js` não altera essas tags.
+    ```bash
+    grep -rn 'SEU-SUBDOMINIO\|5500000000000' marketing/site
+    ```
+    Deve voltar vazio depois da troca (o `href` de reserva `wa.me/5500000000000` no HTML também, se quiser que o link funcione sem JavaScript).
+  - [ ] `one-pager/`: troque `{Seu nome}`, `{+55 DDD número}` e `{e-mail comercial}`.
+- [ ] **2. Prints e resumo do Dia 2 (D119).**
+  - [ ] Substitua os placeholders do bloco "Veja na prática" (vídeo + prints 1, 2 e 3) por imagens reais em `site/assets/` (PNG ou WebP, ≤ 200 KB cada, com `width`/`height` e `alt`). Use só imobiliária com autorização ou dados fictícios; nenhum nome ou telefone de cliente real.
+  - [ ] **[DEPENDE DO MERGE/DEPLOY DO DIA 2 / D119]** O resumo objetivo pós-test-drive (C32 em `CAPACIDADES.md`) só pode ficar no ar se o D119 já estiver em produção. Confira com:
+    ```bash
+    grep -n '^## D119' docs/DECISIONS.md
+    ```
+    Se não estiver, retire os trechos marcados (passo 3 da landing, print 3, passo 3 e caixa "Resumo do seu teste" do one-pager, bloco 9:00–12:00 da call e 58–75 s do vídeo, que já têm alternativa no playbook):
+    ```bash
+    grep -rn 'D119' marketing/site marketing/one-pager marketing/playbooks
+    ```
+    Sem o print 3, a galeria fica com 2 prints: troque `repeat(3, 1fr)` por `repeat(2, 1fr)` em `.galeria` (`site/styles.css`).
+- [ ] **3. One-pager em 1 página A4.** No Chrome, abra o one-pager, `Ctrl+P` → Destino "Salvar como PDF", Papel A4, Margens "Padrão", **"Gráficos de plano de fundo" marcado**. A prévia deve mostrar **1 página**. Depois de trocar os `{…}`, confira de novo: nomes longos podem quebrar linha.
+- [ ] **4. Teste real da prévia no WhatsApp (obrigatório antes de qualquer disparo).** Publicado o site, mande o link da landing para o seu próprio WhatsApp (ou "Mensagem para mim") e confira no celular:
+  - o card `og-card.png` aparece, sem corte, com título e subtítulo legíveis;
+  - `curl -sI https://SEU-SUBDOMINIO/assets/og-card.png` responde `HTTP/2 200` direto, `content-type: image/png`, sem `location:`;
+  - se a prévia não aparecer ou vier antiga, o WhatsApp guarda cache por URL: teste com `https://SEU-SUBDOMINIO/?v=2`. Se trocar a imagem, mude o nome do arquivo (ex.: `og-card-v2.png`), porque `/assets/*` tem cache de 30 dias `immutable`.
+- [ ] **5. Remover o `noindex` na virada para o público** (só quando quiser aparecer no Google):
+  - `site/index.html`: apague a linha `<meta name="robots" content="noindex, nofollow">` (marcada com `<!-- REMOVER NO LANÇAMENTO PÚBLICO -->`);
+  - `caddy-snippet.Caddyfile`: apague a linha `X-Robots-Tag "noindex, nofollow"` (com o mesmo comentário) e recarregue o Caddy;
+  - confira: `curl -sI https://SEU-SUBDOMINIO/ | grep -i x-robots` deve voltar vazio.
+  - O one-pager continua com `noindex`: ele não é servido pelo subdomínio.
+
+## Regras para mudar o texto
+
+1. Frase nova só entra se ganhar uma linha em `CAPACIDADES.md` com `arquivo:linha`.
+2. Rode o portão de termos proibidos (deve voltar sem nenhuma linha):
+   ```bash
+   grep -rniE 'widget|sincroniza|pagamento autom|stripe|asaas|bidirecional|conex[aã]o direta|temporada via xml' marketing/site marketing/one-pager marketing/playbooks
+   ```
+3. CRM: sempre "por arquivo (`.xlsx`/`.xml`) ou link do feed XML VRSync/CanalPro". Nunca integração nativa.
+4. Nada de CDN, webfont ou build: HTML, CSS e JS à mão, fonte `system-ui`.
+
+## Como o `og-card.png` foi feito
+
+PNG 1200×630 (≈ 20 KB, 64 cores) desenhado a partir do símbolo `app/web/static/marca/simbolo-escuro-1024.png`
+e da paleta do painel (`app/web/static/painel.css`: navy `#131b2c`, terracota `#e8772f`/`#bd4e1c`,
+texto `#eeebe5`). Título em 76 px e subtítulo em 34 px no canvas de 1200 px, conferidos numa redução
+para 360×189 (largura da prévia no celular).
