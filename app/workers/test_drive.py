@@ -25,7 +25,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Final
+from typing import Any, Final
 
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
@@ -36,10 +36,12 @@ from app.core.audit import append_audit
 from app.core.logging import get_logger
 from app.core.rls import global_session, tenant_session, token_session
 from app.core.security import hash_token, new_token
+from app.domain import demo_summary as ds
 from app.domain import simulation as sim
 from app.domain import test_drive as td
 from app.models import Contact, Conversation, DemoLink, DemoVisitor, Tenant
 from app.models.enums import MessageKind
+from app.workers.demo_summary import collect
 from app.workers.ingest import ingest_for_tenant
 from app.workers.live_simulator import SimulatorState, read_conversation
 from app.workers.media_purge import delete_files, media_keys
@@ -84,6 +86,24 @@ class LinkRow:
     @property
     def mode_label(self) -> str:
         return td.MODE_LABELS[td.Mode(self.link.mode)]
+
+
+@dataclass(frozen=True)
+class SummaryView:
+    origin: str
+    status: td.LinkStatus
+    summary: dict[str, Any] | None
+    frozen: dict[str, Any] | None
+
+    def to_json(self) -> dict[str, Any]:
+        """A exportação: origem, situação e, se congelado, quando e por quê."""
+        return {
+            "origem": self.origin,
+            "situacao": self.status.value,
+            "congelado_em": (self.frozen or {}).get("congelado_em"),
+            "encerramento": (self.frozen or {}).get("encerramento"),
+            "resumo": self.summary,
+        }
 
 
 @dataclass(frozen=True)
@@ -188,6 +208,32 @@ class TestDriveService:
         log.info("test_drive_link_revogado", link_id=str(link_id))
         return await self.purge(tenant_id, link_id, reason="revogado", user_id=operator_id)
 
+    async def summary(self, operator_id: uuid.UUID, link_id: uuid.UUID) -> SummaryView:
+        """Resumo executivo (D119): congelado, se houver; ao vivo, enquanto as conversas
+        existem; senão (link expurgado antes da 0027 ou do kit antigo), indisponível."""
+        now = self.clock()
+        async with global_session(self.sessions, user_id=operator_id) as session:
+            link = await session.get(DemoLink, link_id)
+            if link is None:
+                raise TestDriveError("Link não encontrado.")
+            tenant_id, status = link.tenant_id, _status(link, now)
+            frozen, purged = link.summary_snapshot, link.purged_at is not None
+        if frozen is not None:
+            return SummaryView(ds.ORIGIN_FROZEN, status, frozen["resumo"], frozen)
+        if purged or tenant_id is None:
+            return SummaryView(ds.ORIGIN_LEGACY, status, None, None)
+        async with tenant_session(self.sessions, tenant_id, user_id=operator_id) as session:
+            link = await session.get(DemoLink, link_id)
+            tenant = await session.get(Tenant, tenant_id)
+            if link is None or tenant is None:  # pragma: no cover - lido acima
+                raise TestDriveError("Link não encontrado.")
+            if link.summary_snapshot is not None:  # congelou entre as duas leituras
+                frozen = link.summary_snapshot
+                return SummaryView(ds.ORIGIN_FROZEN, status, frozen["resumo"], frozen)
+            return SummaryView(
+                ds.ORIGIN_LIVE, status, ds.summarize(await collect(session, link, tenant)), None
+            )
+
     # --- Expurgo ---------------------------------------------------------------------------
 
     async def purge(
@@ -201,6 +247,7 @@ class TestDriveService:
             link = await session.get(DemoLink, link_id, with_for_update=True)
             if link is None:
                 raise TestDriveError("Link não encontrado.")
+            await self._freeze_summary(session, link, reason)
             phones = list(
                 await session.scalars(
                     select(DemoVisitor.phone_e164).where(DemoVisitor.link_id == link_id)
@@ -231,6 +278,21 @@ class TestDriveService:
         await delete_files(self.storage, tenant_id, keys)
         log.info("test_drive_expurgado", link_id=str(link_id), motivo=reason, contatos=contacts)
         return PurgeResult(contacts, removed)
+
+    async def _freeze_summary(self, session: AsyncSession, link: DemoLink, reason: str) -> None:
+        """Na transação do expurgo e antes dos DELETEs: o resumo ao vivo vira retrato (D119).
+        Uma vez só: link já congelado, ou já expurgado (dados apagados), não é recalculado."""
+        if link.summary_snapshot is not None or link.purged_at is not None:
+            return
+        tenant = await session.get(Tenant, link.tenant_id)
+        if tenant is None:  # pragma: no cover - FK de demo_link.tenant_id
+            raise TestDriveError("Imobiliária do link não encontrada.")
+        link.summary_snapshot = {
+            "resumo": ds.summarize(await collect(session, link, tenant)),
+            "congelado_em": self.clock().isoformat(),
+            "encerramento": reason,
+        }
+        await session.flush()
 
     async def purge_expired(self, ops_engine: AsyncEngine) -> int:
         """Scheduler, a cada 5 min: links vencidos (ou revogados) ainda não expurgados."""

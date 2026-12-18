@@ -1,0 +1,79 @@
+{% extends "operator/_layout.html" %}
+{#- Resumo executivo do link de test-drive (D119). Só números, códigos e títulos de imóvel do
+    catálogo aprovado: nenhum telefone, nome, e-mail, texto de conversa, endereço ou CEP. -#}
+{% from "_icones.html" import icone_aviso %}
+{% set atual = "links" %}
+{% set r = view.summary %}
+{% block title %}Resumo do test-drive{% endblock %}
+{% block content %}
+<div class="resumo-executivo">
+<header class="cabecalho"><div>
+  <p class="nao-imprimir"><a href="/operador/demo">← Test-drive por link</a></p>
+  <h1>Resumo do test-drive{% if r %}: {{ r.imobiliaria }}{% endif %}</h1>
+  <p class="dica">{{ origins[view.origin] }}</p>
+  <p>Situação do link: <span class="selo sem-ponto">{{ status_label }}</span>
+    {% if view.frozen %} · congelado em {{ fmt(parse(view.frozen.congelado_em), "%d/%m/%Y %H:%M") }} ({{ view.frozen.encerramento }}){% endif %}</p>
+</div></header>
+<p class="acoes nao-imprimir">
+  <button type="button" class="secundario" data-imprimir hidden>Imprimir / Salvar PDF</button>
+  <a class="botao secundario" href="/operador/demo/{{ link_id }}/resumo.json" download>Baixar JSON</a>
+</p>
+{% if not r %}
+<p class="aviso" role="status">{{ icone_aviso("info") }}<span>Resumo indisponível para este link: ele foi encerrado antes de o
+  produto guardar resumos, e as conversas já tinham sido apagadas. Nada foi estimado.</span></p>
+{% else %}
+<section class="cartao" aria-labelledby="t-link">
+  <h2 id="t-link">Link</h2>
+  <dl class="resumo-numeros">
+    <div><dt>Modo</dt><dd>{{ modes.get(r.link.modo, r.link.modo) }}</dd></div>
+    <div><dt>Criado em</dt><dd>{{ fmt(parse(r.link.criado_em), "%d/%m %H:%M") }}</dd></div>
+    <div><dt>Vence em</dt><dd>{{ fmt(parse(r.link.vence_em), "%d/%m %H:%M") }}</dd></div>
+  </dl>
+</section>
+<section class="cartao" aria-labelledby="t-uso">
+  <h2 id="t-uso">Uso</h2>
+  <dl class="resumo-numeros">
+    <div><dt>Visitantes (sessões)</dt><dd>{{ r.sessoes.visitantes }}</dd></div>
+    <div><dt>Aberturas do link</dt><dd>{{ r.sessoes.aberturas }}</dd></div>
+    <div><dt>Mensagens recebidas</dt><dd>{{ r.mensagens.recebidas }}</dd></div>
+    <div><dt>Respostas do assistente</dt><dd>{{ r.mensagens.respondidas }}</dd></div>
+    <div><dt>Cota usada</dt><dd>{{ r.mensagens.cota_usada }} de {{ r.mensagens.cota_total }} ({{ r.mensagens.uso_percentual }}%)</dd></div>
+    <div><dt>Conversas</dt><dd>{{ r.conversas.total }}</dd></div>
+    <div><dt>Começaram fora do horário dos corretores</dt><dd>{{ r.conversas.fora_do_horario }}</dd></div>
+  </dl>
+</section>
+<section class="cartao" aria-labelledby="t-mod">
+  <h2 id="t-mod">Modalidades pedidas (respostas)</h2>
+  {% if r.modalidades %}
+  <dl class="resumo-numeros">
+    {% for key, n in r.modalidades.items() %}<div><dt>{{ modality_labels.get(key, key) }}</dt><dd>{{ n }}</dd></div>{% endfor %}
+  </dl>
+  {% else %}<p>Nenhuma.</p>{% endif %}
+</section>
+<section class="cartao" aria-labelledby="t-imoveis">
+  <h2 id="t-imoveis">Imóveis mais mostrados</h2>
+  {% if r.imoveis_mais_mostrados %}
+  <div class="tabela"><table class="responsiva">
+    <thead><tr><th>Código</th><th>Título</th><th>Vezes</th></tr></thead>
+    <tbody>{% for p in r.imoveis_mais_mostrados %}
+      <tr><td data-rotulo="Código">{{ p.codigo }}</td><td data-rotulo="Título">{{ p.titulo_curto }}</td><td data-rotulo="Vezes">{{ p.vezes }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p>Nenhum imóvel mostrado.</p>{% endif %}
+</section>
+<section class="cartao" aria-labelledby="t-passagens">
+  <h2 id="t-passagens">Passagens ao corretor (simuladas): {{ r.passagens.total }}</h2>
+  {% if r.passagens.por_motivo %}
+  <ul>{% for h in r.passagens.por_motivo %}<li>{{ h.rotulo }}: {{ h.quantidade }}</li>{% endfor %}</ul>
+  {% else %}<p>Nenhuma.</p>{% endif %}
+</section>
+<section class="cartao" aria-labelledby="t-recusas">
+  <h2 id="t-recusas">Recusas seguras: {{ r.recusas_seguras.total }}</h2>
+  <dl class="resumo-numeros">
+    {% for key, text in refusal_labels.items() %}<div><dt>{{ text }}</dt><dd>{{ r.recusas_seguras[key] }}</dd></div>{% endfor %}
+  </dl>
+</section>
+<p class="dica">Números só das conversas deste link de test-drive. O atendimento real da imobiliária no WhatsApp não entra aqui, e este link não entra nos relatórios dela.</p>
+{% endif %}
+</div>
+{% endblock %}

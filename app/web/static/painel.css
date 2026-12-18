@@ -654,3 +654,14 @@ dialog.confirmar form label { display: flex; }
 .anexo-previa { max-width: 12rem; max-height: 12rem; border-radius: var(--r-md); border: 1px solid var(--borda); object-fit: contain; }
 .linha-tempo .fala-imagem img { display: block; max-width: min(100%, 18rem); max-height: 18rem; border-radius: var(--r-md); object-fit: contain; }
 .linha-tempo .fala-imagem.expirada { display: inline-flex; gap: var(--e-1); align-items: center; font-style: italic; color: var(--suave); }
+
+/* Resumo executivo do test-drive (D119): números grandes na tela e folha limpa na impressão. */
+.resumo-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem; margin: 0; }
+.resumo-numeros div { border: 1px solid var(--borda, #d0d5dd); border-radius: .5rem; padding: .75rem; }
+.resumo-numeros dt { font-size: .875rem; }
+.resumo-numeros dd { margin: .25rem 0 0; font-size: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media print {
+  .topo-operador, .pular, .nao-imprimir { display: none !important; }
+  .resumo-executivo .cartao { break-inside: avoid; box-shadow: none; }
+  .resumo-executivo a { color: inherit; text-decoration: none; }
+}

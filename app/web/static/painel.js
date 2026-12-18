@@ -165,3 +165,12 @@
     });
   }
 })();
+
+// Resumo do test-drive (D119): "Imprimir / Salvar PDF" usa a impressão do navegador.
+(function () {
+  var botoes = document.querySelectorAll("[data-imprimir]");
+  for (var i = 0; i < botoes.length; i++) {
+    botoes[i].hidden = false;
+    botoes[i].addEventListener("click", function () { window.print(); });
+  }
+})();
