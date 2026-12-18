@@ -292,6 +292,7 @@ na conferência.
 - Backup diário cifrado para armazenamento externo (S3 compatível), 30 dias; `make restore` testado.
 - CI (GitHub Actions): lint (ruff), tipos (mypy), testes, cobertura, SAST (semgrep ou bandit), dependências (pip-audit), segredos (gitleaks), build de imagem. Deploy em produção manual; rollback por tag de imagem.
 - Congelamento: 20/12–02/01 e Carnaval, só correções urgentes.
+- **Demo comercial em um comando (D119):** `make provision-demo` (ou `python -m app.cli provision-demo`) cria a imobiliária em implantação com perfil, horário dos corretores, modalidades, catálogo (`.xlsx`, `.xml` VRSync ou link do feed) validado pela rota oficial e aprovado, convite do gestor e link de test-drive, numa transação só (`--dry-run` mostra o mesmo plano sem gravar). **Resumo executivo do test-drive:** `/operador/demo/<id>/resumo` (e `.json`), só para o operador: números do link (visitantes, mensagens, cota, conversas fora do horário, modalidades, imóveis mais mostrados, passagens e recusas seguras), sem dado pessoal e sem misturar atendimento real; congelado no expurgo para continuar disponível depois que as conversas são apagadas.
 - Monitor externo e alertas: fila acumulada, erros de IA, rejeições do validador, disco > 80%, tenant sem webhook, dados vencidos, qualidade do número.
 
 ---

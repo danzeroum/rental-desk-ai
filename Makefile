@@ -18,7 +18,7 @@ help: ## Lista os comandos
 	@deploy/gen-env.sh .env
 
 # --- Sistema -----------------------------------------------------------------
-.PHONY: up down logs ps migrate operator tenant reset-totp seed-demo template backup restore restore-drill check-isolation check-piloto
+.PHONY: up down logs ps migrate operator tenant provision-demo reset-totp seed-demo template backup restore restore-drill check-isolation check-piloto
 up: .env ## Sobe tudo (gera .env com segredos na primeira vez)
 	$(COMPOSE) up -d --build --wait
 
@@ -44,6 +44,10 @@ operator: ## Cria o operador e imprime o convite (EMAIL=voce@exemplo.com)
 tenant: ## Cria imobiliária e convida o gestor (NAME="Imobiliária Sol" EMAIL=gestor@...)
 	@test -n "$(NAME)" -a -n "$(EMAIL)" || { echo 'use: make tenant NAME="Imobiliária Sol" EMAIL=gestor@exemplo.com' >&2; exit 2; }
 	$(COMPOSE) exec -T scheduler python -m app.cli create-tenant --name "$(NAME)" --gestor-email "$(EMAIL)"
+
+provision-demo: ## Imobiliária demo pronta: perfil + catálogo + snapshot aprovado + test-drive (D119)
+	@test -n "$(OPERATOR)" -a -n "$(EMAIL)" -a -n "$(CATALOG)" || { echo 'use: make provision-demo OPERATOR=voce@... EMAIL=gestor@... CATALOG=/caminho/catalogo.xlsx|.xml|https://... [NAME=...] [PROFILE=/caminho/perfil.json] [ARGS="--dry-run --json"]' >&2; exit 2; }
+	$(COMPOSE) exec -T app python -m app.cli provision-demo --operator-email "$(OPERATOR)" --email "$(EMAIL)" --catalog "$(CATALOG)" $(if $(NAME),--name "$(NAME)") $(if $(PROFILE),--profile "$(PROFILE)") $(ARGS)
 
 reset-totp: ## Apaga o autenticador de quem perdeu o celular (EMAIL=...)
 	@test -n "$(EMAIL)" || { echo "use: make reset-totp EMAIL=pessoa@exemplo.com" >&2; exit 2; }

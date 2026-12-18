@@ -60,7 +60,8 @@
     <td data-rotulo="Mensagens">{{ link.messages_used }} de {{ link.max_messages }}</td>
     <td data-rotulo="Visitas">{{ link.visits }}</td>
     <td data-rotulo="Situação"><span class="selo{{ ' ok' if row.status == 'ativo' else ' sem-ponto' }}">{{ row.status_label }}</span></td>
-    <td data-rotulo="">{% if not link.revoked_at and not link.purged_at %}
+    <td data-rotulo=""><a href="/operador/demo/{{ link.id }}/resumo">Resumo<span class="oculto"> {{ link.label }}</span></a>
+      {% if not link.revoked_at and not link.purged_at %}
       <form method="post" action="/operador/demo/{{ link.id }}/revogar"
             data-confirmar="Revogar o link “{{ link.label }}”?"
             data-confirmar-detalhe="O link deixa de abrir na hora e as conversas feitas com ele são apagadas."

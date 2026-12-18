@@ -6,6 +6,12 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Demo comercial em um comando (D119): `make provision-demo` cria a imobiliária em implantação
+  com perfil, horário, modalidades, catálogo (`.xlsx`, `.xml` VRSync ou link) validado e
+  aprovado, convite do gestor e link de test-drive, numa transação só, com `--dry-run`.
+- Resumo executivo do test-drive (D119): `/operador/demo/<id>/resumo` e `.json`, só para o
+  operador, com impressão em PDF; congelado no expurgo (migração 0027, `demo_link.summary_snapshot`).
+  Sem dado pessoal e sem misturar o atendimento real.
 - Importador de feed XML VRSync / CanalPro (D118): pelo painel (arquivo ou link) e pela linha de
   comando (`vrsync-convert`, `check-vrsync`). O feed vira a planilha oficial em memória, passa
   pela mesma validação e entra como rascunho. Link com travas anti-SSRF, XML sem DTD/entidades,

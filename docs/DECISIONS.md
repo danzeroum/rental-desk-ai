@@ -3392,3 +3392,79 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   sobre esta mesma rota); importar temporada do feed (o VRSync não traz capacidade, tarifas por
   período nem pacotes); classificar comodidades por palavra solta (marcaria "aceita pet" por
   "Pet Area").
+
+## D119 · Demo comercial em um comando (`provision-demo`) e resumo executivo do test-drive
+
+- **Problema:** preparar a demonstração de um cliente novo exigia vários passos manuais (criar a
+  imobiliária, perfil, horário, modalidades, importar e aprovar a planilha, criar o link), e ao
+  fim do test-drive as conversas são apagadas (D106) sem deixar o que mostrar ao cliente.
+- **Escolha (Bloco A, `provision-demo`):**
+  - `python -m app.cli provision-demo --operator-email --email --catalog [--name] [--profile]
+    [--modalities] [--demo-days 3|7] [--demo-mode] [--demo-limit] [--dry-run] [--json]`
+    (`make provision-demo`, contêiner `app`).
+  - **Catálogo:** `http(s)://` → feed VRSync pelo fetcher seguro (D118); outro esquema → erro;
+    arquivo local → extensão **e** conteúdo precisam concordar (ZIP para `.xlsx`, começo de XML
+    para `.xml`). A validação é a oficial: `prepare_import` (planilha) e `prepare_feed_import`
+    (feed), `save_draft` e `approve_snapshot`, sem regra duplicada. Qualquer erro do validador,
+    zero imóvel válido ou limite estourado falha antes de gravar.
+  - **Modalidades:** omitidas → as que têm imóvel válido no catálogo; informadas → todas precisam
+    ter imóvel válido, senão falha com o que o catálogo tem.
+  - **Perfil JSON:** `razao_social`, `creci`, `endereco`, `horario_atendimento`, `telefone`,
+    `regiao_atendida` (perfil institucional, até 200 caracteres) e `horarios_semana` (horário dos
+    corretores). Chave desconhecida falha. `email` é aceito e **não gravado** (o produto não tem
+    campo para ele; aparece como "não gravado").
+  - **Uma transação** com o papel da aplicação e o operador identificado
+    (`tenant_session(..., user_id=operador)`, políticas da 0019): imobiliária em implantação
+    (D117), rota, aviso de privacidade, gestor, snapshot aprovado, link e auditorias. O convite do
+    gestor (Redis) é emitido dentro do bloco: se falhar, nada fica gravado. Sem BYPASSRLS.
+  - `--dry-run` monta o mesmo plano (mesmo `catalog_hash`) e não grava nada.
+  - **Auditoria** `demo_provisioned`: contagens, modalidades, `source_type`, `source_sha256` e
+    `catalog_hash`. A URL do feed nunca vai para auditoria, log, erro, stdout ou `--json`.
+- **Escolha (Bloco B, resumo executivo):**
+  - `GET /operador/demo/<id>/resumo` (HTML com "Imprimir / Salvar PDF" por `@media print`) e
+    `/resumo.json` (download), só para operador; link "Resumo" em cada linha de `/operador/demo`.
+  - **Uma função pura** (`app/domain/demo_summary.py:summarize`) calcula a tela ao vivo e o
+    retrato congelado. Os fatos (`app/workers/demo_summary.py`) vêm só das conversas dos
+    telefones fictícios dos visitantes **deste** link (`demo_visitor.link_id`, com a trava
+    `is_test_drive_phone` do expurgo): atendimento real e outros links nunca entram, e os
+    relatórios reais continuam excluindo a faixa simulada (`reports._simulated_contacts`).
+  - **Métricas e fontes:** visitantes (`demo_visitor`) e aberturas (`demo_link.visits`);
+    mensagens recebidas (`message.direction = 'in'`) e respondidas (`out` com
+    `origin = assistant`); cota (`messages_used`/`max_messages`); conversas e fora do horário
+    (`conversation.first_inbound_at` contra o horário dos corretores, mesma regra do relatório);
+    modalidades (`response_sent`: `decision.requested_modality`, senão `search.modality`, senão
+    temporada quando houve busca); imóveis mais mostrados (`search_result.results[].code` com o
+    `title` do snapshot da busca, top 10, título encurtado em 60 letras); passagens
+    (`handoff.reason`); recusas seguras (`decision.action` em `out_of_scope`, `out_of_region`,
+    `unsupported_modality`) e frases da IA barradas pelo validador (`validator.rejections`).
+  - **Congelamento:** `demo_link.summary_snapshot` (JSONB anulável, migração 0027) gravado na
+    transação do expurgo, antes dos DELETEs, nos dois gatilhos (revogação e worker de
+    vencimento), uma vez só: link já congelado ou já expurgado não é recalculado. Falhou o
+    retrato, o expurgo daquele link é desfeito junto; o worker registra
+    `test_drive_expurgo_falhou` (só o id do link e o tipo do erro), segue para os outros links
+    (o expurgo LGPD de um não espera o de outro) e tenta de novo no ciclo seguinte.
+  - **Origem** no JSON: `ao_vivo`, `congelado_pos_encerramento` ou `indisponivel_legado` (link
+    expurgado antes da 0027 ou do kit antigo: 200 com "indisponível", nada estimado).
+  - **Zero dado pessoal** no resumo, no retrato e no JSON: só contagens, códigos e títulos de
+    imóvel. Nada de telefone, nome, e-mail, IP, texto de conversa, endereço ou CEP (D101), nem o
+    rótulo do link (texto livre do operador).
+- **Divergências do pedido frente ao repositório (registradas, sem shim):**
+  1. `--operator-email` é obrigatório: a transação precisa de um operador ativo para criar a
+     imobiliária sem BYPASSRLS e para aprovar o snapshot (aprovador = operador).
+  2. `--demo-days` aceita 3 ou 7 (as validades do test-drive são 4 h, 3 dias e 7 dias; 4 h fica
+     só no painel).
+  3. A CLI roda no contêiner `app` (papel da aplicação), não no `scheduler` como `create-tenant`.
+  4. "E-mail duplicado" = e-mail que já tem conta no painel (mais estrito que `create-tenant`,
+     que reaproveita a conta).
+  5. O catálogo pela CLI não confere os links das fotos (como `importer check`).
+  6. Status do link inclui "esgotado" e "expurgado", além de ativo, vencido e revogado.
+  7. A situação final da imobiliária é `onboarding` (D117), não `active`.
+  8. O JSONB do Postgres não guarda a ordem das chaves: o retrato é igual ao ao vivo em
+     conteúdo, não na ordem do texto.
+  9. Downgrade da 0027 descarta os retratos (a coluna sai); a volta deixa `NULL`
+     ("indisponível").
+- **Alternativas descartadas:** criar a imobiliária com o papel de operação (BYPASSRLS fora do
+  caminho de requisição, mas sem a garantia da política de operador); recalcular o resumo do
+  `audit_log` depois do expurgo (o `audit_log` não guarda telefones, mas cruzá-lo com links por
+  `conversation_id` seria frágil e misturaria origens); tabela separada para o retrato (uma
+  coluna anulável basta e herda as políticas de `demo_link`).

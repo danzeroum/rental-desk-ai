@@ -13,9 +13,10 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, Integer, String, UniqueConstraint, text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAt, TenantScoped, UuidPk, check_in
@@ -58,6 +59,8 @@ class DemoLink(TenantScoped, Base):
     visits: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     purged_at: Mapped[datetime | None]
     """Conversas dos visitantes apagadas (revogação ou vencimento)."""
+    summary_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    """Resumo executivo congelado no expurgo (D119); `None` em link aberto ou expurgado antes."""
 
 
 class DemoVisitor(TenantScoped, Base):

@@ -13,15 +13,16 @@ from datetime import UTC, datetime
 from typing import Annotated, Final
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from markupsafe import Markup, escape
 
+from app.domain import demo_summary as ds
 from app.domain import test_drive as td
 from app.domain.chat_format import Kind, Piece, split_message
 from app.web.auth import PanelSession
 from app.web.common import local_time, redirect, render, templates, verify_csrf
 from app.web.routes_operator import Operator
-from app.workers.test_drive import TestDriveError, TestDriveService, Visit
+from app.workers.test_drive import SummaryView, TestDriveError, TestDriveService, Visit
 
 router = APIRouter()
 DEMO_COOKIE: Final = "rd_demo"
@@ -193,3 +194,42 @@ async def revoke_link(request: Request, link_id: uuid.UUID, operator: Operator) 
         f"telefone(s) de visitante."
     )
     return await _links_page(request, operator, {"notice": notice})
+
+
+# --- Operador: resumo executivo do link (D119) ------------------------------------------
+
+
+async def _summary(request: Request, link_id: uuid.UUID, operator: PanelSession) -> SummaryView:
+    try:
+        return await service(request).summary(operator.user_uuid, link_id)
+    except TestDriveError:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Link não encontrado.") from None
+
+
+@router.get("/operador/demo/{link_id}/resumo", response_class=HTMLResponse)
+async def summary_page(request: Request, link_id: uuid.UUID, operator: Operator) -> Response:
+    view = await _summary(request, link_id, operator)
+    context = {
+        "view": view,
+        "link_id": link_id,
+        "status_label": td.STATUS_LABELS[view.status],
+        "modes": td.MODE_LABELS,
+        "origins": ds.ORIGIN_LABELS,
+        "modality_labels": ds.MODALITY_LABELS,
+        "refusal_labels": ds.REFUSAL_LABELS,
+        "fmt": local_time,
+        "parse": datetime.fromisoformat,
+    }
+    return render(request, "operator/demo_resumo.html", context)
+
+
+@router.get("/operador/demo/{link_id}/resumo.json")
+async def summary_json(request: Request, link_id: uuid.UUID, operator: Operator) -> Response:
+    view = await _summary(request, link_id, operator)
+    return JSONResponse(
+        view.to_json(),
+        headers={
+            **NOINDEX,
+            "Content-Disposition": f'attachment; filename="resumo-test-drive-{link_id}.json"',
+        },
+    )

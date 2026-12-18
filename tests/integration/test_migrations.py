@@ -181,3 +181,68 @@ def test_test_drive_migration_expires_legacy_links(alembic_config: Config) -> No
         ).fetchone()
         ops.execute("DELETE FROM demo_link WHERE id = %s", (link_id,))
     assert row == (None, "cliente", 200, 0, True, True, "kit antigo")
+
+
+async def test_summary_snapshot_migration_goes_down_and_up_with_data(
+    alembic_config: Config, ops_sessions: Any
+) -> None:
+    """D119: a 0027 desce para a 0026 com um resumo congelado gravado (a coluna sai, o link
+    fica) e sobe de novo; links sem retrato voltam com `NULL` (a tela diz "indisponível"),
+    e o FORCE RLS de `demo_link` continua valendo para a linha com retrato."""
+    tenant_id, frozen_id, plain_id = (
+        await create_tenant(ops_sessions, "Migração Resumo"),
+        *(uuid.uuid4() for _ in range(2)),
+    )
+    insert = (
+        "INSERT INTO demo_link (id, tenant_id, token_hash, label, mode, expires_at, "
+        "max_messages, purged_at{extra}) VALUES (%s, %s, %s, 'resumo', 'cliente', now(), 200, "
+        "now(){value})"
+    )
+    summary = '{"resumo": {"versao": 1, "sessoes": {"visitantes": 2}}}'
+    with psycopg.connect(TEST_DATABASE_OPS_URL, autocommit=True) as ops:
+        ops.execute(
+            insert.format(extra=", summary_snapshot", value=", %s::jsonb"),
+            (frozen_id, tenant_id, uuid.uuid4().hex * 2, summary),
+        )
+    command.downgrade(alembic_config, "0026")
+    try:
+        with psycopg.connect(TEST_DATABASE_OPS_URL, autocommit=True) as ops:
+            column = ops.execute(
+                "SELECT count(*) FROM information_schema.columns "
+                "WHERE table_name = 'demo_link' AND column_name = 'summary_snapshot'"
+            ).fetchone()
+            kept = ops.execute(
+                "SELECT count(*) FROM demo_link WHERE id = %s", (frozen_id,)
+            ).fetchone()
+            ops.execute(
+                insert.format(extra="", value=""), (plain_id, tenant_id, uuid.uuid4().hex * 2)
+            )
+        assert column == (0,)
+        assert kept == (1,)
+    finally:
+        command.upgrade(alembic_config, "head")
+    with psycopg.connect(TEST_DATABASE_OPS_URL, autocommit=True) as ops:
+        rows = ops.execute(
+            "SELECT id, summary_snapshot FROM demo_link WHERE id IN (%s, %s)",
+            (frozen_id, plain_id),
+        ).fetchall()
+        ops.execute(
+            "UPDATE demo_link SET summary_snapshot = %s::jsonb WHERE id = %s", (summary, plain_id)
+        )
+        forced = ops.execute(
+            "SELECT relforcerowsecurity FROM pg_class WHERE relname = 'demo_link'"
+        ).fetchone()
+    assert dict(rows) == {frozen_id: None, plain_id: None}
+    assert forced == (True,)
+    with psycopg.connect(TEST_DATABASE_URL) as app, app.transaction():
+        app.execute("SELECT set_config('app.current_tenant_id', %s, true)", (str(uuid.uuid4()),))
+        assert app.execute(
+            "SELECT count(*) FROM demo_link WHERE id = %s", (plain_id,)
+        ).fetchone() == (0,)  # outra imobiliária não vê o retrato
+    with psycopg.connect(TEST_DATABASE_URL) as app, app.transaction():
+        app.execute("SELECT set_config('app.current_tenant_id', %s, true)", (str(tenant_id),))
+        assert app.execute(
+            "SELECT summary_snapshot -> 'resumo' -> 'sessoes' ->> 'visitantes' FROM demo_link "
+            "WHERE id = %s",
+            (plain_id,),
+        ).fetchone() == ("2",)

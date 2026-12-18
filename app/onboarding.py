@@ -71,16 +71,60 @@ class _TenantWriter:
                 yield session
 
 
-async def _free_slug(writer: _TenantWriter, base: str) -> str:
-    async with writer.session() as session:
-        taken = set(
-            (
-                await session.execute(select(Tenant.slug).where(Tenant.slug.like(f"{base}%")))
-            ).scalars()
-        )
+async def free_slug(session: AsyncSession, base: str) -> str:
+    """Primeiro slug livre a partir do nome (`base`, `base-2`, ...)."""
+    taken = set(
+        (await session.execute(select(Tenant.slug).where(Tenant.slug.like(f"{base}%")))).scalars()
+    )
     if base not in taken:
         return base
     return next(f"{base}-{n}" for n in range(2, 10_000) if f"{base}-{n}" not in taken)
+
+
+async def _free_slug(writer: _TenantWriter, base: str) -> str:
+    async with writer.session() as session:
+        return await free_slug(session, base)
+
+
+def check_new_tenant(name: str, gestor_email: str) -> tuple[str, str]:
+    """Nome e e-mail do gestor normalizados, ou `OnboardingError`."""
+    name, email = name.strip(), gestor_email.strip().lower()
+    if not name or len(name) > 120:  # noqa: PLR2004
+        raise OnboardingError("o nome precisa ter de 1 a 120 caracteres")
+    if "@" not in email:
+        raise OnboardingError(f"e-mail inválido: {gestor_email!r}")
+    return name, email
+
+
+async def gestor_user(session: AsyncSession, email: str, name: str) -> tuple[uuid.UUID, bool]:
+    """Usuário do gestor (cria se não existe); devolve o id e se ele já tem senha."""
+    user = await session.scalar(select(AppUser).where(AppUser.email == email))
+    if user is None:
+        user = AppUser(email=email, display_name=name.strip() or email)
+        session.add(user)
+        await session.flush()
+    return user.id, bool(user.password_hash)
+
+
+async def add_tenant_setup(
+    session: AsyncSession, *, tenant_id: uuid.UUID, name: str, slug: str,
+    gestor_id: uuid.UUID, is_demo: bool, operator_id: uuid.UUID | None,
+) -> None:  # fmt: skip
+    """Rota do slug, aviso de privacidade v1, gestor e `tenant_created`, na sessão da
+    imobiliária nova."""
+    content = default_notice(name)
+    session.add(TenantRoute(channel=SLUG_CHANNEL, external_id=slug, tenant_id=tenant_id))
+    session.add(
+        PrivacyNotice(
+            tenant_id=tenant_id, version=1, content=content, content_hash=notice_hash(content)
+        )
+    )
+    session.add(TenantMember(tenant_id=tenant_id, user_id=gestor_id, role=MemberRole.GESTOR))
+    await append_audit(
+        session, tenant_id=tenant_id, event_type="tenant_created",
+        payload={"slug": slug, "gestor_id": str(gestor_id), "is_demo": is_demo,
+                 "by": str(operator_id) if operator_id else "comando"},
+    )  # fmt: skip
 
 
 async def create_tenant(
@@ -96,11 +140,7 @@ async def create_tenant(
 ) -> NewTenant:
     """`ops` (comando) ou `operator_id` (painel, D084). No painel a criação fica registrada na
     trilha da nova imobiliária com o id do operador."""
-    name, email = name.strip(), gestor_email.strip().lower()
-    if not name or len(name) > 120:  # noqa: PLR2004
-        raise OnboardingError("o nome precisa ter de 1 a 120 caracteres")
-    if "@" not in email:
-        raise OnboardingError(f"e-mail inválido: {gestor_email!r}")
+    name, email = check_new_tenant(name, gestor_email)
     writer = _TenantWriter(app, ops, operator_id)
     slug = await _free_slug(writer, slugify(name))
     tenant_id = uuid.uuid4()
@@ -113,24 +153,10 @@ async def create_tenant(
             )
         )  # fmt: skip
     async with global_session(app) as session:
-        user = await session.scalar(select(AppUser).where(AppUser.email == email))
-        if user is None:
-            user = AppUser(email=email, display_name=gestor_name.strip() or email)
-            session.add(user)
-            await session.flush()
-        gestor_id, has_password = user.id, bool(user.password_hash)
-    content = default_notice(name)
+        gestor_id, has_password = await gestor_user(session, email, gestor_name)
     async with tenant_session(app, tenant_id) as session:
-        session.add(TenantRoute(channel=SLUG_CHANNEL, external_id=slug, tenant_id=tenant_id))
-        session.add(
-            PrivacyNotice(
-                tenant_id=tenant_id, version=1, content=content, content_hash=notice_hash(content)
-            )
-        )
-        session.add(TenantMember(tenant_id=tenant_id, user_id=gestor_id, role=MemberRole.GESTOR))
-        await append_audit(
-            session, tenant_id=tenant_id, event_type="tenant_created",
-            payload={"slug": slug, "gestor_id": str(gestor_id), "is_demo": is_demo,
-                     "by": str(operator_id) if operator_id else "comando"},
+        await add_tenant_setup(
+            session, tenant_id=tenant_id, name=name, slug=slug, gestor_id=gestor_id,
+            is_demo=is_demo, operator_id=operator_id,
         )  # fmt: skip
     return NewTenant(tenant_id, slug, gestor_id, has_password)

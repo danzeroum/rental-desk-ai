@@ -109,6 +109,7 @@
 | `app/domain/chat_format.py` | Formatação segura do texto da conversa (D107): *negrito*, _itálico_ e links https. |
 | `app/domain/cues.py` | Mensagens de conversa que não são pedido de imóvel (D080). Puro, sem I/O. |
 | `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
+| `app/domain/demo_summary.py` | Resumo executivo de um link de test-drive (D119). Puro: fatos estruturados entram, um |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
 | `app/domain/filters.py` | Edição dos filtros dita pelo cliente (D080). Puro, sem I/O. |
 | `app/domain/guest_templates.py` | Modelos de mensagem ao cliente que a equipe envia pelo app (D098). |
@@ -197,6 +198,7 @@
 | `app/piloto.py` | Conferência antes do piloto (D090): configuração, banco, marca e prontidão da imobiliária. |
 | `app/piloto_app.py` | Conferência da camada do app móvel (D098, D099) no `make check-piloto`. |
 | `app/piloto_base.py` | Tipos das conferências do piloto (`app.piloto` e `app.piloto_app`). |
+| `app/provisioning.py` | Imobiliária pronta para test-drive em um comando (`provision-demo`, D119). |
 
 ### `app/scheduler/`
 
@@ -254,6 +256,7 @@
 | `app/workers/channels.py` | Canais de atendimento por imobiliária (D061): WhatsApp, Telegram e chat do site (D082). |
 | `app/workers/conversation_desk.py` | Mesa de conversa da equipe (D098, D100): um só serviço para o app móvel e para o painel. |
 | `app/workers/demo_purge.py` | Limpeza diária das imobiliárias de demonstração (`is_demo`), sem tocar no test-drive. |
+| `app/workers/demo_summary.py` | Fatos do resumo executivo de um link de test-drive (D119), lidos numa sessão da imobiliária. |
 | `app/workers/engine.py` | Motor de uma volta da conversa (SPEC, seção 3, passos 5 a 10), sem banco. |
 | `app/workers/handoff_views.py` | Leituras de passagem usadas pelo painel e pelo app móvel (D098, D100), na mesma conta. |
 | `app/workers/handoffs.py` | Passagem ao corretor: aviso, assumir, escalonamento, pausa e desfecho (RF10-RF12, RF17, RF19). |
@@ -308,6 +311,8 @@
 | GET | `/operador` | `app/web/routes_operator.py:overview` |
 | GET | `/operador/demo` | `app/web/routes_demo.py:links_page` |
 | POST | `/operador/demo` | `app/web/routes_demo.py:create_link` |
+| GET | `/operador/demo/{link_id}/resumo` | `app/web/routes_demo.py:summary_page` |
+| GET | `/operador/demo/{link_id}/resumo.json` | `app/web/routes_demo.py:summary_json` |
 | POST | `/operador/demo/{link_id}/revogar` | `app/web/routes_demo.py:revoke_link` |
 | POST | `/operador/encerrar-suporte` | `app/web/routes_operator.py:end_support` |
 | POST | `/operador/imobiliarias` | `app/web/routes_tenant_admin.py:create` |
@@ -457,6 +462,7 @@
 | `migrations/versions/20261212_0024_app_sessions.py` | sessões e aparelhos do app móvel (D098) |
 | `migrations/versions/20261212_0025_media_and_address.py` | imagens no chat e endereço opcional do imóvel (D101) |
 | `migrations/versions/20261216_0026_test_drive_por_link.py` | test-drive por link para imobiliária real (D106) |
+| `migrations/versions/20261218_0027_resumo_do_test_drive.py` | resumo executivo congelado do test-drive (D119) |
 
 ## Testes
 
@@ -472,6 +478,7 @@
 | `tests/unit/domain/test_chat_format.py` | Formatação segura da conversa (D107): negrito, itálico, links https e XSS. |
 | `tests/unit/domain/test_d080.py` | D080: desvios da bateria de 65 blocos com IA real (Maritaca S5-br-sp). |
 | `tests/unit/domain/test_decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7, e seção 7, item 6). |
+| `tests/unit/domain/test_demo_summary.py` | Agregação pura do resumo do test-drive (D119): mesma entrada, mesmo JSON. |
 | `tests/unit/domain/test_extraction.py` | — |
 | `tests/unit/domain/test_f1_fixes.py` | D064 (F1): regressões fixadas — áudio sem transcrição, reação curta nunca abre |
 | `tests/unit/domain/test_ficha_com_estimativa.py` | D112: a ficha pedida de um imóvel já cotado repete a mesma estimativa (imob-c14). |
@@ -549,6 +556,7 @@
 | `tests/unit/test_phones.py` | — |
 | `tests/unit/test_piloto_app.py` | `make check-piloto`, camada do app móvel (D099): variáveis sem valor na saída, Caddyfile do |
 | `tests/unit/test_piloto_conferencia.py` | Conferência antes do piloto (D090), partes sem banco: marca antiga, ativos da marca v3, |
+| `tests/unit/test_provisioning.py` | Funções puras do `provision-demo` (D119): perfil, detecção do catálogo, modalidades e |
 | `tests/unit/test_pse_gate.py` | Portão da pse-suite (scripts/pse_gate.py): achado novo e triagem velha reprovam. |
 | `tests/unit/test_pse_provas.py` | Provas objetivas da triagem da pse-suite (docs/pse/TRIAGEM-PSE.md). |
 | `tests/unit/test_reminder.py` | — |
@@ -596,6 +604,7 @@
 | `tests/integration/test_convert_demo.py` | `convert-demo-listings` (D053): catálogo legado de temporada vira venda/locação anual numa |
 | `tests/integration/test_delivery_status.py` | Status de entrega (enviada, entregue, lida, falhou) gravado na mensagem e na trilha imutável. |
 | `tests/integration/test_demo.py` | Modo demonstração (RF25): criar, renovar e ligar o número de teste. |
+| `tests/integration/test_demo_summary.py` | Resumo executivo do test-drive (D119), portões 4 a 6: precisão contra as tabelas, link sem |
 | `tests/integration/test_fluxo.py` | Página pública /fluxo (D094, D095): os processos em níveis (BPMN e DMN) explicados para quem |
 | `tests/integration/test_handoffs.py` | Passagem ao corretor (M6): aviso, rodízio, escalonamento, assumir, desfecho e pausa. |
 | `tests/integration/test_import_service.py` | Importação e aprovação no banco (M2): rascunho, aprovação registrada, bloqueios. |
@@ -628,6 +637,7 @@
 | `tests/integration/test_piloto_trava.py` | Piloto (D090): trava humana, idempotência e situações da imobiliária junto com a visita. |
 | `tests/integration/test_pipeline.py` | Pipeline de resposta (M5) com banco real: contexto → motor → envio → gravação. |
 | `tests/integration/test_privacy_notice_link.py` | RF02: toda conversa nova guarda o aviso de privacidade vigente (privacy_notice_id nunca nulo). |
+| `tests/integration/test_provision_demo.py` | `provision-demo` (D119), portões 1 a 3. |
 | `tests/integration/test_public_and_security.py` | Páginas de produto (RF31) e revisão de segurança automática das rotas (M11). |
 | `tests/integration/test_push_delivery.py` | Entrega do push contra o banco real (D099): FCM HTTP v1 simulado na camada HTTP, aparelho |
 | `tests/integration/test_queue.py` | Fila em Redis real: debounce (RF05), prioridade e limite anti-abuso (RF20). |
@@ -696,6 +706,7 @@
 | `make backup` | Gera um backup cifrado agora |
 | `make operator` | Cria o operador e imprime o convite (EMAIL=voce@exemplo.com) |
 | `make tenant` | Cria imobiliária e convida o gestor (NAME="Imobiliária Sol" EMAIL=gestor@...) |
+| `make provision-demo` | Imobiliária demo pronta: perfil + catálogo + snapshot aprovado + test-drive (D119) |
 | `make reset-totp` | Apaga o autenticador de quem perdeu o celular (EMAIL=...) |
 | `make seed-demo` | Cria/renova a Imobiliária Demo Riviera (RF25); PNID=<número de teste> e DEMO_WHATSAPP_TOKEN no shell |
 | `make template` | Gera a planilha modelo (planilha-modelo.xlsx) e o exemplo Demo Riviera |

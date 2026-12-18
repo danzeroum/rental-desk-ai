@@ -8,6 +8,10 @@
     python -m app.cli convert-demo-listings --slug demo-rodrigues [--mode hybrid] [--dry-run]
     python -m app.cli set-institutional-profile --slug demo-rodrigues \
         --office-address "..." --business-hours "..." --service-region "..."
+    python -m app.cli provision-demo --operator-email op@exemplo.com --email gestor@x.com \
+        --catalog imoveis.xlsx|feed.xml|https://... [--profile perfil.json] [--name "..."] \
+        [--modalities venda,locacao_anual] [--demo-days 7] [--demo-mode cliente] \
+        [--demo-limit 200] [--dry-run] [--json]
 
 `create-tenant` e `seed-demo` precisam de `DATABASE_OPS_URL` (só no contêiner do scheduler):
 inserir imobiliária é tarefa global do operador, fora do caminho de requisição.
@@ -22,20 +26,25 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import os
 import sys
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 from pydantic import ValidationError
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from app import provisioning as prov
 from app.adapters.factory import build_keyring, build_mailer
+from app.adapters.feed_fetch import FeedFetcher, HttpFeedFetcher
 from app.core.audit import append_audit
-from app.core.config import get_settings
+from app.core.config import TIMEZONE, get_settings
 from app.core.db import async_url, create_engine
 from app.core.erasure_ledger import ErasureLedger
 from app.core.erasure_ledger import parse as parse_ledger
@@ -49,6 +58,7 @@ from app.demo import (
     seed_demo,
     seed_listing_demo,
 )
+from app.domain import test_drive as td
 from app.domain.institutional import (
     INFO_TOPICS,
     MAX_FIELD,
@@ -158,7 +168,31 @@ def _parser() -> argparse.ArgumentParser:
         profile.add_argument(f"--{topic.field.replace('_', '-')}", help=topic.label)
     totp = commands.add_parser("reset-totp", help="apaga o autenticador de um usuário")
     totp.add_argument("--email", required=True)
+    _provision_parser(commands)
     return parser
+
+
+def _provision_parser(commands: Any) -> None:
+    provision = commands.add_parser(
+        "provision-demo",
+        help="imobiliária pronta para test-drive em um comando (D119): perfil, catálogo "
+        "aprovado e link",
+    )
+    provision.add_argument("--operator-email", required=True, help="operador que emite o link")
+    provision.add_argument("--email", required=True, help="e-mail do gestor (recebe o convite)")
+    provision.add_argument("--catalog", required=True, help=".xlsx, .xml VRSync ou link https://")
+    provision.add_argument("--name", default=None, help="padrão: razao_social do perfil")
+    provision.add_argument("--profile", type=Path, default=None, help="JSON de perfil")
+    provision.add_argument("--modalities", default=None, help="padrão: as do catálogo")
+    provision.add_argument(
+        "--demo-days", type=int, default=7, choices=sorted(prov.DAYS_TO_VALIDITY)
+    )
+    provision.add_argument(
+        "--demo-mode", default=td.Mode.CLIENTE.value, choices=[m.value for m in td.Mode]
+    )
+    provision.add_argument("--demo-limit", type=int, default=td.DEFAULT_MESSAGES)
+    provision.add_argument("--dry-run", action="store_true", help="só o plano; não grava nada")
+    provision.add_argument("--json", action="store_true", help="saída em JSON")
 
 
 async def provision_tenant(
@@ -298,6 +332,70 @@ async def convert_listings(
     return "\n".join([head, "Exemplos:", *examples])
 
 
+def provision_request(args: argparse.Namespace) -> prov.Request:
+    return prov.Request(
+        name=args.name, gestor_email=args.email, operator_email=args.operator_email,
+        catalog=args.catalog, profile=args.profile, modalities=args.modalities,
+        demo_days=args.demo_days, demo_mode=args.demo_mode, demo_limit=args.demo_limit,
+    )  # fmt: skip
+
+
+async def provision_demo(
+    service: AuthService, request: prov.Request, *, dry_run: bool, as_json: bool,
+    limits: prov.Limits, fetcher: FeedFetcher | None = None, now: datetime | None = None,
+) -> str:  # fmt: skip
+    """Plano (sempre) e, sem `dry_run`, a execução numa transação (D119)."""
+    moment = now or datetime.now(UTC)
+    try:
+        plan = await prov.plan(
+            request, app=service.db, now=moment, limits=limits,
+            fetcher=fetcher or HttpFeedFetcher(max_bytes=limits.max_feed_bytes),
+        )  # fmt: skip
+        done = (
+            None
+            if dry_run
+            else await prov.execute(plan, app=service.db, now=moment, invite=service.invite_link)
+        )
+    except prov.ProvisionError as exc:
+        raise CliError(str(exc)) from None
+    if done is not None:
+        await service.mail_invite(plan.gestor_email, "Gestor", done.invite, plan.name)
+    return _provision_output(plan, done, service.base_url, as_json=as_json)
+
+
+def _provision_output(
+    plan: prov.Plan, done: prov.Provisioned | None, base_url: str, *, as_json: bool
+) -> str:
+    result: dict[str, Any] = {"ensaio": done is None, "plano": plan.to_json()}
+    if done is not None:
+        result["resultado"] = {
+            "tenant_id": str(done.tenant_id), "slug": done.slug, "situacao": "onboarding",
+            "versao_planilha": done.snapshot_version, "convite_gestor": done.invite,
+            "test_drive": {
+                "link_id": str(done.link_id),
+                "url": f"{base_url.rstrip('/')}/demo/entrar/{done.token}",
+                "vence_em": done.expires_at.isoformat(), "modo": plan.link.mode.value,
+            },
+        }  # fmt: skip
+    if as_json:
+        return json.dumps(result, ensure_ascii=False, indent=2)
+    head = ["ENSAIO (--dry-run): nada foi gravado." if done is None else "Pronto."]
+    lines = head + prov.describe(plan)
+    if done is not None:
+        out = result["resultado"]
+        lines += [
+            f"Tenant ID: {done.tenant_id} ({done.slug}) · planilha versão {done.snapshot_version}",
+            f"Convite do gestor (vale 72 h): {done.invite}",
+            f"Link do test-drive (vence {local(done.expires_at)}, modo {plan.link.mode.value}):",
+            out["test_drive"]["url"],
+        ]
+    return "\n".join(lines)
+
+
+def local(moment: datetime) -> str:
+    return moment.astimezone(TIMEZONE).strftime("%d/%m/%Y %H:%M")
+
+
 async def _admin(service: AuthService, args: argparse.Namespace) -> str:
     if args.command == "convert-demo-listings":
         return await convert_listings(service, args.slug, args.mode, dry_run=args.dry_run)
@@ -321,6 +419,14 @@ async def _run(args: argparse.Namespace) -> str:
             )
         if args.command == "seed-demo":
             return await _seed_demo(service, args.phone_number_id)
+        if args.command == "provision-demo":
+            settings = get_settings()
+            return await provision_demo(
+                service, provision_request(args), dry_run=args.dry_run, as_json=args.json,
+                limits=prov.Limits(
+                    settings.importer_max_properties, settings.importer_max_feed_bytes
+                ),
+            )  # fmt: skip
         if args.command == "replay-erasures":
             ledger = ErasureLedger(get_settings().erasure_ledger_path)
             if ledger.path is None:

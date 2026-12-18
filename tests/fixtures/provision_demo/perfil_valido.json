@@ -1,0 +1,16 @@
+{
+  "razao_social": "Imobiliária Exemplo Litoral",
+  "creci": "J-00000 (fictício)",
+  "endereco": "Rua Fictícia, 100 - Centro",
+  "horario_atendimento": "Segunda a sexta, das 9h às 18h",
+  "telefone": "(00) 0000-0000",
+  "email": "contato@example.com",
+  "regiao_atendida": "Litoral de exemplo",
+  "horarios_semana": {
+    "0": [["09:00", "18:00"]],
+    "1": [["09:00", "18:00"]],
+    "2": [["09:00", "18:00"]],
+    "3": [["09:00", "18:00"]],
+    "4": [["09:00", "18:00"]]
+  }
+}
