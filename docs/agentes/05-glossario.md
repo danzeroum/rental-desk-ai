@@ -66,6 +66,7 @@ português; identificadores são em inglês.
 | Demonstração ao Vivo | `/operador/simulador` | `app/workers/live_simulator.py`, `app/domain/simulation.py` | operador mostrando o produto |
 | Test-drive por link | `/operador/demo` (criar e revogar), `/demo/...` (visitante) | `app/workers/test_drive.py`, `app/domain/test_drive.py` | imobiliária real experimentando o assistente pelo celular (D106) |
 | Resumo executivo do test-drive | `/operador/demo/<id>/resumo` (e `.json`) | `app/domain/demo_summary.py`, `app/workers/demo_summary.py` | números do link, ao vivo ou congelados no expurgo; sem dado pessoal (D119) |
+| Dossiê LGPD | `/painel/dossie-lgpd`, `/operador/imobiliarias/<id>/dossie-lgpd` (e `.json`) | `app/domain/lgpd_dossier.py`, `app/workers/lgpd_dossier.py` | relatório técnico-operacional A4 + JSON com `dossier_sha256`; sem dado pessoal (D120) |
 | provision-demo | `make provision-demo` / `python -m app.cli provision-demo` | `app/provisioning.py` | imobiliária em implantação pronta para demo em um comando (D119) |
 
 ## Siglas

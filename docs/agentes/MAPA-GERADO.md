@@ -119,6 +119,7 @@
 | `app/domain/hours.py` | Horário dos corretores e tempo comercial (RF12, RF24, RF29). Puro, sem I/O. |
 | `app/domain/ical.py` | Leitura de calendário iCal (RF26): Airbnb, Booking, Vrbo ou sistema próprio. Puro. |
 | `app/domain/institutional.py` | Perfil institucional da imobiliária (D058): endereço, horário, telefone, CRECI e região. |
+| `app/domain/lgpd_dossier.py` | Dossiê LGPD & Governança por imobiliária (D120). Puro, sem I/O. |
 | `app/domain/lifecycle.py` | Ciclo da imobiliária: implantação → modo sombra → atendendo (SPEC seção 11). Puro. |
 | `app/domain/listing.py` | Busca de imóveis para venda e locação anual (D052). Puro, sem I/O. |
 | `app/domain/media.py` | Imagens no chat (D101): conferência do arquivo e limpeza de metadados, sem I/O. |
@@ -228,6 +229,7 @@
 | `app/web/routes_conversa.py` | Chat embutido do painel (D100): ler e responder o cliente pelo navegador, em tempo real. |
 | `app/web/routes_data.py` | Planilha (RF14, RF15) e datas das casas (RF13, RF16) no painel. |
 | `app/web/routes_demo.py` | Test-drive por link (D106): o visitante conversa com o assistente de uma imobiliária real. |
+| `app/web/routes_dossier.py` | Dossiê LGPD & Governança (D120): HTML imprimível (A4) e JSON auditável. |
 | `app/web/routes_onboarding.py` | Assistente de implantação (RF28) e simulador de conversa no painel. |
 | `app/web/routes_operator.py` | Painel do operador (RF23): saúde de cada imobiliária. |
 | `app/web/routes_panel.py` | Painel do gestor: escolher imobiliária, início, pausa (RF19) e passagens (RF11, RF17). |
@@ -263,6 +265,7 @@
 | `app/workers/health.py` | Coleta da saúde de cada imobiliária (RF23), usada pelo painel do operador e pelos alertas. |
 | `app/workers/inbound_media.py` | Imagem recebida do cliente (D102): baixada pelo worker, limpa e guardada como a enviada. |
 | `app/workers/ingest.py` | Ingestão do webhook: grava as mensagens e agenda o processamento (SPEC, seção 3, passos 1-2). |
+| `app/workers/lgpd_dossier.py` | Leitura dos fatos do Dossiê LGPD & Governança (D120) para `app/domain/lgpd_dossier.py`. |
 | `app/workers/live_events.py` | Tempo real da equipe (D098, D100): o laço SSE comum ao app (`/api/v1/app/stream`, Bearer) e |
 | `app/workers/live_simulator.py` | Simulador comercial do operador: conversa pelo pipeline real e leitura do "cérebro". |
 | `app/workers/media_purge.py` | Expurgo das imagens do chat (D101, LGPD): `MEDIA_RETENTION_DAYS` depois do envio, o arquivo sai. |
@@ -321,6 +324,8 @@
 | POST | `/operador/imobiliarias/{tenant_id}/arquivar` | `app/web/routes_tenant_admin.py:archive` |
 | POST | `/operador/imobiliarias/{tenant_id}/dados` | `app/web/routes_tenant_admin.py:save_basic` |
 | POST | `/operador/imobiliarias/{tenant_id}/desarquivar` | `app/web/routes_tenant_admin.py:unarchive` |
+| GET | `/operador/imobiliarias/{tenant_id}/dossie-lgpd` | `app/web/routes_dossier.py:operator_page` |
+| GET | `/operador/imobiliarias/{tenant_id}/dossie-lgpd.json` | `app/web/routes_dossier.py:operator_json` |
 | POST | `/operador/imobiliarias/{tenant_id}/gestor` | `app/web/routes_tenant_admin.py:invite` |
 | POST | `/operador/imobiliarias/{tenant_id}/numero/desconectar` | `app/web/routes_tenant_admin.py:disconnect_number` |
 | POST | `/operador/imobiliarias/{tenant_id}/numero/teste` | `app/web/routes_tenant_admin.py:flag_test_number` |
@@ -487,6 +492,7 @@
 | `tests/unit/domain/test_handoff_card.py` | D071: regras do cartão de passagem (espera, canal, wa.me, estimativa e permissões). |
 | `tests/unit/domain/test_holidays.py` | Suíte dedicada ao resolvedor determinístico de datas relativas e feriados (D067). |
 | `tests/unit/domain/test_hours.py` | Horário dos corretores (RF12, RF24) em tempo comercial, fuso America/Sao_Paulo. |
+| `tests/unit/domain/test_lgpd_dossier.py` | Dossiê LGPD & Governança (D120), montagem pura: fidelidade, lacunas, lista fechada da trilha, |
 | `tests/unit/domain/test_menu.py` | D064: cardápio numérico determinístico — navegação sem IA, preservação de contexto |
 | `tests/unit/domain/test_modalities.py` | Modalidades (D052): temporada, locação anual e venda, resolvidas pelo código. |
 | `tests/unit/domain/test_negociacao_por_texto.py` | D115 (imob-c33, imob-c37, imob-b09-09): pedido de desconto ou de "fechar por R$ X" vai ao |
@@ -612,6 +618,7 @@
 | `tests/integration/test_inicio_para_resolver.py` | Fase 4 do redesenho (D073): Início do gestor como lista "Para resolver" + situação geral. |
 | `tests/integration/test_institutional_profile.py` | D058 ponta a ponta: perfil institucional no painel, na CLI e na resposta do simulador. |
 | `tests/integration/test_landing.py` | Página inicial pública (D091, revista na D092): o que é o Assistente Certo para imobiliárias de |
+| `tests/integration/test_lgpd_dossier.py` | Dossiê LGPD & Governança (D120), portões 1 a 5 contra o banco real e as rotas. |
 | `tests/integration/test_live_simulator.py` | Simulador comercial do operador (`/operador/simulador`): acesso, pipeline real, saída |
 | `tests/integration/test_marca_balcao_certo.py` | Fase 1 do redesenho (D070): marca e casca nova nas telas de acesso, públicas e do painel, |
 | `tests/integration/test_marca_v3.py` | Marca v3 do Assistente Certo (D088): ativos sem estilo nem script (CSP), macro `marca()` na |

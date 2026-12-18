@@ -33,6 +33,7 @@
     <td data-rotulo=""><div class="acoes">
       <a class="botao secundario" href="/operador/imobiliarias/{{ r.tenant.id }}">Gerenciar<span class="oculto"> {{ r.tenant.name }}</span></a>
       <a class="botao secundario" href="/operador/rastreio?imobiliaria={{ r.tenant.id }}">Rastrear<span class="oculto"> {{ r.tenant.name }}</span></a>
+      <a href="/operador/imobiliarias/{{ r.tenant.id }}/dossie-lgpd">Dossiê LGPD<span class="oculto"> {{ r.tenant.name }}</span></a>
       <form method="post" action="/painel/escolher" class="acesso-suporte" data-entrar="Entrar em {{ r.tenant.name }} como suporte">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <input type="hidden" name="tenant_id" value="{{ r.tenant.id }}">

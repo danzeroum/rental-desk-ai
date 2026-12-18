@@ -171,6 +171,27 @@ make seed-demo PNID=123456789012345
   link do feed) e `test_drive_purged`. Falha ao congelar: log `test_drive_expurgo_falhou` com o
   id do link; o expurgo daquele link tenta de novo em 5 min.
 
+## Dossiê LGPD & Governança (D120)
+
+- **Onde:** gestor em Painel → Privacidade → **Dossiê LGPD** (`/painel/dossie-lgpd`); operador
+  em Operador → Saúde → "Dossiê LGPD" na linha da imobiliária, ou no detalhe dela
+  (`/operador/imobiliarias/<id>/dossie-lgpd`). "Imprimir / Salvar PDF" gera a folha A4 (até 2
+  páginas); "Baixar JSON" leva os mesmos fatos e o `dossier_sha256`.
+- **Conferir uma cópia antiga:** baixe o JSON de novo; o mesmo `dossier_sha256` quer dizer o
+  mesmo estado. Hash diferente: algo mudou (catálogo, pausa, perfil, aviso, provedor
+  configurado ou nova linha da trilha). Por isso o documento pede para **reemitir após
+  alterações**.
+- **"Não configurado (provedor simulado neste ambiente)"** num subprocessador: a variável
+  (`LLM_PROVIDER`, `WHATSAPP_PROVIDER`, `TRANSCRIBER_PROVIDER`…) está em `fake`. Em produção o
+  app não sobe assim; em homologação, é esperado.
+- **Localização "Não declarado na configuração da aplicação":** correto. O país do servidor e
+  do backup não é uma variável do app; informe-o no contrato (DPA) com a imobiliária.
+- **Nada de dado pessoal sai no dossiê.** Se aparecer telefone, nome, e-mail, endereço de
+  imóvel ou link de feed, é defeito: abra incidente e não envie o documento.
+- **Antes de usar com clientes:** a nota de papéis e os textos fixos (em
+  `app/domain/lgpd_dossier.py`) devem ser revisados pelo jurídico, junto com o DPA (pendência
+  humana da SPEC, seção 13, item 5).
+
 ## Google Agenda dos corretores (agenda de visitas, D089)
 
 Item humano, uma vez por instalação. Sem ele, a tela "Agenda de visitas" mostra o Google Agenda

@@ -42,6 +42,25 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Dossiê LGPD & Governança por imobiliária (D120) — 18/12/2026
+
+- Rotas `/painel/dossie-lgpd` (+ `.json`, gestor) e `/operador/imobiliarias/<id>/dossie-lgpd`
+  (+ `.json`, operador); links na aba Privacidade do painel e no detalhe/lista do operador.
+- Domínio puro `app/domain/lgpd_dossier.py` (textos fixos, lista fechada da trilha, régua
+  regulatória, `dossier_sha256` sem a hora de emissão); leitura `app/workers/lgpd_dossier.py`
+  dentro de `tenant_session`; rotas `app/web/routes_dossier.py`; template
+  `app/web/templates/dossie_lgpd.html`; CSS de impressão A4 no `painel.css` (bloco D120).
+- Testes: `tests/unit/domain/test_lgpd_dossier.py` e `tests/integration/test_lgpd_dossier.py`
+  (fidelidade com as 3 perguntas do jurídico, degradação digna, zero dado pessoal, lista
+  fechada, régua, acesso e isolamento, determinismo e A4 no pior caso via
+  `scripts/dossie_pdf_a4.mjs`: 2 páginas).
+- Corrigido no caminho: a leitura do slug (`tenant_route`, tabela global sem RLS) filtra
+  `tenant_id` explicitamente.
+- Fica de fora: correção de dados do titular pelo painel (o dossiê declara "Indisponível no
+  painel"), localização da hospedagem em configuração e o DPA assinado (pendência humana).
+
+---
+
 ## Demo comercial em um comando e resumo executivo do test-drive (D119) — 18/12/2026
 
 - `provision-demo` (`app/provisioning.py`, `app/cli.py`, `make provision-demo`): perfil, horário,
