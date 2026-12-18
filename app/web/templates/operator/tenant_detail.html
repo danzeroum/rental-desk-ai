@@ -19,7 +19,7 @@
 {% block content %}
 <header class="cabecalho"><div><p class="acima"><a href="/operador">Saúde</a></p><h1>{{ t.name }}</h1>
   <p class="dica">{{ (status_name or t.status) | capitalize }}{% if suspended_at %} desde {{ suspended_at }} · antes: {{ before or "—" }}{% endif %}{% if archived_at %} · arquivada em {{ archived_at }}{% endif %} · endereço do aviso de privacidade: /privacidade/{{ t.slug }}</p></div>
-  <div class="acoes"><a class="botao secundario" href="/operador/rastreio?imobiliaria={{ t.id }}">Rastrear</a></div></header>
+  <div class="acoes"><a class="botao secundario" href="/operador/rastreio?imobiliaria={{ t.id }}">Rastrear</a> <a class="botao secundario" href="/operador/imobiliarias/{{ t.id }}/dossie-lgpd">Dossiê LGPD</a></div></header>
 
 {% if invite_link %}
 <section class="cartao" aria-labelledby="h-convite"><h2 id="h-convite">Link do convite</h2>

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{#- Dossiê LGPD & Governança (D120). Todo texto fixo vem de app/domain/lgpd_dossier.py (via `d`);
+    aqui só há rótulos de campo. Nenhum telefone, nome, e-mail, texto de conversa, endereço ou
+    CEP de imóvel, URL de feed ou segredo: o objeto `d` já chega filtrado. -#}
+{% block title %}{{ d.titulo }}: {{ d.identificacao.nome }}{% endblock %}
+{% block casca %}
+<main id="conteudo" tabindex="-1" class="conteudo dossie">
+<p class="nao-imprimir"><a href="{{ back_url }}">← Voltar</a></p>
+<header class="dossie-cabecalho">
+  <h1>{{ d.titulo }}: {{ d.identificacao.nome }}</h1>
+  <p class="dossie-faixa" role="note"><strong>{{ d.carimbo.frescor }}</strong> {{ d.carimbo.reemissao }} <strong>{{ d.carimbo.nao_parecer }}</strong></p>
+  <p class="dossie-proposito">{{ d.proposito }}</p>
+  <p class="dossie-hash">Código de verificação (SHA-256): <code>{{ d.dossier_sha256 }}</code><br><span>{{ d.carimbo.verificacao }}</span></p>
+</header>
+<p class="acoes nao-imprimir">
+  <button type="button" class="secundario" data-imprimir hidden>Imprimir / Salvar PDF</button>
+  <a class="botao secundario" href="{{ json_url }}" download>Baixar JSON</a>
+</p>
+
+{% set i = d.identificacao %}
+<section class="cartao inteiro" aria-labelledby="s-id">
+  <h2 id="s-id">{{ sections.identificacao.titulo }}</h2>
+  <p class="dossie-abertura">{{ sections.identificacao.abertura }}</p>
+  <dl class="dossie-campos">
+    <div><dt>Nome</dt><dd>{{ i.nome }}</dd></div>
+    <div><dt>CRECI</dt><dd>{{ i.creci }}</dd></div>
+    <div><dt>Região atendida</dt><dd>{{ i.regiao_atendida }}</dd></div>
+    <div><dt>Endereço do escritório</dt><dd>{{ i.endereco_escritorio }}</dd></div>
+    <div><dt>Situação</dt><dd>{{ i.situacao }}</dd></div>
+    <div><dt>Modalidades habilitadas</dt><dd>{{ i.modalidades | join(", ") }}</dd></div>
+    <div><dt>Aviso de privacidade</dt><dd>{{ i.aviso_privacidade_rota }}</dd></div>
+  </dl>
+</section>
+
+{% set g = d.governanca_catalogo %}{% set c = g.catalogo %}
+<section class="cartao inteiro" aria-labelledby="s-cat">
+  <h2 id="s-cat">{{ sections.governanca_catalogo.titulo }}</h2>
+  <p class="dossie-abertura">{{ sections.governanca_catalogo.abertura }}</p>
+  <dl class="dossie-campos">
+    <div><dt>Catálogo</dt><dd>{{ c.situacao }}{% if c.versao %}: versão {{ c.versao }} ({{ c.origem }}){% endif %}</dd></div>
+    {% if c.versao %}
+    <div><dt>catalog_hash</dt><dd><code>{{ c.catalog_hash }}</code></dd></div>
+    <div><dt>Aprovado em</dt><dd>{{ c.aprovado_em }} · papel: {{ c.aprovado_por_papel }}</dd></div>
+    <div><dt>Imóveis no catálogo em vigor</dt><dd>{% for nome, n in c.imoveis_por_modalidade.items() %}{{ nome }}: {{ n }}{% if not loop.last %} · {% endif %}{% endfor %} (total {{ c.imoveis_total }})</dd></div>
+    {% endif %}
+    <div><dt>Pausa humana do atendimento</dt><dd>{{ g.pausa_humana }}</dd></div>
+  </dl>
+  <ul class="dossie-lista">{% for item in g.controles %}<li>{{ item }}</li>{% endfor %}</ul>
+</section>
+
+{% set p = d.privacidade %}{% set a = p.aviso_privacidade %}{% set r = p.retencao %}
+<section class="cartao" aria-labelledby="s-priv">
+  <h2 id="s-priv">{{ sections.privacidade.titulo }}</h2>
+  <p class="dossie-abertura">{{ sections.privacidade.abertura }}</p>
+  <h3>Aviso de privacidade ao cliente</h3>
+  <p>{{ a.situacao }}{% if a.versao %}: versão {{ a.versao }}, publicada em {{ a.publicado_em }}, rota {{ a.rota_publica }} · SHA-256 <code>{{ a.sha256[:12] }}</code>{% endif %}</p>
+  {% if a.texto %}<blockquote class="dossie-aviso">{% for par in a.texto.split("\n\n") %}<p>{{ par }}</p>{% endfor %}</blockquote>{% endif %}
+  <h3>Categorias de dados tratadas</h3>
+  <ul class="dossie-lista">{% for item in p.categorias_de_dados %}<li>{{ item }}</li>{% endfor %}</ul>
+  <h3>Canais e subprocessadores</h3>
+  <p>{% for nome, estado in p.canais.items() %}{{ nome }}: {{ estado }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  <table class="dossie-tabela">
+    <thead><tr><th>Serviço</th><th>Provedor (configuração)</th><th>Finalidade</th></tr></thead>
+    <tbody>{% for s in p.subprocessadores %}<tr><td>{{ s.servico }}</td><td>{{ s.provedor }} <span class="dica">({{ s.fonte }})</span></td><td>{{ s.finalidade }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p><strong>Localização da hospedagem:</strong> {{ p.hospedagem.localizacao }}. {{ p.hospedagem.nota }} {{ p.transferencia_internacional }}</p>
+  <h3>Retenção, expurgo e isolamento</h3>
+  <ul class="dossie-lista">
+    <li>{{ r.conversas }}</li><li>{{ r.imagens }}</li><li>{{ r.audio }}</li><li>{{ r.trilha_auditoria }}</li>
+    <li>{{ r.test_drive.regra }} Links: {{ r.test_drive.links_criados }} criados, {{ r.test_drive.links_abertos }} abertos, {{ r.test_drive.links_expurgados }} expurgados, {{ r.test_drive.resumos_anonimos_guardados }} resumos anônimos guardados.</li>
+    {% for item in r.isolamento %}<li>{{ item }}</li>{% endfor %}
+  </ul>
+  <h3>Apoio aos direitos do titular</h3>
+  <dl class="dossie-campos">{% for x in p.direitos_do_titular %}<div><dt>{{ x.direito }}</dt><dd>{{ x.como }}</dd></div>{% endfor %}</dl>
+</section>
+
+{% set t = d.trilha_governanca %}
+<section class="cartao inteiro" aria-labelledby="s-trilha">
+  <h2 id="s-trilha">{{ sections.trilha_governanca.titulo }}</h2>
+  <p class="dossie-abertura">{{ sections.trilha_governanca.abertura }}</p>
+  {% if t.eventos %}
+  <table class="dossie-tabela dossie-trilha">
+    <thead><tr><th>Data/Hora</th><th>Evento</th><th>Papel</th><th>Resumo</th></tr></thead>
+    <tbody>{% for e in t.eventos %}<tr><td>{{ e.data_hora }}</td><td>{{ e.evento }}</td><td>{{ e.papel }}</td><td>{{ e.resumo }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p>{{ t.vazio }}</p>{% endif %}
+</section>
+
+{% set l = d.limites_e_responsabilidades %}
+<section class="cartao inteiro" aria-labelledby="s-lim">
+  <h2 id="s-lim">{{ sections.limites_e_responsabilidades.titulo }}</h2>
+  <p class="dossie-abertura">{{ sections.limites_e_responsabilidades.abertura }}</p>
+  <div class="dossie-colunas">
+    <div><h3>Controles técnicos do sistema</h3><ul class="dossie-lista">{% for item in l.controles_do_sistema %}<li>{{ item }}</li>{% endfor %}</ul></div>
+    <div><h3>Decisões da imobiliária</h3><ul class="dossie-lista">{% for item in l.decisoes_da_imobiliaria %}<li>{{ item }}</li>{% endfor %}</ul></div>
+  </div>
+  <p>{{ l.papeis }}</p>
+  <p><strong>{{ l.aviso }}</strong></p>
+</section>
+</main>
+{% endblock %}

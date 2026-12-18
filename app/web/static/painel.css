@@ -665,3 +665,51 @@ dialog.confirmar form label { display: flex; }
   .resumo-executivo .cartao { break-inside: avoid; box-shadow: none; }
   .resumo-executivo a { color: inherit; text-decoration: none; }
 }
+
+/* Dossiê LGPD & Governança (D120): folha de leitura na tela e no máximo 2 páginas A4 na
+   impressão (tipografia compacta só no @media print, tabela da trilha em 1 linha por evento). */
+.dossie { max-width: 60rem; margin: 0 auto; display: grid; gap: var(--e-3, .75rem); }
+.dossie h1 { margin: 0 0 .25rem; }
+.dossie h2 { margin: 0 0 .25rem; font-size: 1.15rem; }
+.dossie h3 { margin: .75rem 0 .25rem; font-size: 1rem; }
+.dossie .cartao { padding: var(--e-3, .75rem) var(--e-4, 1rem); }
+.dossie-faixa { border-left: 4px solid var(--acento); background: var(--acento-suave); padding: .5rem .75rem; margin: .25rem 0; }
+.dossie-proposito, .dossie-abertura { color: var(--suave); margin: 0 0 .25rem; }
+.dossie-hash code, .dossie code { overflow-wrap: anywhere; font-size: .85em; }
+.dossie-hash span { color: var(--suave); font-size: .875rem; }
+.dossie-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .25rem 1rem; margin: 0; }
+.dossie-campos dt { font-size: .8rem; color: var(--suave); }
+.dossie-campos dd { margin: 0 0 .25rem; overflow-wrap: anywhere; }
+.dossie-lista { margin: .25rem 0; padding-left: 1.1rem; }
+.dossie-aviso { margin: .25rem 0; padding: .25rem .75rem; border-left: 3px solid var(--borda-forte); background: var(--superficie-2); font-size: .875rem; }
+.dossie-aviso p { margin: .25rem 0; }
+.dossie-tabela { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.dossie-tabela th, .dossie-tabela td { text-align: left; vertical-align: top; padding: .2rem .4rem; border-bottom: 1px solid var(--borda); }
+.dossie-trilha td:nth-child(1), .dossie-trilha td:nth-child(3) { white-space: nowrap; }
+.dossie-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0 1rem; }
+@page { size: A4; margin: 10mm 12mm; }
+@media print {
+  .dossie { max-width: none; gap: 1.5mm; font-size: 7.4pt; line-height: 1.22; color: #000; }
+  .dossie h1 { font-size: 11.5pt; }
+  .dossie h2 { font-size: 8.8pt; margin: 0 0 .4mm; }
+  .dossie h3 { font-size: 7.8pt; margin: .8mm 0 .2mm; }
+  .dossie p, .dossie ul, .dossie dl { margin-top: 0; margin-bottom: .4mm; }
+  .dossie .cartao { box-shadow: none; border: .2mm solid #999; padding: 1.2mm 2mm; background: none; border-radius: 1mm; }
+  .dossie .cartao.inteiro, .dossie-campos > div, .dossie li, .dossie tr, .dossie-aviso p { break-inside: avoid; }
+  .dossie h2, .dossie h3 { break-after: avoid; }
+  .dossie :is(p, li, dt, dd, td, th, span, code, .dica) { font-size: inherit; }
+  .dossie th { text-transform: none; letter-spacing: 0; font-weight: 600; }
+  .dossie-hash span, .dossie-proposito, .dossie-abertura { font-size: 6.8pt; }
+  .dossie-faixa { padding: .8mm 1.5mm; background: none; border-left-width: .8mm; }
+  .dossie-campos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 2mm; }
+  .dossie-campos dt { font-size: 6.4pt !important; }
+  .dossie-lista { padding-left: 3.2mm; }
+  .dossie-lista li { margin: 0; }
+  .dossie-aviso { column-count: 2; column-gap: 3mm; font-size: 6.4pt; padding: .4mm 1.5mm; background: none; }
+  .dossie-aviso p { margin: 0 0 .4mm; }
+  .dossie-tabela { font-size: 6.8pt; table-layout: auto; }
+  .dossie-tabela th, .dossie-tabela td { padding: .2mm .8mm; }
+  .dossie-trilha td:nth-child(2) { white-space: nowrap; }
+  .dossie-colunas { grid-template-columns: 1fr 1fr; gap: 0 3mm; }
+  .dossie a { color: inherit; text-decoration: none; }
+}
