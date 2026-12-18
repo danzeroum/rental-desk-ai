@@ -129,6 +129,7 @@
 | `app/domain/menu.py` | Menu numérico determinístico (D064, fase 2). |
 | `app/domain/messages.py` | Textos fixos enviados ao hóspede pelo código (não passam pelo LLM). |
 | `app/domain/meta_errors.py` | Erros de envio da Meta (WhatsApp Cloud API) em português, com o que fazer (UX-1). Puro. |
+| `app/domain/metering.py` | Consumo (metering) do Cockpit `/operador/saude` (D124), só a partir do livro de decisões. |
 | `app/domain/modality.py` | Modalidades de negócio: temporada, locação anual e venda (D052). Puro, sem I/O. |
 | `app/domain/notices.py` | Avisos ativos por WhatsApp (templates aprovados na Meta) e textos ao hóspede da passagem. |
 | `app/domain/onboarding.py` | Assistente de implantação (RF28): os 7 passos e quanto já foi feito. Puro. |
@@ -507,6 +508,7 @@
 | `tests/unit/domain/test_hours.py` | Horário dos corretores (RF12, RF24) em tempo comercial, fuso America/Sao_Paulo. |
 | `tests/unit/domain/test_lgpd_dossier.py` | Dossiê LGPD & Governança (D120), montagem pura: fidelidade, lacunas, lista fechada da trilha, |
 | `tests/unit/domain/test_menu.py` | D064: cardápio numérico determinístico — navegação sem IA, preservação de contexto |
+| `tests/unit/domain/test_metering.py` | Consumo do Cockpit (D124): taxas, limiares de fallback com amostra mínima e somas. |
 | `tests/unit/domain/test_modalities.py` | Modalidades (D052): temporada, locação anual e venda, resolvidas pelo código. |
 | `tests/unit/domain/test_negociacao_por_texto.py` | D115 (imob-c33, imob-c37, imob-b09-09): pedido de desconto ou de "fechar por R$ X" vai ao |
 | `tests/unit/domain/test_neighborhood.py` | Bairro na busca de temporada (D079): filtro estrito, aviso sem opções no bairro e sinônimos. |

@@ -18,8 +18,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.audit import append_audit
 from app.core.config import Settings
 from app.core.rls import tenant_session
+from app.domain import metering
 from app.domain import operator_health as oh
-from app.models import DataSnapshot, Message, Property, Tenant
+from app.models import DataSnapshot, DecisionLedger, Message, Property, Tenant
 from app.models.enums import SnapshotSource, SnapshotStatus, TenantStatus
 from tests.conftest import make_settings
 from tests.factories import create_tenant
@@ -104,6 +105,7 @@ async def test_fidelity_against_the_tables(panel: PanelClient, world: Any) -> No
     assert data["formato"] == "operador-saude/1"
     assert data["janelas"] == {
         "erros_recentes_horas": 24, "rascunho_pendente_dias": 7, "catalogo_antigo_dias": 90,
+        "consumo": metering.windows(),
     }  # fmt: skip
     g = data["global"]
     assert g["postgres"]["ok"] is True and isinstance(g["postgres"]["latencia_ms"], int)
@@ -174,3 +176,57 @@ async def test_zero_tenants_is_200(
     assert data["tenants"] == [] and data["global"]["versao_git"] == "não informado"
     page = panel.get("/operador/saude")
     assert page.status_code == 200 and "Nenhuma imobiliária cadastrada" in page.text
+
+
+async def _ledger(ops: Sessions, tenant_id: uuid.UUID, now: Any) -> None:
+    """20 turnos reais na janela (2 fallback = 10 %), 5 de test-drive e 3 velhos (31 dias)."""
+    rows = []
+    for i in range(1, 21):
+        fallback = i <= 2
+        rows.append(DecisionLedger(
+            tenant_id=tenant_id, correlation_id=f"c{i}", created_at=now - timedelta(days=1),
+            validator_outcome="fallback" if fallback else "approved",
+            handoff_reason="choose" if i in {3, 4, 5} else None, llm_model="modelo-x",
+            tokens_in=100, tokens_out=10, latency_ms=i * 100, property_codes=["CASA01"],
+            elevated_event=fallback, elevated_details={"fallback": True} if fallback else None,
+        ))  # fmt: skip
+    rows += [
+        DecisionLedger(tenant_id=tenant_id, correlation_id=f"d{i}", is_test_drive=True,
+                       created_at=now - timedelta(hours=2), validator_outcome="skipped")
+        for i in range(5)
+    ]  # fmt: skip
+    rows += [
+        DecisionLedger(tenant_id=tenant_id, correlation_id=f"v{i}", validator_outcome="fallback",
+                       created_at=now - timedelta(days=31), llm_model="modelo-velho",
+                       tokens_in=999)
+        for i in range(3)
+    ]  # fmt: skip
+    async with ops() as session, session.begin():
+        session.add_all(rows)
+
+
+async def test_metering_comes_from_the_decision_ledger(
+    panel: PanelClient, world: Any, ops_sessions: Sessions
+) -> None:
+    _, beta, _, operator_email = world
+    await _ledger(ops_sessions, beta.tenant_id, panel.clock())
+    _login(panel, operator_email)
+    data = panel.get("/operador/saude.json").json()
+    b = _by_id(data, beta.tenant_id)
+    assert b["consumo"]["real"] == {
+        "turnos": 20, "turnos_elevados": 2, "taxa_fallback_recusa_pct": 10.0,
+        "taxa_passagem_corretor_pct": 15.0, "p95_latencia_ms": 1905,
+        "tokens_por_modelo": [
+            {"modelo": "modelo-x", "turnos": 20, "tokens_entrada": 2000, "tokens_saida": 200}
+        ],
+    }  # fmt: skip
+    drive = b["consumo"]["test_drive"]
+    assert (drive["turnos"], drive["taxa_fallback_recusa_pct"]) == (5, 0.0)
+    assert drive["tokens_por_modelo"][0]["modelo"] == metering.NO_MODEL
+    assert b["consumo"]["alerta_fallback"] == "critico"
+    assert (b["semaforo"], b["motivos"]) == ("vermelho", [oh.REASON_FALLBACK_CRIT])
+    assert data["consumo"]["alertas_fallback"]["critico"] >= 1
+    assert data["consumo"]["real"]["turnos"] >= 20
+    html = panel.get("/operador/saude").text
+    assert "Consumo em 30 dias" in html and "modelo-x" in html and "crítico" in html
+    assert "modelo-velho" not in html  # fora da janela de 30 dias

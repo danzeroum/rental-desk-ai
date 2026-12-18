@@ -6,6 +6,14 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Consumo no Cockpit (D124): bloco `consumo` em `/operador/saude` e no `.json`, só a partir do
+  `decision_ledger`, em 30 dias e com real separado de test-drive.
+  - Campos: turnos, elevados, taxa de fallback/recusa, passagem ao corretor, P95 e tokens por
+    modelo.
+  - Fallback/recusa ≥ 5 % deixa a imobiliária amarela e ≥ 10 % vermelha, só com 20+ turnos
+    reais.
+  - O dossiê LGPD (D120) cita o livro na retenção: ligado ou desligado, prazo e ausência de
+    dado pessoal.
 - Livro de decisões (D123): `decision_ledger` (migração 0028).
   - Uma linha por turno respondido, gravada depois do commit, fail-open e atrás de
     `DECISION_LEDGER_ENABLED`.

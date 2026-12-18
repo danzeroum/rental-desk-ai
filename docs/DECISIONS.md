@@ -3687,3 +3687,43 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - Gravar dentro da transação do turno: falha do livro derrubaria a resposta.
   - Derivar do `audit_log`: payload grande, imutável e com retenção longa.
   - Coluna PG ENUM: o repositório usa CHECK com `check_in`.
+
+## D124 · Consumo no Cockpit: só do livro de decisões, real separado de test-drive, limiares com amostra mínima
+
+- **Problema:** o operador não via custo nem qualidade por imobiliária: quantos turnos, quantos
+  caíram em fallback ou recusa, quantos passaram ao corretor, a latência e os tokens por
+  modelo. A Fase 1 proíbe uma segunda instrumentação (Prometheus, contadores no Redis).
+- **Escolha:**
+  - **Fonte única:** `decision_ledger` (D123). Duas consultas agregadas por imobiliária, em
+    `tenant_session` no papel da aplicação, como o resto do Cockpit:
+    - totais por `is_test_drive`, com `count(*) FILTER` (elevados, fallback ou recusa,
+      passagem) e `percentile_cont(0.95)` da latência;
+    - tokens por `is_test_drive` e `llm_model` (sem modelo vira `sem modelo`).
+    O livro não ganha política de leitura do operador: menos privilégio, e o laço por
+    imobiliária já existe.
+  - **Domínio puro** `app/domain/metering.py`:
+    - `METERING_WINDOW_DAYS = 30`, `FALLBACK_WARN_PCT = 5.0`, `FALLBACK_CRIT_PCT = 10.0`,
+      `MIN_REAL_TURNS = 20`;
+    - `pct` devolve `None` sem turnos (nunca divide por zero), com uma casa;
+    - `fallback_level`: `amostra_insuficiente` abaixo de 20 turnos reais; senão `critico` a
+      partir de 10 %, `atencao` a partir de 5 %, `ok`. Os limites são inclusivos.
+  - **Fallback/recusa** = `validator_outcome` em `rejected` ou `fallback` (os mesmos de
+    `ELEVATED_OUTCOMES`). Só turnos reais entram no alerta; o test-drive aparece à parte.
+  - **Semáforo (D122):** `critico` acrescenta um motivo vermelho e `atencao` um amarelo.
+    Com amostra insuficiente nada muda, então imobiliária nova não acende por 1 turno ruim.
+  - **Formato:** `operador-saude/1` ganha chaves (não muda as existentes): `janelas.consumo`,
+    `consumo` global e `tenants[].consumo` (`real`, `test_drive`, `alerta_fallback`).
+  - **Dossiê D120:** uma linha na retenção diz se o livro está ligado, o prazo
+    (`DECISION_LEDGER_RETENTION_DAYS`) e que não guarda dado pessoal. Continua em 2 páginas A4.
+- **Divergências registradas:**
+  - A P95 da plataforma não é a P95 de todos os turnos: é a **pior P95 entre as
+    imobiliárias**. A P95 de verdade exigiria ler o livro de todas as imobiliárias numa
+    consulta só (papel com BYPASSRLS ou política nova), e o Cockpit roda no papel da
+    aplicação. A tela e a docstring dizem isso.
+  - "Turnos elevados" = `elevated_event` do livro (recusa, fallback ou passagem ao
+    corretor), não só fallback.
+- **Alternativas descartadas:**
+  - Contadores no Redis ou métricas Prometheus: duplicariam a instrumentação.
+  - Política `decision_ledger_operator_read`: mais privilégio só para uma P95 global exata.
+  - Limiar sem amostra mínima: 1 fallback em 3 turnos pintaria de vermelho uma imobiliária
+    recém-ativada.

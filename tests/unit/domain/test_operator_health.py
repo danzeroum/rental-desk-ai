@@ -104,6 +104,8 @@ def test_build_cockpit_shape_order_and_global_counts() -> None:
     assert data["gerado_em"] == "2026-12-18T15:00:00+00:00"
     assert data["janelas"] == {
         "erros_recentes_horas": 24, "rascunho_pendente_dias": 7, "catalogo_antigo_dias": 90,
+        "consumo": {"janela_dias": 30, "fallback_atencao_pct": 5.0, "fallback_critico_pct": 10.0,
+                    "minimo_turnos_reais": 20},
     }  # fmt: skip
     assert [t["id"] for t in data["tenants"]] == ["t-r", "t-y", "t-g"]
     g = data["global"]

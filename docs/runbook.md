@@ -596,6 +596,16 @@ e matriz de gatilhos para as próximas fases): [governanca-operacional.md](gover
   Status 503 indica qual dependência falhou; o motivo está em `make logs` (evento `health_check_falhou`).
 - `worker` e `scheduler` gravam heartbeat no Redis a cada 10 s; o Docker marca o contêiner como
   `unhealthy` se o heartbeat sumir.
+- **Cockpit** (Operador → Cockpit, `/operador/saude`, e `/operador/saude.json`): Postgres e
+  Redis com latência, versão (`APP_GIT_SHA`), semáforo por imobiliária e **consumo em 30 dias**
+  (só do livro de decisões, D124): turnos reais e de test-drive, elevados, fallback/recusa,
+  passagem ao corretor, P95 e tokens por modelo.
+  - Fallback/recusa em 5 %+ dos turnos reais deixa a imobiliária amarela; 10 %+, vermelha.
+    Com menos de 20 turnos reais aparece "amostra insuficiente" e não pesa no semáforo.
+  - Vermelho por fallback: veja `make logs` (`llm_indisponivel`, `llm_erro_api`, `llm_fallback_de_recusa`), o
+    catálogo aprovado e o provedor de IA antes de mexer em qualquer coisa.
+  - Consumo zerado com tráfego real: confira `DECISION_LEDGER_ENABLED=true` no `.env` e procure
+    `decision_ledger_falhou` em `make logs` (a gravação é fail-open: a resposta segue).
 
 ## Alertas
 

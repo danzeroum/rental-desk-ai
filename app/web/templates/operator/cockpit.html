@@ -1,10 +1,14 @@
 {% extends "operator/_layout.html" %}
 {#- Cockpit do operador (D122): bloco global (Postgres, Redis, versão, situações, test-drive,
-    erros de importação) e semáforo por imobiliária. Mesmo dicionário do /operador/saude.json.
+    erros de importação), consumo do livro de decisões (D124) e semáforo por imobiliária.
+    Mesmo dicionário do /operador/saude.json.
     Sem pessoa, sem URL de feed, sem segredo: só o que está em `d`. -#}
 {% set atual = "cockpit" %}
 {% set selo = {"vermelho": "erro", "amarelo": "alerta", "verde": "ok"} %}
-{% set g = d.global %}
+{% set g = d.global %}{% set c = d.consumo %}{% set jc = d.janelas.consumo %}
+{% set selo_consumo = {"critico": "erro", "atencao": "alerta", "ok": "ok", "amostra_insuficiente": ""} %}
+{% set nome_alerta = {"critico": "crítico", "atencao": "atenção", "ok": "ok", "amostra_insuficiente": "amostra insuficiente"} %}
+{% macro taxa(v) %}{{ "—" if v is none else (v | string).replace(".", ",") ~ " %" }}{% endmacro %}
 {% block title %}Cockpit · saúde da operação{% endblock %}
 {% block content %}
 <header class="cabecalho"><div><h1>Cockpit da operação</h1>
@@ -22,6 +26,19 @@
   <dt>Erros de importação em {{ d.janelas.erros_recentes_horas }} h</dt><dd>{{ g.erros_importacao_24h }}</dd>
 </dl></section>
 
+<section class="cartao" aria-labelledby="cockpit-consumo"><h2 id="cockpit-consumo">Consumo em {{ jc.janela_dias }} dias</h2>
+<p class="dica">Fonte única: livro de decisões. Fallback/recusa: atenção a partir de {{ taxa(jc.fallback_atencao_pct) }}, crítico a partir de {{ taxa(jc.fallback_critico_pct) }}, só com {{ jc.minimo_turnos_reais }}+ turnos reais. P95 da plataforma: a pior entre as imobiliárias.
+  Alertas: {% for nivel, n in c.alertas_fallback.items() %}{{ nome_alerta[nivel] }} {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+<div class="tabela"><table class="responsiva">
+  <thead><tr><th>Turnos</th><th>Total</th><th>Elevados</th><th>Fallback/recusa</th><th>Passagem ao corretor</th><th>P95</th><th>Tokens por modelo (entrada/saída)</th></tr></thead>
+  <tbody>{% for lado, rotulo in (("real", "Reais"), ("test_drive", "Test-drive")) %}{% set u = c[lado] %}
+  <tr><td data-rotulo="Turnos">{{ rotulo }}</td><td data-rotulo="Total">{{ u.turnos }}</td><td data-rotulo="Elevados">{{ u.turnos_elevados }}</td>
+    <td data-rotulo="Fallback/recusa">{{ taxa(u.taxa_fallback_recusa_pct) }}</td><td data-rotulo="Passagem">{{ taxa(u.taxa_passagem_corretor_pct) }}</td>
+    <td data-rotulo="P95">{{ "—" if u.p95_latencia_ms is none else u.p95_latencia_ms ~ " ms" }}</td>
+    <td data-rotulo="Tokens">{% for m in u.tokens_por_modelo %}<code>{{ m.modelo }}</code> {{ m.tokens_entrada }}/{{ m.tokens_saida }}{% if not loop.last %} · {% endif %}{% else %}—{% endfor %}</td></tr>
+  {% endfor %}</tbody>
+</table></div></section>
+
 <nav class="abas" aria-label="Filtrar por semáforo">
   {% for key, label in filters.items() %}<a href="/operador/saude?semaforo={{ key }}"{% if chosen == key %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 </nav>
@@ -29,7 +46,7 @@
   {% if d.tenants %}<span class="dica"><a href="/operador/saude">Ver todas</a>.</span>{% endif %}</div>
 {% else %}
 <div class="tabela"><table class="responsiva">
-  <thead><tr><th>Imobiliária</th><th>Semáforo</th><th>Catálogo</th><th>Rascunho</th><th>Última atividade</th><th>Test-drive</th><th><span class="oculto">Ações</span></th></tr></thead>
+  <thead><tr><th>Imobiliária</th><th>Semáforo</th><th>Catálogo</th><th>Rascunho</th><th>Última atividade</th><th>Test-drive</th><th>Consumo {{ jc.janela_dias }} d</th><th><span class="oculto">Ações</span></th></tr></thead>
   <tbody>
   {% for t in rows %}{% set idade = ages[t.id] %}
   <tr>
@@ -40,6 +57,7 @@
     <td data-rotulo="Rascunho">{% if t.rascunho_pendente.existe %}sim, há {{ idade.rascunho }}{% else %}não{% endif %}</td>
     <td data-rotulo="Atividade">{% if t.ultima_atividade %}há {{ idade.atividade }}{% else %}nunca{% endif %}</td>
     <td data-rotulo="Test-drive">{{ t.demos.ativos }} ativo(s) de {{ t.demos.total }}</td>
+    {% set u = t.consumo.real %}<td data-rotulo="Consumo"><span>{{ u.turnos }} turno(s) reais · fallback {{ taxa(u.taxa_fallback_recusa_pct) }}<br><span class="selo {{ selo_consumo[t.consumo.alerta_fallback] }}">{{ nome_alerta[t.consumo.alerta_fallback] }}</span></span></td>
     <td data-rotulo=""><div class="acoes">
       <a class="botao secundario" href="{{ t.links.detalhe }}">Detalhe<span class="oculto"> {{ t.nome }}</span></a>
       <a href="{{ t.links.demos }}">Test-drive<span class="oculto"> {{ t.nome }}</span></a>

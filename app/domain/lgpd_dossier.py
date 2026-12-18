@@ -241,6 +241,8 @@ class RetentionFacts:
     test_drive_open: int
     test_drive_purged: int
     test_drive_summaries: int
+    decision_ledger_enabled: bool = False
+    decision_ledger_retention_days: int = 180
 
 
 @dataclass(frozen=True)
@@ -507,8 +509,18 @@ def _retention(retention: RetentionFacts) -> dict[str, Any]:
             "links_expurgados": retention.test_drive_purged,
             "resumos_anonimos_guardados": retention.test_drive_summaries,
         },
+        "livro_decisoes": _ledger(retention),
         "isolamento": [SYSTEM_CONTROLS[0], SYSTEM_CONTROLS[5]],
     }
+
+
+def _ledger(retention: RetentionFacts) -> str:
+    state = "ligado" if retention.decision_ledger_enabled else "desligado"
+    return (
+        f"Livro de decisões ({state}): por turno, só categorias, números e códigos de imóvel "
+        f"do catálogo, sem dado pessoal; apagado após {retention.decision_ledger_retention_days} "
+        "dias (rotina horária, em lotes)."
+    )
 
 
 def _subject_rights(subject: SubjectFacts) -> list[dict[str, str]]:

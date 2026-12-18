@@ -250,6 +250,8 @@ async def _retention(
         test_drive_summaries=int(
             await session.scalar(count(DemoLink.summary_snapshot.is_not(None))) or 0
         ),
+        decision_ledger_enabled=settings.decision_ledger_enabled,
+        decision_ledger_retention_days=settings.decision_ledger_retention_days,
     )  # fmt: skip
 
 

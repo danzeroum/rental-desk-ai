@@ -64,6 +64,16 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
     scheduler; três variáveis novas.
   - Testes: toggle, linha saneada, fail-open, anti-fantasma, RLS, expurgo (5 velhas + 2
     novas, lote 2 → 3 lotes), P95 desligado/ligado e migração ida e volta.
+- **Etapa 4 (D124):** consumo no Cockpit.
+  - Código: `app/domain/metering.py` (constantes, limiares e somas) e `usage` em
+    `app/workers/operator_health.py` (duas consultas agregadas por imobiliária no
+    `decision_ledger`). O semáforo ganha os motivos de fallback. A linha do livro entra na
+    retenção do dossiê D120.
+  - Testes: unidade com as bordas (0 turnos, 19/20 turnos, 5,0 % e 10,0 % exatos, 4,9 % e
+    9,9 %) e integração (20 reais + 5 de test-drive + 3 fora da janela; P95 1905 ms; tokens por
+    modelo). O dossiê segue em 2 páginas A4.
+- Fica de fora (Fases 2 e 3, só na matriz de gatilhos de `governanca-operacional.md`):
+  Prometheus, Grafana, Loki, PgBouncer, Stripe, Kubernetes e a separação física das verticais.
 
 ## Dossiê LGPD & Governança por imobiliária (D120) — 18/12/2026
 

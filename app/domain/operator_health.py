@@ -10,10 +10,12 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any, Final
+
+from app.domain import metering
 
 FORMAT: Final = "operador-saude/1"
 RECENT_ERROR_WINDOW_HOURS: Final = 24
@@ -44,6 +46,12 @@ REASON_RECENT_ERROR: Final = f"erro crítico nas últimas {RECENT_ERROR_WINDOW_H
 REASON_DRAFT: Final = f"rascunho de catálogo pendente há {PENDING_DRAFT_WARN_DAYS} dias ou mais"
 REASON_STALE: Final = f"catálogo aprovado há {STALE_CATALOG_WARN_DAYS} dias ou mais"
 REASON_PAUSED: Final = "assistente pausado"
+REASON_FALLBACK_CRIT: Final = (
+    f"fallback/recusa do validador em {metering.FALLBACK_CRIT_PCT:g} % ou mais dos turnos reais"
+)
+REASON_FALLBACK_WARN: Final = (
+    f"fallback/recusa do validador em {metering.FALLBACK_WARN_PCT:g} % ou mais dos turnos reais"
+)
 
 
 @dataclass(frozen=True)
@@ -69,6 +77,8 @@ class TenantFacts:
     """Último erro crítico com hora (mensagem não entregue ao cliente, status `failed`)."""
     open_critical: int = 0
     """Erros críticos de agora, sem hora: tarefa na fila de falhas, mensagem parada."""
+    usage: metering.TenantUsage = field(default_factory=metering.TenantUsage)
+    """Consumo da janela de 30 dias, do livro de decisões (D124)."""
 
 
 @dataclass(frozen=True)
@@ -80,8 +90,9 @@ class GlobalFacts:
 
 
 def light(facts: TenantFacts, now: datetime) -> tuple[Light, list[str]]:
-    """Vermelho: atendendo sem catálogo aprovado ou erro crítico recente. Amarelo: rascunho
-    pendente há 7 d+, catálogo aprovado há 90 d+ ou pausa. Verde: o resto."""
+    """Vermelho: atendendo sem catálogo aprovado, erro crítico recente ou fallback/recusa em
+    10 %+ dos turnos reais. Amarelo: rascunho pendente há 7 d+, catálogo aprovado há 90 d+,
+    pausa ou fallback/recusa em 5 %+. Verde: o resto. Fallback só conta com 20+ turnos reais."""
     red: list[str] = []
     if facts.status == ACTIVE_STATUS and facts.catalog_version is None:
         red.append(REASON_NO_CATALOG)
@@ -90,6 +101,9 @@ def light(facts: TenantFacts, now: datetime) -> tuple[Light, list[str]]:
     error_at = facts.last_critical_error_at
     if error_at is not None and now - error_at < RECENT_ERROR_WINDOW:
         red.append(REASON_RECENT_ERROR)
+    fallback = metering.fallback_level(facts.usage.real)
+    if fallback is metering.FallbackLevel.CRIT:
+        red.append(REASON_FALLBACK_CRIT)
     yellow: list[str] = []
     if facts.oldest_draft_at is not None and now - facts.oldest_draft_at >= PENDING_DRAFT_WARN:
         yellow.append(REASON_DRAFT)
@@ -98,6 +112,8 @@ def light(facts: TenantFacts, now: datetime) -> tuple[Light, list[str]]:
         yellow.append(REASON_STALE)
     if facts.paused_at is not None:
         yellow.append(REASON_PAUSED)
+    if fallback is metering.FallbackLevel.WARN:
+        yellow.append(REASON_FALLBACK_WARN)
     level = Light.RED if red else Light.YELLOW if yellow else Light.GREEN
     return level, red + yellow
 
@@ -153,6 +169,7 @@ def tenant_block(facts: TenantFacts, now: datetime) -> dict[str, Any]:
         },
         "ultima_atividade": _iso(facts.last_activity_at),
         "demos": {"ativos": facts.demos_active, "total": facts.demos_total},
+        "consumo": metering.tenant_block(facts.usage),
         "links": tenant_links(facts.tenant_id),
     }
 
@@ -189,7 +206,9 @@ def build_cockpit(
             "erros_recentes_horas": RECENT_ERROR_WINDOW_HOURS,
             "rascunho_pendente_dias": PENDING_DRAFT_WARN_DAYS,
             "catalogo_antigo_dias": STALE_CATALOG_WARN_DAYS,
+            "consumo": metering.windows(),
         },
         "global": global_block(facts, blocks),
+        "consumo": metering.global_block([t.usage for t in tenants]),
         "tenants": blocks,
     }
