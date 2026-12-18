@@ -131,6 +131,7 @@
 | `app/domain/modality.py` | Modalidades de negócio: temporada, locação anual e venda (D052). Puro, sem I/O. |
 | `app/domain/notices.py` | Avisos ativos por WhatsApp (templates aprovados na Meta) e textos ao hóspede da passagem. |
 | `app/domain/onboarding.py` | Assistente de implantação (RF28): os 7 passos e quanto já foi feito. Puro. |
+| `app/domain/operator_health.py` | Cockpit do operador `/operador/saude` (D122): semáforo por imobiliária e bloco global. |
 | `app/domain/para_resolver.py` | Lista "Para resolver" do Início do gestor (D073). Puro: recebe fatos, devolve itens. |
 | `app/domain/phones.py` | Telefone digitado no painel → E.164 (`+5511988887777`). Puro, sem I/O. |
 | `app/domain/places.py` | Bairros pedidos pelo cliente comparados ao bairro do cadastro (D054, D079). Puro, sem I/O. |
@@ -228,6 +229,7 @@
 | `app/web/routes_agenda.py` | Agenda de visitas no painel (D085 etapa 4, D089). |
 | `app/web/routes_auth.py` | Rotas de acesso ao painel: login, TOTP, convite, nova senha e saída. |
 | `app/web/routes_channels.py` | Painel: canais de atendimento da imobiliária (D061) — WhatsApp, Telegram e chat do site (D082). |
+| `app/web/routes_cockpit.py` | Cockpit do operador (D122): `/operador/saude` (HTML) e `/operador/saude.json`. |
 | `app/web/routes_conversa.py` | Chat embutido do painel (D100): ler e responder o cliente pelo navegador, em tempo real. |
 | `app/web/routes_data.py` | Planilha (RF14, RF15) e datas das casas (RF13, RF16) no painel. |
 | `app/web/routes_demo.py` | Test-drive por link (D106): o visitante conversa com o assistente de uma imobiliária real. |
@@ -272,6 +274,7 @@
 | `app/workers/live_events.py` | Tempo real da equipe (D098, D100): o laço SSE comum ao app (`/api/v1/app/stream`, Bearer) e |
 | `app/workers/live_simulator.py` | Simulador comercial do operador: conversa pelo pipeline real e leitura do "cérebro". |
 | `app/workers/media_purge.py` | Expurgo das imagens do chat (D101, LGPD): `MEDIA_RETENTION_DAYS` depois do envio, o arquivo sai. |
+| `app/workers/operator_health.py` | Leitura dos fatos do Cockpit `/operador/saude` (D122). |
 | `app/workers/pipeline.py` | Pipeline de resposta ligado ao banco (SPEC, seção 3, passos 5 a 11). |
 | `app/workers/processor.py` | Processamento de um lote de mensagens de uma conversa (SPEC, seção 3, passos 3-4). |
 | `app/workers/queue.py` | Fila de processamento sobre Redis (D002): debounce, prioridade, limite anti-abuso. |
@@ -339,6 +342,8 @@
 | POST | `/operador/rastreio` | `app/web/routes_trace.py:trace_search` |
 | GET | `/operador/rastreio/conversa/{conversation_id}` | `app/web/routes_trace.py:conversation_timeline` |
 | POST | `/operador/rastreio/exportar` | `app/web/routes_trace.py:trace_export` |
+| GET | `/operador/saude` | `app/web/routes_cockpit.py:health_page` |
+| GET | `/operador/saude.json` | `app/web/routes_cockpit.py:health_json` |
 | GET | `/operador/simulador` | `app/web/routes_simulator.py:page` |
 | POST | `/operador/simulador/assumir` | `app/web/routes_simulator.py:assume` |
 | POST | `/operador/simulador/entrar` | `app/web/routes_simulator.py:enter` |
@@ -501,6 +506,7 @@
 | `tests/unit/domain/test_modalities.py` | Modalidades (D052): temporada, locação anual e venda, resolvidas pelo código. |
 | `tests/unit/domain/test_negociacao_por_texto.py` | D115 (imob-c33, imob-c37, imob-b09-09): pedido de desconto ou de "fechar por R$ X" vai ao |
 | `tests/unit/domain/test_neighborhood.py` | Bairro na busca de temporada (D079): filtro estrito, aviso sem opções no bairro e sinônimos. |
+| `tests/unit/domain/test_operator_health.py` | Semáforo e montagem do Cockpit do operador (D122): limites das três janelas. |
 | `tests/unit/domain/test_para_resolver.py` | Fase 4 (D073): lista "Para resolver" do Início. Um teste por tipo de item, depois a ordem. |
 | `tests/unit/domain/test_polish.py` | Ajustes depois dos testes com o modelo real (D054): cidade no bairro, exigências sem base, |
 | `tests/unit/domain/test_price_order_and_scope.py` | D055: "mais barato/mais caro" vira busca ordenada por preço; assunto fora do escopo |
@@ -637,6 +643,7 @@
 | `tests/integration/test_operador_arquivar.py` | Arquivar e desarquivar imobiliária e o filtro da tela Saúde (D097): o padrão mostra só as |
 | `tests/integration/test_operador_fase7.py` | Fase 7 do redesenho (D076): casca do operador, Saúde com "Entrar…", Rastreio com o motivo da |
 | `tests/integration/test_operador_imobiliarias.py` | Gestão de imobiliárias pelo operador (D084): criar com convite, convite do gestor, editar, |
+| `tests/integration/test_operator_cockpit.py` | Cockpit do operador `/operador/saude` (D122) contra o banco real e as rotas. |
 | `tests/integration/test_painel_agenda.py` | Painel da agenda de visitas (D085 etapa 4, D089): configurações do gestor, conexão do Google |
 | `tests/integration/test_painel_conversa.py` | Chat embutido no painel (D100): ler e responder o cliente pelo navegador, com as mesmas regras |
 | `tests/integration/test_panel_auth.py` | Acesso ao painel (SPEC, seção 5): e-mail + senha + TOTP obrigatório para todos. |

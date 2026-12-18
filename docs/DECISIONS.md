@@ -3576,3 +3576,54 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - Reimplementar o texto canônico do `jsonb` em Python: frágil com números e Unicode.
   - Testar a restauração no Postgres em uso com outro nome de banco: compartilha recursos e
     credenciais de produção.
+
+## D122 · Cockpit do operador `/operador/saude`: semáforo por imobiliária e bloco da plataforma
+
+- **Problema:** o `/operador` (RF23) mostra a saúde do atendimento, mas não responde as
+  perguntas de governança antes de vender e de renovar:
+  - o catálogo em uso é de quando, e de que versão?
+  - há rascunho esquecido?
+  - quantos test-drives estão abertos?
+  - qual versão está rodando?
+  - o Postgres e o Redis respondem em quanto tempo?
+- **Escolha:**
+  - **Rotas novas** `GET /operador/saude` (HTML com filtro por semáforo e link "Cockpit" no
+    menu do operador) e `GET /operador/saude.json` (`formato: "operador-saude/1"`,
+    `gerado_em`, `janelas`, `global`, `tenants`). Elas existem ao lado do `/operador`, que
+    continua sendo a "Saúde" do RF23. RBAC do `/operador`: anônimo → 303 `/login`, gestor →
+    403, operador → 200. Resposta `no-store`.
+  - **Domínio puro** `app/domain/operator_health.py`, com constantes
+    `RECENT_ERROR_WINDOW_HOURS = 24`, `PENDING_DRAFT_WARN_DAYS = 7` e
+    `STALE_CATALOG_WARN_DAYS = 90`.
+    - **Vermelho:** imobiliária `active` sem catálogo aprovado, ou erro crítico (agora ou
+      nas últimas 24 h).
+    - **Amarelo:** rascunho pendente há 7 d ou mais, catálogo aprovado há 90 d ou mais, ou
+      pausa.
+    - **Verde:** o resto.
+    - **Ordem:** vermelho, amarelo, verde; depois por nome. Idades em dias com uma casa,
+      truncadas (6 d 23 h 59 min = 6,9 d, não 7).
+  - **"Erro crítico"** usa os sinais reais do RF23 (`app/workers/health.py`), não um contador
+    novo:
+    - com hora: mensagem não entregue ao cliente (`delivery_status = failed`,
+      `delivery_status_at`), que é a janela de 24 h;
+    - sem hora (estado atual, conta como agora): tarefa na fila de falhas do Redis e
+      mensagem recebida parada há mais de 10 min.
+  - **"Erros de importação em 24 h"** são os eventos da trilha `sheet_sync_failing` (planilha
+    Google) e `calendar_feed_failing` (iCal). A validação de upload recusada não fica gravada
+    (o gestor vê o erro na hora); por isso não entra. **Divergência registrada.**
+  - **Links de test-drive ativos** usam `td.link_status` (o mesmo do `/operador/demo`), não
+    uma regra paralela.
+  - **`APP_GIT_SHA`** (novo em `Settings`, `.env.example` e compose; vazio → "não informado").
+  - **Latência:** PG e Redis com `perf_counter` em volta do mesmo `ping` do `/health`, com o
+    tempo limite `HEALTH_TIMEOUT_SECONDS`. Sem banco, o JSON sai 200 com a falha no bloco
+    global e a lista vazia.
+  - **Leitura** com o papel da aplicação, como o RF23: a lista vem da política
+    `tenant_operator_read` e os números de `tenant_session` por imobiliária. Sem BYPASSRLS no
+    caminho de requisição.
+  - **Sem pessoa:** nome é só o da imobiliária. Nada de telefone, e-mail, texto, endereço/CEP
+    (D101), URL de feed, `file_name` de snapshot ou segredo. O teste planta tudo isso e confere
+    HTML e JSON.
+- **Alternativas descartadas:**
+  - Estender o `/operador`: misturaria atendimento com governança e mudaria uma tela em uso.
+  - Contador próprio de erros: duplicaria sinais que o RF23 já lê.
+  - Papel de operações (BYPASSRLS) na rota: proibido no caminho de requisição.

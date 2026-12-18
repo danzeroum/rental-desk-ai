@@ -6,6 +6,12 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Cockpit do operador (D122): `/operador/saude` e `/operador/saude.json`
+  (`operador-saude/1`).
+  - Postgres e Redis com latência, versão (`APP_GIT_SHA`) e imobiliárias por situação.
+  - Links de test-drive ativos e erros de importação em 24 h.
+  - Semáforo por imobiliária: vermelho para sem catálogo atendendo ou erro crítico em 24 h;
+    amarelo para rascunho de 7 d+, catálogo de 90 d+ ou pausa.
 - Governança Fase 1, Etapa 1 (D121):
   - `python -m app.cli verify-audit-chain [--tenant-id] [--json]` recalcula a corrente do
     `audit_log` fora do banco (saída 1 se quebrada);

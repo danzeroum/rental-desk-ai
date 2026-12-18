@@ -1,0 +1,53 @@
+{% extends "operator/_layout.html" %}
+{#- Cockpit do operador (D122): bloco global (Postgres, Redis, versão, situações, test-drive,
+    erros de importação) e semáforo por imobiliária. Mesmo dicionário do /operador/saude.json.
+    Sem pessoa, sem URL de feed, sem segredo: só o que está em `d`. -#}
+{% set atual = "cockpit" %}
+{% set selo = {"vermelho": "erro", "amarelo": "alerta", "verde": "ok"} %}
+{% set g = d.global %}
+{% block title %}Cockpit · saúde da operação{% endblock %}
+{% block content %}
+<header class="cabecalho"><div><h1>Cockpit da operação</h1>
+  <p class="dica">Aferido em {{ now | local }} · vermelho: erro crítico em {{ d.janelas.erros_recentes_horas }} h ou atendendo sem catálogo · amarelo: rascunho pendente há {{ d.janelas.rascunho_pendente_dias }} d+, catálogo com {{ d.janelas.catalogo_antigo_dias }} d+ ou pausa</p></div>
+  <div class="acoes"><a class="botao secundario" href="/operador/saude.json">JSON</a>
+    <span class="selo erro">{{ g.semaforo.vermelho }} vermelho</span><span class="selo alerta">{{ g.semaforo.amarelo }} amarelo</span><span class="selo ok">{{ g.semaforo.verde }} verde</span></div></header>
+
+<section class="cartao" aria-labelledby="cockpit-global"><h2 id="cockpit-global">Plataforma</h2>
+<dl class="pares">
+  <dt>Postgres</dt><dd><span class="selo {{ 'ok' if g.postgres.ok else 'erro' }}">{{ "ok" if g.postgres.ok else "falhou" }}</span>{% if g.postgres.latencia_ms is not none %} {{ g.postgres.latencia_ms }} ms{% endif %}</dd>
+  <dt>Redis</dt><dd><span class="selo {{ 'ok' if g.redis.ok else 'erro' }}">{{ "ok" if g.redis.ok else "falhou" }}</span>{% if g.redis.latencia_ms is not none %} {{ g.redis.latencia_ms }} ms{% endif %}</dd>
+  <dt>Versão (commit)</dt><dd><code>{{ g.versao_git }}</code></dd>
+  <dt>Imobiliárias</dt><dd>{% for s, n in g.imobiliarias_por_situacao.items() %}{{ status_names.get(s, s) }}: {{ n }}{% if not loop.last %} · {% endif %}{% endfor %}</dd>
+  <dt>Links de test-drive ativos</dt><dd>{{ g.test_drive_links_ativos }}</dd>
+  <dt>Erros de importação em {{ d.janelas.erros_recentes_horas }} h</dt><dd>{{ g.erros_importacao_24h }}</dd>
+</dl></section>
+
+<nav class="abas" aria-label="Filtrar por semáforo">
+  {% for key, label in filters.items() %}<a href="/operador/saude?semaforo={{ key }}"{% if chosen == key %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+{% if not rows %}<div class="vazio"><strong>{{ "Nenhuma imobiliária cadastrada" if not d.tenants else "Nenhuma imobiliária neste filtro" }}</strong>
+  {% if d.tenants %}<span class="dica"><a href="/operador/saude">Ver todas</a>.</span>{% endif %}</div>
+{% else %}
+<div class="tabela"><table class="responsiva">
+  <thead><tr><th>Imobiliária</th><th>Semáforo</th><th>Catálogo</th><th>Rascunho</th><th>Última atividade</th><th>Test-drive</th><th><span class="oculto">Ações</span></th></tr></thead>
+  <tbody>
+  {% for t in rows %}{% set idade = ages[t.id] %}
+  <tr>
+    <td data-rotulo="Imobiliária"><span><strong>{{ t.nome }}</strong><br><span class="dica">{{ status_names.get(t.situacao, t.situacao) | capitalize }}{% if t.pausada_em %} · pausada{% endif %}</span></span></td>
+    <td data-rotulo="Semáforo"><span><span class="selo {{ selo[t.semaforo] }}">{{ t.semaforo | capitalize }}</span>
+      {% if t.motivos %}<span class="dica motivos">{{ t.motivos | join(" · ") }}</span>{% endif %}</span></td>
+    <td data-rotulo="Catálogo">{% if t.catalogo %}<span>v{{ t.catalogo.versao }} <code>{{ t.catalogo.hash_curto }}</code><br><span class="dica">aprovado há {{ idade.aprovacao }}</span></span>{% else %}<span class="dica">nenhum aprovado</span>{% endif %}</td>
+    <td data-rotulo="Rascunho">{% if t.rascunho_pendente.existe %}sim, há {{ idade.rascunho }}{% else %}não{% endif %}</td>
+    <td data-rotulo="Atividade">{% if t.ultima_atividade %}há {{ idade.atividade }}{% else %}nunca{% endif %}</td>
+    <td data-rotulo="Test-drive">{{ t.demos.ativos }} ativo(s) de {{ t.demos.total }}</td>
+    <td data-rotulo=""><div class="acoes">
+      <a class="botao secundario" href="{{ t.links.detalhe }}">Detalhe<span class="oculto"> {{ t.nome }}</span></a>
+      <a href="{{ t.links.demos }}">Test-drive<span class="oculto"> {{ t.nome }}</span></a>
+      <a href="{{ t.links.dossie }}">Dossiê LGPD<span class="oculto"> {{ t.nome }}</span></a>
+    </div></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endif %}
+{% endblock %}

@@ -52,6 +52,12 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
     (isolamento e `trap EXIT`);
   - `tests/unit/test_module_boundaries.py`;
   - `docs/governanca-operacional.md`.
+- **Etapa 2 (D122):** Cockpit `/operador/saude` (+ `.json`).
+  - Código: `app/domain/operator_health.py`, `app/workers/operator_health.py`,
+    `app/web/routes_cockpit.py` e `operator/cockpit.html`; link "Cockpit" no menu do operador;
+    `APP_GIT_SHA`.
+  - Testes: unidade com os limites (23h59m/24h01m; 6d23h59m/7d00h01m; 89d23h59m/90d00h01m) e
+    integração (fidelidade, 0 imobiliárias, RBAC, zero dado pessoal/D101/URL de feed).
 
 ## Dossiê LGPD & Governança por imobiliária (D120) — 18/12/2026
 

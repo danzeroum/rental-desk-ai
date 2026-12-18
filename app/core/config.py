@@ -91,6 +91,8 @@ class Settings(ImporterSettings):
 
     env: Environment = Environment.DEVELOPMENT
     log_level: str = Field(default="INFO", pattern=r"^(DEBUG|INFO|WARNING|ERROR)$")
+    app_git_sha: str = Field(default="", max_length=64, pattern=r"^[0-9A-Za-z._-]*$")
+    """Commit da imagem em execução, mostrado no Cockpit `/operador/saude` (D122)."""
     secret_key: SecretStr
     public_base_url: str = "https://localhost"
 
