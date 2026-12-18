@@ -61,6 +61,7 @@ dados prontos (ex.: `Catalog`, `ConversationState`) e devolve decisões/textos.
 | `app/workers/live_simulator.py` | **Demonstração ao Vivo** do operador (`/operador/simulador`): pipeline real, telefones `+55 00 99999-0xxx` | `simulator.py` |
 | `app/workers/test_drive.py` + `app/domain/test_drive.py` | **test-drive por link** (`/operador/demo` e `/demo/...`, D106): imobiliária real, um telefone fictício por visitante na sub-faixa `+55 00 99999 09…`, cota atômica e expurgo escopado ao link | `live_simulator.py` (leitura da conversa), `demo_purge.py` (limpeza das `is_demo`) |
 | `app/provisioning.py` | **demo comercial em um comando** (`provision-demo`, D119): perfil, catálogo `.xlsx`/VRSync, snapshot aprovado e link de test-drive numa transação | `app/cli.py`, `app/onboarding.py` |
+| `app/domain/lgpd_dossier.py` + `app/workers/lgpd_dossier.py` | **Dossiê LGPD & Governança** (D120): textos fixos, montagem pura e `dossier_sha256`; fatos lidos com RLS | `app/web/routes_dossier.py` |
 | `app/domain/demo_summary.py` + `app/workers/demo_summary.py` | **resumo executivo do test-drive** (D119): conta pura + fatos do link; congelado em `demo_link.summary_snapshot` no expurgo | `test_drive.py` |
 | `app/domain/simulation.py` | regras puras da Demonstração ao Vivo (rótulos, telefones simulados) | `simulator.py` |
 | `app/domain/retention.py` | prazo de retenção (puro) | `app/workers/retention.py` (aplica no banco) |

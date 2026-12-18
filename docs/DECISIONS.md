@@ -3468,3 +3468,66 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   `audit_log` depois do expurgo (o `audit_log` não guarda telefones, mas cruzá-lo com links por
   `conversation_id` seria frágil e misturaria origens); tabela separada para o retrato (uma
   coluna anulável basta e herda as políticas de `demo_link`).
+
+## D120 · Dossiê LGPD & Governança por imobiliária, derivado do estado real
+
+- **Problema:** antes da assinatura, a objeção mais comum é "meu sócio/jurídico tem medo de IA e
+  LGPD". Faltava um documento curto, verificável e sem dado pessoal que mostrasse, com fatos do
+  próprio sistema, o que está configurado, quem aprovou o catálogo, por quanto tempo os dados
+  ficam e o que depende da imobiliária.
+- **Escolha:**
+  - **Rotas:** gestor em `GET /painel/dossie-lgpd` e `.json` (`ManagerCtx`: gestor ou operador em
+    modo suporte; corretor recebe 403), só da imobiliária da sessão. Operador em
+    `GET /operador/imobiliarias/<tenant_id>/dossie-lgpd` e `.json` (prefixo real da gestão de
+    imobiliárias, D084); existência conferida pela política de operador (0005) → 404. Anônimo →
+    303 `/login`; gestor no `/operador` → 403. Links discretos: aba "Dossiê LGPD" em
+    Privacidade (painel) e botão no detalhe e na lista do operador.
+  - **Três camadas:** textos fixos e montagem pura em `app/domain/lgpd_dossier.py`
+    (`build_lgpd_dossier`); leitura em `app/workers/lgpd_dossier.py` (`collect`, dentro de
+    `tenant_session`, papel da aplicação, sem BYPASSRLS); rotas em `app/web/routes_dossier.py` e
+    um único template `dossie_lgpd.html` para as duas áreas.
+  - **Textos fixos centralizados** em constantes do domínio (propósito, "não constitui parecer
+    jurídico", frescor, reemissão, aberturas de seção, papéis, controles, decisões da
+    imobiliária, lacunas). O template só tem rótulos de campo.
+  - **Régua regulatória mecanizada:** `FORBIDDEN_PATTERNS` (certificado pela ANPD, ISO 27001,
+    conformidade garantida/plena, 100% conforme, garantido/a, assegurado/a, sem risco, à prova,
+    blindagem) é conferida por teste sobre HTML e JSON renderizados; as três frases obrigatórias
+    ("não constitui parecer jurídico", "reflete o estado aferido em", "reemitir após
+    alterações") também. O aviso de privacidade é citado como a imobiliária o publicou (texto
+    dela, versionado); a régua vale para o texto padrão do produto.
+  - **`dossier_sha256`:** SHA-256 do JSON canônico (`sort_keys=True`) de tudo que é fato, sem
+    `gerado_em` e sem o carimbo de frescor. Mesmo estado → mesmo hash; pausa, nova aprovação,
+    novo evento da trilha ou mudança de provedor na configuração → hash novo.
+  - **Trilha por lista fechada:** até 10 eventos de `GOVERNANCE_EVENTS` (catálogo importado,
+    aprovado, recusado; feed VRSync; pausa e retomada; situação; criação, suspensão,
+    reativação, arquivamento; demo preparada; test-drive criado e expurgado; eliminação de
+    titular; retenção). Cada tipo tem um resumo que lê só campos numéricos ou de enumeração
+    conhecida; o resto do `payload` (motivo livre do operador, rótulo do link, URL, ids) nunca
+    sai. Quem agiu aparece só como papel (`gestor`, `corretor`, `operador`, `sistema`).
+  - **Subprocessadores** pela configuração efetiva: nome do provedor, modelo e host público
+    (`LLM_PROVIDER`, `WHATSAPP_PROVIDER`, `TRANSCRIBER_PROVIDER`, `SMTP_HOST`, `PUSH_PROVIDER`,
+    Google quando configurado, Telegram quando a imobiliária tem o canal ligado), nunca chave.
+    Provedor simulado aparece como "Não configurado (provedor simulado neste ambiente)".
+  - **Lacunas ditas:** "Não configurado", "Em implantação", "Nenhum registro", "Nenhum catálogo
+    aprovado", "Indisponível no painel (atendimento operacional)" (correção de dados do
+    titular) e "Não declarado na configuração da aplicação" (localização da hospedagem e de
+    cada subprocessador: não é configuração da aplicação).
+  - **Papéis:** os textos-base do repositório (SPEC, seção 9, e `politica-de-privacidade.md`)
+    dizem controladora/operadora, mas são "texto-base a revisar com advogado" e não há DPA
+    assinado (SPEC, seção 13, item 5). A nota de papéis cita esses textos como texto-base e
+    deixa a definição formal ao contrato.
+  - **Zero dado pessoal:** nada de telefone, nome, e-mail, IP ou texto de conversa (nem do
+    test-drive), endereço/CEP de imóvel (D101), URL de feed, hash de senha ou TOTP. O telefone
+    institucional do perfil também fica fora (não foi pedido). `tenant_route` é global e sem RLS:
+    a leitura do slug filtra `tenant_id` explicitamente (o teste de isolamento pegou a falta).
+  - **Impressão:** `@page A4` com margem 10 × 12 mm e tipografia compacta só no `@media print`
+    (paleta e fontes do `painel.css`, sem CDN). Pior caso medido no Chromium (aviso padrão
+    completo + 10 eventos): 2 páginas, sem estouro lateral, trilha em 1 linha por evento
+    (`scripts/dossie_pdf_a4.mjs`, chamado pelo teste quando há Node + Playwright).
+- **Limites conhecidos:** um aviso de privacidade personalizado muito maior que o padrão pode
+  passar de 2 páginas (o texto da imobiliária não é cortado). A emissão do dossiê pelo operador
+  não grava `support_access` (não há dado pessoal na tela, como no resumo do test-drive, D119).
+- **Alternativas descartadas:** PDF gerado no servidor (dependência pesada; a impressão do
+  navegador basta); guardar o dossiê emitido no banco (o hash já permite conferir uma cópia
+  contra o estado); despejar o `payload` da auditoria com máscara (lista fechada é mais segura
+  que lista de bloqueio).

@@ -6,6 +6,11 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Dossiê LGPD & Governança por imobiliária (D120): `/painel/dossie-lgpd` (gestor) e
+  `/operador/imobiliarias/<id>/dossie-lgpd` (operador), HTML imprimível em até 2 páginas A4 e
+  JSON com `dossier_sha256`. Fatos do banco e da configuração (catálogo aprovado, pausa, aviso
+  de privacidade, subprocessadores, retenção, direitos do titular, trilha de governança por
+  lista fechada), sem dado pessoal e com as lacunas declaradas.
 - Demo comercial em um comando (D119): `make provision-demo` cria a imobiliária em implantação
   com perfil, horário, modalidades, catálogo (`.xlsx`, `.xml` VRSync ou link) validado e
   aprovado, convite do gestor e link de test-drive, numa transação só, com `--dry-run`.
