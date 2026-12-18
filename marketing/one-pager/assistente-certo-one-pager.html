@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Assistente Certo · One-pager</title>
+  <link rel="icon" href="../site/assets/favicon.svg" type="image/svg+xml">
+  <!-- Autônomo: fonte do sistema, sem CDN. Lastro de cada frase: marketing/CAPACIDADES.md (Cxx nos comentários).
+       Orçamento de linhas: cabeçalho ≤ 3 · passo ≤ 2 · tabela ≤ 5 linhas de dados · garantias 3 × ≤ 2 · contato ≤ 4. -->
+  <style>
+    @page { size: A4; margin: 11mm; }
+    :root {
+      --navy: #131b2c; --acento: #22304a; --texto: #161d2b; --suave: #545b68; --borda: #dedad1;
+      --fundo: #f6f4ef; --marca: #bd4e1c; --cta: #b3470f; --ok: #2c6a4a; --ok-suave: #e3efe7; --erro: #b4233f;
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; background: #d9d5cc; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--texto); font-size: 10.5pt; line-height: 1.38; }
+    .folha { width: 210mm; min-height: 297mm; margin: 12mm auto; padding: 11mm; background: #fff; box-shadow: 0 6px 30px rgb(0 0 0 / .18); }
+    .imprimir { position: fixed; top: 14px; right: 14px; padding: 10px 16px; border: 0; border-radius: 8px; background: var(--cta); color: #fff; font: 600 14px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; cursor: pointer; }
+    h1, h2, h3, p { margin: 0; }
+    h2 { font-size: 9pt; text-transform: uppercase; letter-spacing: .1em; color: var(--marca); margin: 0 0 2.2mm; }
+    section { margin-top: 6mm; }
+
+    .cabecalho { display: flex; gap: 5mm; align-items: center; background: var(--navy); color: #eeebe5; border-radius: 4mm; padding: 6mm 7mm; border-bottom: 1.6mm solid var(--marca); }
+    .cabecalho img { width: 17mm; height: auto; flex: none; }
+    .cabecalho .nome { font-size: 10pt; font-weight: 600; color: #a8bbdf; }
+    .cabecalho h1 { font-size: 16.5pt; line-height: 1.2; margin: .6mm 0 1mm; }
+    .cabecalho p { color: #c3cad7; font-size: 10.5pt; }
+
+    .passos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; }
+    .passo { border: 1px solid var(--borda); border-top: 1.2mm solid var(--acento); border-radius: 2.5mm; padding: 3mm 3mm; }
+    .passo h3 { font-size: 10.5pt; margin-bottom: .8mm; }
+    .passo h3 span { display: inline-block; width: 5.5mm; height: 5.5mm; line-height: 5.5mm; text-align: center; border-radius: 50%; background: var(--acento); color: #fff; font-size: 8.5pt; margin-right: 1.5mm; }
+    .passo p { font-size: 9.2pt; color: var(--suave); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 9.6pt; }
+    th, td { text-align: left; padding: 1.7mm 2.5mm; border-bottom: 1px solid var(--borda); vertical-align: top; }
+    thead th { font-size: 9pt; background: var(--fundo); }
+    thead th:last-child { background: var(--ok-suave); color: var(--ok); }
+    td:first-child { font-weight: 600; width: 27%; }
+    td:nth-child(2) { color: var(--suave); width: 33%; }
+
+    .garantias { list-style: none; padding: 0; margin: 0; display: grid; gap: 2mm; }
+    .garantias li { padding-left: 5mm; position: relative; font-size: 9.8pt; }
+    .garantias li::before { content: ""; position: absolute; left: 0; top: 1.4mm; width: 2.6mm; height: 2.6mm; border-radius: 50%; background: var(--ok); }
+
+    .contato { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+    .bloco { border: 1px solid var(--borda); border-radius: 2.5mm; padding: 3.5mm 4mm; font-size: 9.8pt; }
+    .bloco strong { display: block; font-size: 10.5pt; margin-bottom: .8mm; }
+    .resumo { border: 1.2px dashed #827c72; background: var(--fundo); min-height: 24mm; }
+    .resumo span { color: var(--suave); }
+    .rodape { margin-top: 5mm; font-size: 8pt; color: var(--suave); display: flex; justify-content: space-between; border-top: 1px solid var(--borda); padding-top: 2mm; }
+
+    @media print {
+      body { background: #fff; }
+      .folha { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+      .imprimir { display: none !important; }
+      section, .cabecalho, table, .contato { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <button class="imprimir" type="button" id="imprimir">Imprimir / Salvar PDF</button>
+  <main class="folha">
+    <!-- 1 · Cabeçalho + proposta de valor (≤ 3 linhas) · C01 C02 C03 C08 -->
+    <header class="cabecalho">
+      <img src="../site/assets/logo-simbolo.svg" alt="Assistente Certo" width="64" height="60">
+      <div>
+        <p class="nome">Assistente Certo</p>
+        <h1>Atendimento 24h no WhatsApp, sem inventar preço.</h1>
+        <p>Só o catálogo aprovado da imobiliária. O cliente pronto vai ao corretor.</p>
+      </div>
+    </header>
+
+    <!-- 2 · Test-drive em 3 passos (≤ 2 linhas cada) · C14 C15 C16 C20 C21 C12 · passo 3: C32 [D119] -->
+    <section>
+      <h2>Test-drive sem risco</h2>
+      <div class="passos">
+        <div class="passo"><h3><span>1</span>Envie o catálogo</h3><p>Planilha modelo, ou XML dos portais para venda e locação.</p></div>
+        <div class="passo"><h3><span>2</span>Teste no celular</h3><p>Link privado com seus imóveis; sem WhatsApp oficial nem equipe.</p></div>
+        <div class="passo"><h3><span>3</span>Aprove e ative</h3><p>Você aprova e liga no WhatsApp oficial<!-- [DEPENDE DO DIA 2 / D119] --><span data-depende="D119">, com o resumo do teste</span>.</p></div>
+      </div>
+    </section>
+
+    <!-- 3 · Comparativo (≤ 5 linhas de dados) · C01 C03 C04 C06 C08 C09 C25 -->
+    <section>
+      <h2>Fora do horário, lado a lado</h2>
+      <table>
+        <thead><tr><th scope="col">Situação</th><th scope="col">Atendimento manual fora do horário</th><th scope="col">Assistente Certo</th></tr></thead>
+        <tbody>
+          <tr><td>Mensagem às 23h de sábado</td><td>Costuma esperar até o dia seguinte</td><td>Resposta em segundos, 24h</td></tr>
+          <tr><td>Preço e datas</td><td>De memória ou de planilha aberta às pressas</td><td>Do catálogo aprovado, com aviso de confirmação do corretor</td></tr>
+          <tr><td>Informação que falta</td><td>Chute ou silêncio</td><td>"Vou confirmar com o corretor"</td></tr>
+          <tr><td>Cliente decidido</td><td>Fica na fila do WhatsApp</td><td>Passa ao corretor de plantão com o resumo</td></tr>
+          <tr><td>Registro do que foi dito</td><td>Espalhado em celulares</td><td>Trilha de auditoria de cada resposta</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 4 · Governança e LGPD (3 bullets, ≤ 2 linhas) · C11 C12 C24 C26 C23 C10 -->
+    <section>
+      <h2>Governança e LGPD</h2>
+      <ul class="garantias">
+        <li><strong>A imobiliária decide:</strong> nada vai ao ar sem aprovação registrada; pausa em 1 clique; fechar e cobrar seguem com o corretor.</li>
+        <li><strong>Privacidade:</strong> aviso de privacidade próprio da imobiliária, gravado em cada conversa; nome e telefone não vão para a IA.</li>
+        <li><strong>Test-drive limpo:</strong> as conversas do teste são apagadas quando o link vence ou é revogado.</li>
+      </ul>
+    </section>
+
+    <!-- 5 · Contato + espaço para o resumo do teste (≤ 4 linhas) · C19 C28 -->
+    <section>
+      <h2>Próximo passo</h2>
+      <div class="contato">
+        <div class="bloco">
+          <strong>Fale com {Seu nome}</strong>
+          WhatsApp: {+55 DDD número}<br>
+          E-mail: {e-mail comercial}<br>
+          Seu número, API oficial; CRM por arquivo/XML.
+        </div>
+        <div class="bloco resumo" data-depende="D119">
+          <strong>Resumo do seu teste</strong>
+          <span>Espaço para anotar ou colar o resumo do test-drive.</span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="rodape">
+      <span>Assistente Certo · um produto BuildToValue</span>
+      <span>Valores estimados e disponibilidade sujeitos à confirmação do corretor.</span>
+    </footer>
+  </main>
+  <script>
+    document.getElementById("imprimir").addEventListener("click", function () { window.print(); });
+  </script>
+</body>
+</html>

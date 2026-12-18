@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- REMOVER NO LANÇAMENTO PÚBLICO (junto com o X-Robots-Tag do caddy-snippet.Caddyfile) -->
+  <meta name="robots" content="noindex, nofollow">
+  <title>Assistente Certo · Atendimento 24h no WhatsApp com o catálogo da sua imobiliária</title>
+  <meta name="description" content="Responde no WhatsApp da imobiliária em segundos, 24h, só com o catálogo aprovado. Nunca inventa preço nem disponibilidade e passa o cliente pronto ao corretor.">
+  <meta name="theme-color" content="#131b2c">
+  <link rel="canonical" href="https://SEU-SUBDOMINIO.example.com/">
+
+  <!-- Open Graph / WhatsApp: URLs ABSOLUTAS, servidas com 200 direto (sem redirect). Trocar o domínio no lançamento. -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Assistente Certo">
+  <meta property="og:url" content="https://SEU-SUBDOMINIO.example.com/">
+  <meta property="og:title" content="Atendimento 24h no WhatsApp, sem inventar preço">
+  <meta property="og:description" content="Só o catálogo aprovado da sua imobiliária. O cliente pronto vai para o corretor. Teste com seus imóveis antes de ligar o WhatsApp oficial.">
+  <meta property="og:image" content="https://SEU-SUBDOMINIO.example.com/assets/og-card.png">
+  <meta property="og:image:secure_url" content="https://SEU-SUBDOMINIO.example.com/assets/og-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Assistente Certo: atendimento 24h no WhatsApp, sem inventar preço. Só o catálogo da sua imobiliária; o cliente pronto vai para o corretor.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Atendimento 24h no WhatsApp, sem inventar preço">
+  <meta name="twitter:description" content="Só o catálogo aprovado da sua imobiliária. O cliente pronto vai para o corretor.">
+  <meta name="twitter:image" content="https://SEU-SUBDOMINIO.example.com/assets/og-card.png">
+  <meta name="twitter:image:alt" content="Assistente Certo: atendimento 24h no WhatsApp, sem inventar preço.">
+
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <div class="linha topo-linha">
+      <a class="marca" href="#conteudo" aria-label="Assistente Certo, início">
+        <img src="assets/logo-simbolo.svg" width="34" height="32" alt="">
+        <span>Assistente <b>Certo</b></span>
+      </a>
+      <nav aria-label="Seções" class="topo-nav">
+        <a href="#test-drive">Test-drive</a>
+        <a href="#garantias">Garantias</a>
+        <a href="#perguntas">Perguntas</a>
+      </nav>
+      <a class="botao botao-pequeno" data-cta="whatsapp" href="https://wa.me/5500000000000">Testar</a>
+    </div>
+  </header>
+
+  <main id="conteudo">
+    <!-- HERO · C01 C02 C03 C08 (marketing/CAPACIDADES.md) -->
+    <section class="hero" aria-labelledby="t-hero">
+      <div class="linha hero-grade">
+        <div class="hero-texto">
+          <p class="sobretitulo">Para imobiliárias de temporada, locação e venda</p>
+          <h1 id="t-hero">Seu WhatsApp atendendo 24h com o catálogo oficial da sua imobiliária.</h1>
+          <p class="hero-sub">O assistente responde em segundos, <strong>nunca inventa preço nem disponibilidade</strong> e passa o cliente qualificado ao corretor para fechar.</p>
+          <div class="acoes">
+            <a class="botao" data-cta="whatsapp" href="https://wa.me/5500000000000">Testar com meu catálogo</a>
+            <a class="botao botao-secundario" data-cta="demo" href="#veja-na-pratica">Ver demonstração ao vivo</a>
+          </div>
+          <p class="hero-nota">Usa o número que a imobiliária já tem, pela API oficial do WhatsApp.</p>
+        </div>
+
+        <!-- Exemplo ilustrativo: o cartão repete o formato do template (app/domain/render.py) e o aviso LEGAL_NOTICE. -->
+        <figure class="celular" aria-label="Exemplo ilustrativo de conversa, com dados fictícios">
+          <div class="celular-barra"><span>WhatsApp da imobiliária</span><span>23:04</span></div>
+          <div class="conversa" aria-hidden="true">
+            <p class="fala fala-cliente">Oi! Tem casa pra 6 pessoas no feriado? Com piscina, perto da praia</p>
+            <p class="fala fala-assistente"><strong>Casa com piscina na Riviera</strong> (CASA03)<br>Até 8 pessoas · Riviera<br>Estimativa: R$ 2.400,00 (3 noites)<br><span class="aviso-legal">Valores estimados e disponibilidade sujeitos à confirmação do corretor.</span></p>
+            <p class="fala fala-cliente">Quero essa. Como faço pra reservar?</p>
+            <p class="evento">Passado ao corretor de plantão, com o resumo do pedido</p>
+          </div>
+          <figcaption>Exemplo ilustrativo, com dados fictícios.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- TEST-DRIVE · C15 C16 C14 C20 C21 C22 C23 C28 · passo 3 depende de C32 [D119] -->
+    <section id="test-drive" class="secao" aria-labelledby="t-test-drive">
+      <div class="linha">
+        <p class="sobretitulo">Sem risco</p>
+        <h2 id="t-test-drive">Como funciona o test-drive</h2>
+        <ol class="passos">
+          <li class="passo">
+            <span class="passo-num" aria-hidden="true">1</span>
+            <h3>Envie o seu catálogo</h3>
+            <p>A planilha modelo ou o arquivo/link do XML que o seu sistema já publica para ZAP, VivaReal e OLX. Pelo XML entram venda e locação anual; casas de temporada entram pela planilha.</p>
+          </li>
+          <li class="passo">
+            <span class="passo-num" aria-hidden="true">2</span>
+            <h3>Teste no celular</h3>
+            <p>Você recebe um link privado e conversa com o assistente usando os seus imóveis reais. Nada passa pelo WhatsApp oficial e ninguém da equipe é acionado.</p>
+          </li>
+          <li class="passo">
+            <span class="passo-num" aria-hidden="true">3</span>
+            <h3>Aprove e ative</h3>
+            <p>Você confere, aprova e liga no WhatsApp oficial<!-- [DEPENDE DO DIA 2 / D119] --><span data-depende="D119">, com um resumo objetivo do que aconteceu no teste</span>.</p>
+          </li>
+        </ol>
+        <p class="nota-secao">O link vale por 4 horas, 3 dias ou 7 dias. Ao vencer ou ser revogado, as conversas do teste são apagadas.</p>
+      </div>
+    </section>
+
+    <!-- PILARES · C11 C12 C13 | C02 C03 C04 C05 C06 C09 | C24 C25 C26 C23 -->
+    <section id="garantias" class="secao secao-clara" aria-labelledby="t-garantias">
+      <div class="linha">
+        <p class="sobretitulo">Garantias</p>
+        <h2 id="t-garantias">Três compromissos, verificáveis no produto</h2>
+        <div class="pilares">
+          <article class="pilar">
+            <h3>A máquina trabalha, a imobiliária decide</h3>
+            <ul>
+              <li>Conferência do catálogo com erros e avisos por linha.</li>
+              <li>Nada vai ao ar sem aprovação registrada de alguém da equipe.</li>
+              <li>Botão para pausar o atendimento, com efeito imediato.</li>
+            </ul>
+          </article>
+          <article class="pilar">
+            <h3>Zero chute em preço e regras</h3>
+            <ul>
+              <li>Valores e datas saem do catálogo aprovado, num modelo fixo com o aviso "sujeito à confirmação do corretor".</li>
+              <li>Se falta uma informação, a resposta é "vou confirmar com o corretor".</li>
+              <li>Negociação, pagamento e reclamação vão sempre para uma pessoa.</li>
+            </ul>
+          </article>
+          <article class="pilar">
+            <h3>LGPD de fábrica</h3>
+            <ul>
+              <li>Aviso de privacidade próprio da imobiliária, com a versão gravada em cada conversa.</li>
+              <li>Trilha de auditoria de cada resposta; nome e telefone não vão para a IA.</li>
+              <li>Conversas do test-drive apagadas ao vencer ou revogar o link.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- VEJA NA PRÁTICA · substituir os placeholders pelos prints reais (marketing/README.md, item 2) -->
+    <section id="veja-na-pratica" class="secao" aria-labelledby="t-pratica">
+      <div class="linha">
+        <p class="sobretitulo">Veja na prática</p>
+        <h2 id="t-pratica">O que o dono da imobiliária vê no teste</h2>
+        <div class="galeria">
+          <figure class="vaga vaga-video">
+            <div class="vaga-quadro" role="img" aria-label="Espaço reservado para o vídeo de demonstração">
+              <span class="vaga-etiqueta">Vídeo · 60–90 s</span>
+              <span class="vaga-texto">Do catálogo à passagem para o corretor</span>
+            </div>
+            <figcaption>Do catálogo à conversa no celular e à passagem para o corretor.</figcaption>
+          </figure>
+          <figure class="vaga">
+            <div class="vaga-quadro vaga-celular" role="img" aria-label="Espaço reservado para o print da conversa no celular">
+              <span class="vaga-etiqueta">Print 1</span>
+              <span class="vaga-texto">Conversa no celular</span>
+            </div>
+            <figcaption>O cliente pede, o assistente responde com imóveis do catálogo.</figcaption>
+          </figure>
+          <figure class="vaga">
+            <div class="vaga-quadro vaga-celular" role="img" aria-label="Espaço reservado para o print da passagem ao corretor">
+              <span class="vaga-etiqueta">Print 2</span>
+              <span class="vaga-texto">Passagem ao corretor</span>
+            </div>
+            <figcaption>O corretor recebe o resumo do pedido para assumir.</figcaption>
+          </figure>
+          <!-- [DEPENDE DO DIA 2 / D119] -->
+          <figure class="vaga" data-depende="D119">
+            <div class="vaga-quadro vaga-celular" role="img" aria-label="Espaço reservado para o print do resumo do test-drive">
+              <span class="vaga-etiqueta">Print 3</span>
+              <span class="vaga-texto">Resumo do teste</span>
+            </div>
+            <figcaption>O resumo objetivo do test-drive, para decidir com números.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ · C19 C15 C16 | C03 C05 C06 C04 | C28 | C20 C21 C22 C23 | C10 -->
+    <section id="perguntas" class="secao secao-clara" aria-labelledby="t-perguntas">
+      <div class="linha linha-estreita">
+        <p class="sobretitulo">Perguntas diretas</p>
+        <h2 id="t-perguntas">Perguntas frequentes</h2>
+        <details>
+          <summary>Funciona com o meu CRM?</summary>
+          <p>Funciona por arquivo: a planilha modelo (.xlsx) ou o XML no padrão VRSync/CanalPro que o seu CRM já publica para ZAP, VivaReal e OLX, enviado como arquivo .xml ou pelo link do feed. Não é uma integração nativa com o CRM: cada nova versão do catálogo passa pela sua conferência e aprovação no painel. Pelo XML entram venda e locação anual; casas de temporada entram pela planilha.</p>
+        </details>
+        <details>
+          <summary>E se a IA inventar uma resposta?</summary>
+          <p>A IA não decide imóvel, preço, data nem disponibilidade. Ela só entende o pedido e escreve frases curtas sem números. Valores, datas e códigos saem do catálogo aprovado, num modelo fixo com o aviso "sujeito à confirmação do corretor", e um validador barra palavras como "confirmado" e "garantido". Se a informação não está no catálogo, a resposta é "vou confirmar com o corretor".</p>
+        </details>
+        <details>
+          <summary>Preciso de outro número de WhatsApp?</summary>
+          <p>Não. O assistente usa o número que a imobiliária já tem, pela API oficial do WhatsApp, por meio de um parceiro oficial da Meta. Nada de QR code ou WhatsApp Web. A equipe continua atendendo pelo app quando assume a conversa.</p>
+        </details>
+        <details>
+          <summary>Quais são as regras do test-drive?</summary>
+          <p>Você recebe um link privado, com validade de 4 horas, 3 dias ou 7 dias e um limite de mensagens. As respostas aparecem só na tela do teste: nada vai para o WhatsApp oficial e ninguém da equipe é chamado. Quando o link vence ou é revogado, as conversas do teste são apagadas.</p>
+        </details>
+        <details>
+          <summary>O assistente fecha a reserva e cobra?</summary>
+          <p>Não. Confirmar reserva, cobrar sinal e negociar preço continuam com o corretor, por segurança jurídica. O assistente qualifica o pedido e passa o cliente ao corretor de plantão, com o resumo pronto.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="secao secao-final" aria-labelledby="t-final">
+      <div class="linha final">
+        <h2 id="t-final">Teste com os seus imóveis antes de decidir.</h2>
+        <p>Envie a planilha ou o XML e receba o link privado do test-drive.</p>
+        <div class="acoes acoes-centro">
+          <a class="botao" data-cta="whatsapp" href="https://wa.me/5500000000000">Testar com meu catálogo</a>
+          <a class="botao botao-claro" data-cta="demo" href="#veja-na-pratica">Ver demonstração ao vivo</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="linha rodape-linha">
+      <span>Assistente Certo · um produto BuildToValue · <span data-ano>2026</span></span>
+      <span>Valores estimados e disponibilidade sempre sujeitos à confirmação do corretor.</span>
+    </div>
+  </footer>
+</body>
+</html>
