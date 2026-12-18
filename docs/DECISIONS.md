@@ -3627,3 +3627,63 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - Estender o `/operador`: misturaria atendimento com governança e mudaria uma tela em uso.
   - Contador próprio de erros: duplicaria sinais que o RF23 já lê.
   - Papel de operações (BYPASSRLS) na rota: proibido no caminho de requisição.
+
+## D123 · Livro de decisões (`decision_ledger`): uma linha por turno, depois do commit, fail-open
+
+- **Problema:** consumo, fallback e passagem só existiam espalhados no `audit_log` e nos logs.
+  A trilha é imutável e longa (12 meses), não serve para métricas de 30 dias, e não se mede
+  custo por modelo sem varrer payloads.
+- **Escolha:**
+  - **Tabela `decision_ledger`** (migração 0028, reversível).
+    - Colunas: `tenant_id`, `correlation_id`, `created_at`, `is_test_drive`,
+      `snapshot_version`, `catalog_hash`, `intent`, `rule_applied`, `validator_outcome`
+      (CHECK: approved/rejected/fallback/skipped), `handoff_reason`, `llm_model`,
+      `prompt_version`, `tokens_in`/`tokens_out`, `latency_ms`, `property_codes` (JSONB),
+      `elevated_event` e `elevated_details` (JSONB, só em turno elevado; CHECK
+      `elevated_event OR elevated_details IS NULL`).
+    - FORCE RLS `tenant_isolation`. `rentaldesk_app` sem UPDATE, DELETE e TRUNCATE.
+    - Índices `(tenant_id, created_at DESC)` e `(created_at)`.
+    - **Não tem `conversation_id`:** não liga o turno a uma pessoa, e a exclusão do titular
+      não precisa mexer no livro.
+  - **Saneamento puro** em `app/domain/decision_ledger.py`:
+    - categorias por regex fechada (texto livre vira `outro`);
+    - códigos de imóvel no formato da planilha (`^[A-Z0-9][A-Z0-9_-]{0,19}$`), no máximo 20;
+    - segunda trava com `mask_pii` e recusa de 10+ dígitos seguidos (telefone, CPF);
+    - `elevated_details` só com chaves de `ELEVATED_KEYS`: tentativas, nº de recusas, códigos
+      do validador da lista fechada, fallback, motivo da passagem (enum), IA indisponível,
+      fallback de recusa.
+    - O teste de unidade pegou CPF e e-mail passando pela regex antiga, e a trava entrou.
+  - **Resultado do validador:**
+    - `skipped`: sem frase do LLM;
+    - `approved`: aprovada de primeira;
+    - `rejected`: alguma recusa, depois aprovada;
+    - `fallback`: frase fixa.
+    `is_test_drive` = telefone simulado (simulador do operador e test-drive, D106).
+  - **Ponto de gravação, mínimo e pós-commit:**
+    - `ResponsePipeline.handle` passa a **devolver** o registro (montado só lendo o
+      `TurnResult`, dentro de try/except);
+    - `ConversationProcessor` mede o turno e chama `DecisionLedgerWriter.record` só depois
+      do `_save(processed=True)`, a última transação do turno, numa `tenant_session` própria;
+    - qualquer erro vira o log `decision_ledger_falhou` com o tipo do erro e o
+      `correlation_id`, e a resposta já enviada não muda.
+    Turno desfeito (falha no envio ou no commit final) não grava nada (anti-fantasma, testado).
+  - **Toggle:** `DECISION_LEDGER_ENABLED=false` por padrão (worker sem writer). Produção
+    liga. Prompts, regras e testes conversacionais e de ouro sem mudança.
+  - **Expurgo** no scheduler (`expurgo_livro_decisoes`, a cada hora, papel de operações):
+    - `DELETE ... WHERE id IN (SELECT id ... WHERE created_at < :cutoff ORDER BY created_at
+      LIMIT :batch_size)`, com um commit por lote e pausa de 0,05 s entre lotes;
+    - `DECISION_LEDGER_RETENTION_DAYS` (30 a 365, padrão 180) e
+      `DECISION_LEDGER_PURGE_BATCH_SIZE` (1 a 5000, padrão 500).
+  - **Latência:** P95 de 20 turnos com o livro desligado e ligado, no teste de integração.
+    O delta medido ficou no ruído (abaixo de 20 ms), então a gravação síncrona pós-commit
+    fica. Se o delta passar de 20 ms em produção, a recomendação é mover o `record` para um
+    `asyncio.create_task` com fila limitada (ou um stream do Redis), mantendo o fail-open.
+- **Divergências registradas:**
+  - `prompt_version` = versão do esquema da extração (`extracao-v1`): não há versão de prompt
+    separada no repositório.
+  - "Commit do turno" é o `_save(processed=True)`: o pipeline faz várias transações curtas
+    (envio, estado, passagem), e essa é a última.
+- **Alternativas descartadas:**
+  - Gravar dentro da transação do turno: falha do livro derrubaria a resposta.
+  - Derivar do `audit_log`: payload grande, imutável e com retenção longa.
+  - Coluna PG ENUM: o repositório usa CHECK com `check_in`.

@@ -25,6 +25,7 @@ from app.domain.messages import rate_limit_notice
 from app.main import build_queue
 from app.workers.app_push import configure_app_events
 from app.workers.calendar_sync import CalendarSync
+from app.workers.decision_ledger import DecisionLedgerWriter
 from app.workers.engine import ConversationEngine
 from app.workers.handoffs import HandoffService
 from app.workers.inbound_media import InboundMediaReceiver
@@ -97,6 +98,7 @@ async def run_worker(
             storage=build_media_storage(settings), clock=utcnow, telegram=telegram,
             retention_days=settings.media_retention_days,
         ),
+        ledger=DecisionLedgerWriter(sessions) if settings.decision_ledger_enabled else None,
     )  # fmt: skip
 
     async def send_notice(job: Job) -> None:

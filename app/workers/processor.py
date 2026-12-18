@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -29,6 +30,7 @@ from app.core.crypto import Keyring
 from app.core.logging import bind_context, get_logger
 from app.core.rls import tenant_session
 from app.domain import test_drive as td
+from app.domain.decision_ledger import DecisionRecord
 from app.domain.messages import OPT_OUT_CONFIRMED, is_reset_command, is_resume, is_stop
 from app.domain.render import RESET_CONFIRMED
 from app.domain.simulation import is_simulated_phone
@@ -36,6 +38,7 @@ from app.models import Contact, Conversation, Message, Tenant
 from app.models.enums import ConversationStatus, Direction, MessageKind
 from app.workers.channel import ChannelMissingError, channel_for
 from app.workers.channels import contact_channel_enabled
+from app.workers.decision_ledger import DecisionLedgerWriter
 from app.workers.inbound_media import InboundMediaReceiver
 from app.workers.queue import WorkQueue, conversation_key
 from app.workers.responder import RecipientUnavailableError, send_reply
@@ -102,8 +105,9 @@ class TurnSupersededError(Exception):
 
 
 class BatchHandler(Protocol):
-    async def handle(self, batch: InboundBatch) -> None:
-        """Pode levantar `TurnSupersededError` antes de enviar qualquer coisa."""
+    async def handle(self, batch: InboundBatch) -> DecisionRecord | None:
+        """Pode levantar `TurnSupersededError` antes de enviar qualquer coisa. Devolve o registro
+        do livro de decisões do turno (D123), quando sabe montá-lo."""
         ...
 
 
@@ -113,8 +117,9 @@ class RecordingHandler:
 
     batches: list[InboundBatch] = field(default_factory=list)
 
-    async def handle(self, batch: InboundBatch) -> None:
+    async def handle(self, batch: InboundBatch) -> DecisionRecord | None:
         self.batches.append(batch)
+        return None
 
 
 @dataclass(frozen=True)
@@ -157,8 +162,11 @@ class ConversationProcessor:
         telegram: TelegramGateway | None = None,
         admin_chat_ids: frozenset[str] = frozenset(),
         media: InboundMediaReceiver | None = None,
+        ledger: DecisionLedgerWriter | None = None,
     ) -> None:
         self.members, self.telegram, self.media = members, telegram, media
+        self.ledger = ledger
+        """Livro de decisões (D123): `None` com `DECISION_LEDGER_ENABLED=false`."""
         self.admin_chat_ids = admin_chat_ids
         self.sessions, self.queue, self.gateway = sessions, queue, gateway
         self.transcriber, self.keyring, self.handler, self.clock = (
@@ -219,8 +227,9 @@ class ConversationProcessor:
         batch_messages = await self._transcribe(tenant_id, pending.messages)
         await self._save(tenant_id, pending.messages, batch_messages, processed=False)
         batch = InboundBatch(tenant_id, conversation_id, pending.contact_id, tuple(batch_messages))
+        started = time.perf_counter()
         try:
-            await self.handler.handle(batch)
+            decision = await self.handler.handle(batch)
         except TurnSupersededError:
             # Nada saiu: libera as mensagens e reagenda; a próxima volta (já com a mensagem
             # nova) responde as duas de uma vez, sem duas listas seguidas no chat.
@@ -234,7 +243,20 @@ class ConversationProcessor:
         # Só depois da resposta: se o handler falhar, o lote é retomado por outro worker.
         await self._save(tenant_id, pending.messages, [], processed=True)
         log.info("lote_processado", messages=len(batch_messages))
+        # D123: só depois do commit do turno, em transação própria e sem derrubar nada.
+        await self._record_decision(tenant_id, decision, started)
         return ProcessOutcome(handled=True, messages=len(batch_messages))
+
+    async def _record_decision(
+        self, tenant_id: uuid.UUID, decision: DecisionRecord | None, started: float
+    ) -> None:
+        if self.ledger is None or decision is None:
+            return
+        elapsed_ms = (time.perf_counter() - started) * 1000
+        try:
+            await self.ledger.record(tenant_id, decision.with_latency(elapsed_ms))
+        except Exception as exc:  # o writer já é fail-open; esta guarda cobre o resto
+            log.warning("decision_ledger_falhou", error_type=type(exc).__name__)
 
     async def _load(self, tenant_id: uuid.UUID, conversation_id: uuid.UUID) -> _Pending:
         now = self.clock()

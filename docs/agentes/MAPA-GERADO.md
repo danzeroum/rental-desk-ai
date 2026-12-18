@@ -111,6 +111,7 @@
 | `app/domain/chat_format.py` | Formatação segura do texto da conversa (D107): *negrito*, _itálico_ e links https. |
 | `app/domain/cues.py` | Mensagens de conversa que não são pedido de imóvel (D080). Puro, sem I/O. |
 | `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
+| `app/domain/decision_ledger.py` | Livro de decisões (D123): uma linha por turno respondido, só com categorias e números. |
 | `app/domain/demo_summary.py` | Resumo executivo de um link de test-drive (D119). Puro: fatos estruturados entram, um |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
 | `app/domain/filters.py` | Edição dos filtros dita pelo cliente (D080). Puro, sem I/O. |
@@ -262,6 +263,7 @@
 | `app/workers/channel.py` | Credencial do número de WhatsApp de uma imobiliária (token cifrado no banco). |
 | `app/workers/channels.py` | Canais de atendimento por imobiliária (D061): WhatsApp, Telegram e chat do site (D082). |
 | `app/workers/conversation_desk.py` | Mesa de conversa da equipe (D098, D100): um só serviço para o app móvel e para o painel. |
+| `app/workers/decision_ledger.py` | Gravação e expurgo do livro de decisões (D123). |
 | `app/workers/demo_purge.py` | Limpeza diária das imobiliárias de demonstração (`is_demo`), sem tocar no test-drive. |
 | `app/workers/demo_summary.py` | Fatos do resumo executivo de um link de test-drive (D119), lidos numa sessão da imobiliária. |
 | `app/workers/engine.py` | Motor de uma volta da conversa (SPEC, seção 3, passos 5 a 10), sem banco. |
@@ -476,6 +478,7 @@
 | `migrations/versions/20261212_0025_media_and_address.py` | imagens no chat e endereço opcional do imóvel (D101) |
 | `migrations/versions/20261216_0026_test_drive_por_link.py` | test-drive por link para imobiliária real (D106) |
 | `migrations/versions/20261218_0027_resumo_do_test_drive.py` | resumo executivo congelado do test-drive (D119) |
+| `migrations/versions/20261218_0028_decision_ledger.py` | livro de decisões por turno (D123) |
 
 ## Testes
 
@@ -492,6 +495,7 @@
 | `tests/unit/domain/test_chat_format.py` | Formatação segura da conversa (D107): negrito, itálico, links https e XSS. |
 | `tests/unit/domain/test_d080.py` | D080: desvios da bateria de 65 blocos com IA real (Maritaca S5-br-sp). |
 | `tests/unit/domain/test_decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7, e seção 7, item 6). |
+| `tests/unit/domain/test_decision_ledger.py` | Livro de decisões (D123): saneamento puro, resultado do validador e detalhes elevados. |
 | `tests/unit/domain/test_demo_summary.py` | Agregação pura do resumo do test-drive (D119): mesma entrada, mesmo JSON. |
 | `tests/unit/domain/test_extraction.py` | — |
 | `tests/unit/domain/test_f1_fixes.py` | D064 (F1): regressões fixadas — áudio sem transcrição, reação curta nunca abre |
@@ -621,6 +625,7 @@
 | `tests/integration/test_configuracoes_canais.py` | Fase 5 do redesenho (D074): Configurações em abas (um Salvar cada), Equipe e plantão em página |
 | `tests/integration/test_confirmacoes.py` | Fase 0 do redesenho: as ações perigosas pedem confirmação nomeando o alvo (painel.js lê os |
 | `tests/integration/test_convert_demo.py` | `convert-demo-listings` (D053): catálogo legado de temporada vira venda/locação anual numa |
+| `tests/integration/test_decision_ledger.py` | Livro de decisões (D123) contra o banco real, o processador e o pipeline de verdade. |
 | `tests/integration/test_delivery_status.py` | Status de entrega (enviada, entregue, lida, falhou) gravado na mensagem e na trilha imutável. |
 | `tests/integration/test_demo.py` | Modo demonstração (RF25): criar, renovar e ligar o número de teste. |
 | `tests/integration/test_demo_summary.py` | Resumo executivo do test-drive (D119), portões 4 a 6: precisão contra as tabelas, link sem |

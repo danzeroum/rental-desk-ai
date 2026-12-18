@@ -6,6 +6,11 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Livro de decisões (D123): `decision_ledger` (migração 0028).
+  - Uma linha por turno respondido, gravada depois do commit, fail-open e atrás de
+    `DECISION_LEDGER_ENABLED`.
+  - Só categorias, números, códigos de imóvel e hash do catálogo, com RLS por imobiliária.
+  - Expurgo em lotes após `DECISION_LEDGER_RETENTION_DAYS` (padrão 180).
 - Cockpit do operador (D122): `/operador/saude` e `/operador/saude.json`
   (`operador-saude/1`).
   - Postgres e Redis com latência, versão (`APP_GIT_SHA`) e imobiliárias por situação.

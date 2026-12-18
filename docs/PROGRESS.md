@@ -58,6 +58,12 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
     `APP_GIT_SHA`.
   - Testes: unidade com os limites (23h59m/24h01m; 6d23h59m/7d00h01m; 89d23h59m/90d00h01m) e
     integração (fidelidade, 0 imobiliárias, RBAC, zero dado pessoal/D101/URL de feed).
+- **Etapa 3 (D123):** `decision_ledger`.
+  - Código: migração 0028, `app/domain/decision_ledger.py`, `app/workers/decision_ledger.py`;
+    gancho pós-commit no processador e registro devolvido pelo pipeline; expurgo em lotes no
+    scheduler; três variáveis novas.
+  - Testes: toggle, linha saneada, fail-open, anti-fantasma, RLS, expurgo (5 velhas + 2
+    novas, lote 2 → 3 lotes), P95 desligado/ligado e migração ida e volta.
 
 ## Dossiê LGPD & Governança por imobiliária (D120) — 18/12/2026
 
