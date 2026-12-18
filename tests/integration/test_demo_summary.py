@@ -342,6 +342,37 @@ async def test_freeze_failure_rolls_back_the_purge(
         )
 
 
+async def test_one_failing_link_does_not_hold_back_the_others(
+    drive: Drive, ops_sessions: Sessions, ops_engine: AsyncEngine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:  # fmt: skip
+    """O worker segue para os outros links: o expurgo LGPD de um não espera o de outro."""
+    broken_token, broken = await drive.link(label="Quebrado")
+    good_token, good = await drive.link(label="Bom")
+    _, first = await drive.visitor(broken_token)
+    _, second = await drive.visitor(good_token)
+    await drive.chat(first, SEARCH_TEXT)
+    await drive.chat(second, SEARCH_TEXT)
+    real = ds.summarize
+
+    def flaky(facts: ds.Facts) -> dict[str, Any]:
+        if facts.link_id == str(broken.id):
+            raise RuntimeError("falha simulada")
+        return real(facts)
+
+    monkeypatch.setattr(ds, "summarize", flaky)
+    drive.clock.now = NOW + timedelta(hours=4)
+    assert await drive.service.purge_expired(ops_engine) == 1
+
+    assert await _leftovers(drive, [second.phone]) == 0
+    assert await _frozen(ops_sessions, good.id) is not None
+    assert await _leftovers(drive, [first.phone]) == 1  # intacto, sem retrato pela metade
+    assert await _frozen(ops_sessions, broken.id) is None
+    monkeypatch.undo()
+    assert await drive.service.purge_expired(ops_engine) == 1  # próximo ciclo resolve
+    assert await _leftovers(drive, [first.phone]) == 0
+
+
 # --- Portão 6: isolamento e acesso ----------------------------------------------------------
 
 

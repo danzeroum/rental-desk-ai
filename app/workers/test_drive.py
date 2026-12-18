@@ -307,9 +307,17 @@ class TestDriveService:
                     {"now": self.clock()},
                 )
             ).all()
+        done = 0
         for link_id, tenant_id in rows:
-            await self.purge(tenant_id, link_id, reason="vencido")
-        return len(rows)
+            try:
+                await self.purge(tenant_id, link_id, reason="vencido")
+            except Exception as exc:  # um link com falha não segura o expurgo dos outros (LGPD)
+                log.error(
+                    "test_drive_expurgo_falhou", link_id=str(link_id), erro=type(exc).__name__
+                )
+                continue
+            done += 1
+        return done
 
     # --- Visita ----------------------------------------------------------------------------
 
