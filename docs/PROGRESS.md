@@ -42,6 +42,24 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Demo comercial em um comando e resumo executivo do test-drive (D119) — 18/12/2026
+
+- `provision-demo` (`app/provisioning.py`, `app/cli.py`, `make provision-demo`): perfil, horário,
+  modalidades, catálogo `.xlsx` / `.xml` VRSync / link → validação oficial → snapshot aprovado →
+  link de test-drive, numa transação com o operador identificado (sem BYPASSRLS); `--dry-run`
+  com o mesmo plano e o mesmo `catalog_hash`.
+- Resumo executivo em `/operador/demo/<id>/resumo` e `.json`: função pura única
+  (`app/domain/demo_summary.py`), fatos só dos visitantes do link, congelado em
+  `demo_link.summary_snapshot` (migração 0027) na transação do expurgo, nos dois gatilhos.
+- Testes: `tests/unit/test_provisioning.py`, `tests/integration/test_provision_demo.py`
+  (portões 1 a 3), `tests/unit/domain/test_demo_summary.py`,
+  `tests/integration/test_demo_summary.py` (portões 4 a 6) e
+  `tests/integration/test_migrations.py` (portão 7). Fixtures em `tests/fixtures/provision_demo/`.
+- Fica de fora: o test-drive de 4 h pela CLI (só no painel) e o e-mail do perfil (sem campo no
+  produto).
+
+---
+
 ## Importador de feed XML VRSync / CanalPro (D118) — 17/12/2026
 
 - Feed → `.xlsx` oficial em memória → validação oficial → rascunho (sem autoaprovação), pelo

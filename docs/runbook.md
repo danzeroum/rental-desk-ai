@@ -45,6 +45,7 @@ O painel exige e-mail + senha + autenticador (TOTP) para todos.
 |---|---|
 | `make operator EMAIL=voce@exemplo.com` | Cria o operador e imprime o convite (72 h; também por e-mail com SMTP). O `install.sh` já pergunta no fim. |
 | `make tenant NAME="Imobiliária Sol" EMAIL=gestor@sol.com` | Cria a imobiliária (em implantação), o aviso de privacidade v1 e convida o gestor. Roda no contêiner do scheduler, o único com o papel de operação. O caminho do dia a dia é o painel: Operador → **Nova imobiliária** (D084). |
+| `make provision-demo OPERATOR=... EMAIL=... CATALOG=...` | Demo comercial em um comando: imobiliária em implantação com perfil, catálogo aprovado e link de test-drive (D119; veja a seção própria). |
 | `make reset-totp EMAIL=pessoa@exemplo.com` | Perdeu o celular: apaga o autenticador e encerra as sessões; no próximo login a pessoa cadastra outro. |
 | `make seed-demo` | Cria ou renova a "Imobiliária Demo Riviera" (10 casas fictícias, temporada corrente). As conversas das imobiliárias demo são apagadas às 3h (menos as do test-drive, que têm expurgo próprio). Test-drive por link: Operador → Test-drive por link (`/operador/demo`); revogar fecha e apaga na hora (D106). |
 
@@ -142,6 +143,33 @@ make seed-demo PNID=123456789012345
   fora do padrão; peça ao CRM o XML sem DOCTYPE), "redirecionamentos demais".
 - **Rastro:** auditoria `vrsync_imported` (hashes do XML, do `.xlsx` e do catálogo, contagens);
   log `vrsync_importado`. O link do feed nunca é gravado.
+
+## Demo comercial em um comando e resumo do test-drive (D119)
+
+- **Preparar a demonstração de um cliente novo** (no servidor):
+  `make provision-demo OPERATOR=voce@exemplo.com EMAIL=gestor@cliente.com CATALOG=/caminho/catalogo.xlsx PROFILE=/caminho/perfil.json ARGS="--dry-run"`.
+  Confira o plano (modalidades, contagens, `catalog_hash`) e rode de novo sem `--dry-run`: o
+  `catalog_hash` tem de ser o mesmo. `CATALOG` aceita `.xlsx`, `.xml` (VRSync) ou o link
+  `https://` do feed. Opções em `ARGS`: `--name`, `--modalities venda,locacao_anual`,
+  `--demo-days 3|7` (padrão 7), `--demo-mode cliente|apresentacao`, `--demo-limit 10..2000`,
+  `--json`. O arquivo precisa estar dentro do contêiner `app` (por exemplo, copiado com
+  `docker compose cp`).
+- **Perfil (`--profile`)**: JSON com `razao_social`, `creci`, `endereco`,
+  `horario_atendimento`, `telefone`, `regiao_atendida` e, se quiser, `horarios_semana`
+  (`{"0": [["09:00", "18:00"]], ...}`, segunda = 0). `email` é aceito mas não é gravado.
+- **Saída:** Tenant ID, convite do gestor (72 h, também por e-mail) e o link do test-drive com
+  validade e modo. A imobiliária fica **em implantação**; nada vai ao WhatsApp de ninguém.
+- **Recusas comuns (nada é gravado):** "a extensão diz .xml mas o conteúdo é planilha .xlsx",
+  "o catálogo tem N erro(s)", "modalidade sem imóvel válido no catálogo", "o e-mail do gestor já
+  tem conta no painel", "--operator-email precisa ser de um operador ativo".
+- **Resumo do test-drive:** Operador → Test-drive por link → **Resumo** na linha do link.
+  "Imprimir / Salvar PDF" gera a folha para o cliente; "Baixar JSON" leva os mesmos números. Ao
+  revogar ou vencer, o resumo é congelado antes de as conversas serem apagadas e continua
+  disponível ("Congelado no encerramento"). Links encerrados antes desta versão mostram
+  "indisponível".
+- **Rastro:** auditoria `demo_provisioned` (contagens, `catalog_hash`, `source_sha256`; nunca o
+  link do feed) e `test_drive_purged`. Falha ao congelar: log `test_drive_expurgo_falhou` com o
+  id do link; o expurgo daquele link tenta de novo em 5 min.
 
 ## Google Agenda dos corretores (agenda de visitas, D089)
 
