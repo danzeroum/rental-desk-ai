@@ -154,24 +154,11 @@ class TestDriveService:
             tenant = await session.get(Tenant, tenant_id)
             if tenant is None:
                 raise TestDriveError("Imobiliária não encontrada.")
-            problem = _problem(tenant)
-            if problem:
-                raise TestDriveError(problem)
-            link = DemoLink(
-                tenant_id=tenant_id, token_hash=hash_token(token), label=settings.label,
-                mode=str(settings.mode), expires_at=settings.expires_at(now),
-                max_messages=settings.max_messages, created_by=operator_id, created_at=now,
-            )  # fmt: skip
-            session.add(link)
-            await session.flush()
-            await session.refresh(link)
+            link = await insert_link(
+                session, tenant, token=token, settings=settings, operator_id=operator_id, now=now
+            )
         async with tenant_session(self.sessions, tenant_id, user_id=operator_id) as session:
-            await append_audit(
-                session, tenant_id=tenant_id, event_type="test_drive_created",
-                payload={"link_id": str(link.id), "user_id": str(operator_id),
-                         "mode": link.mode, "max_messages": link.max_messages,
-                         "expires_at": link.expires_at.isoformat()},
-            )  # fmt: skip
+            await audit_link_created(session, link, operator_id)
         log.info("test_drive_link_criado", link_id=str(link.id))
         return token, link
 
@@ -420,6 +407,37 @@ class TestDriveView:
     quota: td.Quota
     handed_off: bool
     warning: str | None
+
+
+async def insert_link(
+    session: AsyncSession, tenant: Tenant, *, token: str, settings: td.LinkSettings,
+    operator_id: uuid.UUID, now: datetime,
+) -> DemoLink:  # fmt: skip
+    """Grava o link (só o hash do token) se a imobiliária pode receber test-drive; senão,
+    `TestDriveError` com o motivo. Usado pelo painel e pelo `provision-demo` (D119)."""
+    problem = _problem(tenant)
+    if problem:
+        raise TestDriveError(problem)
+    link = DemoLink(
+        tenant_id=tenant.id, token_hash=hash_token(token), label=settings.label,
+        mode=str(settings.mode), expires_at=settings.expires_at(now),
+        max_messages=settings.max_messages, created_by=operator_id, created_at=now,
+    )  # fmt: skip
+    session.add(link)
+    await session.flush()
+    await session.refresh(link)
+    return link
+
+
+async def audit_link_created(session: AsyncSession, link: DemoLink, operator_id: uuid.UUID) -> None:
+    if link.tenant_id is None:  # pragma: no cover - link novo sempre tem imobiliária
+        raise TestDriveError("Link sem imobiliária.")
+    await append_audit(
+        session, tenant_id=link.tenant_id, event_type="test_drive_created",
+        payload={"link_id": str(link.id), "user_id": str(operator_id),
+                 "mode": link.mode, "max_messages": link.max_messages,
+                 "expires_at": link.expires_at.isoformat()},
+    )  # fmt: skip
 
 
 def _problem(tenant: Tenant) -> str | None:

@@ -299,17 +299,23 @@ class AuthService:
 
     async def send_invite(self, user: AppUser, tenant_name: str | None) -> str:
         link = await self.invite_link(user.id)
+        await self.mail_invite(user.email, user.display_name, link, tenant_name)
+        return link
+
+    async def mail_invite(
+        self, email: str, display_name: str, link: str, tenant_name: str | None
+    ) -> None:
+        """E-mail do convite já gerado; falha de envio só vai ao log (o link segue válido)."""
         where = f" da {tenant_name}" if tenant_name else ""
         try:
             await self.mailer.send(
-                user.email,
+                email,
                 "Convite para o painel",
-                f"Olá, {user.display_name}!\n\nVocê foi convidado para o painel{where}. "
+                f"Olá, {display_name}!\n\nVocê foi convidado para o painel{where}. "
                 f"Crie sua senha e cadastre o autenticador em até 72 horas:\n{link}\n",
             )
         except MailError:
             log.warning("convite_nao_enviado")
-        return link
 
     async def notify_added(self, user: AppUser, tenant_name: str) -> None:
         """Quem já tem conta só recebe o aviso; entra com a senha e o autenticador de sempre."""
