@@ -197,6 +197,7 @@
 | `app/piloto.py` | Conferência antes do piloto (D090): configuração, banco, marca e prontidão da imobiliária. |
 | `app/piloto_app.py` | Conferência da camada do app móvel (D098, D099) no `make check-piloto`. |
 | `app/piloto_base.py` | Tipos das conferências do piloto (`app.piloto` e `app.piloto_app`). |
+| `app/provisioning.py` | Imobiliária pronta para test-drive em um comando (`provision-demo`, D119). |
 
 ### `app/scheduler/`
 
@@ -549,6 +550,7 @@
 | `tests/unit/test_phones.py` | — |
 | `tests/unit/test_piloto_app.py` | `make check-piloto`, camada do app móvel (D099): variáveis sem valor na saída, Caddyfile do |
 | `tests/unit/test_piloto_conferencia.py` | Conferência antes do piloto (D090), partes sem banco: marca antiga, ativos da marca v3, |
+| `tests/unit/test_provisioning.py` | Funções puras do `provision-demo` (D119): perfil, detecção do catálogo, modalidades e |
 | `tests/unit/test_pse_gate.py` | Portão da pse-suite (scripts/pse_gate.py): achado novo e triagem velha reprovam. |
 | `tests/unit/test_pse_provas.py` | Provas objetivas da triagem da pse-suite (docs/pse/TRIAGEM-PSE.md). |
 | `tests/unit/test_reminder.py` | — |
@@ -628,6 +630,7 @@
 | `tests/integration/test_piloto_trava.py` | Piloto (D090): trava humana, idempotência e situações da imobiliária junto com a visita. |
 | `tests/integration/test_pipeline.py` | Pipeline de resposta (M5) com banco real: contexto → motor → envio → gravação. |
 | `tests/integration/test_privacy_notice_link.py` | RF02: toda conversa nova guarda o aviso de privacidade vigente (privacy_notice_id nunca nulo). |
+| `tests/integration/test_provision_demo.py` | `provision-demo` (D119), portões 1 a 3. |
 | `tests/integration/test_public_and_security.py` | Páginas de produto (RF31) e revisão de segurança automática das rotas (M11). |
 | `tests/integration/test_push_delivery.py` | Entrega do push contra o banco real (D099): FCM HTTP v1 simulado na camada HTTP, aparelho |
 | `tests/integration/test_queue.py` | Fila em Redis real: debounce (RF05), prioridade e limite anti-abuso (RF20). |
@@ -696,6 +699,7 @@
 | `make backup` | Gera um backup cifrado agora |
 | `make operator` | Cria o operador e imprime o convite (EMAIL=voce@exemplo.com) |
 | `make tenant` | Cria imobiliária e convida o gestor (NAME="Imobiliária Sol" EMAIL=gestor@...) |
+| `make provision-demo` | Imobiliária demo pronta: perfil + catálogo + snapshot aprovado + test-drive (D119) |
 | `make reset-totp` | Apaga o autenticador de quem perdeu o celular (EMAIL=...) |
 | `make seed-demo` | Cria/renova a Imobiliária Demo Riviera (RF25); PNID=<número de teste> e DEMO_WHATSAPP_TOKEN no shell |
 | `make template` | Gera a planilha modelo (planilha-modelo.xlsx) e o exemplo Demo Riviera |

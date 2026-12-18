@@ -1,0 +1,6 @@
+{
+  "razao_social": "Imobiliária Exemplo Inválida",
+  "regiao_atendida": "Litoral de exemplo",
+  "horarios_semana": {"0": [["18:00", "09:00"]]},
+  "comissao": "6%"
+}
