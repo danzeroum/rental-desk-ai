@@ -644,6 +644,8 @@ minuto: ele avisa se a VPS inteira cair, coisa que o próprio sistema não conse
   Docker interna, restaura com o mesmo `restore-backup` da VPS, confere `alembic current` = head,
   as tabelas essenciais e `verify-audit-chain`, imprime o RPO e o RTO observados e destrói tudo
   ao sair (também quando falha). Não toca o banco em uso; o volume `backups` entra só leitura.
+  O RPO vem do carimbo no nome do arquivo, que está na hora de `America/Sao_Paulo` (o `TZ` do
+  serviço `backup`). Se esse `TZ` mudar no compose, rode com `BACKUP_TZ=<fuso>`.
 - **Corrente de auditoria fora do banco (D121):**
   `docker compose ... exec -T scheduler python -m app.cli verify-audit-chain [--tenant-id UUID] [--json]`
   recalcula cada hash com o algoritmo da migração 0001 e sai com 1 se algum elo estiver

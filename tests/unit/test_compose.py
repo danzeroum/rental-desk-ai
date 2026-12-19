@@ -139,3 +139,10 @@ def test_caddy_accepts_a_full_size_image_upload() -> None:
     found = re.search(r"max_size\s+(\d+)MB", caddyfile)
     assert found, "Caddyfile sem request_body max_size"
     assert int(found.group(1)) * 1024 * 1024 >= MAX_BYTES + 1024 * 1024
+
+
+def test_backup_redis_url_names_the_default_user() -> None:
+    """O `redis-cli -u` do Alpine (heartbeat do backup) dá WRONGPASS sem usuário explícito."""
+    compose = yaml.safe_load((ROOT / "deploy" / "docker-compose.yml").read_text())
+    url = compose["services"]["backup"]["environment"]["REDIS_URL"]
+    assert url == "redis://default:${REDIS_PASSWORD:?}@redis:6379/0"
