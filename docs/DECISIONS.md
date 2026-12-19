@@ -3727,3 +3727,52 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - Política `decision_ledger_operator_read`: mais privilégio só para uma P95 global exata.
   - Limiar sem amostra mínima: 1 fallback em 3 turnos pintaria de vermelho uma imobiliária
     recém-ativada.
+
+## D125 · Mídia da landing gerada do produto real, com catálogo fictício e relógio congelado
+
+- **Problema:** a seção "Veja na prática" da landing (`marketing/site/`) tinha 4 espaços
+  reservados. Montagem à mão envelhece, pode vazar dado de cliente e não se refaz igual.
+- **Escolha:**
+  - **Um comando:** `make marketing-media` (`scripts/gerar_midia_marketing.sh`). Sobe tudo
+    descartável: Postgres 16 novo (`initdb` numa pasta temporária, porta livre, senhas da
+    execução, `init-roles.sh`), Redis sem persistência, `alembic upgrade head`, app e worker
+    reais com `LLM_PROVIDER=fake`. O `trap EXIT` derruba tudo e apaga a pasta, com sucesso ou
+    falha. Na falha, os logs vão para `/tmp/marketing-media-logs-<data>`. Nenhum banco existente
+    é tocado: o seed (`scripts/marketing_demo_seed.py`) recusa rodar sem
+    `MARKETING_MEDIA_EPHEMERAL=1`, que só o orquestrador define.
+  - **Caminho real:** imobiliária "Imobiliária Maré Alta · Litoral Norte" e casas MA-101, MA-102,
+    MA-204 e MA-305, inventadas, sem endereço nem CEP (D101), com e-mails `.example`.
+    O catálogo passa por `prepare_import` e `save_draft`, e o gestor aprova no painel, em cena.
+    O link de test-drive é criado por `insert_link`. A conversa passa pela fila, pelo pipeline,
+    pela busca, pelos cards Jinja e pelo validador. A passagem aparece em `/painel/passagens`.
+    O operador revoga o link e o resumo (D119) aparece já expurgado.
+  - **Um desvio, registrado:** o visitante é criado pelo seed com o telefone fictício fixo
+    `+550099999090001` (sub-faixa do test-drive) e o cookie de `/demo/entrar/{token}`, em vez
+    do número sorteado por `visitor_phone`. A ficha da passagem mostra esse número, e sorteado
+    ele mudaria a cada geração.
+  - **Determinismo:**
+    - Postgres, app, worker e seed leem a hora pelo **libfaketime**
+      (`FAKETIME_TIMESTAMP_FILE`, relido a cada 1 s). O roteiro reancora o relógio em
+      10/12/2026 (10:00, 10:05, 10:09:30 e 10:15) antes de cada cena. O seed roda com o relógio
+      parado, então a planilha e o código de conferência saem iguais.
+    - O vídeo é feito de **capturas** em sequência (Playwright, 390×844, escala 2), sem gravação
+      de tela, com durações fixas.
+    - Os quadros são compostos num palco HTML de 720×1280: faixa de legenda e moldura neutra,
+      sem marca.
+    - O ffmpeg roda com uma thread e `bitexact`: H.264 main 3.1, yuv420p, sem áudio,
+      `+faststart`, sem metadados.
+    - Resultado: dois passes limpos dão SHA-256 idênticos nos 4 WebP **e no MP4**.
+  - **Pasta versionada:** `marketing/site/assets/demo-AAAA-MM/`. Mídia nova vai para uma pasta
+    nova, porque `/assets/*` tem cache `immutable` de 30 dias.
+- **Dependências novas (só de desenvolvimento, fora da imagem):** `libfaketime` (pacote
+  `faketime` do apt), `ffmpeg` com libx264 e libwebp, `redis-server` e Postgres 16 no host. O
+  script confere cada uma e para com mensagem clara se faltar. A renderização depende das
+  fontes do sistema: outra máquina gera arquivos válidos, mas não byte a byte iguais.
+- **Alternativas descartadas:**
+  - Gravar a tela (`recordVideo`): o tempo real entra no vídeo e dois passes nunca batem.
+  - Imitar a tela do WhatsApp ou de um aparelho de marca: a moldura é genérica e mostra só o
+    produto.
+  - Usar dados de uma imobiliária cliente: exigiria autorização e expurgo. O catálogo
+    inventado resolve sem risco.
+  - `docker compose` para o ambiente: depende de Docker no host e deixaria volumes. `initdb` em
+    pasta temporária some inteiro com o `trap`.

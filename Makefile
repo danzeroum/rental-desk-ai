@@ -84,7 +84,7 @@ test-restore: ## Restauração isolada (D121): Postgres descartável, alembic, t
 	FILE="$(or $(FILE),latest)" bash scripts/test-restore.sh
 
 # --- Desenvolvimento ----------------------------------------------------------
-.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa golden golden-live shellcheck security load app-smoke pse-install pse-check
+.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa golden golden-live shellcheck security load app-smoke pse-install pse-check marketing-media
 dev: ## Instala as dependências locais (uv)
 	uv sync --frozen
 
@@ -100,6 +100,9 @@ lint: ## ruff + mypy + shellcheck
 
 shellcheck:
 	uvx --from shellcheck-py==0.11.0.1 shellcheck $(SCRIPTS)
+
+marketing-media: ## Mídia da landing (vídeo e prints) do produto real com catálogo fictício, em ambiente descartável (OUT=marketing/site/assets/demo-AAAA-MM)
+	bash scripts/gerar_midia_marketing.sh $(OUT)
 
 test: ## Testes de unidade e integração, com cobertura (precisa de make test-deps-up)
 	$(UV) pytest tests/unit tests/integration tests/system --cov --cov-report=term-missing

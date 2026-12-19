@@ -45,6 +45,7 @@ Legenda de status: **Disponível agora** · **[DEPENDE DO MERGE/DEPLOY DO DIA 2 
 | C33 | Atende imobiliárias de temporada, locação anual e venda | L | `docs/SPEC.md:221-229` (modalidades, D052) | Disponível agora |
 | C34 | A equipe continua atendendo pelo app quando assume a conversa | L, P | `docs/SPEC.md:70` (corretor assume e fecha pelo app WhatsApp Business); `docs/SPEC.md:121` (RF11) | Disponível agora |
 | C35 | Test-drive em modo Cliente ou Apresentação (conversa + o que o assistente anotou) | P | `app/domain/test_drive.py:50`; `docs/DECISIONS.md:3047` | Disponível agora |
+| C36 | "Demonstração real — catálogo fictício": vídeo e prints são telas do produto com imobiliária, imóveis e cliente inventados | L | `scripts/gerar_midia_marketing.sh` (ambiente descartável, FakeLLM); `scripts/marketing_demo_seed.py` (catálogo MA-…); `docs/DECISIONS.md` (D125) | Disponível agora |
 | C32 | Ativação no WhatsApp oficial **com resumo objetivo do test-drive** (relatório / resumo executivo pós-test-drive) | L, O, P | Não existe no repositório (`docs/DECISIONS.md` termina em D118, linha 3323). Entregue pelo trabalho do Dia 2 | **[DEPENDE DO MERGE/DEPLOY DO DIA 2 / D119]** |
 
 ### Como C32 está marcado no material
