@@ -99,9 +99,11 @@
 | Arquivo | O que é (docstring) |
 |---|---|
 | `app/domain/access.py` | Motivo do acesso do suporte a dados de uma imobiliária (revisão LGPD, Risco-004). Puro. |
+| `app/domain/actor_mask.py` | Máscara única de quem fez uma ação (D121): só três rótulos, nunca nome nem e-mail. |
 | `app/domain/agenda.py` | Agenda de visitas (D085): cálculo de horários livres. Puro, sem I/O. |
 | `app/domain/app_catalog.py` | Catálogo no app móvel (D098), sem I/O: rótulo de preço, destaques e filtro da busca. |
 | `app/domain/app_rules.py` | Regras da equipe sobre conversas (D098, D100), sem I/O: quem vê, quem responde, janela de 24 h. |
+| `app/domain/audit_integrity.py` | Verificação da corrente de hash do `audit_log` fora do banco (D121). Puro: sem I/O. |
 | `app/domain/budget.py` | Escala do valor dito pelo cliente (D080). Puro, sem I/O. |
 | `app/domain/calendar_sync.py` | Agenda externa do corretor (D089): porta do motor de agendamento. Puro, sem I/O. |
 | `app/domain/callback.py` | Contato de retorno na passagem ao corretor (D083). Puro, sem I/O. |
@@ -109,6 +111,7 @@
 | `app/domain/chat_format.py` | Formatação segura do texto da conversa (D107): *negrito*, _itálico_ e links https. |
 | `app/domain/cues.py` | Mensagens de conversa que não são pedido de imóvel (D080). Puro, sem I/O. |
 | `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
+| `app/domain/decision_ledger.py` | Livro de decisões (D123): uma linha por turno respondido, só com categorias e números. |
 | `app/domain/demo_summary.py` | Resumo executivo de um link de test-drive (D119). Puro: fatos estruturados entram, um |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
 | `app/domain/filters.py` | Edição dos filtros dita pelo cliente (D080). Puro, sem I/O. |
@@ -126,9 +129,11 @@
 | `app/domain/menu.py` | Menu numérico determinístico (D064, fase 2). |
 | `app/domain/messages.py` | Textos fixos enviados ao hóspede pelo código (não passam pelo LLM). |
 | `app/domain/meta_errors.py` | Erros de envio da Meta (WhatsApp Cloud API) em português, com o que fazer (UX-1). Puro. |
+| `app/domain/metering.py` | Consumo (metering) do Cockpit `/operador/saude` (D124), só a partir do livro de decisões. |
 | `app/domain/modality.py` | Modalidades de negócio: temporada, locação anual e venda (D052). Puro, sem I/O. |
 | `app/domain/notices.py` | Avisos ativos por WhatsApp (templates aprovados na Meta) e textos ao hóspede da passagem. |
 | `app/domain/onboarding.py` | Assistente de implantação (RF28): os 7 passos e quanto já foi feito. Puro. |
+| `app/domain/operator_health.py` | Cockpit do operador `/operador/saude` (D122): semáforo por imobiliária e bloco global. |
 | `app/domain/para_resolver.py` | Lista "Para resolver" do Início do gestor (D073). Puro: recebe fatos, devolve itens. |
 | `app/domain/phones.py` | Telefone digitado no painel → E.164 (`+5511988887777`). Puro, sem I/O. |
 | `app/domain/places.py` | Bairros pedidos pelo cliente comparados ao bairro do cadastro (D054, D079). Puro, sem I/O. |
@@ -226,6 +231,7 @@
 | `app/web/routes_agenda.py` | Agenda de visitas no painel (D085 etapa 4, D089). |
 | `app/web/routes_auth.py` | Rotas de acesso ao painel: login, TOTP, convite, nova senha e saída. |
 | `app/web/routes_channels.py` | Painel: canais de atendimento da imobiliária (D061) — WhatsApp, Telegram e chat do site (D082). |
+| `app/web/routes_cockpit.py` | Cockpit do operador (D122): `/operador/saude` (HTML) e `/operador/saude.json`. |
 | `app/web/routes_conversa.py` | Chat embutido do painel (D100): ler e responder o cliente pelo navegador, em tempo real. |
 | `app/web/routes_data.py` | Planilha (RF14, RF15) e datas das casas (RF13, RF16) no painel. |
 | `app/web/routes_demo.py` | Test-drive por link (D106): o visitante conversa com o assistente de uma imobiliária real. |
@@ -251,12 +257,14 @@
 | `app/workers/agenda.py` | Agenda de visitas, serviço (D085, etapa 2): oferecer, segurar, confirmar, recusar, desmarcar |
 | `app/workers/app.py` | Montagem do processo `worker` a partir da configuração. |
 | `app/workers/app_push.py` | Push do app móvel (D098, D099): quem recebe e o que vai. |
+| `app/workers/audit_integrity.py` | Carregador do verificador da corrente do `audit_log` (D121). |
 | `app/workers/brokers.py` | Quem pode receber avisos ativos: corretores e gestores com WhatsApp e consentimento. |
 | `app/workers/calendar_sync.py` | Agenda externa dos corretores (D089): provedores, OAuth do Google e sincronização. |
 | `app/workers/calendars.py` | Sincronização de calendários iCal (RF26). |
 | `app/workers/channel.py` | Credencial do número de WhatsApp de uma imobiliária (token cifrado no banco). |
 | `app/workers/channels.py` | Canais de atendimento por imobiliária (D061): WhatsApp, Telegram e chat do site (D082). |
 | `app/workers/conversation_desk.py` | Mesa de conversa da equipe (D098, D100): um só serviço para o app móvel e para o painel. |
+| `app/workers/decision_ledger.py` | Gravação e expurgo do livro de decisões (D123). |
 | `app/workers/demo_purge.py` | Limpeza diária das imobiliárias de demonstração (`is_demo`), sem tocar no test-drive. |
 | `app/workers/demo_summary.py` | Fatos do resumo executivo de um link de test-drive (D119), lidos numa sessão da imobiliária. |
 | `app/workers/engine.py` | Motor de uma volta da conversa (SPEC, seção 3, passos 5 a 10), sem banco. |
@@ -269,6 +277,7 @@
 | `app/workers/live_events.py` | Tempo real da equipe (D098, D100): o laço SSE comum ao app (`/api/v1/app/stream`, Bearer) e |
 | `app/workers/live_simulator.py` | Simulador comercial do operador: conversa pelo pipeline real e leitura do "cérebro". |
 | `app/workers/media_purge.py` | Expurgo das imagens do chat (D101, LGPD): `MEDIA_RETENTION_DAYS` depois do envio, o arquivo sai. |
+| `app/workers/operator_health.py` | Leitura dos fatos do Cockpit `/operador/saude` (D122). |
 | `app/workers/pipeline.py` | Pipeline de resposta ligado ao banco (SPEC, seção 3, passos 5 a 11). |
 | `app/workers/processor.py` | Processamento de um lote de mensagens de uma conversa (SPEC, seção 3, passos 3-4). |
 | `app/workers/queue.py` | Fila de processamento sobre Redis (D002): debounce, prioridade, limite anti-abuso. |
@@ -336,6 +345,8 @@
 | POST | `/operador/rastreio` | `app/web/routes_trace.py:trace_search` |
 | GET | `/operador/rastreio/conversa/{conversation_id}` | `app/web/routes_trace.py:conversation_timeline` |
 | POST | `/operador/rastreio/exportar` | `app/web/routes_trace.py:trace_export` |
+| GET | `/operador/saude` | `app/web/routes_cockpit.py:health_page` |
+| GET | `/operador/saude.json` | `app/web/routes_cockpit.py:health_json` |
 | GET | `/operador/simulador` | `app/web/routes_simulator.py:page` |
 | POST | `/operador/simulador/assumir` | `app/web/routes_simulator.py:assume` |
 | POST | `/operador/simulador/entrar` | `app/web/routes_simulator.py:enter` |
@@ -468,6 +479,7 @@
 | `migrations/versions/20261212_0025_media_and_address.py` | imagens no chat e endereço opcional do imóvel (D101) |
 | `migrations/versions/20261216_0026_test_drive_por_link.py` | test-drive por link para imobiliária real (D106) |
 | `migrations/versions/20261218_0027_resumo_do_test_drive.py` | resumo executivo congelado do test-drive (D119) |
+| `migrations/versions/20261218_0028_decision_ledger.py` | livro de decisões por turno (D123) |
 
 ## Testes
 
@@ -477,12 +489,14 @@
 | Arquivo | Cobre |
 |---|---|
 | `tests/unit/domain/test_agenda.py` | Agenda de visitas (D085): cálculo de horários livres, oferta e validade do pré-agendamento. |
+| `tests/unit/domain/test_audit_integrity.py` | Verificador puro da corrente do audit_log (D121) e máscara única de ator. |
 | `tests/unit/domain/test_calendar_sync.py` | Agenda externa (D089), parte pura: evento sem dado pessoal, limite de novas ofertas e o |
 | `tests/unit/domain/test_callback.py` | Contato de retorno na passagem (D083): canais sem retorno pela conversa (site, Telegram). |
 | `tests/unit/domain/test_catalog_citation.py` | D060: visita/proposta citando um código do catálogo aprovado sem busca antes. |
 | `tests/unit/domain/test_chat_format.py` | Formatação segura da conversa (D107): negrito, itálico, links https e XSS. |
 | `tests/unit/domain/test_d080.py` | D080: desvios da bateria de 65 blocos com IA real (Maritaca S5-br-sp). |
 | `tests/unit/domain/test_decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7, e seção 7, item 6). |
+| `tests/unit/domain/test_decision_ledger.py` | Livro de decisões (D123): saneamento puro, resultado do validador e detalhes elevados. |
 | `tests/unit/domain/test_demo_summary.py` | Agregação pura do resumo do test-drive (D119): mesma entrada, mesmo JSON. |
 | `tests/unit/domain/test_extraction.py` | — |
 | `tests/unit/domain/test_f1_fixes.py` | D064 (F1): regressões fixadas — áudio sem transcrição, reação curta nunca abre |
@@ -494,9 +508,11 @@
 | `tests/unit/domain/test_hours.py` | Horário dos corretores (RF12, RF24) em tempo comercial, fuso America/Sao_Paulo. |
 | `tests/unit/domain/test_lgpd_dossier.py` | Dossiê LGPD & Governança (D120), montagem pura: fidelidade, lacunas, lista fechada da trilha, |
 | `tests/unit/domain/test_menu.py` | D064: cardápio numérico determinístico — navegação sem IA, preservação de contexto |
+| `tests/unit/domain/test_metering.py` | Consumo do Cockpit (D124): taxas, limiares de fallback com amostra mínima e somas. |
 | `tests/unit/domain/test_modalities.py` | Modalidades (D052): temporada, locação anual e venda, resolvidas pelo código. |
 | `tests/unit/domain/test_negociacao_por_texto.py` | D115 (imob-c33, imob-c37, imob-b09-09): pedido de desconto ou de "fechar por R$ X" vai ao |
 | `tests/unit/domain/test_neighborhood.py` | Bairro na busca de temporada (D079): filtro estrito, aviso sem opções no bairro e sinônimos. |
+| `tests/unit/domain/test_operator_health.py` | Semáforo e montagem do Cockpit do operador (D122): limites das três janelas. |
 | `tests/unit/domain/test_para_resolver.py` | Fase 4 (D073): lista "Para resolver" do Início. Um teste por tipo de item, depois a ordem. |
 | `tests/unit/domain/test_polish.py` | Ajustes depois dos testes com o modelo real (D054): cidade no bairro, exigências sem base, |
 | `tests/unit/domain/test_price_order_and_scope.py` | D055: "mais barato/mais caro" vira busca ordenada por preço; assunto fora do escopo |
@@ -555,6 +571,7 @@
 | `tests/unit/test_messages.py` | — |
 | `tests/unit/test_meta_errors.py` | — |
 | `tests/unit/test_midia_recebida.py` | D102: imagem recebida do cliente — leitura da foto do Telegram, download pela Bot API sem |
+| `tests/unit/test_module_boundaries.py` | Fronteira do pacote `app/domain/` (CLAUDE.md, D121): puro, sem I/O nem camada de fora. |
 | `tests/unit/test_navegacao.py` | D072: vocabulário do segmento, contagem do Início no menu e rótulos do modo suporte. |
 | `tests/unit/test_onboarding.py` | — |
 | `tests/unit/test_openai_compatible_llm.py` | D077: cliente openai_compatible (Maritaca) com transporte simulado: nada sai para a rede. |
@@ -571,6 +588,7 @@
 | `tests/unit/test_security.py` | — |
 | `tests/unit/test_simulation.py` | Regras puras do simulador comercial do operador. |
 | `tests/unit/test_telegram_adapter.py` | Adaptador do Telegram (D061): leitura do update, segredo do webhook, chats do piloto, |
+| `tests/unit/test_test_restore_script.py` | scripts/test-restore.sh (D121) com um `docker` falso: isolamento e limpeza no trap EXIT. |
 | `tests/unit/test_trace_domain.py` | Regras do rastreio sem banco (app/domain/trace.py). |
 | `tests/unit/test_transcriber.py` | — |
 | `tests/unit/test_visit_escalation.py` | Motivo dado ao corretor quando a equipe combina a visita (D089, ajustado na D090). |
@@ -593,6 +611,7 @@
 | `tests/integration/test_app_isolamento.py` | Isolamento entre imobiliárias em todas as rotas do app (RLS com FORCE) e tempo real (SSE). |
 | `tests/integration/test_app_passagens.py` | Passagens e conversa no app móvel (D098): papéis, assumir concorrente, envio idempotente por |
 | `tests/integration/test_app_rate_limit.py` | Limite de ritmo da API do app (pse-suite S-02, OWASP API4). |
+| `tests/integration/test_audit_integrity.py` | verify-audit-chain (D121): recálculo fora do banco igual a `audit_log_verify`, na CLI. |
 | `tests/integration/test_audit_log.py` | Trilha de auditoria: só inclusão, encadeada por hash, detecta adulteração. |
 | `tests/integration/test_bateria_jornadas.py` | Bateria do piloto, pilar 2: jornadas que atravessam camadas (app + painel + banco). |
 | `tests/integration/test_bateria_lgpd.py` | Bateria do piloto, pilar 4: prova de **zero PII** numa jornada inteira do app. |
@@ -608,6 +627,7 @@
 | `tests/integration/test_configuracoes_canais.py` | Fase 5 do redesenho (D074): Configurações em abas (um Salvar cada), Equipe e plantão em página |
 | `tests/integration/test_confirmacoes.py` | Fase 0 do redesenho: as ações perigosas pedem confirmação nomeando o alvo (painel.js lê os |
 | `tests/integration/test_convert_demo.py` | `convert-demo-listings` (D053): catálogo legado de temporada vira venda/locação anual numa |
+| `tests/integration/test_decision_ledger.py` | Livro de decisões (D123) contra o banco real, o processador e o pipeline de verdade. |
 | `tests/integration/test_delivery_status.py` | Status de entrega (enviada, entregue, lida, falhou) gravado na mensagem e na trilha imutável. |
 | `tests/integration/test_demo.py` | Modo demonstração (RF25): criar, renovar e ligar o número de teste. |
 | `tests/integration/test_demo_summary.py` | Resumo executivo do test-drive (D119), portões 4 a 6: precisão contra as tabelas, link sem |
@@ -630,6 +650,7 @@
 | `tests/integration/test_operador_arquivar.py` | Arquivar e desarquivar imobiliária e o filtro da tela Saúde (D097): o padrão mostra só as |
 | `tests/integration/test_operador_fase7.py` | Fase 7 do redesenho (D076): casca do operador, Saúde com "Entrar…", Rastreio com o motivo da |
 | `tests/integration/test_operador_imobiliarias.py` | Gestão de imobiliárias pelo operador (D084): criar com convite, convite do gestor, editar, |
+| `tests/integration/test_operator_cockpit.py` | Cockpit do operador `/operador/saude` (D122) contra o banco real e as rotas. |
 | `tests/integration/test_painel_agenda.py` | Painel da agenda de visitas (D085 etapa 4, D089): configurações do gestor, conexão do Google |
 | `tests/integration/test_painel_conversa.py` | Chat embutido no painel (D100): ler e responder o cliente pelo navegador, com as mesmas regras |
 | `tests/integration/test_panel_auth.py` | Acesso ao painel (SPEC, seção 5): e-mail + senha + TOTP obrigatório para todos. |
@@ -721,6 +742,7 @@
 | `make check-isolation` | Auditoria de isolamento entre imobiliárias (RLS) com o papel da aplicação |
 | `make check-piloto` | Conferência antes do piloto: migrações, configuração, marca, app móvel (push, SSE, RLS) e a imobiliária (SLUG=rita-imoveis) |
 | `make restore-drill` | Exercício de restauração (RTO): restaura o último backup num banco à parte, confere e apaga |
+| `make test-restore` | Restauração isolada (D121): Postgres descartável, alembic, tabelas e verify-audit-chain; RPO/RTO (FILE=latest\|remote\|/caminho) |
 | `make dev` | Instala as dependências locais (uv) |
 | `make fmt` | Formata o código |
 | `make lint` | ruff + mypy + shellcheck |

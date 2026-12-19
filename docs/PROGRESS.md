@@ -42,6 +42,39 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Governança SaaS · Fase 1 (D121–D124) — 18/12/2026
+
+- **Etapa 1 (D121):**
+  - `app/domain/actor_mask.py`, reusada pelo D120;
+  - `app/domain/audit_integrity.py`, o loader `app/workers/audit_integrity.py` e a CLI
+    `verify-audit-chain`, com paridade com `audit_log_verify` testada;
+  - `scripts/test-restore.sh` e `make test-restore`, testado com um `docker` falso
+    (isolamento e `trap EXIT`);
+  - `tests/unit/test_module_boundaries.py`;
+  - `docs/governanca-operacional.md`.
+- **Etapa 2 (D122):** Cockpit `/operador/saude` (+ `.json`).
+  - Código: `app/domain/operator_health.py`, `app/workers/operator_health.py`,
+    `app/web/routes_cockpit.py` e `operator/cockpit.html`; link "Cockpit" no menu do operador;
+    `APP_GIT_SHA`.
+  - Testes: unidade com os limites (23h59m/24h01m; 6d23h59m/7d00h01m; 89d23h59m/90d00h01m) e
+    integração (fidelidade, 0 imobiliárias, RBAC, zero dado pessoal/D101/URL de feed).
+- **Etapa 3 (D123):** `decision_ledger`.
+  - Código: migração 0028, `app/domain/decision_ledger.py`, `app/workers/decision_ledger.py`;
+    gancho pós-commit no processador e registro devolvido pelo pipeline; expurgo em lotes no
+    scheduler; três variáveis novas.
+  - Testes: toggle, linha saneada, fail-open, anti-fantasma, RLS, expurgo (5 velhas + 2
+    novas, lote 2 → 3 lotes), P95 desligado/ligado e migração ida e volta.
+- **Etapa 4 (D124):** consumo no Cockpit.
+  - Código: `app/domain/metering.py` (constantes, limiares e somas) e `usage` em
+    `app/workers/operator_health.py` (duas consultas agregadas por imobiliária no
+    `decision_ledger`). O semáforo ganha os motivos de fallback. A linha do livro entra na
+    retenção do dossiê D120.
+  - Testes: unidade com as bordas (0 turnos, 19/20 turnos, 5,0 % e 10,0 % exatos, 4,9 % e
+    9,9 %) e integração (20 reais + 5 de test-drive + 3 fora da janela; P95 1905 ms; tokens por
+    modelo). O dossiê segue em 2 páginas A4.
+- Fica de fora (Fases 2 e 3, só na matriz de gatilhos de `governanca-operacional.md`):
+  Prometheus, Grafana, Loki, PgBouncer, Stripe, Kubernetes e a separação física das verticais.
+
 ## Dossiê LGPD & Governança por imobiliária (D120) — 18/12/2026
 
 - Rotas `/painel/dossie-lgpd` (+ `.json`, gestor) e `/operador/imobiliarias/<id>/dossie-lgpd`

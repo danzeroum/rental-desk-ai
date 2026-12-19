@@ -25,6 +25,7 @@ from app.models import (
     Conversation,
     ConversationMedia,
     DataSnapshot,
+    DecisionLedger,
     DemoLink,
     DemoVisitor,
     Handoff,
@@ -261,5 +262,8 @@ async def seed_tenant_data(
         await s.flush()
         s.add(DemoVisitor(tenant_id=tenant_id, link_id=link.id, cookie_hash=uuid.uuid4().hex * 2,
                           phone_e164=f"+{uuid.uuid4().int % 10**13:013d}"))  # fmt: skip
+        # Livro de decisões (D123): só categorias e números, nada de pessoa.
+        s.add(DecisionLedger(tenant_id=tenant_id, correlation_id=uuid.uuid4().hex,
+                             validator_outcome="approved", property_codes=["CASA01"]))  # fmt: skip
         ids.update(resource_id=resource.id)
     return ids

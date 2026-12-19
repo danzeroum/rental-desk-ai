@@ -91,6 +91,8 @@ class Settings(ImporterSettings):
 
     env: Environment = Environment.DEVELOPMENT
     log_level: str = Field(default="INFO", pattern=r"^(DEBUG|INFO|WARNING|ERROR)$")
+    app_git_sha: str = Field(default="", max_length=64, pattern=r"^[0-9A-Za-z._-]*$")
+    """Commit da imagem em execução, mostrado no Cockpit `/operador/saude` (D122)."""
     secret_key: SecretStr
     public_base_url: str = "https://localhost"
 
@@ -216,6 +218,12 @@ class Settings(ImporterSettings):
     # e quantos dias a imagem fica guardada antes do expurgo automático.
     media_storage_dir: str = "var/media"
     media_retention_days: int = Field(default=90, ge=1, le=3650)
+    decision_ledger_enabled: bool = False
+    """D123: grava uma linha por turno respondido em `decision_ledger` (produção: true)."""
+    decision_ledger_retention_days: int = Field(default=180, ge=30, le=365)
+    """D123: dias até o expurgo das linhas do livro de decisões (a partir de `created_at`)."""
+    decision_ledger_purge_batch_size: int = Field(default=500, ge=1, le=5000)
+    """D123: linhas apagadas por transação no expurgo em lotes."""
 
     @property
     def is_production_like(self) -> bool:

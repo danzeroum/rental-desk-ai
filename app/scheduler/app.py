@@ -38,6 +38,8 @@ from app.scheduler.runner import (
 from app.workers import agenda
 from app.workers.app_push import configure_app_events
 from app.workers.calendars import SYNC_EVERY_SECONDS, CalendarService
+from app.workers.decision_ledger import PURGE_EVERY_SECONDS as LEDGER_PURGE_SECONDS
+from app.workers.decision_ledger import purge_expired
 from app.workers.demo_purge import purge_demo_tenants
 from app.workers.handoffs import HandoffService
 from app.workers.media_purge import PURGE_EVERY_SECONDS, run_media_purge
@@ -54,6 +56,20 @@ REMINDER_KEY_SECONDS = 2 * 24 * 3600
 DEMO_PURGE_CHECK_SECONDS = 900
 TEST_DRIVE_PURGE_SECONDS = TEST_DRIVE_EVERY_SECONDS
 HOLD_EXPIRY_EVERY_SECONDS = 300
+
+
+def ledger_purge_job(ops_engine: AsyncEngine, settings: Settings) -> Job:
+    """D123: linhas do livro de decisões mais velhas que DECISION_LEDGER_RETENTION_DAYS, em
+    lotes de DECISION_LEDGER_PURGE_BATCH_SIZE (vale também com o livro desligado)."""
+
+    async def purge() -> int:
+        return await purge_expired(
+            ops_engine, now=datetime.now(UTC),
+            retention_days=settings.decision_ledger_retention_days,
+            batch_size=settings.decision_ledger_purge_batch_size,
+        )  # fmt: skip
+
+    return Job("expurgo_livro_decisoes", LEDGER_PURGE_SECONDS, purge)
 
 
 async def send_daily_reminders(
@@ -211,6 +227,7 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
         Job("expurgo_test_drive", TEST_DRIVE_PURGE_SECONDS, purge_test_drives),
         Job("retencao", RETENTION_CHECK_SECONDS, retain),
         Job("expurgo_midias", PURGE_EVERY_SECONDS, purge_media),
+        ledger_purge_job(ops_engine, settings),
         Job("pre_agendamentos", HOLD_EXPIRY_EVERY_SECONDS, expire_holds),
     ]
     scheduler = Scheduler(redis, jobs)

@@ -589,10 +589,23 @@ mudança fica no `audit_log` (`status_changed`).
 
 ## Saúde
 
+Rotina de governança (monitor externo, custódia de chaves, dois relógios de retenção, Game Day
+e matriz de gatilhos para as próximas fases): [governanca-operacional.md](governanca-operacional.md).
+
 - `https://<domínio>/health` → `{"status":"ok", "checks": {"postgres":"ok","redis":"ok"}}`.
   Status 503 indica qual dependência falhou; o motivo está em `make logs` (evento `health_check_falhou`).
 - `worker` e `scheduler` gravam heartbeat no Redis a cada 10 s; o Docker marca o contêiner como
   `unhealthy` se o heartbeat sumir.
+- **Cockpit** (Operador → Cockpit, `/operador/saude`, e `/operador/saude.json`): Postgres e
+  Redis com latência, versão (`APP_GIT_SHA`), semáforo por imobiliária e **consumo em 30 dias**
+  (só do livro de decisões, D124): turnos reais e de test-drive, elevados, fallback/recusa,
+  passagem ao corretor, P95 e tokens por modelo.
+  - Fallback/recusa em 5 %+ dos turnos reais deixa a imobiliária amarela; 10 %+, vermelha.
+    Com menos de 20 turnos reais aparece "amostra insuficiente" e não pesa no semáforo.
+  - Vermelho por fallback: veja `make logs` (`llm_indisponivel`, `llm_erro_api`, `llm_fallback_de_recusa`), o
+    catálogo aprovado e o provedor de IA antes de mexer em qualquer coisa.
+  - Consumo zerado com tráfego real: confira `DECISION_LEDGER_ENABLED=true` no `.env` e procure
+    `decision_ledger_falhou` em `make logs` (a gravação é fail-open: a resposta segue).
 
 ## Alertas
 
@@ -626,6 +639,15 @@ minuto: ele avisa se a VPS inteira cair, coisa que o próprio sistema não conse
   último backup num banco à parte, confere as tabelas e a corrente do `audit_log` de cada imobiliária,
   mostra o tempo e apaga. Anote o tempo no registro de exercícios. `make restore-drill FILE=remote`
   testa a cópia externa.
+- **Restauração isolada com RPO/RTO (D121, Game Day trimestral):** `make test-restore` (ou
+  `FILE=remote`, ou `FILE=/caminho/no/host.dump.gpg`) sobe um Postgres **descartável** numa rede
+  Docker interna, restaura com o mesmo `restore-backup` da VPS, confere `alembic current` = head,
+  as tabelas essenciais e `verify-audit-chain`, imprime o RPO e o RTO observados e destrói tudo
+  ao sair (também quando falha). Não toca o banco em uso; o volume `backups` entra só leitura.
+- **Corrente de auditoria fora do banco (D121):**
+  `docker compose ... exec -T scheduler python -m app.cli verify-audit-chain [--tenant-id UUID] [--json]`
+  recalcula cada hash com o algoritmo da migração 0001 e sai com 1 se algum elo estiver
+  quebrado (`tenant_id`, `seq`, motivo e papel `gestor`/`operador`/`sistema`; sem payload).
 - **Restaurar de verdade** (RTO ≤ 4 h, RPO ≤ 24 h):
   1. `make restore FILE=latest CONFIRM=sim` (ou `FILE=remote`, ou o caminho de um arquivo em
      `/backups`). Isso para app, worker e scheduler, restaura num banco à parte, confere, troca pelo

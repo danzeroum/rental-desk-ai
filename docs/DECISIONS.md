@@ -3531,3 +3531,199 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   navegador basta); guardar o dossiê emitido no banco (o hash já permite conferir uma cópia
   contra o estado); despejar o `payload` da auditoria com máscara (lista fechada é mais segura
   que lista de bloqueio).
+
+## D121 · Governança Fase 1, Etapa 1: máscara única de ator, verificador da corrente fora do banco, restauração isolada e fronteira do domínio
+
+- **Problema:** a integridade do `audit_log` só era conferida dentro do Postgres
+  (`audit_log_verify`), sem diagnóstico para o operador; o exercício de restauração
+  (`make restore-drill`) roda no Postgres em uso; a pureza de `app/domain/` era só regra
+  escrita; e cada tela mostrava "quem fez" com seu próprio dicionário de papéis.
+- **Escolha:**
+  - **`app/domain/actor_mask.py`** é a única fonte do rótulo de ator: `gestor`, `operador`,
+    `sistema`. `corretor` vira `gestor` ("pessoa do lado da imobiliária"); valor
+    desconhecido, vazio ou não textual vira `sistema`. O Dossiê LGPD (D120) e o seu loader
+    passam a usá-la. **Divergência registrada:** a D120 mostrava `corretor` à parte; a
+    especificação desta fase pede exatamente três rótulos.
+  - **`app/domain/audit_integrity.py`** (puro) recalcula cada elo com a fórmula da migração
+    0001 (`sha256(prev || concat_ws('|', …))`). Os campos chegam já como o Postgres os escreve
+    em texto (`payload::text`, `to_char(... AT TIME ZONE 'UTC')`): o JSON canônico do `jsonb`
+    não é reimplementado em Python. Cada elo é comparado com o hash **guardado** do anterior,
+    na mesma ordem de checagem de `audit_log_verify` (seq → prev_hash → hash). Uma
+    adulteração aparece só no elo adulterado. `ChainVerifier` recebe um elo por vez (lotes de
+    1000 com `yield_per`).
+  - **CLI** `python -m app.cli verify-audit-chain [--tenant-id UUID] [--json]`: saída 0
+    íntegra, 1 quebrada. Diagnóstico com `ok`, `total_checked`, `tenants_checked` e
+    `broken_links[{tenant_id, seq, reason, actor}]`, sem payload. Com `--tenant-id` usa o
+    papel da aplicação (RLS); sem ele, `DATABASE_OPS_URL` (scheduler), como `create-tenant`.
+  - **`scripts/test-restore.sh` + `make test-restore`:**
+    - sobe um Postgres 16 descartável numa rede Docker `--internal`, com senhas aleatórias e
+      o mesmo `init-roles.sh`;
+    - restaura com o mesmo `restore-backup` da VPS (o `--swap` só no descartável) e o
+      volume `backups` montado só leitura;
+    - confere `alembic current` = head, as tabelas essenciais e `verify-audit-chain`;
+    - imprime RPO/RTO observados e destrói tudo no `trap EXIT`.
+    Frase do backup e chaves S3 vão por `-e NOME`, herdadas, fora da linha de comando.
+  - **`tests/unit/test_module_boundaries.py`** lê `app/domain/**/*.py` com `ast.parse` e
+    recusa imports de `app.web`, `app.workers`, `app.adapters`, `fastapi`, `starlette` e
+    `sqlalchemy`, também dentro de função e de `TYPE_CHECKING`. A allowlist de exceções
+    legadas está vazia (o levantamento não achou nenhuma). `app.core.config.TIMEZONE` e
+    `app.core.masking` continuam permitidos.
+  - **`docs/governanca-operacional.md`** (ligado ao runbook): monitor externo do `/health`,
+    custódia e rotação de todas as chaves do `.env.example` (mais a futura chave do
+    checkpoint Merkle), dois relógios de retenção, Game Day trimestral e matriz de gatilhos.
+- **Alternativas descartadas:**
+  - Chamar `audit_log_digest` do banco a partir da CLI: não provaria nada fora do banco.
+  - Reimplementar o texto canônico do `jsonb` em Python: frágil com números e Unicode.
+  - Testar a restauração no Postgres em uso com outro nome de banco: compartilha recursos e
+    credenciais de produção.
+
+## D122 · Cockpit do operador `/operador/saude`: semáforo por imobiliária e bloco da plataforma
+
+- **Problema:** o `/operador` (RF23) mostra a saúde do atendimento, mas não responde as
+  perguntas de governança antes de vender e de renovar:
+  - o catálogo em uso é de quando, e de que versão?
+  - há rascunho esquecido?
+  - quantos test-drives estão abertos?
+  - qual versão está rodando?
+  - o Postgres e o Redis respondem em quanto tempo?
+- **Escolha:**
+  - **Rotas novas** `GET /operador/saude` (HTML com filtro por semáforo e link "Cockpit" no
+    menu do operador) e `GET /operador/saude.json` (`formato: "operador-saude/1"`,
+    `gerado_em`, `janelas`, `global`, `tenants`). Elas existem ao lado do `/operador`, que
+    continua sendo a "Saúde" do RF23. RBAC do `/operador`: anônimo → 303 `/login`, gestor →
+    403, operador → 200. Resposta `no-store`.
+  - **Domínio puro** `app/domain/operator_health.py`, com constantes
+    `RECENT_ERROR_WINDOW_HOURS = 24`, `PENDING_DRAFT_WARN_DAYS = 7` e
+    `STALE_CATALOG_WARN_DAYS = 90`.
+    - **Vermelho:** imobiliária `active` sem catálogo aprovado, ou erro crítico (agora ou
+      nas últimas 24 h).
+    - **Amarelo:** rascunho pendente há 7 d ou mais, catálogo aprovado há 90 d ou mais, ou
+      pausa.
+    - **Verde:** o resto.
+    - **Ordem:** vermelho, amarelo, verde; depois por nome. Idades em dias com uma casa,
+      truncadas (6 d 23 h 59 min = 6,9 d, não 7).
+  - **"Erro crítico"** usa os sinais reais do RF23 (`app/workers/health.py`), não um contador
+    novo:
+    - com hora: mensagem não entregue ao cliente (`delivery_status = failed`,
+      `delivery_status_at`), que é a janela de 24 h;
+    - sem hora (estado atual, conta como agora): tarefa na fila de falhas do Redis e
+      mensagem recebida parada há mais de 10 min.
+  - **"Erros de importação em 24 h"** são os eventos da trilha `sheet_sync_failing` (planilha
+    Google) e `calendar_feed_failing` (iCal). A validação de upload recusada não fica gravada
+    (o gestor vê o erro na hora); por isso não entra. **Divergência registrada.**
+  - **Links de test-drive ativos** usam `td.link_status` (o mesmo do `/operador/demo`), não
+    uma regra paralela.
+  - **`APP_GIT_SHA`** (novo em `Settings`, `.env.example` e compose; vazio → "não informado").
+  - **Latência:** PG e Redis com `perf_counter` em volta do mesmo `ping` do `/health`, com o
+    tempo limite `HEALTH_TIMEOUT_SECONDS`. Sem banco, o JSON sai 200 com a falha no bloco
+    global e a lista vazia.
+  - **Leitura** com o papel da aplicação, como o RF23: a lista vem da política
+    `tenant_operator_read` e os números de `tenant_session` por imobiliária. Sem BYPASSRLS no
+    caminho de requisição.
+  - **Sem pessoa:** nome é só o da imobiliária. Nada de telefone, e-mail, texto, endereço/CEP
+    (D101), URL de feed, `file_name` de snapshot ou segredo. O teste planta tudo isso e confere
+    HTML e JSON.
+- **Alternativas descartadas:**
+  - Estender o `/operador`: misturaria atendimento com governança e mudaria uma tela em uso.
+  - Contador próprio de erros: duplicaria sinais que o RF23 já lê.
+  - Papel de operações (BYPASSRLS) na rota: proibido no caminho de requisição.
+
+## D123 · Livro de decisões (`decision_ledger`): uma linha por turno, depois do commit, fail-open
+
+- **Problema:** consumo, fallback e passagem só existiam espalhados no `audit_log` e nos logs.
+  A trilha é imutável e longa (12 meses), não serve para métricas de 30 dias, e não se mede
+  custo por modelo sem varrer payloads.
+- **Escolha:**
+  - **Tabela `decision_ledger`** (migração 0028, reversível).
+    - Colunas: `tenant_id`, `correlation_id`, `created_at`, `is_test_drive`,
+      `snapshot_version`, `catalog_hash`, `intent`, `rule_applied`, `validator_outcome`
+      (CHECK: approved/rejected/fallback/skipped), `handoff_reason`, `llm_model`,
+      `prompt_version`, `tokens_in`/`tokens_out`, `latency_ms`, `property_codes` (JSONB),
+      `elevated_event` e `elevated_details` (JSONB, só em turno elevado; CHECK
+      `elevated_event OR elevated_details IS NULL`).
+    - FORCE RLS `tenant_isolation`. `rentaldesk_app` sem UPDATE, DELETE e TRUNCATE.
+    - Índices `(tenant_id, created_at DESC)` e `(created_at)`.
+    - **Não tem `conversation_id`:** não liga o turno a uma pessoa, e a exclusão do titular
+      não precisa mexer no livro.
+  - **Saneamento puro** em `app/domain/decision_ledger.py`:
+    - categorias por regex fechada (texto livre vira `outro`);
+    - códigos de imóvel no formato da planilha (`^[A-Z0-9][A-Z0-9_-]{0,19}$`), no máximo 20;
+    - segunda trava com `mask_pii` e recusa de 10+ dígitos seguidos (telefone, CPF);
+    - `elevated_details` só com chaves de `ELEVATED_KEYS`: tentativas, nº de recusas, códigos
+      do validador da lista fechada, fallback, motivo da passagem (enum), IA indisponível,
+      fallback de recusa.
+    - O teste de unidade pegou CPF e e-mail passando pela regex antiga, e a trava entrou.
+  - **Resultado do validador:**
+    - `skipped`: sem frase do LLM;
+    - `approved`: aprovada de primeira;
+    - `rejected`: alguma recusa, depois aprovada;
+    - `fallback`: frase fixa.
+    `is_test_drive` = telefone simulado (simulador do operador e test-drive, D106).
+  - **Ponto de gravação, mínimo e pós-commit:**
+    - `ResponsePipeline.handle` passa a **devolver** o registro (montado só lendo o
+      `TurnResult`, dentro de try/except);
+    - `ConversationProcessor` mede o turno e chama `DecisionLedgerWriter.record` só depois
+      do `_save(processed=True)`, a última transação do turno, numa `tenant_session` própria;
+    - qualquer erro vira o log `decision_ledger_falhou` com o tipo do erro e o
+      `correlation_id`, e a resposta já enviada não muda.
+    Turno desfeito (falha no envio ou no commit final) não grava nada (anti-fantasma, testado).
+  - **Toggle:** `DECISION_LEDGER_ENABLED=false` por padrão (worker sem writer). Produção
+    liga. Prompts, regras e testes conversacionais e de ouro sem mudança.
+  - **Expurgo** no scheduler (`expurgo_livro_decisoes`, a cada hora, papel de operações):
+    - `DELETE ... WHERE id IN (SELECT id ... WHERE created_at < :cutoff ORDER BY created_at
+      LIMIT :batch_size)`, com um commit por lote e pausa de 0,05 s entre lotes;
+    - `DECISION_LEDGER_RETENTION_DAYS` (30 a 365, padrão 180) e
+      `DECISION_LEDGER_PURGE_BATCH_SIZE` (1 a 5000, padrão 500).
+  - **Latência:** P95 de 20 turnos com o livro desligado e ligado, no teste de integração.
+    O delta medido ficou no ruído (abaixo de 20 ms), então a gravação síncrona pós-commit
+    fica. Se o delta passar de 20 ms em produção, a recomendação é mover o `record` para um
+    `asyncio.create_task` com fila limitada (ou um stream do Redis), mantendo o fail-open.
+- **Divergências registradas:**
+  - `prompt_version` = versão do esquema da extração (`extracao-v1`): não há versão de prompt
+    separada no repositório.
+  - "Commit do turno" é o `_save(processed=True)`: o pipeline faz várias transações curtas
+    (envio, estado, passagem), e essa é a última.
+- **Alternativas descartadas:**
+  - Gravar dentro da transação do turno: falha do livro derrubaria a resposta.
+  - Derivar do `audit_log`: payload grande, imutável e com retenção longa.
+  - Coluna PG ENUM: o repositório usa CHECK com `check_in`.
+
+## D124 · Consumo no Cockpit: só do livro de decisões, real separado de test-drive, limiares com amostra mínima
+
+- **Problema:** o operador não via custo nem qualidade por imobiliária: quantos turnos, quantos
+  caíram em fallback ou recusa, quantos passaram ao corretor, a latência e os tokens por
+  modelo. A Fase 1 proíbe uma segunda instrumentação (Prometheus, contadores no Redis).
+- **Escolha:**
+  - **Fonte única:** `decision_ledger` (D123). Duas consultas agregadas por imobiliária, em
+    `tenant_session` no papel da aplicação, como o resto do Cockpit:
+    - totais por `is_test_drive`, com `count(*) FILTER` (elevados, fallback ou recusa,
+      passagem) e `percentile_cont(0.95)` da latência;
+    - tokens por `is_test_drive` e `llm_model` (sem modelo vira `sem modelo`).
+    O livro não ganha política de leitura do operador: menos privilégio, e o laço por
+    imobiliária já existe.
+  - **Domínio puro** `app/domain/metering.py`:
+    - `METERING_WINDOW_DAYS = 30`, `FALLBACK_WARN_PCT = 5.0`, `FALLBACK_CRIT_PCT = 10.0`,
+      `MIN_REAL_TURNS = 20`;
+    - `pct` devolve `None` sem turnos (nunca divide por zero), com uma casa;
+    - `fallback_level`: `amostra_insuficiente` abaixo de 20 turnos reais; senão `critico` a
+      partir de 10 %, `atencao` a partir de 5 %, `ok`. Os limites são inclusivos.
+  - **Fallback/recusa** = `validator_outcome` em `rejected` ou `fallback` (os mesmos de
+    `ELEVATED_OUTCOMES`). Só turnos reais entram no alerta; o test-drive aparece à parte.
+  - **Semáforo (D122):** `critico` acrescenta um motivo vermelho e `atencao` um amarelo.
+    Com amostra insuficiente nada muda, então imobiliária nova não acende por 1 turno ruim.
+  - **Formato:** `operador-saude/1` ganha chaves (não muda as existentes): `janelas.consumo`,
+    `consumo` global e `tenants[].consumo` (`real`, `test_drive`, `alerta_fallback`).
+  - **Dossiê D120:** uma linha na retenção diz se o livro está ligado, o prazo
+    (`DECISION_LEDGER_RETENTION_DAYS`) e que não guarda dado pessoal. Continua em 2 páginas A4.
+- **Divergências registradas:**
+  - A P95 da plataforma não é a P95 de todos os turnos: é a **pior P95 entre as
+    imobiliárias**. A P95 de verdade exigiria ler o livro de todas as imobiliárias numa
+    consulta só (papel com BYPASSRLS ou política nova), e o Cockpit roda no papel da
+    aplicação. A tela e a docstring dizem isso.
+  - "Turnos elevados" = `elevated_event` do livro (recusa, fallback ou passagem ao
+    corretor), não só fallback.
+- **Alternativas descartadas:**
+  - Contadores no Redis ou métricas Prometheus: duplicariam a instrumentação.
+  - Política `decision_ledger_operator_read`: mais privilégio só para uma P95 global exata.
+  - Limiar sem amostra mínima: 1 fallback em 3 turnos pintaria de vermelho uma imobiliária
+    recém-ativada.

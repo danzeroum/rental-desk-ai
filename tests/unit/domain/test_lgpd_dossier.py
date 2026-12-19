@@ -94,6 +94,7 @@ def test_full_dossier_mirrors_facts() -> None:
     assert privacy["canais"]["Telegram (Bot API)"] == "Não habilitado"
     assert "180 dias" in privacy["retencao"]["conversas"]
     assert privacy["retencao"]["test_drive"]["links_expurgados"] == 2
+    assert privacy["retencao"]["livro_decisoes"].startswith("Livro de decisões (desligado)")
     rights = {x["direito"]: x["como"] for x in privacy["direitos_do_titular"]}
     assert rights["Correção"] == d.UNAVAILABLE_PANEL
     assert "Eliminações registradas: 1" in rights["Eliminação"]
@@ -218,3 +219,11 @@ def test_fixed_texts_respect_the_ruler() -> None:
 def test_local_time_and_empty() -> None:
     assert d.local(None) == d.NO_RECORD
     assert d.local(NOW) == "18/12/2026 10:30"
+
+
+def test_retention_mentions_the_decision_ledger_switch_and_days() -> None:
+    on = d.RetentionFacts(180, 90, 5, 0, 0, 0, 0, decision_ledger_enabled=True,
+                          decision_ledger_retention_days=60)  # fmt: skip
+    text = d._retention(on)["livro_decisoes"]
+    assert text.startswith("Livro de decisões (ligado)")
+    assert "apagado após 60 dias" in text and "sem dado pessoal" in text

@@ -713,3 +713,9 @@ dialog.confirmar form label { display: flex; }
   .dossie-colunas { grid-template-columns: 1fr 1fr; gap: 0 3mm; }
   .dossie a { color: inherit; text-decoration: none; }
 }
+
+/* Cockpit do operador (D122): pares rótulo/valor do bloco Plataforma. */
+.pares { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1rem; margin: 0; }
+.pares dt { font-weight: 600; }
+.pares dd { margin: 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 40rem) { .pares { grid-template-columns: 1fr; } .pares dd { margin-bottom: .5rem; } }

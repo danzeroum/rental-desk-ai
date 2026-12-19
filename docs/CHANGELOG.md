@@ -6,6 +6,33 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Consumo no Cockpit (D124): bloco `consumo` em `/operador/saude` e no `.json`, só a partir do
+  `decision_ledger`, em 30 dias e com real separado de test-drive.
+  - Campos: turnos, elevados, taxa de fallback/recusa, passagem ao corretor, P95 e tokens por
+    modelo.
+  - Fallback/recusa ≥ 5 % deixa a imobiliária amarela e ≥ 10 % vermelha, só com 20+ turnos
+    reais.
+  - O dossiê LGPD (D120) cita o livro na retenção: ligado ou desligado, prazo e ausência de
+    dado pessoal.
+- Livro de decisões (D123): `decision_ledger` (migração 0028).
+  - Uma linha por turno respondido, gravada depois do commit, fail-open e atrás de
+    `DECISION_LEDGER_ENABLED`.
+  - Só categorias, números, códigos de imóvel e hash do catálogo, com RLS por imobiliária.
+  - Expurgo em lotes após `DECISION_LEDGER_RETENTION_DAYS` (padrão 180).
+- Cockpit do operador (D122): `/operador/saude` e `/operador/saude.json`
+  (`operador-saude/1`).
+  - Postgres e Redis com latência, versão (`APP_GIT_SHA`) e imobiliárias por situação.
+  - Links de test-drive ativos e erros de importação em 24 h.
+  - Semáforo por imobiliária: vermelho para sem catálogo atendendo ou erro crítico em 24 h;
+    amarelo para rascunho de 7 d+, catálogo de 90 d+ ou pausa.
+- Governança Fase 1, Etapa 1 (D121):
+  - `python -m app.cli verify-audit-chain [--tenant-id] [--json]` recalcula a corrente do
+    `audit_log` fora do banco (saída 1 se quebrada);
+  - `make test-restore` restaura um backup real num Postgres descartável, confere migração,
+    tabelas e corrente, e mede RPO/RTO;
+  - máscara única de ator (`gestor`/`operador`/`sistema`);
+  - teste de fronteira do domínio;
+  - `docs/governanca-operacional.md`.
 - Dossiê LGPD & Governança por imobiliária (D120): `/painel/dossie-lgpd` (gestor) e
   `/operador/imobiliarias/<id>/dossie-lgpd` (operador), HTML imprimível em até 2 páginas A4 e
   JSON com `dossier_sha256`. Fatos do banco e da configuração (catálogo aprovado, pausa, aviso

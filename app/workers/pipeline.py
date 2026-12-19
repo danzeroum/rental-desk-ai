@@ -28,6 +28,7 @@ from app.domain import callback
 from app.domain.callback import returns_here
 from app.domain.catalog import BlockData, RateData
 from app.domain.decision import HandoffReason
+from app.domain.decision_ledger import DecisionRecord, build_record
 from app.domain.extraction import SCHEMA_VERSION
 from app.domain.institutional import profile_from
 from app.domain.modality import normalize, stocked
@@ -211,11 +212,41 @@ def search_rows(result: TurnResult) -> list[dict[str, Any]] | None:
     return None
 
 
+PROMPT_VERSION: Final = f"extracao-v{SCHEMA_VERSION}"
+"""Versão do esquema da extração, que acompanha o prompt do extrator."""
+
+
+def decision_record(
+    loaded: _Loaded, result: TurnResult, payload: dict[str, Any]
+) -> DecisionRecord | None:
+    """Linha do livro de decisões (D123) a partir do que o turno já decidiu. Só lê; se algo
+    inesperado acontecer aqui, o turno segue sem a linha (fail-open)."""
+    try:
+        catalog = loaded.context.catalog
+        codes = [row["code"] for row in search_rows(result) or []]
+        if result.state.active_listing_code:
+            codes.append(result.state.active_listing_code)
+        return build_record(
+            correlation_id=str(uuid.uuid4()), is_test_drive=loaded.simulated,
+            catalog_hash=catalog.snapshot_hash if catalog else None,
+            intent=(result.extraction or {}).get("intent") or result.telemetry_intent,
+            rule_applied=payload["decision"]["effective"], validator=result.validator,
+            handoff_reason=result.handoff.reason if result.handoff else None,
+            llm_calls=result.llm_calls, prompt_version=PROMPT_VERSION, property_codes=codes,
+            llm_unavailable=result.llm_unavailable, snapshot_id=loaded.snapshot_id,
+        )  # fmt: skip
+    except Exception as exc:
+        log.warning("decision_ledger_registro_falhou", error_type=type(exc).__name__)
+        return None
+
+
 @dataclass(frozen=True)
 class _Loaded:
     context: TurnContext
     tenant_status: str
     snapshot_id: uuid.UUID | None
+    simulated: bool = False
+    """Telefone do simulador ou do test-drive (D106): o livro de decisões separa do real."""
 
 
 class ResponsePipeline:
@@ -237,7 +268,7 @@ class ResponsePipeline:
         self.handoffs = handoffs
         self.clock = clock
 
-    async def handle(self, batch: InboundBatch) -> None:
+    async def handle(self, batch: InboundBatch) -> DecisionRecord | None:
         loaded = await self._load(batch)
         result = await self.engine.run(loaded.context)
         payload = self._audit_payload(loaded, result)
@@ -263,6 +294,7 @@ class ResponsePipeline:
         await self._link_booking(batch, result, handoff_id)
         if handoff_id is not None and self.handoffs is not None:
             await self.handoffs.dispatch_new(batch.tenant_id, handoff_id)
+        return decision_record(loaded, result, payload)
 
     async def _link_booking(
         self, batch: InboundBatch, result: TurnResult, handoff_id: uuid.UUID | None
@@ -352,7 +384,7 @@ class ResponsePipeline:
                 context = replace(context, agenda=agenda.ServiceAgenda(
                     self.sessions, tenant.id, conversation.id, now, self._agenda_sync()
                 ))  # fmt: skip
-            return _Loaded(context, tenant.status, tenant.active_snapshot_id)
+            return _Loaded(context, tenant.status, tenant.active_snapshot_id, simulated)
 
     def _agenda_sync(self) -> CalendarSync | None:
         """Agenda externa dos corretores (D089), quando o serviço de visitas está montado."""
