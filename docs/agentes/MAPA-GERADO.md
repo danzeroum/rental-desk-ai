@@ -559,6 +559,7 @@
 | `tests/unit/test_health.py` | — |
 | `tests/unit/test_http_fetch.py` | — |
 | `tests/unit/test_ical.py` | — |
+| `tests/unit/test_landing_seo.py` | SEO técnico da landing (`marketing/site/`): JSON-LD válido e fiel ao FAQ, sitemap com marcador. |
 | `tests/unit/test_lifecycle.py` | — |
 | `tests/unit/test_link_checker.py` | — |
 | `tests/unit/test_llm_client.py` | — |
@@ -582,6 +583,7 @@
 | `tests/unit/test_provisioning.py` | Funções puras do `provision-demo` (D119): perfil, detecção do catálogo, modalidades e |
 | `tests/unit/test_pse_gate.py` | Portão da pse-suite (scripts/pse_gate.py): achado novo e triagem velha reprovam. |
 | `tests/unit/test_pse_provas.py` | Provas objetivas da triagem da pse-suite (docs/pse/TRIAGEM-PSE.md). |
+| `tests/unit/test_publicar_landing.py` | `scripts/publicar_landing.sh`: travas de entrada, destino protegido e portão anti-marcador. |
 | `tests/unit/test_reminder.py` | — |
 | `tests/unit/test_report.py` | — |
 | `tests/unit/test_retention.py` | — |

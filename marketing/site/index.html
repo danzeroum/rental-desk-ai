@@ -29,6 +29,73 @@
   <meta name="twitter:image" content="https://SEU-SUBDOMINIO.example.com/assets/og-card.png">
   <meta name="twitter:image:alt" content="Assistente Certo: atendimento 24h no WhatsApp, sem inventar preço.">
 
+  <!-- Dados estruturados: o FAQPage espelha literalmente o bloco "Perguntas frequentes" (teste em tests/unit/test_landing_seo.py). -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://SEU-SUBDOMINIO.example.com/#app",
+        "name": "Assistente Certo",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "pt-BR",
+        "url": "https://SEU-SUBDOMINIO.example.com/",
+        "description": "Responde no WhatsApp da imobiliária em segundos, 24h, só com o catálogo aprovado. Nunca inventa preço nem disponibilidade e passa o cliente pronto ao corretor.",
+        "image": "https://SEU-SUBDOMINIO.example.com/assets/og-card.png"
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://SEU-SUBDOMINIO.example.com/#perguntas",
+        "inLanguage": "pt-BR",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Funciona com o meu CRM?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Funciona por arquivo: a planilha modelo (.xlsx) ou o XML no padrão VRSync/CanalPro que o seu CRM já publica para ZAP, VivaReal e OLX, enviado como arquivo .xml ou pelo link do feed. Não é uma integração nativa com o CRM: cada nova versão do catálogo passa pela sua conferência e aprovação no painel. Pelo XML entram venda e locação anual; casas de temporada entram pela planilha."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "E se a IA inventar uma resposta?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A IA não decide imóvel, preço, data nem disponibilidade. Ela só entende o pedido e escreve frases curtas sem números. Valores, datas e códigos saem do catálogo aprovado, num modelo fixo com o aviso \"sujeito à confirmação do corretor\", e um validador barra palavras como \"confirmado\" e \"garantido\". Se a informação não está no catálogo, a resposta é \"vou confirmar com o corretor\"."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Preciso de outro número de WhatsApp?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Não. O assistente usa o número que a imobiliária já tem, pela API oficial do WhatsApp, por meio de um parceiro oficial da Meta. Nada de QR code ou WhatsApp Web. A equipe continua atendendo pelo app quando assume a conversa."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Quais são as regras do test-drive?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Você recebe um link privado, com validade de 4 horas, 3 dias ou 7 dias e um limite de mensagens. As respostas aparecem só na tela do teste: nada vai para o WhatsApp oficial e ninguém da equipe é chamado. Quando o link vence ou é revogado, as conversas do teste são apagadas."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "O assistente fecha a reserva e cobra?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Não. Confirmar reserva, cobrar sinal e negociar preço continuam com o corretor, por segurança jurídica. O assistente qualifica o pedido e passa o cliente ao corretor de plantão, com o resumo pronto."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">

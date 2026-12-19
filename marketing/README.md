@@ -1,12 +1,13 @@
 # Kit Comercial do Assistente Certo
 
-Material de venda estático, isolado do produto: nada aqui é importado pelo app, pelos testes ou
-pelo CI. Toda frase pública tem lastro em [`CAPACIDADES.md`](CAPACIDADES.md).
+Material de venda estático, isolado do produto: nada aqui é importado pelo app. Os testes de
+unidade só leem os arquivos estáticos (JSON-LD, sitemap) e rodam `scripts/publicar_landing.sh`. Toda frase pública tem lastro em [`CAPACIDADES.md`](CAPACIDADES.md).
 
 | Arquivo | Para quê |
 |---|---|
 | `CAPACIDADES.md` | Matriz `Promessa → Fonte no código/SPEC` e termos proibidos. Comece por aqui antes de mudar qualquer texto. |
 | `site/index.html`, `site/styles.css`, `site/config.js` | Landing estática (sem build, sem CDN, fonte do sistema). |
+| `site/sitemap.xml` | Mapa do site com o marcador de origem (trocado por `scripts/publicar_landing.sh`). |
 | `site/assets/` | `og-card.png` (1200×630, prévia do WhatsApp), favicons e símbolo copiados de `app/web/static/marca/`. |
 | `site/assets/demo-AAAA-MM/` | Vídeo e prints do "Veja na prática", gerados por `make marketing-media` (não edite à mão). |
 | `playbooks/roteiro-abordagem-e-call.md` | Mensagens de abordagem, call de 15 min e roteiro do vídeo de 60–90 s. |
@@ -39,12 +40,59 @@ Os passos 2 e 3 mexem em `deploy/` e ficam para um PR de deploy separado: este k
 produto. A landing não compartilha cookie, sessão nem cache com `/painel`, `/operador`, `/demo` e
 `/privacidade`; essas rotas dão 404 no host da landing.
 
+## Publicar com `scripts/publicar_landing.sh`
+
+No repositório ficam só os marcadores (`https://SEU-SUBDOMINIO.example.com` e `5500000000000`).
+Os valores reais entram **só na VPS**, por variável de ambiente, na hora de publicar:
+
+```bash
+SITE_ORIGIN=https://site.seudominio.com.br WHATSAPP_NUMBER=55DDNNNNNNNNN ALLOW_INDEX=false \
+  DEST_DIR=/caminho/servido/pelo/caddy bash scripts/publicar_landing.sh --dry-run
+```
+
+Confira a lista e repita sem `--dry-run`. O que o script faz:
+
+- **Valida as entradas.**
+  - `SITE_ORIGIN` precisa ser `https://` com domínio, sem caminho; a barra final é removida.
+  - `WHATSAPP_NUMBER` precisa casar com `^55[1-9][0-9]{9,10}$`: DDD `00` e lixo são recusados.
+  - `ALLOW_INDEX` só aceita `true` ou `false` (padrão `false`).
+- **Protege o destino.**
+  - Recusa `DEST_DIR` vazio, `/`, `/opt`, `/opt/btv`, `$HOME`, pastas de sistema e o próprio repositório.
+  - Destino que já tem arquivos é recusado, a menos que venha `--sync` (ou `ALLOW_SYNC=true`). Com ele, o destino é espelhado com `rsync --delete`.
+- **Monta numa pasta temporária**, apagada pelo `trap EXIT`.
+  - Troca os marcadores em `index.html` (inclusive o JSON-LD), `config.js` e `sitemap.xml`.
+  - Gera o `robots.txt`: `ALLOW_INDEX=true` dá `Allow: /` mais `Sitemap:` e tira a meta `noindex`; `false` dá `Disallow: /` e mantém o `noindex`.
+  - Aplica `a+rX`.
+- **Portão anti-marcador:** se sobrar `SEU-SUBDOMINIO`, `example.com`, `5500000000000` (ou `noindex` com `ALLOW_INDEX=true`), sai com código 4 **antes** de copiar.
+
+Códigos de saída: `0` ok · `2` entrada inválida · `3` destino recusado · `4` marcador sobrando.
+Com `ALLOW_INDEX=true`, tire também o `X-Robots-Tag` do `caddy-snippet.Caddyfile` (item 5 do
+checklist): o script só mexe nos arquivos.
+
+## Auditoria de acessibilidade (higiene interna)
+
+```bash
+node scripts/auditar_landing.mjs --saida /tmp/auditoria-landing.json
+```
+
+Roda no Chromium do Playwright já instalado, sem dependência nova. Serve `site/` localmente e
+confere em 1280×800, 320×568 e 390×844:
+
+- um único `<h1>` e headings sem salto de nível;
+- `alt` dos prints e atributos do `<video>`;
+- `Tab` alcançando todos os links, perguntas e o vídeo, com foco visível;
+- contraste WCAG 2.1 calculado pela luminância relativa: texto normal ≥ 4,5:1, texto grande ≥ 3:1, incluindo botões e o carimbo.
+
+Sai com código 1 se houver falha. Rode antes de cada mudança de texto ou cor. **Não** ponha selo
+nem frase de "site acessível" na página: a auditoria é conferência interna, não promessa
+comercial.
+
 ## Checklist de lançamento
 
 Marque tudo antes do primeiro disparo.
 
 - [ ] **1. Domínio, WhatsApp e demo.**
-  - [ ] `site/config.js`: `SITE_ORIGIN`, `WHATSAPP_NUMBER` (só dígitos, com 55 e DDD), `WHATSAPP_PREFILL`, `DEMO_URL`.
+  - [ ] Publique com `scripts/publicar_landing.sh` (seção acima): ele troca `SITE_ORIGIN` e `WHATSAPP_NUMBER` no `config.js`, no `<head>`, no JSON-LD e no `sitemap.xml` sem tocar no repositório. À mão, só se precisar mudar `WHATSAPP_PREFILL`.
   - [ ] `site/index.html`, no `<head>`: troque **todas** as ocorrências de `https://SEU-SUBDOMINIO.example.com` (`canonical`, `og:url`, `og:image`, `og:image:secure_url`, `twitter:image`). O robô do WhatsApp não executa JavaScript, então o `config.js` não altera essas tags.
     ```bash
     grep -rn 'SEU-SUBDOMINIO\|5500000000000' marketing/site
