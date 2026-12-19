@@ -84,7 +84,7 @@ test-restore: ## Restauração isolada (D121): Postgres descartável, alembic, t
 	FILE="$(or $(FILE),latest)" bash scripts/test-restore.sh
 
 # --- Desenvolvimento ----------------------------------------------------------
-.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa golden golden-live shellcheck security load app-smoke pse-install pse-check marketing-media marketing-dossie
+.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa golden golden-live shellcheck security load app-smoke pse-install pse-check marketing-media marketing-dossie marketing-fontes
 dev: ## Instala as dependências locais (uv)
 	uv sync --frozen
 
@@ -103,6 +103,9 @@ shellcheck:
 
 marketing-media: ## Mídia da landing (vídeo e prints) do produto real com catálogo fictício, em ambiente descartável (OUT=marketing/site/assets/demo-AAAA-MM)
 	bash scripts/gerar_midia_marketing.sh $(OUT)
+
+marketing-fontes: ## Fontes .woff2 da vitrine (OFL, versões pinadas) em marketing/site/assets/fonts/
+	bash scripts/baixar_fontes_landing.sh marketing/site/assets/fonts
 
 marketing-dossie: ## PDF do Dossiê LGPD de exemplo (seguranca.html) do produto real com imobiliária fictícia, em ambiente descartável
 	DECISION_LEDGER_ENABLED=true MM_DRIVER=scripts/gerar_dossie_exemplo.mjs MM_SEM_VIDEO=1 bash scripts/gerar_midia_marketing.sh marketing/site/assets/demo-2026-12
