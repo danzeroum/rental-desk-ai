@@ -13,7 +13,8 @@ from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
-from xml.etree import ElementTree
+
+from defusedxml import ElementTree  # type: ignore[import-untyped]
 
 SITE = Path(__file__).resolve().parents[2] / "marketing" / "site"
 ORIGIN = "https://SEU-SUBDOMINIO.example.com"
@@ -108,7 +109,7 @@ def test_only_the_origin_marker_is_used() -> None:
 
 
 def test_sitemap_lists_the_home_with_the_marker() -> None:
-    root = ElementTree.parse(SITE / "sitemap.xml").getroot()  # noqa: S314 - arquivo do repositório
+    root = ElementTree.parse(SITE / "sitemap.xml").getroot()
     assert root.tag == f"{SITEMAP_NS}urlset"
     locs = [loc.text for loc in root.iter(f"{SITEMAP_NS}loc")]
     assert locs == [f"{ORIGIN}/"]
