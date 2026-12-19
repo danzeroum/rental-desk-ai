@@ -1,0 +1,209 @@
+// Auditoria de acessibilidade da landing (marketing/site/): higiene interna, sem selo público.
+//
+// Uso: node scripts/auditar_landing.mjs [--saida relatorio.json]
+// Serve marketing/site/ num servidor HTTP local (node:http, porta livre), abre no Chromium do
+// Playwright já instalado em 1280×800, 320×568 e 390×844 e confere, com asserts explícitos:
+//   - headings: exatamente um <h1> e nenhum salto de nível;
+//   - os 3 prints com alt significativo; o <video> com controls, poster, rótulo acessível e
+//     fallback textual com link;
+//   - Tab alcança todos os links, CTAs, perguntas e o vídeo, sempre com foco visível
+//     (outline ou box-shadow efetivo no elemento focado);
+//   - contraste WCAG 2.1 por luminância relativa: texto normal ≥ 4,5:1, texto grande ≥ 3:1
+//     (≥ 24 px, ou ≥ 18,66 px em negrito), incluindo botões e o carimbo de simulação.
+// Saída: JSON `[{viewport, achados: [{achado, status, correcao}]}]` no stdout (e em --saida).
+// Sai com código 1 se houver achado com status "falha".
+import { createServer } from "node:http";
+import { readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { extname, join, normalize, resolve } from "node:path";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const ROOT = resolve(new URL("..", import.meta.url).pathname, "marketing/site");
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript",
+  ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4",
+  ".xml": "application/xml", ".txt": "text/plain", ".ico": "image/x-icon" };
+const VIEWPORTS = [{ width: 1280, height: 800 }, { width: 320, height: 568 }, { width: 390, height: 844 }];
+const MIN_NORMAL = 4.5;
+const MIN_LARGE = 3.0;
+
+function serve() {
+  const server = createServer(async (req, res) => {
+    const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname));
+    const file = join(ROOT, path.endsWith("/") ? `${path}index.html` : path);
+    if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
+    try {
+      const body = await readFile(file);
+      res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(body);
+    } catch { res.writeHead(404).end(); }
+  });
+  return new Promise((done) => server.listen(0, "127.0.0.1", () => done(server)));
+}
+
+// Roda dentro da página: headings, mídia e contraste.
+function inspectPage({ minNormal, minLarge }) {
+  const visible = (el) => {
+    const s = getComputedStyle(el);
+    return s.display !== "none" && s.visibility !== "hidden" && el.getClientRects().length > 0;
+  };
+  const headings = [...document.querySelectorAll("h1,h2,h3,h4,h5,h6")].filter(visible)
+    .map((h) => ({ level: Number(h.tagName[1]), text: h.textContent.trim().slice(0, 60) }));
+  const jumps = [];
+  headings.forEach((h, i) => {
+    if (i > 0 && h.level > headings[i - 1].level + 1) jumps.push(`${headings[i - 1].level}→${h.level} em "${h.text}"`);
+  });
+
+  const prints = [...document.querySelectorAll("#veja-na-pratica img")].map((img) => ({
+    src: img.getAttribute("src"), alt: (img.getAttribute("alt") || "").trim(),
+  }));
+  const v = document.querySelector("#veja-na-pratica video");
+  const video = v && {
+    controls: v.hasAttribute("controls"), poster: v.getAttribute("poster") || "",
+    label: (v.getAttribute("aria-label") || v.getAttribute("title") || "").trim(),
+    fallback: (v.querySelector("p")?.textContent || "").trim(),
+    fallbackLink: Boolean(v.querySelector("p a[href]")),
+    playsinline: v.hasAttribute("playsinline"), preload: v.getAttribute("preload"),
+  };
+
+  // --- contraste (WCAG 2.1, luminância relativa) ---
+  const parse = (c) => {
+    const m = c.match(/rgba?\(([^)]+)\)/);
+    if (!m) return null;
+    const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+  };
+  const lum = ({ r, g, b }) => {
+    const ch = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+  };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const blend = (top, under) => ({
+    r: top.r * top.a + under.r * (1 - top.a), g: top.g * top.a + under.g * (1 - top.a),
+    b: top.b * top.a + under.b * (1 - top.a), a: 1,
+  });
+  // Fundo efetivo: sobe pelos ancestrais compondo cores semitransparentes; gradiente = manual.
+  const background = (el) => {
+    const layers = [];
+    for (let n = el; n; n = n.parentElement) {
+      const s = getComputedStyle(n);
+      if (s.backgroundImage && s.backgroundImage !== "none") return { manual: s.backgroundImage.slice(0, 40) };
+      const c = parse(s.backgroundColor);
+      if (c && c.a > 0) { layers.push(c); if (c.a >= 1) break; }
+    }
+    let color = { r: 255, g: 255, b: 255, a: 1 };
+    for (const layer of layers.reverse()) color = blend(layer, color);
+    return { color };
+  };
+  const checked = [];
+  const seen = new Set();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+    const el = t.parentElement;
+    if (!t.textContent.trim() || !el || seen.has(el) || !visible(el)) continue;
+    if (el.closest("video, script, style, details:not([open]) > :not(summary)")) continue;
+    seen.add(el);
+    const s = getComputedStyle(el);
+    const fg = parse(s.color);
+    const bg = background(el);
+    const size = parseFloat(s.fontSize);
+    const bold = Number(s.fontWeight) >= 700;
+    const large = size >= 24 || (bold && size >= 18.66);
+    const min = large ? minLarge : minNormal;
+    const role = el.closest(".botao") ? "botão" : el.closest(".carimbo") ? "carimbo" : el.closest("h1,h2,h3") ? "título" : "texto";
+    const text = t.textContent.trim().replace(/\s+/g, " ").slice(0, 50);
+    if (bg.manual) { checked.push({ text, role, status: "manual", fundo: bg.manual }); continue; }
+    const value = ratio(blend(fg, bg.color), bg.color);
+    checked.push({ text, role, size, large, ratio: Math.round(value * 100) / 100, min, ok: value >= min });
+  }
+  return { headings, jumps, prints, video, contrast: checked };
+}
+
+async function tabWalk(page) {
+  // Alvos esperados: tudo que é focável e visível (links, CTAs, perguntas, vídeo).
+  const expected = await page.evaluate(() => {
+    const visible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+    return [...document.querySelectorAll("a[href], summary, video[controls], button")]
+      .filter(visible).map((el, i) => { el.dataset.auditoria = String(i); return i; });
+  });
+  const reached = new Map();
+  await page.evaluate(() => document.activeElement?.blur());
+  for (let i = 0; i < expected.length * 2 + 10; i += 1) {
+    await page.keyboard.press("Tab");
+    const info = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      const s = getComputedStyle(el);
+      const outline = s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0;
+      const shadow = s.boxShadow && s.boxShadow !== "none";
+      const box = el.getBoundingClientRect();
+      return { id: el.dataset.auditoria, tag: el.tagName.toLowerCase(), text: (el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 40),
+        visibleFocus: Boolean(outline || shadow), outline: `${s.outlineStyle} ${s.outlineWidth}`, inView: box.width > 0 && box.height > 0 };
+    });
+    if (!info) continue;
+    if (info.id !== undefined && !reached.has(info.id)) reached.set(info.id, info);
+    if (reached.size === expected.length) break;
+  }
+  const missing = await page.evaluate((ids) => ids.map((id) => {
+    const el = document.querySelector(`[data-auditoria="${id}"]`);
+    return `${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") || el.textContent || "").trim().slice(0, 40)}"`;
+  }), expected.map(String).filter((id) => !reached.has(id)));
+  return { expected: expected.length, reached: [...reached.values()], missing };
+}
+
+function findings(vp, data, tabs) {
+  const out = [];
+  const add = (achado, ok, correcao, detalhe) => out.push({ achado, status: ok ? "ok" : "falha", correcao: ok ? "—" : correcao, ...(detalhe ? { detalhe } : {}) });
+  const h1 = data.headings.filter((h) => h.level === 1).length;
+  add("exatamente um <h1>", h1 === 1, "deixar um único h1 (hero)", `h1=${h1}`);
+  add("headings sem salto de nível", data.jumps.length === 0, "corrigir o nível do heading", data.jumps.join("; ") || `${data.headings.length} headings`);
+  const badAlt = data.prints.filter((p) => p.alt.length < 40);
+  add("3 prints com alt significativo (≥ 40 caracteres)", data.prints.length === 3 && badAlt.length === 0, "descrever o que o print mostra", data.prints.map((p) => `${p.src.split("/").pop()}: ${p.alt.length} car.`).join("; "));
+  const v = data.video;
+  add("vídeo com controls, poster, rótulo e fallback com link", Boolean(v && v.controls && v.poster && v.label.length >= 20 && v.fallback && v.fallbackLink), "completar atributos do <video>", v && `controls=${v.controls} poster=${Boolean(v.poster)} rótulo=${v.label.length} car. fallback=${Boolean(v.fallback)} link=${v.fallbackLink} playsinline=${v.playsinline} preload=${v.preload}`);
+  add("Tab alcança todos os focáveis visíveis", tabs.missing.length === 0, "tornar focável / corrigir ordem", `${tabs.reached.length}/${tabs.expected}${tabs.missing.length ? ` faltam: ${tabs.missing.join(", ")}` : ""}`);
+  const noRing = tabs.reached.filter((r) => !r.visibleFocus);
+  add("foco visível em todo elemento focado", noRing.length === 0, "acrescentar :focus-visible com outline", noRing.map((r) => `${r.tag} "${r.text}" (${r.outline})`).join("; ") || `${tabs.reached.length} elementos com outline/box-shadow`);
+  const low = data.contrast.filter((c) => c.ok === false);
+  const manual = data.contrast.filter((c) => c.status === "manual");
+  add("contraste WCAG 2.1 (normal ≥ 4,5:1; grande ≥ 3:1)", low.length === 0, "escurecer a cor do texto ou do fundo", low.length ? low.map((c) => `${c.role} "${c.text}" ${c.ratio}:1 < ${c.min}`).join("; ") : `${data.contrast.length - manual.length} textos medidos; menor razão ${Math.min(...data.contrast.filter((c) => c.ratio).map((c) => c.ratio))}:1`);
+  for (const role of ["botão", "carimbo"]) {
+    const items = data.contrast.filter((c) => c.role === role && c.ratio);
+    add(`contraste de ${role}`, items.length > 0 && items.every((c) => c.ok), "ajustar cores", items.map((c) => `"${c.text}" ${c.ratio}:1`).join("; "));
+  }
+  add("textos sobre gradiente (conferência manual)", true, "—", manual.map((c) => `"${c.text}"`).join("; ") || "nenhum");
+  return { viewport: `${vp.width}x${vp.height}`, achados: out };
+}
+
+async function main() {
+  const server = await serve();
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch();
+  const report = [];
+  try {
+    for (const vp of VIEWPORTS) {
+      const ctx = await browser.newContext({ viewport: vp });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(String(e)));
+      page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+      await page.goto(`${base}/`, { waitUntil: "networkidle" });
+      const data = await page.evaluate(inspectPage, { minNormal: MIN_NORMAL, minLarge: MIN_LARGE });
+      const tabs = await tabWalk(page);
+      const result = findings(vp, data, tabs);
+      result.achados.push({ achado: "0 erro de console", status: errors.length ? "falha" : "ok", correcao: errors.length ? "corrigir" : "—", ...(errors.length ? { detalhe: errors.join("; ") } : {}) });
+      report.push(result);
+      await ctx.close();
+    }
+  } finally {
+    await browser.close();
+    server.close();
+  }
+  const json = JSON.stringify(report, null, 1);
+  const at = process.argv.indexOf("--saida");
+  if (at > 0) await writeFile(process.argv[at + 1], `${json}\n`);
+  console.log(json);
+  process.exitCode = report.some((r) => r.achados.some((a) => a.status === "falha")) ? 1 : 0;
+}
+
+await main();

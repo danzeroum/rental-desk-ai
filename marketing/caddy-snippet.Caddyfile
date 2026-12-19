@@ -27,7 +27,7 @@
 	}
 
 	# Cache: HTML (e o CSS/JS sem hash no nome) revalida sempre, para mudanças aparecerem na hora.
-	@pagina path / /index.html *.html /styles.css /config.js
+	@pagina path / /index.html *.html /styles.css /config.js /robots.txt /sitemap.xml
 	header @pagina Cache-Control "no-cache"
 
 	# Assets com 30 dias e immutable. Ao trocar uma imagem, troque também o NOME do arquivo

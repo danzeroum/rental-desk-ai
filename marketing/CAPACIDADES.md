@@ -46,7 +46,7 @@ Legenda de status: **Disponível agora** · **[DEPENDE DO MERGE/DEPLOY DO DIA 2 
 | C34 | A equipe continua atendendo pelo app quando assume a conversa | L, P | `docs/SPEC.md:70` (corretor assume e fecha pelo app WhatsApp Business); `docs/SPEC.md:121` (RF11) | Disponível agora |
 | C35 | Test-drive em modo Cliente ou Apresentação (conversa + o que o assistente anotou) | P | `app/domain/test_drive.py:50`; `docs/DECISIONS.md:3047` | Disponível agora |
 | C36 | "Demonstração real — catálogo fictício": vídeo e prints são telas do produto com imobiliária, imóveis e cliente inventados | L | `scripts/gerar_midia_marketing.sh` (ambiente descartável, FakeLLM); `scripts/marketing_demo_seed.py` (catálogo MA-…); `docs/DECISIONS.md` (D125) | Disponível agora |
-| C32 | Ativação no WhatsApp oficial **com resumo objetivo do test-drive** (relatório / resumo executivo pós-test-drive) | L, O, P | Não existe no repositório (`docs/DECISIONS.md` termina em D118, linha 3323). Entregue pelo trabalho do Dia 2 | **[DEPENDE DO MERGE/DEPLOY DO DIA 2 / D119]** |
+| C32 | Ativação no WhatsApp oficial **com resumo objetivo do test-drive** (relatório / resumo executivo pós-test-drive) | L, O, P | `docs/DECISIONS.md:3396` (D119, na `main` desde o PR 71); `app/web/routes_demo.py:209` (`/operador/demo/{link_id}/resumo`); `app/domain/demo_summary.py` | Disponível no código; **confirme o deploy na VPS** antes de divulgar (veja abaixo) |
 
 ### Como C32 está marcado no material
 
@@ -55,7 +55,9 @@ Legenda de status: **Disponível agora** · **[DEPENDE DO MERGE/DEPLOY DO DIA 2 
 - **One-pager:** mesmo atributo `data-depende="D119"` no passo 3 e no espaço do resumo.
 - **Playbook:** os trechos vêm com a etiqueta **[DEPENDE DO DIA 2 / D119]** e a alternativa para
   usar enquanto o resumo não estiver no ar.
-- **Para retirar antes do Dia 2:** `grep -rn 'D119' marketing/site marketing/one-pager marketing/playbooks`.
+- **Os marcadores ficam como portão de deploy:** o D119 já está na `main`, mas a VPS só tem o
+  resumo depois do deploy dessa versão. Se a VPS ainda estiver numa versão anterior, retire os
+  trechos marcados: `grep -rn 'D119' marketing/site marketing/one-pager marketing/playbooks`.
 
 ## O que o material **não** diz (fora da SPEC ou fora deste kit)
 

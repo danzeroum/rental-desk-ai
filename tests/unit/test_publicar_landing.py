@@ -1,0 +1,179 @@
+"""`scripts/publicar_landing.sh`: travas de entrada, destino protegido e portão anti-marcador.
+
+Roda o script de verdade (bash) contra pastas temporárias. Domínios em `.invalid` (RFC 2606) e
+telefones de faixa fictícia: nada real entra no repositório.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import stat
+import subprocess
+import tempfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPT = ROOT / "scripts" / "publicar_landing.sh"
+BASH = shutil.which("bash") or "/bin/bash"
+SITE = ROOT / "marketing" / "site"
+ORIGIN = "https://landing.teste-local.invalid"
+PHONE = "5511900000000"
+MARKERS = ("SEU-SUBDOMINIO", "example.com", "5500000000000")
+
+pytestmark = pytest.mark.skipif(shutil.which("perl") is None, reason="o script usa perl")
+
+
+def _run(dest: Path | str, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
+    base = {
+        "PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", "/root"),
+        "TMPDIR": tempfile.gettempdir(),
+        "SITE_ORIGIN": ORIGIN, "WHATSAPP_NUMBER": PHONE, "ALLOW_INDEX": "false",
+        "DEST_DIR": str(dest),
+    }  # fmt: skip
+    return subprocess.run(  # noqa: S603 - script do repositório, sem shell
+        [BASH, str(SCRIPT), *args], env={**base, **env}, capture_output=True, text=True,
+        check=False, timeout=60,
+    )  # fmt: skip
+
+
+def _text_files(dest: Path) -> dict[str, str]:
+    return {
+        str(p.relative_to(dest)): p.read_text(encoding="utf-8")
+        for p in dest.rglob("*")
+        if p.is_file() and p.suffix in {".html", ".js", ".xml", ".txt", ".css", ".svg"}
+    }
+
+
+def test_publishes_without_any_marker_and_normalizes_trailing_slash(tmp_path: Path) -> None:
+    dest = tmp_path / "www" / "site"
+    result = _run(dest, SITE_ORIGIN=f"{ORIGIN}//")
+    assert result.returncode == 0, result.stderr
+    files = _text_files(dest)
+    for name, content in files.items():
+        for marker in MARKERS:
+            assert marker not in content, (name, marker)
+    html = files["index.html"]
+    assert f'<link rel="canonical" href="{ORIGIN}/">' in html
+    assert f'"url": "{ORIGIN}/"' in html  # JSON-LD
+    assert f"{ORIGIN}//" not in html and f"{ORIGIN}//" not in files["sitemap.xml"]
+    assert f"<loc>{ORIGIN}/</loc>" in files["sitemap.xml"]
+    assert f'const WHATSAPP_NUMBER = "{PHONE}";' in files["config.js"]
+    assert f'const SITE_ORIGIN = "{ORIGIN}";' in files["config.js"]
+    assert (dest / "assets" / "demo-2026-12" / "demo-pratica.mp4").stat().st_size > 0
+
+
+def test_allow_index_false_keeps_noindex_and_disallows(tmp_path: Path) -> None:
+    dest = tmp_path / "site"
+    assert _run(dest, ALLOW_INDEX="false").returncode == 0
+    assert 'content="noindex, nofollow"' in (dest / "index.html").read_text(encoding="utf-8")
+    assert (dest / "robots.txt").read_text() == "User-agent: *\nDisallow: /\n"
+
+
+def test_allow_index_true_removes_noindex_and_points_to_sitemap(tmp_path: Path) -> None:
+    dest = tmp_path / "site"
+    result = _run(dest, "--indexar", "true")
+    assert result.returncode == 0, result.stderr
+    html = (dest / "index.html").read_text(encoding="utf-8")
+    assert "noindex" not in html and "REMOVER NO LANÇAMENTO" not in html
+    assert (dest / "robots.txt").read_text() == (
+        f"User-agent: *\nAllow: /\n\nSitemap: {ORIGIN}/sitemap.xml\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "phone",
+    ["5500000000000", "550011999998888", "5511", "11999998888", "+5511900000000",
+     "55 11 90000 0000", "5501900000000", "abc"],
+)  # fmt: skip
+def test_rejects_invalid_whatsapp_number(tmp_path: Path, phone: str) -> None:
+    result = _run(tmp_path / "site", WHATSAPP_NUMBER=phone)
+    assert result.returncode == 2 and "WHATSAPP_NUMBER" in result.stderr
+    assert not (tmp_path / "site").exists()
+
+
+@pytest.mark.parametrize("phone", ["551130000000", "5511900000000"])
+def test_accepts_12_and_13_digit_numbers(tmp_path: Path, phone: str) -> None:
+    assert _run(tmp_path / "site", WHATSAPP_NUMBER=phone).returncode == 0
+
+
+@pytest.mark.parametrize(
+    "origin",
+    ["http://landing.teste-local.invalid", "landing.teste-local.invalid", "",
+     "https://SEU-SUBDOMINIO.example.com", "https://landing.teste-local.invalid/caminho",
+     "https://localhost", "https://a b.invalid"],
+)  # fmt: skip
+def test_rejects_invalid_origin(tmp_path: Path, origin: str) -> None:
+    result = _run(tmp_path / "site", SITE_ORIGIN=origin)
+    assert result.returncode == 2 and "SITE_ORIGIN" in result.stderr
+
+
+@pytest.mark.parametrize("dest", ["", "/", "/opt", "/opt/btv", "/opt/btv/", "/srv", "/etc"])
+def test_refuses_dangerous_destinations(dest: str) -> None:
+    result = _run(dest)
+    assert result.returncode == 3 and "DEST_DIR" in result.stderr
+
+
+def test_refuses_home_and_the_repository(tmp_path: Path) -> None:
+    home = tmp_path / "casa"
+    home.mkdir()
+    assert _run(home, HOME=str(home)).returncode == 3
+    assert _run(ROOT / "marketing" / "publicado").returncode == 3
+
+
+def test_refuses_non_empty_destination_without_sync(tmp_path: Path) -> None:
+    dest = tmp_path / "site"
+    dest.mkdir()
+    (dest / "antigo.html").write_text("versão anterior")
+    result = _run(dest)
+    assert result.returncode == 3 and "--sync" in result.stderr
+    assert [p.name for p in dest.iterdir()] == ["antigo.html"]
+
+
+@pytest.mark.parametrize("without_rsync", ["", "1"])
+def test_sync_mirrors_and_removes_stale_files(tmp_path: Path, without_rsync: str) -> None:
+    dest = tmp_path / "site"
+    dest.mkdir()
+    (dest / "antigo.html").write_text("versão anterior")
+    result = _run(dest, "--sync", PUBLICAR_SEM_RSYNC=without_rsync)
+    assert result.returncode == 0, result.stderr
+    assert not (dest / "antigo.html").exists() and (dest / "index.html").exists()
+    assert _run(dest, ALLOW_SYNC="true").returncode == 0  # a variável vale como a opção
+
+
+def test_dry_run_writes_nothing(tmp_path: Path) -> None:
+    dest = tmp_path / "site"
+    result = _run(dest, "--dry-run", "--indexar", "true")
+    assert result.returncode == 0, result.stderr
+    assert "SIMULAÇÃO" in result.stdout and "./robots.txt" in result.stdout
+    assert not dest.exists()
+
+
+def test_leftover_marker_fails_before_copying(tmp_path: Path) -> None:
+    src = tmp_path / "origem"
+    shutil.copytree(SITE, src)
+    (src / "extra.html").write_text("<a href='https://SEU-SUBDOMINIO.example.com/x'>x</a>")
+    dest = tmp_path / "site"
+    result = _run(dest, LANDING_SRC=str(src))
+    assert result.returncode == 4 and "extra.html" in result.stderr
+    assert not dest.exists()
+
+
+def test_bundle_is_world_readable(tmp_path: Path) -> None:
+    dest = tmp_path / "site"
+    assert _run(dest).returncode == 0
+    for path in [dest, *dest.rglob("*")]:
+        mode = path.stat().st_mode
+        assert mode & stat.S_IROTH, path
+        if path.is_dir():
+            assert mode & stat.S_IXOTH, path
+
+
+def test_temporary_bundle_is_removed(tmp_path: Path) -> None:
+    work = tmp_path / "tmp"
+    work.mkdir()
+    assert _run(tmp_path / "site", TMPDIR=str(work)).returncode == 0
+    assert _run(tmp_path / "outro", WHATSAPP_NUMBER="0", TMPDIR=str(work)).returncode == 2
+    assert list(work.iterdir()) == []

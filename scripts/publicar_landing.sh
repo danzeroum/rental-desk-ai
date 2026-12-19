@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# Publica a landing (marketing/site/) num diretório servido pelo Caddy, à prova de acidente.
+#
+# Monta o pacote numa pasta temporária, troca os marcadores do repositório pelos valores reais
+# (que só existem no ambiente da VPS, nunca no Git), gera o robots.txt, confere que nenhum
+# marcador sobrou e só então copia para o destino.
+#
+# Uso (variáveis de ambiente e/ou opções; a opção vence a variável):
+#   SITE_ORIGIN=https://site.seudominio.com.br WHATSAPP_NUMBER=55DDNNNNNNNNN \
+#   ALLOW_INDEX=false DEST_DIR=/srv/marketing/site bash scripts/publicar_landing.sh [opções]
+#
+#   --origem URL        SITE_ORIGIN: https:// obrigatório; a barra final é removida
+#   --whatsapp NÚMERO   WHATSAPP_NUMBER: só dígitos, 55 + DDD (sem 0) + número (12 ou 13 dígitos)
+#   --indexar true|false  ALLOW_INDEX: true tira o noindex e libera o robots.txt (padrão: false)
+#   --destino DIR       DEST_DIR: pasta servida (recusa /, /opt, /opt/btv, $HOME e afins)
+#   --sync              ALLOW_SYNC=true: espelha o destino, apagando o que não está no pacote
+#                       (rsync --delete). Sem isso, destino não vazio é recusado.
+#   --dry-run           monta e confere tudo, mostra o que faria e não grava no destino
+#
+# Saída: 0 ok · 2 entrada inválida · 3 destino recusado · 4 sobrou marcador no pacote.
+# Lembrete: com ALLOW_INDEX=true, tire também o X-Robots-Tag do caddy-snippet.Caddyfile.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SRC="${LANDING_SRC:-${ROOT}/marketing/site}"
+MARKER_ORIGIN="https://SEU-SUBDOMINIO.example.com"
+MARKER_PHONE="5500000000000"
+
+SITE_ORIGIN="${SITE_ORIGIN:-}"
+WHATSAPP_NUMBER="${WHATSAPP_NUMBER:-}"
+ALLOW_INDEX="${ALLOW_INDEX:-false}"
+DEST_DIR="${DEST_DIR:-}"
+ALLOW_SYNC="${ALLOW_SYNC:-false}"
+DRY_RUN=false
+
+fail() { local code="$1"; shift; echo "ERRO: $*" >&2; exit "${code}"; }
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --origem) SITE_ORIGIN="${2:-}"; shift 2 ;;
+    --whatsapp) WHATSAPP_NUMBER="${2:-}"; shift 2 ;;
+    --indexar) ALLOW_INDEX="${2:-}"; shift 2 ;;
+    --destino) DEST_DIR="${2:-}"; shift 2 ;;
+    --sync) ALLOW_SYNC=true; shift ;;
+    --dry-run) DRY_RUN=true; shift ;;
+    -h|--help) sed -n '2,24p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    *) fail 2 "opção desconhecida: $1 (veja --help)" ;;
+  esac
+done
+
+# --- Entradas ---------------------------------------------------------------------------
+normalize_origin() {
+  local origin="$1"
+  while [[ "${origin}" == */ ]]; do origin="${origin%/}"; done
+  printf '%s' "${origin}"
+}
+SITE_ORIGIN="$(normalize_origin "${SITE_ORIGIN}")"
+[[ "${SITE_ORIGIN}" =~ ^https://[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+(:[0-9]{1,5})?$ ]] \
+  || fail 2 "SITE_ORIGIN precisa ser https://dominio (sem caminho), recebido: '${SITE_ORIGIN}'"
+[[ "${SITE_ORIGIN,,}" != *seu-subdominio* && "${SITE_ORIGIN,,}" != *example.* ]] \
+  || fail 2 "SITE_ORIGIN ainda é o marcador do repositório"
+[[ "${WHATSAPP_NUMBER}" =~ ^55[1-9][0-9]{9,10}$ ]] \
+  || fail 2 "WHATSAPP_NUMBER precisa ser só dígitos: 55 + DDD (sem 0) + número, 12 ou 13 dígitos"
+[[ "${ALLOW_INDEX}" == true || "${ALLOW_INDEX}" == false ]] \
+  || fail 2 "ALLOW_INDEX precisa ser true ou false"
+[[ "${ALLOW_SYNC}" == true || "${ALLOW_SYNC}" == false ]] \
+  || fail 2 "ALLOW_SYNC precisa ser true ou false"
+[[ -f "${SRC}/index.html" ]] || fail 2 "landing não encontrada em ${SRC}"
+
+# --- Destino ----------------------------------------------------------------------------
+[[ -n "${DEST_DIR}" ]] || fail 3 "DEST_DIR vazio: diga a pasta servida pelo Caddy"
+DEST="$(realpath -m -- "${DEST_DIR}")"
+home_real="$(realpath -m -- "${HOME:-/root}")"
+src_real="$(realpath -m -- "${SRC}")"
+depth="$(tr -cd '/' <<<"${DEST}" | wc -c)"
+case "${DEST}" in
+  /|/opt|/opt/btv|"${home_real}"|/root|/home|/etc|/usr|/var|/srv|/tmp|/bin|/boot|/lib)
+    fail 3 "DEST_DIR perigoso: ${DEST}" ;;
+esac
+[[ "${depth}" -ge 2 ]] || fail 3 "DEST_DIR perigoso (raso demais): ${DEST}"
+[[ "${DEST}" != "${ROOT}" && "${DEST}" != "${ROOT}"/* && "${src_real}" != "${DEST}"/* ]] \
+  || fail 3 "DEST_DIR não pode ficar dentro do repositório nem conter a landing de origem"
+if [[ -e "${DEST}" && ! -d "${DEST}" ]]; then
+  fail 3 "DEST_DIR existe e não é pasta: ${DEST}"
+fi
+if [[ -d "${DEST}" ]] && [[ -n "$(ls -A -- "${DEST}")" ]] && [[ "${ALLOW_SYNC}" != true ]]; then
+  fail 3 "DEST_DIR ${DEST} já tem arquivos; para espelhar (apagando o que sobrar) use --sync ou ALLOW_SYNC=true"
+fi
+
+# --- Montagem isolada ---------------------------------------------------------------------
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/publicar-landing.XXXXXX")"
+trap 'rm -rf "${WORK}"' EXIT
+BUNDLE="${WORK}/site"
+cp -a -- "${SRC}/." "${BUNDLE}/"
+
+replace_in() {
+  local file="$1"
+  [[ -f "${file}" ]] || return 0
+  local tmp="${file}.novo"
+  ORIGIN="${SITE_ORIGIN}" PHONE="${WHATSAPP_NUMBER}" MO="${MARKER_ORIGIN}" MP="${MARKER_PHONE}" \
+    perl -pe 's/\Q$ENV{MO}\E/$ENV{ORIGIN}/g; s/\Q$ENV{MP}\E/$ENV{PHONE}/g' "${file}" > "${tmp}"
+  mv -- "${tmp}" "${file}"
+}
+for file in index.html config.js sitemap.xml; do replace_in "${BUNDLE}/${file}"; done
+
+if [[ "${ALLOW_INDEX}" == true ]]; then
+  # Tira a meta robots noindex e o comentário que a marca.
+  perl -0pi -e 's/[ \t]*<!-- REMOVER NO LANÇAMENTO PÚBLICO[^\n]*-->\n//g; s/[ \t]*<meta name="robots"[^>]*noindex[^>]*>\n?//g' \
+    "${BUNDLE}/index.html"
+  printf 'User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n' "${SITE_ORIGIN}" > "${BUNDLE}/robots.txt"
+else
+  printf 'User-agent: *\nDisallow: /\n' > "${BUNDLE}/robots.txt"
+fi
+chmod -R a+rX "${BUNDLE}"
+
+# --- Portão anti-marcador (antes de qualquer cópia) ----------------------------------------
+patterns=(-e "SEU-SUBDOMINIO" -e "example\.com" -e "${MARKER_PHONE}")
+[[ "${ALLOW_INDEX}" == true ]] && patterns+=(-e "noindex")
+if leftovers="$(grep -rIn -i "${patterns[@]}" "${BUNDLE}")"; then
+  echo "${leftovers//${BUNDLE}\//}" >&2
+  fail 4 "sobrou marcador no pacote (acima); nada foi copiado para ${DEST}"
+fi
+
+files="$(find "${BUNDLE}" -type f | wc -l)"
+summary="pacote: ${files} arquivos · origem ${SITE_ORIGIN} · indexar=${ALLOW_INDEX} · destino ${DEST}"
+if [[ "${DRY_RUN}" == true ]]; then
+  echo "SIMULAÇÃO (--dry-run): nada gravado. ${summary} · sync=${ALLOW_SYNC}"
+  (cd "${BUNDLE}" && find . -type f | sort)
+  exit 0
+fi
+
+# --- Cópia ----------------------------------------------------------------------------------
+mkdir -p -- "${DEST}"
+if command -v rsync >/dev/null 2>&1 && [[ "${PUBLICAR_SEM_RSYNC:-}" != 1 ]]; then
+  flags=(-a --chmod=a+rX)
+  [[ "${ALLOW_SYNC}" == true ]] && flags+=(--delete)
+  rsync "${flags[@]}" -- "${BUNDLE}/" "${DEST}/"
+else
+  # Sem rsync: --sync esvazia o destino (já validado acima) antes de copiar.
+  [[ "${ALLOW_SYNC}" == true ]] && find "${DEST}" -mindepth 1 -delete
+  cp -a -- "${BUNDLE}/." "${DEST}/"
+fi
+echo "publicado: ${summary} · sync=${ALLOW_SYNC}"

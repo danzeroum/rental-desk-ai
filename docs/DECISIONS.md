@@ -3776,3 +3776,28 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
     inventado resolve sem risco.
   - `docker compose` para o ambiente: depende de Docker no host e deixaria volumes. `initdb` em
     pasta temporária some inteiro com o `trap`.
+
+## D126 · Validador lê a frase como o cliente a vê: sem invisíveis, sem sósias, links normalizados
+
+- **Problema (achado da suíte adversarial):** `validate_phrase` comparava a frase do escritor com
+  as palavras proibidas e o padrão de link depois de um `_fold` que (a) mantinha caracteres
+  invisíveis de formatação (Unicode `Cf`: espaço/juntor de largura zero, *word joiner*, BOM,
+  hífen suave), (b) aplicava minúsculas **antes** da decomposição de compatibilidade, deixando
+  letras matemáticas (`𝐃𝐞𝐬𝐜𝐨𝐧𝐭𝐨`) virarem maiúsculas ASCII fora do padrão de palavra, e (c) não
+  tratava sósias cirílicos/gregos (`descоnto` com "о" cirílico). O link era conferido no texto
+  cru. Resultado: o cliente lia "Desconto liberado", "Confirmado" ou um `www.` e o validador
+  aprovava. Na cadeia real (webhook → motor → envio), o cliente **recebia** a frase.
+- **Escolha (menor correção, sem regra nova):** `_fold` remove `Cf`, aplica NFKD antes das
+  minúsculas e traduz uma tabela curta de sósias cirílicos/gregos para o latim; o link passa a
+  ser conferido no texto dobrado; frase só de invisíveis é `empty`. As listas de palavras, os
+  códigos de rejeição e o caminho do motor não mudam. A frase enviada continua a original: a
+  normalização serve só para conferir.
+- **Alternativas:** tabela completa de *confusables* do Unicode (dependência nova ou arquivo
+  grande, para letras que o cliente brasileiro não vê); recusar qualquer letra fora do latim
+  (regra nova, recusaria emoji com juntor e nomes estrangeiros legítimos).
+- **Fica de fora (risco residual, decisão de negócio):** ofuscação **visível** (`d e s c o n t o`,
+  `d.e.s.c.o.n.t.o`) e flexões fora da lista (`descontinho`). Ampliar a lista é regra de negócio
+  (SPEC, seção 7, item 3), não correção.
+- **Testes:** `tests/unit/test_adversarial_guardrails.py` (evasões, truques já barrados, frases
+  legítimas que continuam aprovadas) e o caso `desconto_invisivel` em
+  `tests/integration/test_adversarial_guardrails.py` (cadeia real; VERMELHO sem a correção).
