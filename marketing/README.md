@@ -183,7 +183,7 @@ make marketing-dossie
    grep -rniE 'widget|sincroniza|pagamento autom|stripe|asaas|bidirecional|conex[aã]o direta|temporada via xml' marketing/site marketing/one-pager marketing/playbooks
    ```
 3. CRM: sempre "por arquivo (`.xlsx`/`.xml`) ou link do feed XML VRSync/CanalPro". Nunca integração nativa.
-4. Nada de CDN, webfont ou build: HTML, CSS e JS à mão, fonte `system-ui`.
+4. Nada de CDN nem build: HTML, CSS e JS à mão. Fontes só locais (`site/assets/fonts/`, OFL, `scripts/baixar_fontes_landing.sh`), com a pilha do sistema como reserva. Sistema visual: [`DESIGN.md`](DESIGN.md).
 
 ## Como o `og-card.png` foi feito
 

@@ -178,7 +178,9 @@ def test_leftover_marker_fails_before_copying(tmp_path: Path) -> None:
     assert not dest.exists()
 
 
-@pytest.mark.parametrize("name", ["anexo.pdf", "anexo.mp4", "anexo.webp", "anexo.png"])
+@pytest.mark.parametrize(
+    "name", ["anexo.pdf", "anexo.mp4", "anexo.webp", "anexo.png", "fonts/anexo.woff2"]
+)
 def test_marker_gate_ignores_binary_assets(tmp_path: Path, name: str) -> None:
     src = tmp_path / "origem"
     shutil.copytree(SITE, src)
@@ -188,6 +190,21 @@ def test_marker_gate_ignores_binary_assets(tmp_path: Path, name: str) -> None:
     result = _run(dest, LANDING_SRC=str(src))
     assert result.returncode == 0, result.stderr
     assert (dest / "assets" / name).read_bytes() == payload  # binário copiado intacto
+
+
+def test_local_fonts_are_published_intact_and_readable(tmp_path: Path) -> None:
+    fonts = sorted((SITE / "assets" / "fonts").glob("*.woff2"))
+    assert len(fonts) >= 8  # Newsreader 3, DM Sans 3, Plex Mono 2 (baixar_fontes_landing.sh)
+    dest = tmp_path / "site"
+    result = _run(dest)
+    assert result.returncode == 0, result.stderr
+    for font in fonts:
+        published = dest / "assets" / "fonts" / font.name
+        assert published.read_bytes() == font.read_bytes(), font.name
+        assert published.stat().st_mode & stat.S_IROTH, font.name
+    assert (dest / "assets" / "fonts").stat().st_mode & stat.S_IXOTH
+    licenses = {p.name for p in (dest / "assets" / "fonts").glob("OFL-*.txt")}
+    assert licenses == {"OFL-newsreader.txt", "OFL-dm-sans.txt", "OFL-ibm-plex-mono.txt"}
 
 
 def test_bundle_is_world_readable(tmp_path: Path) -> None:
