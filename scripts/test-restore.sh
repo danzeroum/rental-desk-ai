@@ -15,6 +15,8 @@
 #
 # Saída 0: restaurou, `alembic current` = head, tabelas presentes e corrente íntegra.
 # Imprime RPO observado (idade do backup) e RTO observado (tempo da restauração).
+# O carimbo no nome do backup está no fuso do contêiner `backup` (TZ do compose,
+# America/Sao_Paulo); BACKUP_TZ muda o fuso usado para ler o carimbo.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -27,10 +29,26 @@ NET="${RUN_ID}-net"
 PG="${RUN_ID}-pg"
 SCRATCH="${RUN_ID}-dl"
 DB="rentaldesk"
+BACKUP_TZ="${BACKUP_TZ:-America/Sao_Paulo}"
 ESSENTIAL_TABLES=(tenant tenant_member app_user conversation message audit_log data_snapshot
   property rate privacy_notice alembic_version)
 
 fail() { echo "ERRO: $*" >&2; exit 1; }
+
+# Idade do backup pelo carimbo do nome (<banco>-AAAAMMDDTHHMMSS.dump.gpg). O carimbo é a hora
+# local do contêiner `backup` (BACKUP_TZ); lido como UTC, o RPO sairia 180 min maior.
+rpo_of() {
+  local stamp taken
+  stamp="$(printf '%s' "$1" | sed -n 's/.*-\([0-9]\{8\}\)T\([0-9]\{2\}\)\([0-9]\{2\}\)\([0-9]\{2\}\)\.dump\.gpg$/\1 \2:\3:\4/p')"
+  if [[ -z "${stamp}" ]]; then echo "indisponível"; return; fi
+  if [[ ! -e "/usr/share/zoneinfo/${BACKUP_TZ}" ]]; then
+    echo "indisponível (fuso ${BACKUP_TZ} ausente no host)"; return
+  fi
+  if ! taken="$(TZ="${BACKUP_TZ}" date -d "${stamp}" +%s 2>/dev/null)"; then
+    echo "indisponível"; return
+  fi
+  echo "$(( ($(date +%s) - taken) / 60 )) min"
+}
 
 # Valor de uma chave no .env sem executar o arquivo (há valores com espaço e "<...>").
 env_value() {
@@ -148,9 +166,4 @@ echo "5/5 verify-audit-chain (todas as imobiliárias, papel de operações)"
 app_run python -m app.cli verify-audit-chain --json
 
 file="$(printf '%s\n' "${restore_log}" | sed -n 's/^Restaurando \([^ ]*\) em .*/\1/p' | head -n 1)"
-stamp="$(printf '%s' "${file}" | sed -n 's/.*-\([0-9]\{8\}\)T\([0-9]\{2\}\)\([0-9]\{2\}\)\([0-9]\{2\}\)\.dump\.gpg$/\1 \2:\3:\4/p')"
-rpo="indisponível"
-if [[ -n "${stamp}" ]] && taken="$(date -d "${stamp}" +%s 2>/dev/null)"; then
-  rpo="$(( ($(date +%s) - taken) / 60 )) min"
-fi
-echo "OK: backup ${file:-?} restaurado e conferido. RPO observado: ${rpo}. RTO observado: ${rto} s."
+echo "OK: backup ${file:-?} restaurado e conferido. RPO observado: $(rpo_of "${file}"). RTO observado: ${rto} s."

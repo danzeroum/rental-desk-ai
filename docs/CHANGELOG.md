@@ -76,6 +76,11 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   e `make demo-link`. Os links antigos vencem na migração 0026, sem apagar dados.
 
 ### Corrigido
+- `make test-restore` (D121): o RPO observado lê o carimbo do nome do backup no fuso do
+  contêiner `backup` (`America/Sao_Paulo`, ajustável por `BACKUP_TZ`), e não mais no fuso do
+  host. No host em UTC, ele saía 180 min maior.
+- Heartbeat do backup: `REDIS_URL` do serviço `backup` com o usuário `default` explícito.
+  Sem ele, o `redis-cli -u` do Alpine respondia WRONGPASS.
 - Telefone dentro de um link (`wa.me/…`, `?phone=…`) agora sai mascarado antes de chegar à IA
   e aos logs (D107).
 - Conversas de telefone simulado (simulador e test-drive) não contam mais nas métricas e no
