@@ -3,4 +3,7 @@
   <url>
     <loc>https://SEU-SUBDOMINIO.example.com/</loc>
   </url>
+  <url>
+    <loc>https://SEU-SUBDOMINIO.example.com/seguranca.html</loc>
+  </url>
 </urlset>

@@ -7,9 +7,10 @@ unidade só leem os arquivos estáticos (JSON-LD, sitemap) e rodam `scripts/publ
 |---|---|
 | `CAPACIDADES.md` | Matriz `Promessa → Fonte no código/SPEC` e termos proibidos. Comece por aqui antes de mudar qualquer texto. |
 | `site/index.html`, `site/styles.css`, `site/config.js` | Landing estática (sem build, sem CDN, fonte do sistema). |
+| `site/seguranca.html` | Página "Segurança e dados": catálogo aprovado, travas em código, retenção e saída, dossiê de exemplo. Cada afirmação aponta uma linha de `CAPACIDADES.md` (comentários `C..` no HTML). |
 | `site/sitemap.xml` | Mapa do site com o marcador de origem (trocado por `scripts/publicar_landing.sh`). |
 | `site/assets/` | `og-card.png` (1200×630, prévia do WhatsApp), favicons e símbolo copiados de `app/web/static/marca/`. |
-| `site/assets/demo-AAAA-MM/` | Vídeo e prints do "Veja na prática", gerados por `make marketing-media` (não edite à mão). |
+| `site/assets/demo-AAAA-MM/` | Vídeo e prints do "Veja na prática" (`make marketing-media`) e `dossie-lgpd-exemplo.pdf` (`make marketing-dossie`). Não edite à mão. |
 | `playbooks/roteiro-abordagem-e-call.md` | Mensagens de abordagem, call de 15 min e roteiro do vídeo de 60–90 s. |
 | `one-pager/assistente-certo-one-pager.html` | Folha A4 para imprimir ou salvar em PDF. |
 | `caddy-snippet.Caddyfile` | Bloco Caddy para servir a landing num subdomínio próprio. |
@@ -24,11 +25,11 @@ Landing: `http://localhost:8080/site/` · One-pager: `http://localhost:8080/one-
 
 ## Publicar no subdomínio dedicado
 
-1. Crie o registro DNS do subdomínio (ex.: `site.seudominio.com.br`) apontando para a VPS.
+1. Crie o registro DNS do subdomínio (ex.: `<seu-subdominio>`) apontando para a VPS.
 2. No `deploy/docker-compose.yml`, serviço `caddy`, acrescente os dois volumes e a variável:
    ```yaml
    environment:
-     MARKETING_HOST: site.seudominio.com.br
+     MARKETING_HOST: <seu-subdominio>
    volumes:
      - ./marketing/site:/srv/marketing/site:ro
      - ./marketing/caddy-snippet.Caddyfile:/etc/caddy/marketing.Caddyfile:ro
@@ -46,7 +47,7 @@ No repositório ficam só os marcadores (`https://SEU-SUBDOMINIO.example.com` e 
 Os valores reais entram **só na VPS**, por variável de ambiente, na hora de publicar:
 
 ```bash
-SITE_ORIGIN=https://site.seudominio.com.br WHATSAPP_NUMBER=55DDNNNNNNNNN ALLOW_INDEX=false \
+SITE_ORIGIN=https://<seu-subdominio> WHATSAPP_NUMBER=55DDNNNNNNNNN ALLOW_INDEX=false \
   DEST_DIR=/caminho/servido/pelo/caddy bash scripts/publicar_landing.sh --dry-run
 ```
 
@@ -76,10 +77,11 @@ node scripts/auditar_landing.mjs --saida /tmp/auditoria-landing.json
 ```
 
 Roda no Chromium do Playwright já instalado, sem dependência nova. Serve `site/` localmente e
-confere em 1280×800, 320×568 e 390×844:
+confere `index.html` e `seguranca.html` em 1280×800, 320×568 e 390×844:
 
 - um único `<h1>` e headings sem salto de nível;
-- `alt` dos prints e atributos do `<video>`;
+- `alt` dos prints e atributos do `<video>` (index); carimbo e link do PDF de exemplo (segurança);
+- 0 erro de console, 0 resposta 404 e 0 estouro lateral (inclusive em 320 px);
 - `Tab` alcançando todos os links, perguntas e o vídeo, com foco visível;
 - contraste WCAG 2.1 calculado pela luminância relativa: texto normal ≥ 4,5:1, texto grande ≥ 3:1, incluindo botões e o carimbo.
 
@@ -93,7 +95,7 @@ Marque tudo antes do primeiro disparo.
 
 - [ ] **1. Domínio, WhatsApp e demo.**
   - [ ] Publique com `scripts/publicar_landing.sh` (seção acima): ele troca `SITE_ORIGIN` e `WHATSAPP_NUMBER` no `config.js`, no `<head>`, no JSON-LD e no `sitemap.xml` sem tocar no repositório. À mão, só se precisar mudar `WHATSAPP_PREFILL`.
-  - [ ] `site/index.html`, no `<head>`: troque **todas** as ocorrências de `https://SEU-SUBDOMINIO.example.com` (`canonical`, `og:url`, `og:image`, `og:image:secure_url`, `twitter:image`). O robô do WhatsApp não executa JavaScript, então o `config.js` não altera essas tags.
+  - [ ] Cada `.html` da raiz de `site/` (`index.html`, `seguranca.html`), no `<head>`: troque **todas** as ocorrências de `https://SEU-SUBDOMINIO.example.com` (`canonical`, `og:url`, `og:image`, `og:image:secure_url`, `twitter:image`). O robô do WhatsApp não executa JavaScript, então o `config.js` não altera essas tags.
     ```bash
     grep -rn 'SEU-SUBDOMINIO\|5500000000000' marketing/site
     ```
@@ -120,7 +122,7 @@ Marque tudo antes do primeiro disparo.
   - `curl -sI https://SEU-SUBDOMINIO/assets/og-card.png` responde `HTTP/2 200` direto, `content-type: image/png`, sem `location:`;
   - se a prévia não aparecer ou vier antiga, o WhatsApp guarda cache por URL: teste com `https://SEU-SUBDOMINIO/?v=2`. Se trocar a imagem, mude o nome do arquivo (ex.: `og-card-v2.png`), porque `/assets/*` tem cache de 30 dias `immutable`.
 - [ ] **5. Remover o `noindex` na virada para o público** (só quando quiser aparecer no Google):
-  - `site/index.html`: apague a linha `<meta name="robots" content="noindex, nofollow">` (marcada com `<!-- REMOVER NO LANÇAMENTO PÚBLICO -->`);
+  - `site/index.html` e `site/seguranca.html`: apague a linha `<meta name="robots" content="noindex, nofollow">` (marcada com `<!-- REMOVER NO LANÇAMENTO PÚBLICO -->`);
   - `caddy-snippet.Caddyfile`: apague a linha `X-Robots-Tag "noindex, nofollow"` (com o mesmo comentário) e recarregue o Caddy;
   - confira: `curl -sI https://SEU-SUBDOMINIO/ | grep -i x-robots` deve voltar vazio.
   - O one-pager continua com `noindex`: ele não é servido pelo subdomínio.
@@ -150,6 +152,28 @@ make marketing-media OUT=marketing/site/assets/demo-2026-12
 - **Orçamento:** cada print ≤ 200 KB, pôster ≤ 120 KB, vídeo ≤ 3 MB. O vídeo usa
   `preload="none"` e só baixa no play.
 - Detalhes e alternativas descartadas: D125 em `docs/DECISIONS.md`.
+
+## Dossiê LGPD de exemplo (seguranca.html)
+
+`site/assets/demo-2026-12/dossie-lgpd-exemplo.pdf` é o Dossiê LGPD **de verdade**, impresso pela
+rota do painel (`/painel/dossie-lgpd`), de uma imobiliária **inventada**: "Imobiliária Maré Alta",
+casas MA-101, MA-102, MA-204 e MA-305. Vai com o carimbo "Exemplo real — imobiliária fictícia
+(Imobiliária Maré Alta)". Para refazer:
+
+```bash
+make marketing-dossie
+```
+
+- Usa o mesmo orquestrador descartável da mídia (`scripts/gerar_midia_marketing.sh`, com
+  `MM_DRIVER=scripts/gerar_dossie_exemplo.mjs` e `MM_SEM_VIDEO=1`): Postgres, Redis, app e worker
+  temporários, FakeLLM, relógio congelado, limpeza por `trap EXIT`. Dispensa `ffmpeg`; pede
+  `pdfinfo`/`pdftotext` (poppler-utils).
+- O gestor fictício aprova o catálogo e o PDF sai em A4 pela impressão do navegador.
+- **Portão** antes de copiar: até 2 páginas A4, até 400 KB, texto extraível com "Imobiliária
+  Maré Alta" e o carimbo, nenhum e-mail fora de `.example`, telefone, CPF/CNPJ ou sequência
+  longa de dígitos, sem estouro lateral. Falhou, nada é gravado.
+- Dossiê novo = pasta nova `site/assets/demo-AAAA-MM/`, trocando o link em `seguranca.html`
+  (mesmo motivo do cache `immutable`).
 
 ## Regras para mudar o texto
 

@@ -1,4 +1,4 @@
-# Landing comercial do Assistente Certo em HOST/SUBDOMÍNIO DEDICADO (ex.: site.seudominio.com.br).
+# Landing comercial do Assistente Certo em HOST/SUBDOMÍNIO DEDICADO (ex.: <seu-subdominio>).
 #
 # Por que um host próprio: cookies, sessão e cache do produto (/painel, /operador, /demo,
 # /privacidade) ficam no {$DOMAIN} do deploy/Caddyfile e nunca são compartilhados com a landing.

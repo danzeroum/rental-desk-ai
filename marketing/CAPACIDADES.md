@@ -2,7 +2,8 @@
 
 Toda frase comercial da landing (`site/index.html`), do one-pager (`one-pager/`) e do playbook
 (`playbooks/`) precisa estar nesta tabela, com a fonte no SPEC, no DECISIONS ou no código.
-**Se não está aqui, não vai para o material.** Conferido contra `main` em `b43cdec` (D118).
+**Se não está aqui, não vai para o material.** Conferido contra `main` em `b43cdec` (D118); as
+linhas C37–C42 (página `site/seguranca.html`) foram conferidas contra `4bf07fb` (D126).
 
 Legenda de onde aparece: **L** = landing · **O** = one-pager · **P** = playbook.
 Legenda de status: **Disponível agora** · **[DEPENDE DO MERGE/DEPLOY DO DIA 2 / D119]**.
@@ -46,6 +47,12 @@ Legenda de status: **Disponível agora** · **[DEPENDE DO MERGE/DEPLOY DO DIA 2 
 | C34 | A equipe continua atendendo pelo app quando assume a conversa | L, P | `docs/SPEC.md:70` (corretor assume e fecha pelo app WhatsApp Business); `docs/SPEC.md:121` (RF11) | Disponível agora |
 | C35 | Test-drive em modo Cliente ou Apresentação (conversa + o que o assistente anotou) | P | `app/domain/test_drive.py:50`; `docs/DECISIONS.md:3047` | Disponível agora |
 | C36 | "Demonstração real — catálogo fictício": vídeo e prints são telas do produto com imobiliária, imóveis e cliente inventados | L | `scripts/gerar_midia_marketing.sh` (ambiente descartável, FakeLLM); `scripts/marketing_demo_seed.py` (catálogo MA-…); `docs/DECISIONS.md` (D125) | Disponível agora |
+| C37 | Endereço exato e CEP do imóvel ficam só com a equipe; o cliente recebe o bairro, e quem pede o endereço exato ouve a regra fixa ("a visita é marcada com um corretor") | L (`seguranca.html`) | `docs/SPEC.md:281`; `docs/DECISIONS.md:2709` (D101); `app/domain/catalog.py:141` (`PRIVATE_FIELDS`); `app/domain/render.py:963` (`ADDRESS_POLICY`) | Disponível agora |
+| C38 | O validador lê a frase como o cliente a vê: letras invisíveis, letras de outros alfabetos parecidas com as nossas e formas "esticadas" não escondem "desconto", "confirmado" ou um link | L (`seguranca.html`) | `docs/DECISIONS.md:3780` (D126); `app/domain/validator.py:74` (`_fold`), `app/domain/validator.py:48` (`_CONFUSABLES`) | Disponível agora |
+| C39 | Cada imobiliária só enxerga os próprios dados: isolamento no banco (RLS) e filtro na aplicação | L (`seguranca.html`) | `docs/SPEC.md:82`; `docs/SPEC.md:172`; `app/core/rls.py:72` (`tenant_session`) | Disponível agora |
+| C40 | Livro de decisões: por resposta, só categorias, códigos de imóvel e contagens, sem o texto da conversa nem dado pessoal | L (`seguranca.html`) | `docs/DECISIONS.md:3631` (D123); `app/domain/decision_ledger.py:95` (`_safe`), `app/domain/decision_ledger.py:176` (`build_record`) | Disponível agora (gravação ligada por `DECISION_LEDGER_ENABLED`) |
+| C41 | Dossiê LGPD & Governança da imobiliária, em A4 (até 2 páginas) e JSON, montado do estado real e sem dado pessoal; não é parecer jurídico | L (`seguranca.html`, PDF de exemplo) | `docs/SPEC.md:282`; `docs/DECISIONS.md:3472` (D120); `app/web/routes_dossier.py:64` (`/painel/dossie-lgpd`) | Disponível agora |
+| C42 | Fim do contrato: o atendimento para, o painel fica só para consulta e os dados seguem as regras de retenção; a imobiliária não é apagada porque a trilha de auditoria tem guarda legal | L (`seguranca.html`) | `docs/DECISIONS.md:2501` (D097); `app/domain/lifecycle.py:16` (`OUT_OF_SERVICE`); `docs/SPEC.md:274` (retenção) | Disponível agora |
 | C32 | Ativação no WhatsApp oficial **com resumo objetivo do test-drive** (relatório / resumo executivo pós-test-drive) | L, O, P | `docs/DECISIONS.md:3396` (D119, na `main` desde o PR 71); `app/web/routes_demo.py:209` (`/operador/demo/{link_id}/resumo`); `app/domain/demo_summary.py` | Disponível no código; **confirme o deploy na VPS** antes de divulgar (veja abaixo) |
 
 ### Como C32 está marcado no material
@@ -85,4 +92,6 @@ Comando do portão:
 grep -rniE 'widget|sincroniza|pagamento autom|stripe|asaas|bidirecional|conex[aã]o direta|temporada via xml' marketing/site marketing/one-pager marketing/playbooks
 ```
 
-Também proibido no tom: "IA revolucionária", "garantido", "sem erro", "100% automático".
+Também proibido no tom: "IA revolucionária", "garantido", "sem erro", "100% automático",
+"blindagem", "100% à prova de falhas", "site acessível" e prazo ou tramitação de projeto de lei
+apresentado como obrigação vigente.

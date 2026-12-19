@@ -56,6 +56,7 @@ def test_publishes_without_any_marker_and_normalizes_trailing_slash(tmp_path: Pa
         for marker in MARKERS:
             assert marker not in content, (name, marker)
     html = files["index.html"]
+    assert 'href="seguranca.html"' in html
     assert f'<link rel="canonical" href="{ORIGIN}/">' in html
     assert f'"url": "{ORIGIN}/"' in html  # JSON-LD
     assert f"{ORIGIN}//" not in html and f"{ORIGIN}//" not in files["sitemap.xml"]
@@ -68,16 +69,31 @@ def test_publishes_without_any_marker_and_normalizes_trailing_slash(tmp_path: Pa
 def test_allow_index_false_keeps_noindex_and_disallows(tmp_path: Path) -> None:
     dest = tmp_path / "site"
     assert _run(dest, ALLOW_INDEX="false").returncode == 0
-    assert 'content="noindex, nofollow"' in (dest / "index.html").read_text(encoding="utf-8")
+    for name in ("index.html", "seguranca.html"):
+        assert 'content="noindex, nofollow"' in (dest / name).read_text(encoding="utf-8"), name
     assert (dest / "robots.txt").read_text() == "User-agent: *\nDisallow: /\n"
+
+
+def test_security_page_gets_origin_in_canonical_and_social_tags(tmp_path: Path) -> None:
+    dest = tmp_path / "site"
+    assert _run(dest).returncode == 0
+    html = (dest / "seguranca.html").read_text(encoding="utf-8")
+    page = f"{ORIGIN}/seguranca.html"
+    assert f'<link rel="canonical" href="{page}">' in html
+    assert f'<meta property="og:url" content="{page}">' in html
+    assert f'<meta property="og:image" content="{ORIGIN}/assets/og-card.png">' in html
+    assert f"https://wa.me/{PHONE}" in html
+    assert f"<loc>{page}</loc>" in (dest / "sitemap.xml").read_text(encoding="utf-8")
+    assert (dest / "assets" / "demo-2026-12" / "dossie-lgpd-exemplo.pdf").stat().st_size > 0
 
 
 def test_allow_index_true_removes_noindex_and_points_to_sitemap(tmp_path: Path) -> None:
     dest = tmp_path / "site"
     result = _run(dest, "--indexar", "true")
     assert result.returncode == 0, result.stderr
-    html = (dest / "index.html").read_text(encoding="utf-8")
-    assert "noindex" not in html and "REMOVER NO LANÇAMENTO" not in html
+    for name in ("index.html", "seguranca.html"):
+        html = (dest / name).read_text(encoding="utf-8")
+        assert "noindex" not in html and "REMOVER NO LANÇAMENTO" not in html, name
     assert (dest / "robots.txt").read_text() == (
         f"User-agent: *\nAllow: /\n\nSitemap: {ORIGIN}/sitemap.xml\n"
     )
@@ -154,11 +170,24 @@ def test_dry_run_writes_nothing(tmp_path: Path) -> None:
 def test_leftover_marker_fails_before_copying(tmp_path: Path) -> None:
     src = tmp_path / "origem"
     shutil.copytree(SITE, src)
-    (src / "extra.html").write_text("<a href='https://SEU-SUBDOMINIO.example.com/x'>x</a>")
+    # Fora do formato `https://<marcador>` que o script troca: tem de sobrar e barrar a cópia.
+    (src / "extra.html").write_text("<p>contato em SEU-SUBDOMINIO.example.com</p>")
     dest = tmp_path / "site"
     result = _run(dest, LANDING_SRC=str(src))
     assert result.returncode == 4 and "extra.html" in result.stderr
     assert not dest.exists()
+
+
+@pytest.mark.parametrize("name", ["anexo.pdf", "anexo.mp4", "anexo.webp", "anexo.png"])
+def test_marker_gate_ignores_binary_assets(tmp_path: Path, name: str) -> None:
+    src = tmp_path / "origem"
+    shutil.copytree(SITE, src)
+    payload = b"%binario SEU-SUBDOMINIO.example.com 5500000000000\n"
+    (src / "assets" / name).write_bytes(payload)
+    dest = tmp_path / "site"
+    result = _run(dest, LANDING_SRC=str(src))
+    assert result.returncode == 0, result.stderr
+    assert (dest / "assets" / name).read_bytes() == payload  # binário copiado intacto
 
 
 def test_bundle_is_world_readable(tmp_path: Path) -> None:

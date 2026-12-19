@@ -560,7 +560,7 @@
 | `tests/unit/test_health.py` | — |
 | `tests/unit/test_http_fetch.py` | — |
 | `tests/unit/test_ical.py` | — |
-| `tests/unit/test_landing_seo.py` | SEO técnico da landing (`marketing/site/`): JSON-LD válido e fiel ao FAQ, sitemap com marcador. |
+| `tests/unit/test_landing_seo.py` | SEO técnico da vitrine (`marketing/site/`): JSON-LD fiel ao FAQ, seguranca.html e sitemap. |
 | `tests/unit/test_lifecycle.py` | — |
 | `tests/unit/test_link_checker.py` | — |
 | `tests/unit/test_llm_client.py` | — |
@@ -752,6 +752,7 @@
 | `make lint` | ruff + mypy + shellcheck |
 | `make shellcheck` | — |
 | `make marketing-media` | Mídia da landing (vídeo e prints) do produto real com catálogo fictício, em ambiente descartável (OUT=marketing/site/assets/demo-AAAA-MM) |
+| `make marketing-dossie` | PDF do Dossiê LGPD de exemplo (seguranca.html) do produto real com imobiliária fictícia, em ambiente descartável |
 | `make test` | Testes de unidade e integração, com cobertura (precisa de make test-deps-up) |
 | `make coverage-core` | — |
 | `make test-unit` | Só testes de unidade (sem Postgres/Redis) |

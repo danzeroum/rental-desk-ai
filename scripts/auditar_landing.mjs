@@ -1,16 +1,20 @@
-// Auditoria de acessibilidade da landing (marketing/site/): higiene interna, sem selo público.
+// Auditoria de acessibilidade da vitrine (marketing/site/): higiene interna, sem selo público.
 //
 // Uso: node scripts/auditar_landing.mjs [--saida relatorio.json]
-// Serve marketing/site/ num servidor HTTP local (node:http, porta livre), abre no Chromium do
-// Playwright já instalado em 1280×800, 320×568 e 390×844 e confere, com asserts explícitos:
+// Serve marketing/site/ num servidor HTTP local (node:http, porta livre), abre index.html e
+// seguranca.html no Chromium do Playwright já instalado em 1280×800, 320×568 e 390×844 e
+// confere, com asserts explícitos:
 //   - headings: exatamente um <h1> e nenhum salto de nível;
-//   - os 3 prints com alt significativo; o <video> com controls, poster, rótulo acessível e
-//     fallback textual com link;
+//   - index.html: os 3 prints com alt significativo; o <video> com controls, poster, rótulo
+//     acessível e fallback textual com link;
+//   - seguranca.html: carimbo "Exemplo real — imobiliária fictícia" e link para o PDF;
+//   - 0 erro de console e 0 resposta 404 (página e todos os recursos que ela pede);
+//   - 0 estouro lateral (scrollWidth ≤ largura da janela), conferido em todas as larguras;
 //   - Tab alcança todos os links, CTAs, perguntas e o vídeo, sempre com foco visível
 //     (outline ou box-shadow efetivo no elemento focado);
 //   - contraste WCAG 2.1 por luminância relativa: texto normal ≥ 4,5:1, texto grande ≥ 3:1
 //     (≥ 24 px, ou ≥ 18,66 px em negrito), incluindo botões e o carimbo de simulação.
-// Saída: JSON `[{viewport, achados: [{achado, status, correcao}]}]` no stdout (e em --saida).
+// Saída: JSON `[{pagina, viewport, achados: [{achado, status, correcao}]}]` no stdout (e em --saida).
 // Sai com código 1 se houver achado com status "falha".
 import { createServer } from "node:http";
 import { readFile, writeFile } from "node:fs/promises";
@@ -24,6 +28,7 @@ const ROOT = resolve(new URL("..", import.meta.url).pathname, "marketing/site");
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript",
   ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4",
   ".xml": "application/xml", ".txt": "text/plain", ".ico": "image/x-icon" };
+const PAGES = ["index.html", "seguranca.html"];
 const VIEWPORTS = [{ width: 1280, height: 800 }, { width: 320, height: 568 }, { width: 390, height: 844 }];
 const MIN_NORMAL = 4.5;
 const MIN_LARGE = 3.0;
@@ -116,7 +121,10 @@ function inspectPage({ minNormal, minLarge }) {
     const value = ratio(blend(fg, bg.color), bg.color);
     checked.push({ text, role, size, large, ratio: Math.round(value * 100) / 100, min, ok: value >= min });
   }
-  return { headings, jumps, prints, video, contrast: checked };
+  const carimbo = [...document.querySelectorAll(".carimbo")].map((c) => c.textContent.trim());
+  const pdfLinks = [...document.querySelectorAll('a[href$=".pdf"]')].map((a) => a.getAttribute("href"));
+  const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  return { headings, jumps, prints, video, contrast: checked, carimbo, pdfLinks, overflow };
 }
 
 async function tabWalk(page) {
@@ -151,16 +159,24 @@ async function tabWalk(page) {
   return { expected: expected.length, reached: [...reached.values()], missing };
 }
 
-function findings(vp, data, tabs) {
+function findings(pagina, vp, data, tabs) {
   const out = [];
   const add = (achado, ok, correcao, detalhe) => out.push({ achado, status: ok ? "ok" : "falha", correcao: ok ? "—" : correcao, ...(detalhe ? { detalhe } : {}) });
   const h1 = data.headings.filter((h) => h.level === 1).length;
   add("exatamente um <h1>", h1 === 1, "deixar um único h1 (hero)", `h1=${h1}`);
   add("headings sem salto de nível", data.jumps.length === 0, "corrigir o nível do heading", data.jumps.join("; ") || `${data.headings.length} headings`);
-  const badAlt = data.prints.filter((p) => p.alt.length < 40);
-  add("3 prints com alt significativo (≥ 40 caracteres)", data.prints.length === 3 && badAlt.length === 0, "descrever o que o print mostra", data.prints.map((p) => `${p.src.split("/").pop()}: ${p.alt.length} car.`).join("; "));
-  const v = data.video;
-  add("vídeo com controls, poster, rótulo e fallback com link", Boolean(v && v.controls && v.poster && v.label.length >= 20 && v.fallback && v.fallbackLink), "completar atributos do <video>", v && `controls=${v.controls} poster=${Boolean(v.poster)} rótulo=${v.label.length} car. fallback=${Boolean(v.fallback)} link=${v.fallbackLink} playsinline=${v.playsinline} preload=${v.preload}`);
+  if (pagina === "index.html") {
+    const badAlt = data.prints.filter((p) => p.alt.length < 40);
+    add("3 prints com alt significativo (≥ 40 caracteres)", data.prints.length === 3 && badAlt.length === 0, "descrever o que o print mostra", data.prints.map((p) => `${p.src.split("/").pop()}: ${p.alt.length} car.`).join("; "));
+    const v = data.video;
+    add("vídeo com controls, poster, rótulo e fallback com link", Boolean(v && v.controls && v.poster && v.label.length >= 20 && v.fallback && v.fallbackLink), "completar atributos do <video>", v && `controls=${v.controls} poster=${Boolean(v.poster)} rótulo=${v.label.length} car. fallback=${Boolean(v.fallback)} link=${v.fallbackLink} playsinline=${v.playsinline} preload=${v.preload}`);
+  } else {
+    const stamp = "Exemplo real — imobiliária fictícia (Imobiliária Maré Alta)";
+    add("carimbo do dossiê de exemplo", data.carimbo.includes(stamp), "manter o carimbo literal", data.carimbo.join("; "));
+    const pdf = "assets/demo-2026-12/dossie-lgpd-exemplo.pdf";
+    add("link para o PDF do dossiê de exemplo", data.pdfLinks.includes(pdf), "linkar o PDF gerado por make marketing-dossie", data.pdfLinks.join("; "));
+  }
+  add("0 estouro lateral", data.overflow <= 0, "conter o elemento mais largo que a janela", `scrollWidth - clientWidth = ${data.overflow}px`);
   add("Tab alcança todos os focáveis visíveis", tabs.missing.length === 0, "tornar focável / corrigir ordem", `${tabs.reached.length}/${tabs.expected}${tabs.missing.length ? ` faltam: ${tabs.missing.join(", ")}` : ""}`);
   const noRing = tabs.reached.filter((r) => !r.visibleFocus);
   add("foco visível em todo elemento focado", noRing.length === 0, "acrescentar :focus-visible com outline", noRing.map((r) => `${r.tag} "${r.text}" (${r.outline})`).join("; ") || `${tabs.reached.length} elementos com outline/box-shadow`);
@@ -172,7 +188,7 @@ function findings(vp, data, tabs) {
     add(`contraste de ${role}`, items.length > 0 && items.every((c) => c.ok), "ajustar cores", items.map((c) => `"${c.text}" ${c.ratio}:1`).join("; "));
   }
   add("textos sobre gradiente (conferência manual)", true, "—", manual.map((c) => `"${c.text}"`).join("; ") || "nenhum");
-  return { viewport: `${vp.width}x${vp.height}`, achados: out };
+  return { pagina, viewport: `${vp.width}x${vp.height}`, achados: out };
 }
 
 async function main() {
@@ -181,19 +197,25 @@ async function main() {
   const browser = await chromium.launch();
   const report = [];
   try {
-    for (const vp of VIEWPORTS) {
-      const ctx = await browser.newContext({ viewport: vp });
-      const page = await ctx.newPage();
-      const errors = [];
-      page.on("pageerror", (e) => errors.push(String(e)));
-      page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-      await page.goto(`${base}/`, { waitUntil: "networkidle" });
-      const data = await page.evaluate(inspectPage, { minNormal: MIN_NORMAL, minLarge: MIN_LARGE });
-      const tabs = await tabWalk(page);
-      const result = findings(vp, data, tabs);
-      result.achados.push({ achado: "0 erro de console", status: errors.length ? "falha" : "ok", correcao: errors.length ? "corrigir" : "—", ...(errors.length ? { detalhe: errors.join("; ") } : {}) });
-      report.push(result);
-      await ctx.close();
+    for (const pagina of PAGES) {
+      for (const vp of VIEWPORTS) {
+        const ctx = await browser.newContext({ viewport: vp });
+        const page = await ctx.newPage();
+        const errors = [];
+        const missing = [];
+        page.on("pageerror", (e) => errors.push(String(e)));
+        page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+        page.on("response", (r) => { if (r.status() === 404) missing.push(new URL(r.url()).pathname); });
+        await page.goto(`${base}/${pagina}`, { waitUntil: "networkidle" });
+        const data = await page.evaluate(inspectPage, { minNormal: MIN_NORMAL, minLarge: MIN_LARGE });
+        const tabs = await tabWalk(page);
+        const result = findings(pagina, vp, data, tabs);
+        const add = (achado, items, correcao) => result.achados.push({ achado, status: items.length ? "falha" : "ok", correcao: items.length ? correcao : "—", ...(items.length ? { detalhe: items.join("; ") } : {}) });
+        add("0 erro de console", errors, "corrigir");
+        add("0 resposta 404", [...new Set(missing)], "corrigir o caminho do recurso");
+        report.push(result);
+        await ctx.close();
+      }
     }
   } finally {
     await browser.close();
