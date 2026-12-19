@@ -142,40 +142,39 @@
       </div>
     </section>
 
-    <!-- VEJA NA PRÁTICA · substituir os placeholders pelos prints reais (marketing/README.md, item 2) -->
+    <!-- VEJA NA PRÁTICA · mídia gerada do produto real com catálogo fictício: make marketing-media (marketing/README.md, item 2) -->
     <section id="veja-na-pratica" class="secao" aria-labelledby="t-pratica">
       <div class="linha">
         <p class="sobretitulo">Veja na prática</p>
         <h2 id="t-pratica">O que o dono da imobiliária vê no teste</h2>
         <p class="carimbo">Demonstração real — catálogo fictício</p>
-        <div class="galeria">
-          <figure class="vaga vaga-video">
-            <div class="vaga-quadro" role="img" aria-label="Espaço reservado para o vídeo de demonstração">
-              <span class="vaga-etiqueta">Vídeo · 60–90 s</span>
-              <span class="vaga-texto">Do catálogo à passagem para o corretor</span>
-            </div>
-            <figcaption>Do catálogo à conversa no celular e à passagem para o corretor.</figcaption>
-          </figure>
-          <figure class="vaga">
-            <div class="vaga-quadro vaga-celular" role="img" aria-label="Espaço reservado para o print da conversa no celular">
-              <span class="vaga-etiqueta">Print 1</span>
-              <span class="vaga-texto">Conversa no celular</span>
-            </div>
+        <figure class="demo-video">
+          <div class="moldura">
+            <video controls playsinline preload="none" width="720" height="1280"
+                   poster="assets/demo-2026-12/demo-poster.webp"
+                   aria-label="Vídeo de 1 minuto, sem som: a imobiliária aprova o catálogo, o cliente conversa no celular, a ficha chega ao corretor e sai o resumo do teste">
+              <source src="assets/demo-2026-12/demo-pratica.mp4" type="video/mp4">
+              <p>Seu navegador não reproduz o vídeo aqui.
+                <a href="assets/demo-2026-12/demo-pratica.mp4">Baixe o vídeo de demonstração (MP4, 1 min, sem som)</a>.</p>
+            </video>
+          </div>
+          <figcaption>Do catálogo à conversa no celular e à passagem para o corretor (1 min, sem som, legendado).</figcaption>
+        </figure>
+        <div class="demo-prints">
+          <figure class="demo-print">
+            <img src="assets/demo-2026-12/print-1-conversa.webp" width="680" height="1400" loading="lazy" decoding="async"
+                 alt="Conversa no celular: o cliente pede casa para 6 pessoas com piscina de 10/01 a 15/01 e o assistente responde com três casas do catálogo fictício, com código, capacidade e estimativa de preço">
             <figcaption>O cliente pede, o assistente responde com imóveis do catálogo.</figcaption>
           </figure>
-          <figure class="vaga">
-            <div class="vaga-quadro vaga-celular" role="img" aria-label="Espaço reservado para o print da passagem ao corretor">
-              <span class="vaga-etiqueta">Print 2</span>
-              <span class="vaga-texto">Passagem ao corretor</span>
-            </div>
+          <figure class="demo-print">
+            <img src="assets/demo-2026-12/print-2-passagem.webp" width="680" height="1400" loading="lazy" decoding="async"
+                 alt="Painel do corretor: ficha da passagem com o pedido resumido, a casa escolhida, o valor estimado sujeito à confirmação do corretor e o botão Assumir">
             <figcaption>O corretor recebe o resumo do pedido para assumir.</figcaption>
           </figure>
           <!-- [DEPENDE DO DIA 2 / D119] -->
-          <figure class="vaga" data-depende="D119">
-            <div class="vaga-quadro vaga-celular" role="img" aria-label="Espaço reservado para o print do resumo do test-drive">
-              <span class="vaga-etiqueta">Print 3</span>
-              <span class="vaga-texto">Resumo do teste</span>
-            </div>
+          <figure class="demo-print" data-depende="D119">
+            <img src="assets/demo-2026-12/print-3-resumo.webp" width="680" height="1400" loading="lazy" decoding="async"
+                 alt="Resumo do test-drive congelado no encerramento: conversas apagadas, só números do uso, sem dados pessoais">
             <figcaption>O resumo objetivo do test-drive, para decidir com números.</figcaption>
           </figure>
         </div>

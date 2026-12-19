@@ -8,6 +8,7 @@ pelo CI. Toda frase pública tem lastro em [`CAPACIDADES.md`](CAPACIDADES.md).
 | `CAPACIDADES.md` | Matriz `Promessa → Fonte no código/SPEC` e termos proibidos. Comece por aqui antes de mudar qualquer texto. |
 | `site/index.html`, `site/styles.css`, `site/config.js` | Landing estática (sem build, sem CDN, fonte do sistema). |
 | `site/assets/` | `og-card.png` (1200×630, prévia do WhatsApp), favicons e símbolo copiados de `app/web/static/marca/`. |
+| `site/assets/demo-AAAA-MM/` | Vídeo e prints do "Veja na prática", gerados por `make marketing-media` (não edite à mão). |
 | `playbooks/roteiro-abordagem-e-call.md` | Mensagens de abordagem, call de 15 min e roteiro do vídeo de 60–90 s. |
 | `one-pager/assistente-certo-one-pager.html` | Folha A4 para imprimir ou salvar em PDF. |
 | `caddy-snippet.Caddyfile` | Bloco Caddy para servir a landing num subdomínio próprio. |
@@ -50,8 +51,12 @@ Marque tudo antes do primeiro disparo.
     ```
     Deve voltar vazio depois da troca (o `href` de reserva `wa.me/5500000000000` no HTML também, se quiser que o link funcione sem JavaScript).
   - [ ] `one-pager/`: troque `{Seu nome}`, `{+55 DDD número}` e `{e-mail comercial}`.
-- [ ] **2. Prints e resumo do Dia 2 (D119).**
-  - [ ] Substitua os placeholders do bloco "Veja na prática" (vídeo + prints 1, 2 e 3) por imagens reais em `site/assets/` (PNG ou WebP, ≤ 200 KB cada, com `width`/`height` e `alt`). Use só imobiliária com autorização ou dados fictícios; nenhum nome ou telefone de cliente real.
+- [ ] **2. Mídia do "Veja na prática" e resumo do Dia 2 (D119).**
+  - [x] Vídeo e prints reais em `site/assets/demo-2026-12/`, gerados do produto com catálogo fictício (veja "Mídia da seção Veja na prática" abaixo).
+  - [ ] Conferir num iPhone real (Safari), depois de publicar:
+    - o pôster aparece antes do play;
+    - o vídeo toca dentro da página (`playsinline`), sem tela cheia forçada, e as legendas do topo são legíveis;
+    - os 3 prints carregam nítidos ao rolar, e a página não rola para o lado.
   - [ ] **[DEPENDE DO MERGE/DEPLOY DO DIA 2 / D119]** O resumo objetivo pós-test-drive (C32 em `CAPACIDADES.md`) só pode ficar no ar se o D119 já estiver em produção. Confira com:
     ```bash
     grep -n '^## D119' docs/DECISIONS.md
@@ -60,7 +65,7 @@ Marque tudo antes do primeiro disparo.
     ```bash
     grep -rn 'D119' marketing/site marketing/one-pager marketing/playbooks
     ```
-    Sem o print 3, a galeria fica com 2 prints: troque `repeat(3, 1fr)` por `repeat(2, 1fr)` em `.galeria` (`site/styles.css`).
+    Sem o print 3, a grade fica com 2 prints: troque `repeat(3, 1fr)` por `repeat(2, 1fr)` em `.demo-prints` (`site/styles.css`).
 - [ ] **3. One-pager em 1 página A4.** No Chrome, abra o one-pager, `Ctrl+P` → Destino "Salvar como PDF", Papel A4, Margens "Padrão", **"Gráficos de plano de fundo" marcado**. A prévia deve mostrar **1 página**. Depois de trocar os `{…}`, confira de novo: nomes longos podem quebrar linha.
 - [ ] **4. Teste real da prévia no WhatsApp (obrigatório antes de qualquer disparo).** Publicado o site, mande o link da landing para o seu próprio WhatsApp (ou "Mensagem para mim") e confira no celular:
   - o card `og-card.png` aparece, sem corte, com título e subtítulo legíveis;
@@ -71,6 +76,32 @@ Marque tudo antes do primeiro disparo.
   - `caddy-snippet.Caddyfile`: apague a linha `X-Robots-Tag "noindex, nofollow"` (com o mesmo comentário) e recarregue o Caddy;
   - confira: `curl -sI https://SEU-SUBDOMINIO/ | grep -i x-robots` deve voltar vazio.
   - O one-pager continua com `noindex`: ele não é servido pelo subdomínio.
+
+## Mídia da seção Veja na prática
+
+Vídeo (`demo-pratica.mp4`, 9:16, ~60 s, sem som, legendado), pôster e 3 prints WebP. Tudo sai
+do **produto real** com uma imobiliária **inventada** ("Maré Alta · Litoral Norte", casas MA-…).
+A página mostra o carimbo "Demonstração real — catálogo fictício". Para refazer, um comando na
+raiz do repositório:
+
+```bash
+make marketing-media OUT=marketing/site/assets/demo-2026-12
+```
+
+- O comando sobe Postgres, Redis, app e worker descartáveis, com FakeLLM e sem chamada paga.
+  Grava os arquivos e apaga tudo ao sair. Nenhum banco existente é tocado. Na falha, os logs
+  ficam em `/tmp/marketing-media-logs-<data>`.
+- O relógio fica congelado, então duas execuções na mesma máquina dão arquivos idênticos. Em
+  outra máquina as fontes podem mudar a renderização.
+- **Pré-requisitos no host:** Postgres 16 (`initdb`/`pg_ctl`), `redis-server`, `faketime`
+  (`apt install faketime`), `ffmpeg` com libx264 e libwebp, Node com Playwright e o venv
+  (`make dev`).
+- **Mídia nova = pasta nova** `site/assets/demo-AAAA-MM/`, trocando os caminhos no
+  `index.html`. `/assets/*` tem cache de 30 dias `immutable`, então sobrescrever na mesma pasta
+  deixaria visitantes com o arquivo antigo.
+- **Orçamento:** cada print ≤ 200 KB, pôster ≤ 120 KB, vídeo ≤ 3 MB. O vídeo usa
+  `preload="none"` e só baixa no play.
+- Detalhes e alternativas descartadas: D125 em `docs/DECISIONS.md`.
 
 ## Regras para mudar o texto
 
