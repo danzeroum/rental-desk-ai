@@ -2,16 +2,19 @@
 # Publica a landing (marketing/site/) num diretório servido pelo Caddy, à prova de acidente.
 #
 # Monta o pacote numa pasta temporária, troca os marcadores do repositório pelos valores reais
-# (que só existem no ambiente da VPS, nunca no Git), gera o robots.txt, confere que nenhum
-# marcador sobrou e só então copia para o destino.
+# (que só existem no ambiente da VPS, nunca no Git) em todos os .html da raiz, no config.js e no
+# sitemap.xml, gera o robots.txt, confere que nenhum marcador sobrou nos arquivos de texto
+# (binários como .pdf, .mp4, .webp e .png ficam de fora da troca e da conferência) e só então
+# copia para o destino.
 #
 # Uso (variáveis de ambiente e/ou opções; a opção vence a variável):
-#   SITE_ORIGIN=https://site.seudominio.com.br WHATSAPP_NUMBER=55DDNNNNNNNNN \
+#   SITE_ORIGIN=https://<seu-subdominio> WHATSAPP_NUMBER=55DDNNNNNNNNN \
 #   ALLOW_INDEX=false DEST_DIR=/srv/marketing/site bash scripts/publicar_landing.sh [opções]
 #
 #   --origem URL        SITE_ORIGIN: https:// obrigatório; a barra final é removida
 #   --whatsapp NÚMERO   WHATSAPP_NUMBER: só dígitos, 55 + DDD (sem 0) + número (12 ou 13 dígitos)
-#   --indexar true|false  ALLOW_INDEX: true tira o noindex e libera o robots.txt (padrão: false)
+#   --indexar true|false  ALLOW_INDEX: true tira o noindex de cada .html e libera o robots.txt
+#                       (padrão: false)
 #   --destino DIR       DEST_DIR: pasta servida (recusa /, /opt, /opt/btv, $HOME e afins)
 #   --sync              ALLOW_SYNC=true: espelha o destino, apagando o que não está no pacote
 #                       (rsync --delete). Sem isso, destino não vazio é recusado.
@@ -101,12 +104,17 @@ replace_in() {
     perl -pe 's/\Q$ENV{MO}\E/$ENV{ORIGIN}/g; s/\Q$ENV{MP}\E/$ENV{PHONE}/g' "${file}" > "${tmp}"
   mv -- "${tmp}" "${file}"
 }
-for file in index.html config.js sitemap.xml; do replace_in "${BUNDLE}/${file}"; done
+shopt -s nullglob
+pages=("${BUNDLE}"/*.html)
+shopt -u nullglob
+for file in "${pages[@]}" "${BUNDLE}/config.js" "${BUNDLE}/sitemap.xml"; do replace_in "${file}"; done
 
 if [[ "${ALLOW_INDEX}" == true ]]; then
-  # Tira a meta robots noindex e o comentário que a marca.
-  perl -0pi -e 's/[ \t]*<!-- REMOVER NO LANÇAMENTO PÚBLICO[^\n]*-->\n//g; s/[ \t]*<meta name="robots"[^>]*noindex[^>]*>\n?//g' \
-    "${BUNDLE}/index.html"
+  # Tira a meta robots noindex e o comentário que a marca, em cada página.
+  for page in "${pages[@]}"; do
+    perl -0pi -e 's/[ \t]*<!-- REMOVER NO LANÇAMENTO PÚBLICO[^\n]*-->\n//g; s/[ \t]*<meta name="robots"[^>]*noindex[^>]*>\n?//g' \
+      "${page}"
+  done
   printf 'User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n' "${SITE_ORIGIN}" > "${BUNDLE}/robots.txt"
 else
   printf 'User-agent: *\nDisallow: /\n' > "${BUNDLE}/robots.txt"
@@ -116,7 +124,10 @@ chmod -R a+rX "${BUNDLE}"
 # --- Portão anti-marcador (antes de qualquer cópia) ----------------------------------------
 patterns=(-e "SEU-SUBDOMINIO" -e "example\.com" -e "${MARKER_PHONE}")
 [[ "${ALLOW_INDEX}" == true ]] && patterns+=(-e "noindex")
-if leftovers="$(grep -rIn -i "${patterns[@]}" "${BUNDLE}")"; then
+# Binários não levam marcador de texto (e um PDF pode ter bytes que lembrem um): fora da conferência.
+binaries=()
+for ext in pdf mp4 webm webp png jpg jpeg gif ico woff woff2; do binaries+=("--exclude=*.${ext}"); done
+if leftovers="$(grep -rIn -i "${binaries[@]}" "${patterns[@]}" "${BUNDLE}")"; then
   echo "${leftovers//${BUNDLE}\//}" >&2
   fail 4 "sobrou marcador no pacote (acima); nada foi copiado para ${DEST}"
 fi

@@ -10,21 +10,16 @@
 //   3. o ffmpeg monta o MP4 (H.264, sem áudio, faststart) e os WebP (prints e pôster).
 // Determinismo: relógio do servidor congelado por cena (libfaketime, arquivo MM_CLOCK_FILE),
 // quadros por captura (não por gravação de tela), durações fixas e ffmpeg com uma thread.
-import { createHmac } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { env, frozenClock, login as panelLogin, sleep, totp } from "./marketing_comum.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
-const env = (name) => {
-  const value = process.env[name];
-  if (!value) throw new Error(`variável ${name} ausente: rode via scripts/gerar_midia_marketing.sh`);
-  return value;
-};
 const BASE = env("MM_BASE_URL");
 const SEED = JSON.parse(readFileSync(env("MM_SEED"), "utf8"));
 const WORK = env("MM_WORK");
@@ -42,31 +37,10 @@ mkdirSync(SHOTS, { recursive: true });
 const VIEWPORT = { width: 390, height: 844 };
 const STAMP = "Demonstração real — catálogo fictício";
 const pageErrors = [];
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // --- Relógio congelado ---------------------------------------------------------------------
-let clockOffset = Number(readFileSync(CLOCK_FILE, "utf8").trim());
-
-async function setClock(isoWithZone) {
-  const target = Date.parse(isoWithZone);
-  clockOffset = Math.round((target - Date.now()) / 1000);
-  writeFileSync(CLOCK_FILE, `${clockOffset >= 0 ? "+" : ""}${clockOffset}\n`);
-  await sleep(1300); // FAKETIME_CACHE_DURATION=1: todos os processos releem em até 1 s
-}
-const fakeNow = () => Date.now() + clockOffset * 1000;
-
-// TOTP (RFC 6238, SHA-1, 6 dígitos, 30 s) no relógio do servidor; segredo só deste banco.
-function totp(secret) {
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-  let bits = "";
-  for (const ch of secret.replace(/=+$/, "")) bits += alphabet.indexOf(ch).toString(2).padStart(5, "0");
-  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(fakeNow() / 1000 / 30)));
-  const mac = createHmac("sha1", key).update(counter).digest();
-  const at = mac[mac.length - 1] & 0xf;
-  return String((mac.readUInt32BE(at) & 0x7fffffff) % 1_000_000).padStart(6, "0");
-}
+const serverClock = frozenClock(CLOCK_FILE);
+const setClock = serverClock.set;
 
 // --- Navegador -----------------------------------------------------------------------------
 async function newPhone(browser) {
@@ -80,14 +54,9 @@ async function newPhone(browser) {
   return { context, page };
 }
 
-async function login(page, email, secret) {
-  await page.goto(`${BASE}/login`);
-  await page.fill('input[name="email"]', email);
-  await page.fill('input[name="password"]', SEED.password);
-  await Promise.all([page.waitForURL(/\/login\/totp/), page.click("button.largo")]);
-  await page.fill('input[name="code"]', totp(secret));
-  await Promise.all([page.waitForURL((u) => !u.pathname.startsWith("/login")), page.click("button.largo")]);
-}
+const login = (page, email, secret) => panelLogin(page, {
+  base: BASE, email, password: SEED.password, code: () => totp(secret, serverClock.now()),
+});
 
 const csrfOf = async (context) =>
   (await context.cookies()).find((c) => c.name === "rd_csrf")?.value ?? "";

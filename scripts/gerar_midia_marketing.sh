@@ -14,6 +14,8 @@
 # com falha; na falha, os logs ficam em /tmp/marketing-media-logs-<data>.
 #
 # Uso: make marketing-media   (ou: bash scripts/gerar_midia_marketing.sh [pasta-de-saida])
+#      make marketing-dossie  (mesmo ambiente, outro roteiro: MM_DRIVER=scripts/gerar_dossie_exemplo.mjs
+#                             e MM_SEM_VIDEO=1, que troca o ffmpeg por pdfinfo/pdftotext)
 # Requer: Postgres 16 (initdb/pg_ctl), redis-server, libfaketime, ffmpeg com libx264 e libwebp,
 # Node com Playwright e o venv do projeto (.venv, `make dev`).
 set -euo pipefail
@@ -71,13 +73,18 @@ for candidate in /usr/lib/x86_64-linux-gnu/faketime/libfaketimeMT.so.1 \
   [[ -z "${FAKETIME_LIB}" && -f "${candidate}" ]] && FAKETIME_LIB="${candidate}"
 done
 [[ -n "${FAKETIME_LIB}" ]] || fail "libfaketime não encontrada (apt install faketime)"
-for tool in redis-server redis-cli ffmpeg ffprobe node; do
+NO_VIDEO="${MM_SEM_VIDEO:-}"
+tools=(redis-server redis-cli node)
+if [[ "${NO_VIDEO}" == 1 ]]; then tools+=(pdfinfo pdftotext); else tools+=(ffmpeg ffprobe); fi
+for tool in "${tools[@]}"; do
   command -v "${tool}" >/dev/null || fail "falta ${tool}"
 done
 [[ -x "${PY}" ]] || fail "venv do projeto ausente (${PY}); rode make dev"
 node -e "require.resolve('playwright')" 2>/dev/null || fail "Node sem Playwright"
-encoders="$(ffmpeg -hide_banner -encoders 2>/dev/null)"
-[[ "${encoders}" == *libx264* && "${encoders}" == *libwebp* ]] || fail "ffmpeg sem libx264/libwebp"
+if [[ "${NO_VIDEO}" != 1 ]]; then
+  encoders="$(ffmpeg -hide_banner -encoders 2>/dev/null)"
+  [[ "${encoders}" == *libx264* && "${encoders}" == *libwebp* ]] || fail "ffmpeg sem libx264/libwebp"
+fi
 
 free_port() { "${PY}" -c "import socket; s=socket.socket(); s.bind(('127.0.0.1',0)); print(s.getsockname()[1])"; }
 secret() { "${PY}" -c "import secrets; print(secrets.token_urlsafe(24))"; }
@@ -160,7 +167,7 @@ for _ in $(seq 1 60); do
 done
 curl -fsS "http://127.0.0.1:${APP_PORT}/health" >/dev/null || fail "app não respondeu /health"
 
-echo "4/5 roteiro: cenas no Chromium, prints e vídeo"
+echo "4/5 roteiro ${MM_DRIVER:-scripts/gerar_midia_marketing.mjs} no Chromium"
 mkdir -p "${OUT}"
 MM_BASE_URL="http://localhost:${APP_PORT}" MM_SEED="${WORK}/seed.json" MM_WORK="${WORK}" \
   MM_OUT="${OUT}" MM_CLOCK_FILE="${CLOCK_FILE}" MM_PY="${PY}" \

@@ -719,3 +719,13 @@ dialog.confirmar form label { display: flex; }
 .pares dt { font-weight: 600; }
 .pares dd { margin: 0; font-variant-numeric: tabular-nums; }
 @media (max-width: 40rem) { .pares { grid-template-columns: 1fr; } .pares dd { margin-bottom: .5rem; } }
+
+/* Atividade do Atendimento (D127): na impressão sai só o conteúdo, sem menu nem filtros. */
+.atividade-regra { max-width: 60rem; }
+.atividade .grade.numeros { margin-bottom: var(--e-4); }
+@media print {
+  body:has(.atividade) :is(.lateral, .faixa-suporte, .pular) { display: none !important; }
+  body:has(.atividade) .casca { display: block; min-height: 0; }
+  .atividade-periodos :is(a, .atividade-sep) { display: none; }
+  .atividade .cartao { box-shadow: none; break-inside: avoid; }
+}

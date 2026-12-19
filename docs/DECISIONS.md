@@ -3801,3 +3801,37 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Testes:** `tests/unit/test_adversarial_guardrails.py` (evasões, truques já barrados, frases
   legítimas que continuam aprovadas) e o caso `desconto_invisivel` em
   `tests/integration/test_adversarial_guardrails.py` (cadeia real; VERMELHO sem a correção).
+
+## D127 · Atividade do Atendimento: régua nacional fixa, lida só do livro de decisões
+
+- **Contexto:** o gestor quer ver, sem planilha, quanto do atendimento do assistente caiu fora do
+  expediente, quantos casos passaram ao corretor, quais imóveis mais apareceram e quantas vezes
+  as travas agiram. Sem migração e sem tocar no motor.
+- **Escolha:** página `GET /painel/atividade` (só gestor, `ManagerCtx`; `?dias=7|30`, padrão 30;
+  sem comparação com o período anterior), lendo apenas `decision_ledger` (migração 0028):
+  - **atendimento** = uma linha do livro = um turno respondido a cliente real
+    (`is_test_drive = false`). O `correlation_id` é novo a cada turno, então o livro não liga
+    turnos à mesma conversa: a página conta respostas enviadas, não conversas, e diz isso no
+    rodapé;
+  - **fora do horário** por régua única em `app/domain/activity.py`, no fuso America/Sao_Paulo:
+    seg–sex 09:00 ≤ hora < 18:00, sáb 09:00 ≤ hora < 13:00; domingo e os feriados nacionais de
+    data fixa (1/1, 21/4, 1/5, 7/9, 12/10, 2/11, 15/11, 20/11, 25/12) ficam fora. Sempre
+    absoluto + percentual ("34 de 120 atendimentos fora do horário (28%)"), arredondamento
+    meio-para-cima;
+  - **passagens** = linhas com `handoff_reason`; **top 5** = `property_codes`, um por turno,
+    empate pelo código; **travas** = `validator_outcome` em `rejected`/`fallback`;
+  - estado vazio desenhado, com a contagem de turnos de test-drive à parte; aviso quando
+    `DECISION_LEDGER_ENABLED` está desligado.
+- **Por que não o horário da imobiliária:** a página Resultados (RF30) já usa o horário e o
+  plantão configurados. Aqui a pergunta é "quanto caiu fora do expediente típico", comparável
+  entre imobiliárias e independente de configuração.
+- **Alternativas:** feriados móveis e regionais (calendário por UF/município: regra nova e
+  dependência); juntar turnos por conversa via `messages` (lê texto e contato, foge do
+  "só livro"); contar bloqueios de endereço do D101 como trava (o livro não tem marca própria
+  para eles; contar exigiria mudar o motor).
+- **Fica de fora:** feriados móveis (Carnaval, Sexta-feira Santa, Corpus Christi) contam como
+  dia útil; bloqueios D101 não entram em "travas".
+- **Testes:** `tests/unit/test_activity.py` (limites de horário, UTC→Brasília, feriado,
+  arredondamento, agregação) e `tests/integration/test_panel_activity.py` (agregação exata,
+  formato, estado vazio, isolamento, zero dado pessoal, acesso).
+

@@ -1,8 +1,8 @@
 /* Assistente Certo · landing comercial — configuração centralizada.
  *
  * Troque as 3 primeiras constantes antes de publicar (checklist em marketing/README.md).
- * As meta tags og:url / og:image do index.html NÃO leem daqui: o robô do WhatsApp não executa
- * JavaScript. Ao trocar SITE_ORIGIN, troque também as URLs absolutas no <head> do index.html.
+ * As meta tags og:url / og:image das páginas NÃO leem daqui: o robô do WhatsApp não executa
+ * JavaScript. O scripts/publicar_landing.sh troca o marcador em todos os .html da raiz.
  */
 const SITE_ORIGIN = "https://SEU-SUBDOMINIO.example.com";
 /* Só dígitos, com DDI e DDD (ex.: 5548999990000). O DDD 00 abaixo não existe: é marcador. */
@@ -25,7 +25,8 @@ const DEMO_URL = "#veja-na-pratica";
   });
   const canonical = document.querySelector('link[rel="canonical"]');
   if (canonical) {
-    canonical.setAttribute("href", SITE_ORIGIN + "/");
+    // Mantém o caminho de cada página (index.html → "/", seguranca.html → "/seguranca.html").
+    canonical.setAttribute("href", SITE_ORIGIN + new URL(canonical.href).pathname);
   }
   const ano = document.querySelector("[data-ano]");
   if (ano) {

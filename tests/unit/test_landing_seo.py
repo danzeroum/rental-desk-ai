@@ -1,4 +1,4 @@
-"""SEO técnico da landing (`marketing/site/`): JSON-LD válido e fiel ao FAQ, sitemap com marcador.
+"""SEO técnico da vitrine (`marketing/site/`): JSON-LD fiel ao FAQ, seguranca.html e sitemap.
 
 O kit comercial não é importado pelo app; aqui só se lê os arquivos estáticos. O FAQPage tem de
 repetir literalmente o bloco "Perguntas frequentes" da página (nada de promessa a mais), e no
@@ -83,7 +83,8 @@ def test_json_ld_is_valid_json_with_app_and_faq() -> None:
     graph = _graph()
     assert set(graph) == {"SoftwareApplication", "FAQPage"}
     app = graph["SoftwareApplication"]
-    assert app["name"] == "Assistente Certo" and app["url"] == f"{ORIGIN}/"
+    assert app["name"] == "Assistente Certo Imóveis" and app["url"] == f"{ORIGIN}/"
+    assert set(app["alternateName"]) == {"Assistente Certo", "Assistente Certo para Imobiliárias"}
     assert app["image"] == f"{ORIGIN}/assets/og-card.png"
     assert "offers" not in app and "aggregateRating" not in app  # nada fora de CAPACIDADES.md
 
@@ -108,8 +109,67 @@ def test_only_the_origin_marker_is_used() -> None:
     assert urls and all(u.startswith(allowed) for u in urls), urls
 
 
-def test_sitemap_lists_the_home_with_the_marker() -> None:
+def test_sitemap_lists_both_pages_with_the_marker() -> None:
     root = ElementTree.parse(SITE / "sitemap.xml").getroot()
     assert root.tag == f"{SITEMAP_NS}urlset"
     locs = [loc.text for loc in root.iter(f"{SITEMAP_NS}loc")]
-    assert locs == [f"{ORIGIN}/"]
+    assert locs == [f"{ORIGIN}/", f"{ORIGIN}/seguranca.html"]
+
+
+# --- seguranca.html ---------------------------------------------------------------------------
+
+SECURITY = SITE / "seguranca.html"
+SECURITY_URL = f"{ORIGIN}/seguranca.html"
+DOSSIER_PDF = "assets/demo-2026-12/dossie-lgpd-exemplo.pdf"
+STAMP = "Exemplo real — imobiliária fictícia (Imobiliária Maré Alta)"
+
+
+def _meta(html: str, attr: str, key: str) -> str:
+    match = re.search(rf'<meta {attr}="{re.escape(key)}" content="([^"]*)"', html)
+    assert match is not None, key
+    return unescape(match.group(1))
+
+
+def test_index_links_to_the_security_page_in_guarantees_and_footer() -> None:
+    html = (SITE / "index.html").read_text(encoding="utf-8")
+    garantias = html.split('id="garantias"', 1)[1].split("</section>", 1)[0]
+    rodape = html.split('class="rodape"', 1)[1]
+    assert 'href="seguranca.html"' in garantias and 'href="seguranca.html"' in rodape
+
+
+def test_security_page_has_full_social_card() -> None:
+    html = SECURITY.read_text(encoding="utf-8")
+    assert f'<link rel="canonical" href="{SECURITY_URL}">' in html
+    title = re.search(r"<title>([^<]+)</title>", html)
+    assert title is not None and _meta(html, "property", "og:title")
+    assert _meta(html, "name", "description") and _meta(html, "property", "og:description")
+    assert _meta(html, "property", "og:type") == "website"
+    assert _meta(html, "property", "og:url") == SECURITY_URL
+    assert _meta(html, "property", "og:image") == f"{ORIGIN}/assets/og-card.png"
+    assert _meta(html, "name", "twitter:card") == "summary_large_image"
+    assert 'content="noindex, nofollow"' in html  # sai só no publicar_landing.sh --indexar true
+
+
+def test_security_page_json_ld_is_a_web_page_with_the_marker() -> None:
+    page = _Page()
+    page.feed(SECURITY.read_text(encoding="utf-8"))
+    (block,) = page.ld
+    data = json.loads(block)
+    assert data["@context"] == "https://schema.org" and data["@type"] == "WebPage"
+    assert data["url"] == SECURITY_URL and data["isPartOf"]["url"] == f"{ORIGIN}/"
+    urls = re.findall(r"https?://[^\s\"'<]+", block)
+    assert urls and all(u.startswith((ORIGIN, "https://schema.org")) for u in urls), urls
+
+
+def test_security_page_points_to_the_stamped_dossier_and_back_home() -> None:
+    html = SECURITY.read_text(encoding="utf-8")
+    assert STAMP in _norm(html)
+    assert f'href="{DOSSIER_PDF}"' in html and 'href="index.html"' in html
+    assert "https://wa.me/5500000000000" in html
+
+
+def test_example_dossier_pdf_is_small_and_short() -> None:
+    data = (SITE / DOSSIER_PDF).read_bytes()
+    assert data.startswith(b"%PDF-") and len(data) <= 400 * 1024
+    pages = re.findall(rb"/Type\s*/Page(?!s)", data)
+    assert 1 <= len(pages) <= 2

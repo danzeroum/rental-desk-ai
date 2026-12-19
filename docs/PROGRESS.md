@@ -42,6 +42,17 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Vitrine `seguranca.html`, dossiê de exemplo e Atividade do Atendimento (D127) — 19/12/2026
+
+- **Vitrine:** `marketing/site/seguranca.html` (travas, retenção, saída e o Dossiê LGPD de
+  exemplo da "Imobiliária Maré Alta"), `make marketing-dossie` com portão (≤ 2 páginas A4,
+  ≤ 400 KB, zero PII), auditoria Playwright das duas páginas, `publicar_landing.sh` para todo
+  `.html` da raiz; CAPACIDADES C37–C43.
+- **Painel:** `/painel/atividade` (D127), só gestor, 7 ou 30 dias, lida de `decision_ledger`
+  sem migração: atendimentos reais, fora do horário (régua nacional fixa), passagens, top 5
+  imóveis e travas, com estado vazio e aviso de livro desligado.
+- **Fica de fora:** feriados móveis/regionais e bloqueios D101 nas travas (D127).
+
 ## Landing (SEO, acessibilidade, publicação) e suíte adversarial (D126) — 19/12/2026
 
 - **Landing:**
