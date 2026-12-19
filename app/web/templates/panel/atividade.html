@@ -1,0 +1,39 @@
+{% extends "panel/_layout.html" %}
+{% set atual = "atividade" %}
+{% from "_icones.html" import icone, icone_aviso %}
+{% block title %}Atividade do Atendimento{% endblock %}
+{% macro tile(label, value, hint="") %}
+<div class="cartao"><p class="dica">{{ label }}</p><p class="numero">{{ value }}</p>{% if hint %}<p class="dica">{{ hint }}</p>{% endif %}</div>
+{% endmacro %}
+{% macro share(x, frase) %}{{ x.part }} de {{ x.total }} {{ "atendimento" if x.total == 1 else "atendimentos" }} {{ frase }} ({{ x.pct }}%){% endmacro %}
+{% block content %}
+<div class="atividade">
+<h1>Atividade do Atendimento</h1>
+<p class="acoes atividade-periodos">{% for d in periods %}
+  {% if d == dias %}<strong>Últimos {{ d }} dias</strong>{% else %}<a href="?dias={{ d }}">Últimos {{ d }} dias</a>{% endif %}
+  {% if not loop.last %}<span class="atividade-sep" aria-hidden="true">·</span>{% endif %}{% endfor %}
+  <span class="dica">({{ range }})</span></p>
+{% if not ledger_on %}<p class="aviso alerta">{{ icone_aviso("alerta") }}<span>O livro de decisões está desligado nesta instalação. Esta página só conta o que foi gravado enquanto ele esteve ligado.</span></p>{% endif %}
+{% if s.empty %}
+<div class="vazio">{{ icone("vazio") }}<strong>Sem atendimentos reais registrados nos últimos {{ dias }} dias</strong>
+  {% if test_drive %}<span class="dica">{{ test_drive }} {{ "turno" if test_drive == 1 else "turnos" }} de test-drive no período, fora destas contas.</span>{% endif %}</div>
+{% else %}
+<div class="grade numeros">
+  {{ tile("Atendimentos reais", s.turns, "respostas enviadas pelo assistente") }}
+  {{ tile("Fora do horário comercial", s.out_of_hours.pct ~ "%", share(s.out_of_hours, "fora do horário")) }}
+  {{ tile("Passagens ao corretor", s.handoffs.part, share(s.handoffs, "com passagem ao corretor")) }}
+  {{ tile("Travas de proteção acionadas", s.guards, "o validador barrou a frase da IA") }}
+</div>
+<section class="cartao">
+  <h2>Imóveis mais citados nas respostas</h2>
+  {% if s.top_codes %}
+  <div class="tabela"><table><thead><tr><th>Código</th><th>Respostas</th></tr></thead><tbody>
+  {% for code, count in s.top_codes %}<tr><td>{{ code }}</td><td>{{ count }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<p class="dica">Nenhuma resposta citou imóvel do catálogo no período.</p>{% endif %}
+</section>
+{% if test_drive %}<p class="dica">{{ test_drive }} {{ "turno" if test_drive == 1 else "turnos" }} de test-drive no período, fora destas contas.</p>{% endif %}
+{% endif %}
+<p class="dica atividade-regra"><strong>Como contamos.</strong> Atendimento = cada resposta enviada pelo assistente a um cliente real (test-drive fica de fora). Horário comercial, no horário de Brasília: segunda a sexta das 9h às 18h e sábado das 9h às 13h; domingos e os feriados nacionais de data fixa (1/1, 21/4, 1/5, 7/9, 12/10, 2/11, 15/11, 20/11 e 25/12) contam como fora do horário. É uma régua única, não o horário configurado pela imobiliária. Travas = respostas em que o validador recusou a frase escrita pela IA ou trocou por uma frase fixa.</p>
+</div>
+{% endblock %}

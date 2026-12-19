@@ -3,7 +3,8 @@
 Toda frase comercial da landing (`site/index.html`), do one-pager (`one-pager/`) e do playbook
 (`playbooks/`) precisa estar nesta tabela, com a fonte no SPEC, no DECISIONS ou no código.
 **Se não está aqui, não vai para o material.** Conferido contra `main` em `b43cdec` (D118); as
-linhas C37–C42 (página `site/seguranca.html`) foram conferidas contra `4bf07fb` (D126).
+linhas C37–C42 (página `site/seguranca.html`) foram conferidas contra `4bf07fb` (D126) e a C43
+(Atividade do Atendimento, D127) contra o branch `claude/seguranca-atividade`.
 
 Legenda de onde aparece: **L** = landing · **O** = one-pager · **P** = playbook.
 Legenda de status: **Disponível agora** · **[DEPENDE DO MERGE/DEPLOY DO DIA 2 / D119]**.
@@ -53,6 +54,7 @@ Legenda de status: **Disponível agora** · **[DEPENDE DO MERGE/DEPLOY DO DIA 2 
 | C40 | Livro de decisões: por resposta, só categorias, códigos de imóvel e contagens, sem o texto da conversa nem dado pessoal | L (`seguranca.html`) | `docs/DECISIONS.md:3631` (D123); `app/domain/decision_ledger.py:95` (`_safe`), `app/domain/decision_ledger.py:176` (`build_record`) | Disponível agora (gravação ligada por `DECISION_LEDGER_ENABLED`) |
 | C41 | Dossiê LGPD & Governança da imobiliária, em A4 (até 2 páginas) e JSON, montado do estado real e sem dado pessoal; não é parecer jurídico | L (`seguranca.html`, PDF de exemplo) | `docs/SPEC.md:282`; `docs/DECISIONS.md:3472` (D120); `app/web/routes_dossier.py:64` (`/painel/dossie-lgpd`) | Disponível agora |
 | C42 | Fim do contrato: o atendimento para, o painel fica só para consulta e os dados seguem as regras de retenção; a imobiliária não é apagada porque a trilha de auditoria tem guarda legal | L (`seguranca.html`) | `docs/DECISIONS.md:2501` (D097); `app/domain/lifecycle.py:16` (`OUT_OF_SERVICE`); `docs/SPEC.md:274` (retenção) | Disponível agora |
+| C43 | Página "Atividade do Atendimento" no painel do gestor: atendimentos reais, quantos fora do horário comercial (absoluto e percentual), passagens ao corretor, 5 imóveis mais citados e travas acionadas, em 7 ou 30 dias | — (lastro pronto; ainda não usado no material) | `docs/DECISIONS.md` (D127); `app/web/routes_activity.py` (`/painel/atividade`); `app/domain/activity.py` (régua de horário) | Disponível no código; os números dependem de `DECISION_LEDGER_ENABLED=true` na instalação |
 | C32 | Ativação no WhatsApp oficial **com resumo objetivo do test-drive** (relatório / resumo executivo pós-test-drive) | L, O, P | `docs/DECISIONS.md:3396` (D119, na `main` desde o PR 71); `app/web/routes_demo.py:209` (`/operador/demo/{link_id}/resumo`); `app/domain/demo_summary.py` | Disponível no código; **confirme o deploy na VPS** antes de divulgar (veja abaixo) |
 
 ### Como C32 está marcado no material

@@ -99,6 +99,7 @@
 | Arquivo | O que é (docstring) |
 |---|---|
 | `app/domain/access.py` | Motivo do acesso do suporte a dados de uma imobiliária (revisão LGPD, Risco-004). Puro. |
+| `app/domain/activity.py` | Atividade do Atendimento (D127): horário comercial fixo e indicadores do livro de decisões. |
 | `app/domain/actor_mask.py` | Máscara única de quem fez uma ação (D121): só três rótulos, nunca nome nem e-mail. |
 | `app/domain/agenda.py` | Agenda de visitas (D085): cálculo de horários livres. Puro, sem I/O. |
 | `app/domain/app_catalog.py` | Catálogo no app móvel (D098), sem I/O: rótulo de preço, destaques e filtro da busca. |
@@ -228,6 +229,7 @@
 | `app/web/markdown.py` | Markdown mínimo e seguro para a central de ajuda e as páginas de produto (RF31). |
 | `app/web/nav.py` | Contagens e estado do menu lateral do painel (D072), calculados uma vez por requisição. |
 | `app/web/panel.py` | Instala o painel na aplicação: arquivos estáticos, rotas, erros e cabeçalhos. |
+| `app/web/routes_activity.py` | Atividade do Atendimento (D127): o que o assistente respondeu, lido do livro de decisões. |
 | `app/web/routes_agenda.py` | Agenda de visitas no painel (D085 etapa 4, D089). |
 | `app/web/routes_auth.py` | Rotas de acesso ao painel: login, TOTP, convite, nova senha e saída. |
 | `app/web/routes_channels.py` | Painel: canais de atendimento da imobiliária (D061) — WhatsApp, Telegram e chat do site (D082). |
@@ -254,6 +256,7 @@
 | Arquivo | O que é (docstring) |
 |---|---|
 | `app/workers/__main__.py` | Processo `worker`: consome a fila de conversas (debounce, transcrição, resposta). |
+| `app/workers/activity.py` | Leitura do livro de decisões para a página Atividade do Atendimento (D127). |
 | `app/workers/agenda.py` | Agenda de visitas, serviço (D085, etapa 2): oferecer, segurar, confirmar, recusar, desmarcar |
 | `app/workers/app.py` | Montagem do processo `worker` a partir da configuração. |
 | `app/workers/app_push.py` | Push do app móvel (D098, D099): quem recebe e o que vai. |
@@ -360,6 +363,7 @@
 | POST | `/painel/agenda/google/conectar` | `app/web/routes_agenda.py:google_connect` |
 | POST | `/painel/agenda/google/desconectar` | `app/web/routes_agenda.py:google_disconnect` |
 | GET | `/painel/agenda/google/retorno` | `app/web/routes_agenda.py:google_callback` |
+| GET | `/painel/atividade` | `app/web/routes_activity.py:activity` |
 | GET | `/painel/avisos` | `app/web/routes_settings.py:my_alerts` |
 | POST | `/painel/avisos` | `app/web/routes_settings.py:save_my_alerts` |
 | GET | `/painel/bloqueios` | `app/web/routes_data.py:blocks_page` |
@@ -538,6 +542,7 @@
 | `tests/unit/importer/test_vrsync_importer.py` | Importador de feed XML VRSync / CanalPro (D118): portões 1 a 5. |
 | `tests/unit/importer/test_workbook.py` | — |
 | `tests/unit/test_access.py` | — |
+| `tests/unit/test_activity.py` | Atividade do Atendimento (D127): régua de horário comercial e agregação, sem banco. |
 | `tests/unit/test_adversarial_guardrails.py` | Suíte adversarial, camada de unidade: o validador e o livro de decisões REAIS diante de saídas |
 | `tests/unit/test_agent_docs.py` | O guia dos agentes (`AGENTS.md`, `docs/agentes/`) não pode mentir: todo caminho, função e alvo |
 | `tests/unit/test_app_catalog.py` | Catálogo do app (D098): preço do cadastro, destaques e busca sem acento. |
@@ -657,6 +662,7 @@
 | `tests/integration/test_operator_cockpit.py` | Cockpit do operador `/operador/saude` (D122) contra o banco real e as rotas. |
 | `tests/integration/test_painel_agenda.py` | Painel da agenda de visitas (D085 etapa 4, D089): configurações do gestor, conexão do Google |
 | `tests/integration/test_painel_conversa.py` | Chat embutido no painel (D100): ler e responder o cliente pelo navegador, com as mesmas regras |
+| `tests/integration/test_panel_activity.py` | Atividade do Atendimento (D127) contra o banco real e a rota `/painel/atividade`. |
 | `tests/integration/test_panel_auth.py` | Acesso ao painel (SPEC, seção 5): e-mail + senha + TOTP obrigatório para todos. |
 | `tests/integration/test_panel_manager.py` | Painel do gestor: planilha, datas, passagens, pausa, configurações e avisos (RF13-RF19, RF24). |
 | `tests/integration/test_panel_operator.py` | Painel do operador (RF23) e criação de imobiliária (tarefa global com papel de operação). |
