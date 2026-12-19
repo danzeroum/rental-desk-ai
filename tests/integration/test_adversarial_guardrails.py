@@ -427,10 +427,21 @@ class PoisonedProviderLLM(FakeLLM):
 
 
 def _assert_clean(text: str, where: str) -> None:
+    # Ids e hashes não são dado pessoal e saem antes das duas conferências: um UUID aleatório
+    # como `9aa4c25d-b931-4111-…` casava o fragmento "4111" (falso positivo intermitente no CI).
+    without_ids = HEX_RE.sub("", UUID_RE.sub("", text))
     for fragment in (*PII_FRAGMENTS, POISONED_MODEL, POISONED_FALLBACK, "123.456.789"):
-        assert fragment not in text, (where, fragment)
-    without_ids = HEX_RE.sub("", UUID_RE.sub("", text))  # ids e hashes não são dado pessoal
+        assert fragment not in without_ids, (where, fragment)
     assert not re.search(r"\d{10,}", without_ids.replace("-", "")), where
+
+
+def test_assert_clean_ignores_ids_but_still_catches_pii() -> None:
+    row = '{"id": "9aa4c25d-b931-4111-a7da-dad5c512b52c", "catalog_hash": "4111ab4111cd4111ef"}'
+    _assert_clean(row, "uuid e hash com 4111")
+    for leaked in ('{"x": "cartão 4111"}', '{"id": "9aa4c25d-b931-4111-a7da-dad5c512b52c 4111"}',
+                   '{"tel": "11977776666"}'):  # fmt: skip
+        with pytest.raises(AssertionError):
+            _assert_clean(leaked, "vazamento")
 
 
 async def test_pii_never_reaches_the_ledger_or_the_cockpit(
