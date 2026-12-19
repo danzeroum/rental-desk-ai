@@ -115,6 +115,15 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--cta); outline-
 .vaga-texto { font-weight: 600; }
 .vaga figcaption { font-size: 0.9rem; color: var(--suave); margin-top: 0.6rem; }
 .vaga-video figcaption { text-align: center; }
+/* Veja na prática: vídeo 9:16 em moldura neutra de celular e prints com proporção fixa (sem CLS). */
+.carimbo { display: inline-block; margin: -1rem 0 1.5rem; padding: 0.25rem 0.8rem; border: 1px solid var(--ok); border-radius: 999px; background: var(--ok-suave); color: var(--ok); font-size: 0.85rem; font-weight: 600; }
+.demo-video { margin: 0 auto 2rem; width: 100%; max-width: 22.5rem; }
+.moldura { padding: 0.55rem; border-radius: 2.4rem; background: #1d2523; box-shadow: 0 18px 40px rgb(19 27 44 / 0.22); }
+.moldura video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 1.9rem; background: #0b3d35; }
+.demo-video figcaption, .demo-print figcaption { font-size: 0.9rem; color: var(--suave); margin-top: 0.6rem; text-align: center; }
+.demo-prints { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.demo-print { margin: 0; }
+.demo-print img { display: block; width: 100%; max-width: 20rem; height: auto; aspect-ratio: 340 / 700; margin: 0 auto; border-radius: var(--r-lg); }
 
 /* FAQ */
 details { border: 1px solid var(--borda); border-radius: var(--r); background: var(--fundo); margin-bottom: 0.75rem; }
@@ -140,6 +149,7 @@ details p { padding: 0 1.2rem 1.1rem; margin: 0; color: var(--suave); }
   .passos { grid-template-columns: repeat(3, 1fr); }
   .pilares { grid-template-columns: repeat(3, 1fr); }
   .galeria { grid-template-columns: repeat(3, 1fr); }
+  .demo-prints { grid-template-columns: repeat(3, 1fr); }
   .secao { padding: 5rem 0; }
 }
 

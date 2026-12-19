@@ -1,6 +1,6 @@
 /* Assistente Certo · landing comercial — configuração centralizada.
  *
- * Troque estas 4 constantes antes de publicar (checklist em marketing/README.md).
+ * Troque as 3 primeiras constantes antes de publicar (checklist em marketing/README.md).
  * As meta tags og:url / og:image do index.html NÃO leem daqui: o robô do WhatsApp não executa
  * JavaScript. Ao trocar SITE_ORIGIN, troque também as URLs absolutas no <head> do index.html.
  */
@@ -9,8 +9,9 @@ const SITE_ORIGIN = "https://SEU-SUBDOMINIO.example.com";
 const WHATSAPP_NUMBER = "5500000000000";
 const WHATSAPP_PREFILL =
   "Olá! Quero testar o Assistente Certo com o catálogo da minha imobiliária.";
-/* Link do test-drive ou da demonstração ao vivo (gerado na tela do operador). */
-const DEMO_URL = "https://SEU-SUBDOMINIO.example.com/#veja-na-pratica";
+/* Botões "Ver a demonstração": levam ao vídeo e aos prints da própria página (seção
+ * #veja-na-pratica). Link de test-drive não vai aqui: ele é privado, por imobiliária, e vence. */
+const DEMO_URL = "#veja-na-pratica";
 
 (function aplicarConfiguracao() {
   "use strict";
