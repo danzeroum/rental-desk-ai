@@ -44,6 +44,10 @@ _DAY_OF_MONTH: Final = re.compile(rf"\b(primeiro|\w+)\s+de\s+({MONTHS})\b")
 _WORD: Final = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _LINK: Final = re.compile(r"(https?://|www\.|\b[\w-]+\.(com|br|net|org)\b)", re.IGNORECASE)
 _MONEY: Final = re.compile(r"(r\$|\breais\b|\breal\b|\bcentavos?\b)", re.IGNORECASE)
+# Letras cirílicas e gregas que o cliente lê como latinas (D126): "desc\u043ento" (U+043E).
+_CONFUSABLES: Final = str.maketrans(
+    "аеорсухіјѕԁһԛԝӏвкмнтαβεηικμνορτυχ", "aeopcyxijsdhqwlbkmhtabenikmvoptux"
+)
 
 
 class Rejection(StrEnum):
@@ -68,15 +72,18 @@ class ValidationResult:
 
 
 def _fold(text: str) -> str:
-    decomposed = unicodedata.normalize("NFKD", text.lower())
+    """Texto como o cliente o lê (D126): sem caracteres invisíveis (`Cf`), compatibilidade antes
+    das minúsculas (letras matemáticas), sem acento e com sósias cirílicos/gregos em latim."""
+    visible = "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
+    decomposed = unicodedata.normalize("NFKD", visible).lower().translate(_CONFUSABLES)
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
 def validate_phrase(text: str, *, property_codes: frozenset[str]) -> ValidationResult:
     """Confere uma frase do LLM. `property_codes`: códigos das casas da imobiliária."""
-    if not text.strip():
-        return ValidationResult((Rejection.EMPTY,))
     folded = _fold(text)
+    if not folded.strip():
+        return ValidationResult((Rejection.EMPTY,))
     words = set(_WORD.findall(folded))
     checks: list[tuple[Rejection, bool]] = [
         (Rejection.TOO_LONG, len(text) > MAX_PHRASE_CHARS),
@@ -86,7 +93,7 @@ def validate_phrase(text: str, *, property_codes: frozenset[str]) -> ValidationR
         (Rejection.MONEY, bool(_MONEY.search(folded))),
         (Rejection.PROPERTY_CODE, bool(words & {_fold(code) for code in property_codes})),
         (Rejection.FORBIDDEN_WORD, bool(words & FORBIDDEN_WORDS)),
-        (Rejection.LINK, bool(_LINK.search(text))),
+        (Rejection.LINK, bool(_LINK.search(folded))),
     ]
     return ValidationResult(tuple(reason for reason, failed in checks if failed))
 

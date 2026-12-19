@@ -42,6 +42,25 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Landing (SEO, acessibilidade, publicação) e suíte adversarial (D126) — 19/12/2026
+
+- **Landing:**
+  - JSON-LD `SoftwareApplication` + `FAQPage` (espelho literal das perguntas) e `sitemap.xml`,
+    só com marcadores;
+  - `scripts/auditar_landing.mjs`: auditoria de acessibilidade com Playwright em 3 larguras;
+    achou e corrigiu o contraste do sobretítulo;
+  - `scripts/publicar_landing.sh`: troca os marcadores por env, recusa destino perigoso e
+    para (saída 4) se sobrar marcador. 35 testes de unidade.
+- **Suíte adversarial:** `tests/unit/` + `tests/integration/test_adversarial_guardrails.py`, em
+  4 camadas: injeção/manipulação comercial, isolamento entre imobiliárias, extração indireta
+  D101 e PII no `decision_ledger`/resumo/Cockpit. Usa FakeLLM e o validador real. Prova de
+  mutação por camada (VERMELHO → VERDE) no PR.
+- **Achado real (D126):** caracteres invisíveis, letras matemáticas e sósias cirílicos/gregos
+  faziam "Desconto"/"Confirmado"/links passarem pelo validador. A correção ficou só no `_fold`
+  de `app/domain/validator.py`.
+- **Fica de fora:** ofuscação visível (`d e s c o n t o`) e flexões fora da lista
+  (`descontinho`): ampliar a lista é regra de negócio.
+
 ## Governança SaaS · Fase 1 (D121–D124) — 18/12/2026
 
 - **Etapa 1 (D121):**

@@ -538,6 +538,7 @@
 | `tests/unit/importer/test_vrsync_importer.py` | Importador de feed XML VRSync / CanalPro (D118): portões 1 a 5. |
 | `tests/unit/importer/test_workbook.py` | — |
 | `tests/unit/test_access.py` | — |
+| `tests/unit/test_adversarial_guardrails.py` | Suíte adversarial, camada de unidade: o validador e o livro de decisões REAIS diante de saídas |
 | `tests/unit/test_agent_docs.py` | O guia dos agentes (`AGENTS.md`, `docs/agentes/`) não pode mentir: todo caminho, função e alvo |
 | `tests/unit/test_app_catalog.py` | Catálogo do app (D098): preço do cadastro, destaques e busca sem acento. |
 | `tests/unit/test_app_events.py` | Eventos do app móvel (D098): formato, só depois do commit e o laço dono do Redis. |
@@ -604,6 +605,7 @@
 | `tests/integration/app_client.py` | Cliente de teste da API do app móvel (D098): login em 3 etapas, Bearer e relógio controlado. |
 | `tests/integration/conftest.py` | Banco real migrado; engines por papel (app sem BYPASSRLS, ops, dono). |
 | `tests/integration/panel_client.py` | Cliente do painel para testes: CSRF, login com senha + TOTP e relógio controlado. |
+| `tests/integration/test_adversarial_guardrails.py` | Suíte adversarial: ataque plausível → modelo mal-comportado → validador REAL → saída limpa. |
 | `tests/integration/test_agenda_etapa4.py` | Agenda, etapa 4 (D085) e agenda externa (D089), de ponta a ponta com banco real: |
 | `tests/integration/test_agenda_service.py` | Agenda de visitas, serviço (D085, etapa 2): oferta com rodízio, pré-agendamento com travas, |
 | `tests/integration/test_alerts.py` | Alertas ao operador: plataforma (fila, disco, backup) e imobiliárias, sem repetir. |
