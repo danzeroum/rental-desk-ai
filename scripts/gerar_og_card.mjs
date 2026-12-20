@@ -1,7 +1,7 @@
 // Gera os cartões e ícones da vitrine a partir de HTML local, com as mesmas fontes e tokens do site:
-//   marketing/site/assets/og-card-v2.png          1200×630 (prévia em WhatsApp, LinkedIn e afins)
-//   marketing/site/assets/favicon-32-v2.png       32×32, a partir de assets/favicon-v2.svg
-//   marketing/site/assets/apple-touch-icon-v2.png 180×180, idem, sobre o papel
+//   marketing/site/assets/og-card-v3.png          1200×630 (prévia em WhatsApp, LinkedIn e afins)
+//   marketing/site/assets/favicon-32-v3.png       32×32, a partir de assets/favicon-v3.svg
+//   marketing/site/assets/apple-touch-icon-v3.png 180×180, a partir de assets/logo-simbolo-v3.svg, sobre o papel
 //
 // Uso: node scripts/gerar_og_card.mjs   (ou make marketing-og)
 //
@@ -26,7 +26,7 @@ const TOKENS = `
   @font-face { font-family: "Newsreader"; src: url("${FONTS}/newsreader-latin-600-normal.woff2") format("woff2"); font-weight: 500 600; }
   @font-face { font-family: "DM Sans"; src: url("${FONTS}/dm-sans-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
   @font-face { font-family: "IBM Plex Mono"; src: url("${FONTS}/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500 600; }
-  :root { --paper: #F6F3EC; --ink: #1B1A17; --muted: #59584F; --rule: #DFD8C8; --accent: #2D4739; --stamp: #9E4224; }
+  :root { --paper: #F6F4EF; --ink: #161D2B; --muted: #545B68; --rule: #DEDAD1; --accent: #22304A; --stamp: #B3470F; }
   * { box-sizing: border-box; margin: 0; }
   html, body { background: var(--paper); }
 `;
@@ -81,18 +81,18 @@ async function render(browser, dir, name, html, viewport, out, transparent = fal
 }
 
 async function main() {
-  await readFile(join(ASSETS, "favicon-v2.svg"));
+  await readFile(join(ASSETS, "favicon-v3.svg"));
   const dir = await mkdtemp(join(tmpdir(), "og-card-"));
   const browser = await chromium.launch();
   try {
-    const simbolo = pathToFileURL(join(ASSETS, "logo-simbolo-v2.svg")).href;
-    const favicon = pathToFileURL(join(ASSETS, "favicon-v2.svg")).href;
-    const og = join(ASSETS, "og-card-v2.png");
+    const simbolo = pathToFileURL(join(ASSETS, "logo-simbolo-v3.svg")).href;
+    const favicon = pathToFileURL(join(ASSETS, "favicon-v3.svg")).href;
+    const og = join(ASSETS, "og-card-v3.png");
     await render(browser, dir, "og", ogHtml(simbolo), { width: 1200, height: 630 }, og);
     const bytes = (await stat(og)).size;
-    if (bytes > MAX_OG_BYTES) throw new Error(`og-card-v2.png com ${bytes} bytes passa do limite de ${MAX_OG_BYTES}`);
-    await render(browser, dir, "favicon", iconHtml(favicon, 32, 0, "transparent"), { width: 32, height: 32 }, join(ASSETS, "favicon-32-v2.png"), true);
-    await render(browser, dir, "apple", iconHtml(favicon, 180, 22, "#F6F3EC"), { width: 180, height: 180 }, join(ASSETS, "apple-touch-icon-v2.png"));
+    if (bytes > MAX_OG_BYTES) throw new Error(`og-card-v3.png com ${bytes} bytes passa do limite de ${MAX_OG_BYTES}`);
+    await render(browser, dir, "favicon", iconHtml(favicon, 32, 0, "transparent"), { width: 32, height: 32 }, join(ASSETS, "favicon-32-v3.png"), true);
+    await render(browser, dir, "apple", iconHtml(simbolo, 180, 22, "#F6F4EF"), { width: 180, height: 180 }, join(ASSETS, "apple-touch-icon-v3.png"));
   } finally {
     await browser.close();
     await rm(dir, { recursive: true, force: true });

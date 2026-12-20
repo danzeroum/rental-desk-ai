@@ -42,9 +42,22 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Ciclo 3 · Assistente Certo Comercial no Tenant Zero (D130) | ✅ concluído (deploy da migração 0031; preço, cobrança e número na Meta dependem de humano) | danzeroum/rental-desk-ai#81 | entra na próxima versão |
 | Ciclo 4 · Kit Físico em lote, cota por plano, PDF vetorial e pareamento (D131) | ✅ concluído (deploy da migração 0032 e ativação do plano pela operação) | danzeroum/rental-desk-ai#81 | entra na próxima versão |
 | Fechamento do Ciclo 3 · gitleaks pós-squash, contração "pelo" e narrativa de balcão (D132) | ✅ concluído (sem migração) | PR próprio | entra na próxima versão |
+| Símbolo A-Z e vitrine na paleta Farol (D133) | ✅ concluído (sem migração; publicar a vitrine com os ativos `-v3`) | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Símbolo A-Z e vitrine na paleta Farol (D133) — 20/12/2026
+
+- **Símbolo A-Z:** grade 2 × 2 lida em Z (módulos de QR, balão, confere, pessoa com ponta de
+  balão). Versão completa para 32 px ou mais e versão de 16 px desenhada no pixel. Os 15 SVG de
+  `app/web/static/marca/` saem de `scripts/gerar_marca_az.py`; PNG, `favicon.ico`, ícones de app e
+  `og-image.png` renderizados de novo. Macro `marca()` quadrada.
+- **Vitrine na Farol:** tokens de `marketing/site/styles.css` com os valores da Farol (nomes
+  mantidos), Newsreader e DM Sans mantidas, ativos `-v3` (`og-card-v3.png`, favicons, símbolo).
+  Tela-Ponte, impressos e `og-imovel.png` seguem a mesma troca.
+- **Fica de fora:** `docs/processos/fonte/` e `app/web/static/fluxo/` (desenhos BPMN gerados); o
+  one-pager continua com os ativos antigos.
 
 ## Fechamento do Ciclo 3 (D132) — 20/12/2026
 

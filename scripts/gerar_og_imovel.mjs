@@ -26,14 +26,14 @@ const HTML = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><sty
   @font-face { font-family: "Newsreader"; src: url("${FONTS}/newsreader-latin-600-normal.woff2") format("woff2"); font-weight: 600; }
   @font-face { font-family: "IBM Plex Mono"; src: url("${FONTS}/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; }
   * { box-sizing: border-box; margin: 0; }
-  body { width: 1200px; height: 630px; padding: 44px; background: #F6F3EC; color: #1B1A17; }
-  .folha { position: relative; height: 100%; border: 2px solid #DFD8C8; padding: 56px 64px 44px; display: flex; flex-direction: column; background: #EFEAE0; }
-  .canto { position: absolute; font: 500 28px/1 "IBM Plex Mono", monospace; color: #2D4739; background: #F6F3EC; padding: 0 4px; }
+  body { width: 1200px; height: 630px; padding: 44px; background: #F6F4EF; color: #161D2B; }
+  .folha { position: relative; height: 100%; border: 2px solid #DEDAD1; padding: 56px 64px 44px; display: flex; flex-direction: column; background: #EEEBE4; }
+  .canto { position: absolute; font: 500 28px/1 "IBM Plex Mono", monospace; color: #22304A; background: #F6F4EF; padding: 0 4px; }
   .c1 { top: -15px; left: -12px; } .c2 { top: -15px; right: -12px; } .c3 { bottom: -14px; left: -12px; } .c4 { bottom: -14px; right: -12px; }
-  .topo { font: 500 22px/1 "IBM Plex Mono", monospace; letter-spacing: 0.1em; color: #59584F; }
-  h1 { margin-top: 40px; font: italic 400 96px/1.02 "Newsreader", Georgia, serif; color: #2D4739; }
+  .topo { font: 500 22px/1 "IBM Plex Mono", monospace; letter-spacing: 0.1em; color: #545B68; }
+  h1 { margin-top: 40px; font: italic 400 96px/1.02 "Newsreader", Georgia, serif; color: #22304A; }
   h2 { margin-top: 18px; font: 600 46px/1.15 "Newsreader", Georgia, serif; max-width: 900px; }
-  .rodape { margin-top: auto; padding-top: 18px; border-top: 1px solid #1B1A17; font: 500 22px/1.3 "IBM Plex Mono", monospace; letter-spacing: 0.04em; text-transform: uppercase; color: #9E4224; }
+  .rodape { margin-top: auto; padding-top: 18px; border-top: 1px solid #161D2B; font: 500 22px/1.3 "IBM Plex Mono", monospace; letter-spacing: 0.04em; text-transform: uppercase; color: #B3470F; }
 </style></head><body><div class="folha">
   <span class="canto c1">+</span><span class="canto c2">+</span><span class="canto c3">+</span><span class="canto c4">+</span>
   <p class="topo">FICHA DO IMÓVEL</p>

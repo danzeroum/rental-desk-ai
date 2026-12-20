@@ -85,7 +85,7 @@ def test_json_ld_is_valid_json_with_app_and_faq() -> None:
     app = graph["SoftwareApplication"]
     assert app["name"] == "Assistente Certo Imóveis" and app["url"] == f"{ORIGIN}/"
     assert set(app["alternateName"]) == {"Assistente Certo", "Assistente Certo para Imobiliárias"}
-    assert app["image"] == f"{ORIGIN}/assets/og-card-v2.png"
+    assert app["image"] == f"{ORIGIN}/assets/og-card-v3.png"
     assert "offers" not in app and "aggregateRating" not in app  # nada fora de CAPACIDADES.md
 
 
@@ -145,7 +145,7 @@ def test_security_page_has_full_social_card() -> None:
     assert _meta(html, "name", "description") and _meta(html, "property", "og:description")
     assert _meta(html, "property", "og:type") == "website"
     assert _meta(html, "property", "og:url") == SECURITY_URL
-    assert _meta(html, "property", "og:image") == f"{ORIGIN}/assets/og-card-v2.png"
+    assert _meta(html, "property", "og:image") == f"{ORIGIN}/assets/og-card-v3.png"
     assert _meta(html, "name", "twitter:card") == "summary_large_image"
     assert 'content="noindex, nofollow"' in html  # sai só no publicar_landing.sh --indexar true
 

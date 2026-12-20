@@ -1,12 +1,12 @@
 # Sistema visual da vitrine (`marketing/site/`)
 
-Vale para `index.html`, `seguranca.html` e o `og-card-v2.png`. O conteúdo continua preso a
+Vale para `index.html`, `seguranca.html` e o `og-card-v3.png`. O conteúdo continua preso a
 [`CAPACIDADES.md`](CAPACIDADES.md): este arquivo diz **como** a página se apresenta, nunca **o que** ela
 promete.
 
 ## Princípios
 
-1. **Papel, tinta e um acento.** Fundo de papel quente, texto carvão, um único verde-oliva para ação e
+1. **Papel, tinta e um acento.** Fundo de papel quente, texto em tinta navy, um único navy para ação e
    um terracota usado como carimbo pontual. Nada de degradê, sombra grossa ou cor chapada grande.
 2. **Hierarquia por linha e espaço.** Linha seca de 1 px em `--rule`, respiro generoso e alternância
    `--paper` / `--paper-alt`. Cards iguais com ícone em bolinha estão fora.
@@ -16,20 +16,27 @@ promete.
    script de terceiro. A auditoria (`scripts/auditar_landing.mjs`) falha se a página pedir qualquer
    host fora de `127.0.0.1`.
 5. **Zero imagem "plástico".** Sem foto de banco de imagem e sem retrato ou cenário gerado por IA. Só
-   telas reais do produto (`assets/demo-AAAA-MM/`), SVG simples e o `og-card-v2.png` renderizado do HTML.
+   telas reais do produto (`assets/demo-AAAA-MM/`), SVG simples e o `og-card-v3.png` renderizado do HTML.
 
 ## Paleta (tokens em `styles.css`, `:root`)
 
+Desde a D133, a vitrine usa a paleta Farol do produto (`app/web/static/painel.css`): os mesmos
+valores de fundo, tinta, navy e terracota. Os nomes dos tokens da vitrine não mudaram. A mesma troca
+vale para a Tela-Ponte e os impressos (`app/web/static/divulgacao/`).
+
 | Token | Valor | Uso | Contraste medido |
 |---|---|---|---|
-| `--paper` | `#F6F3EC` | fundo principal | — |
-| `--paper-alt` | `#EFEAE0` | seções alternadas, bloco de autoria | — |
-| `--ink` | `#1B1A17` | texto principal | 15,70:1 em `--paper` · 14,51:1 em `--paper-alt` |
-| `--muted` | `#59584F` | texto de apoio, legendas, metadados | 6,46:1 · 5,97:1 (meta: ≥ 5,0:1) |
-| `--rule` | `#DFD8C8` | linhas e bordas de 1 px (decorativas) | 1,28:1 (não carrega informação sozinha) |
-| `--accent` | `#2D4739` | botão primário, links, numeração | 9,15:1 em `--paper`; texto `--paper` sobre ele 9,15:1 |
-| `--accent-hover` | `#21362B` | hover do botão primário | 11,65:1 com texto `--paper` |
-| `--stamp` | `#9E4224` | carimbo ("Exemplo real", "Simulação"), um por seção | 5,82:1 · 5,38:1 |
+| `--paper` | `#F6F4EF` | fundo principal (creme Farol) | — |
+| `--paper-alt` | `#EEEBE4` | seções alternadas, bloco de autoria | — |
+| `--ink` | `#161D2B` | texto principal | 15,35:1 em `--paper` · 14,17:1 em `--paper-alt` |
+| `--muted` | `#545B68` | texto de apoio, legendas, metadados | 6,22:1 · 5,74:1 (meta: ≥ 5,0:1) |
+| `--rule` | `#DEDAD1` | linhas e bordas de 1 px (decorativas) | 1,27:1 (não carrega informação sozinha) |
+| `--accent` | `#22304A` | botão primário, links, numeração (navy Farol) | 12,02:1 em `--paper`; texto `--paper` sobre ele 12,02:1 |
+| `--accent-hover` | `#131B2C` | hover do botão primário | 15,65:1 com texto `--paper` |
+| `--stamp` | `#B3470F` | carimbo ("Exemplo real", "Simulação"), um por seção | 4,99:1 · 4,61:1 |
+
+Terracota: `#B3470F` é a versão de texto (carimbo, botão com texto branco: 5,49:1). A cor de marca
+`#BD4E1C` fica só no símbolo, decorativa. Uma vez por bloco, no destaque principal.
 
 Regras de contraste: texto normal ≥ 4,5:1, texto grande (≥ 24 px, ou ≥ 18,66 px em negrito) ≥ 3:1,
 medidos pela auditoria em 1280×800, 320×568 e 390×844. `--rule` nunca é a única pista de um estado.
@@ -57,7 +64,7 @@ medidos pela auditoria em 1280×800, 320×568 e 390×844. `--rule` nunca é a ú
 - Molduras de mídia: borda 1 px `--rule` sobre `--paper`, sem sombra.
 - Foco por teclado: contorno de 3 px `--accent` com afastamento de 3 px em todo link, botão, aba e
   `summary`.
-- Impressão (`@media print`): preto e cinza sobre branco, faixa fina oliva no topo, sem fundos de
+- Impressão (`@media print`): preto e cinza sobre branco, faixa fina navy no topo, sem fundos de
   cor, sem menu nem botões; links mostram o destino só quando é documento (PDF).
 
 ## Voz
@@ -127,7 +134,13 @@ uma foto natural:
 3. O CSS pronto (`.autoria.com-foto`, `.autoria-foto`) põe a foto à esquerda no desktop e acima do
    texto no celular, com moldura de 1 px `--rule`. Rode `node scripts/auditar_landing.mjs`.
 
-## `og-card-v2.png`
+## Símbolo
+
+O símbolo é o A-Z (D133), lido em Z do código ao corretor. `assets/logo-simbolo-v3.svg` é a versão
+completa, para 32 px ou mais; `assets/favicon-v3.svg` é a versão desenhada na grade de pixels para
+16 e 32 px. Os arquivos `-v2` e sem sufixo continuam no repositório pelo cache e pelo one-pager.
+
+## `og-card-v3.png`
 
 Gerado por `make marketing-og` (`scripts/gerar_og_card.mjs`): HTML local com as mesmas fontes e
 tokens, exportado em 1200×630 (≤ 150 KB). Conferir sempre a miniatura de ~320 px (largura da prévia

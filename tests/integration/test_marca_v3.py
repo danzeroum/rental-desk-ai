@@ -1,7 +1,7 @@
 # ruff: noqa: F811 - a fixture `team` vem de test_panel_manager
-"""Marca v3 do Assistente Certo (D088): ativos sem estilo nem script (CSP), macro `marca()` na
-proporção 97 x 91 com tema claro/escuro e versão de 16 px, favicon no <head>, prévia `og:*` só
-nas páginas públicas e o `marca.svg` antigo ainda servido."""
+"""Marca v3 do Assistente Certo (D088, símbolo A-Z na D133): ativos sem estilo nem script
+(CSP), macro `marca()` quadrada com tema claro/escuro e versão de 16 px, favicon no <head>,
+prévia `og:*` só nas páginas públicas e o `marca.svg` antigo ainda servido."""
 
 from __future__ import annotations
 
@@ -47,17 +47,17 @@ def test_brand_files_are_csp_safe_and_complete() -> None:
     assert "style=" not in page and "<script" not in page and "assets/marca/" not in page
 
 
-def test_macro_keeps_the_97_by_91_proportion_and_switches_versions() -> None:
+def test_macro_is_square_and_switches_versions() -> None:
     auto = _macro(30)
     assert "<picture" in auto and 'media="(prefers-color-scheme: dark)"' in auto
     assert "marca/simbolo-escuro.svg" in auto and "marca/simbolo-claro.svg" in auto
-    assert 'width="32" height="30"' in auto  # 30 x 97 / 91 ≈ 32
+    assert 'width="30" height="30"' in auto  # A-Z é quadrado (D133)
     dark = _macro(28, "escuro")
     assert "<picture" not in dark and "marca/simbolo-escuro.svg" in dark
-    assert 'width="30" height="28"' in dark
+    assert 'width="28" height="28"' in dark
     small = _macro(20)
     assert "marca/simbolo-16px.svg" in small and "marca/simbolo-16px-escuro.svg" in small
-    assert "simbolo-claro" not in small and 'width="21" height="20"' in small
+    assert "simbolo-claro" not in small and 'width="20" height="20"' in small
     assert 'alt=""' in auto  # o nome vem ao lado, em texto
 
 

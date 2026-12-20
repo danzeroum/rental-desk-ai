@@ -14,7 +14,7 @@
     pontos e sem a pessoa, MARCA.md §3). `tema`: "auto" troca para a versão escura com o tema do
     sistema (<picture>); "escuro" fixa a escura (topo do operador). O nome vem ao lado, como texto. -#}
 {% macro marca(altura=30, tema="auto") -%}
-{%- set largura = (altura * 97 / 91) | round | int -%}
+{%- set largura = altura -%}  {#- símbolo A-Z quadrado (D133) -#}
 {%- set base = "marca/simbolo-16px" if altura < 28 else "marca/simbolo" -%}
 {%- set claro = base ~ ("" if altura < 28 else "-claro") ~ ".svg" -%}
 {%- set escuro = base ~ "-escuro.svg" -%}
