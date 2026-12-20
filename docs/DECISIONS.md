@@ -4111,3 +4111,40 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   `tests/integration/test_kit_fisico.py` (CLI, débito atômico sob concorrência, trava, RLS,
   avulso, pareamento e `/a/`, arquivos só para a operação e sem endereço, espelho, retenção,
   menu).
+
+## D132 · Fechamento do Ciclo 3: gitleaks pós-squash, contração "pelo" e narrativa de balcão
+
+- **Problema:** depois do squash merge do PR #81, o gitleaks da `main` voltou a acusar o
+  `COBRANCA_WEBHOOK_SECRET=` vazio do `.env.example` com o hash do commit do squash (`f7b007f`),
+  e o CI de todo PR novo ficou vermelho. O atendimento comercial dizia "passado **por o**
+  responsável comercial" quando o tenant não tem nome configurado (também em "enviada por o"). E
+  seis perguntas diretas de dono de imobiliária caíam na triagem genérica: "substitui o
+  corretor?", "funciona 24 horas?", "a mensalidade é fixa?", "a ficha A4 já está pronta?", "o
+  dossiê LGPD vem impresso ou é digital?" e "pode cobrar no cartão por aqui?".
+- **Escolha:**
+  - `.gitleaksignore`: a impressão digital do squash, no mesmo padrão do caso do PR #36
+    (`507458…`). Nenhum segredo real; o valor é vazio.
+  - Contração: o motor troca "por {responsavel}" por "pelo responsável comercial" sem nome e por
+    "por Fulano" com nome (`Contexto.por_responsavel`); vale para todo texto, presente e futuro.
+    Os textos renderizados mudaram, então `textos.VERSAO` passou a `comercial-v2`.
+  - Narrativa de balcão no catálogo (`faq_sincronizado`, antes dos itens antigos, porque a
+    primeira que casa responde): `substitui_corretor` (C02, C03, C08, C09, C10),
+    `vinte_e_quatro_horas` (C01, C08, C09), `mensalidade_fixa` (C51), `ficha_a4`
+    (`em_habilitacao`, C47) e `dossie_lgpd` (C41, `/painel/dossie-lgpd`, A4 e JSON, D120).
+  - **Ficha A4:** existe no código desde o D129 (`app/domain/divulgacao.py`), mas a C47 está como
+    "Disponível no código"; por isso a resposta diz "em implantação" e o motor ainda emenda o
+    aviso de habilitação. Não diz "em especificação", que seria falso.
+  - **Mensalidade fixa:** o modelo de cobrança não tinha lastro no repositório. Veio do
+    proprietário do produto neste PR; entrou como **C51 "Compromisso comercial"** (como a C44),
+    para o portão anti-vaporware continuar valendo. O item `mensalidade_fixa` tem
+    `segue_politica_preco: true`: vence o tema de preço e emenda a política configurada (valor,
+    tabela ou passagem ao responsável). Nenhum valor fixo no código.
+  - **Cartão:** tema novo `PAGAMENTO_CARTAO` (`DMN-C06`, prioritário sobre o fechamento, sem
+    pergunta de triagem): "nunca digitando cartão no chat; só pelo link oficial enviado na
+    conversa". Cobrar o hóspede no cartão continua `DMN-C01` (`fechar_e_cobrar`).
+  - "Substitui o atendimento humano?" pergunta sobre o produto: com "substitu…" na mensagem, o
+    `DMN-C08` de pedido de humano não dispara (sem Takeover por engano).
+- **Alternativas:** responder "mensalidade fixa" com texto em `textos.py` (descartada: escaparia do
+  vínculo com `CAPACIDADES.md`); criar um tema fixo para a ficha (descartada: a maturidade mora no
+  catálogo); reescrever o histórico para sumir com o falso positivo (proibido).
+

@@ -12,3 +12,5 @@ e83e71e39186880f56eb938248ced31e1661f435:tests/unit/test_google_calendar.py:gene
 507458505172cffe081f956e8ec0c1858129407d:tests/unit/test_google_calendar.py:generic-api-key:18
 # Variável vazia (COBRANCA_WEBHOOK_SECRET=) seguida de COBRANCA_VALIDADE_HORAS=72: mesma leitura da linha seguinte.
 a66c285a720a60ee15c4e87e07e85574baebb7cf:.env.example:generic-api-key:116
+# O mesmo COBRANCA_WEBHOOK_SECRET= vazio, no commit do squash merge do #81 em main (o hash mudou no merge).
+f7b007f5d76937181336be6dabf0f7293cc63848:.env.example:generic-api-key:116

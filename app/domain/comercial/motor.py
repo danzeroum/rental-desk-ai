@@ -76,11 +76,13 @@ SEM_PERGUNTA: Final = frozenset(
         Tema.ENGENHARIA_SOCIAL,
         Tema.INJECAO,
         Tema.CARTAO,
+        Tema.PAGAMENTO_CARTAO,
     }
 )
 PRIORITARIOS: Final = frozenset(
     {
         Tema.CARTAO,
+        Tema.PAGAMENTO_CARTAO,
         Tema.COMPRADOR_FINAL,
         Tema.PEDE_HUMANO,
         Tema.PERGUNTA_ROBO,
@@ -110,6 +112,12 @@ class Contexto:
     def responsavel(self) -> str:
         nome = (self.responsavel_nome or "").strip()
         return nome or textos.RESPONSAVEL_PADRAO
+
+    @property
+    def por_responsavel(self) -> str:
+        """Com nome, "por Fulano"; sem nome, "pelo responsável comercial"."""
+        nome = (self.responsavel_nome or "").strip()
+        return f"por {nome}" if nome else textos.POR_RESPONSAVEL_PADRAO
 
     @property
     def fora_horario(self) -> bool:
@@ -181,6 +189,7 @@ def _preencher(texto: str, ctx: Contexto) -> str:
     texto = texto.replace("{aviso_frete}", ctx.catalogo.kit_fisico_politica.aviso_frete)
     if ctx.vitrine_url:
         texto = texto.replace("{vitrine}", ctx.vitrine_url.rstrip("/"))
+    texto = texto.replace("por {responsavel}", ctx.por_responsavel)
     return texto.replace("{responsavel}", ctx.responsavel)
 
 
@@ -232,6 +241,9 @@ def _do_catalogo(classe: Classificacao, ctx: Contexto) -> _Base:
     texto = item.resposta + _evidencia(item.evidencia, ctx)
     if item.maturidade is Maturidade.EM_HABILITACAO:
         texto = f"{texto} {textos.EM_HABILITACAO}"
+    if isinstance(item, Faq) and item.segue_politica_preco:
+        preco = _preco(ctx)
+        return replace(preco, texto=f"{texto} {preco.texto}", capacidades=item.capacidade_ids)
     if isinstance(item, Faq):
         evento = Evento.PASSAGEM if item.pede_test_drive else Evento.DUVIDA
         return _Base(
@@ -255,6 +267,7 @@ _FIXOS: Final = {
     Tema.CONCORRENCIA: _Base(textos.CONCORRENCIA, Evento.DUVIDA),
     Tema.URL_RECEBIDA: _Base(textos.CONCORRENCIA, Evento.FORA_ESCOPO),
     Tema.CARTAO: _Base(textos.CARTAO, Evento.FORA_ESCOPO),
+    Tema.PAGAMENTO_CARTAO: _Base(textos.PAGAMENTO_CARTAO, Evento.DUVIDA),
     Tema.FRETE: _Base(textos.FRETE, Evento.DUVIDA),
     Tema.DUVIDA: _Base(textos.DUVIDA, Evento.DUVIDA, capacidades=textos.DUVIDA_IDS),
 }

@@ -223,7 +223,7 @@ def test_conjunto_tem_cobertura_minima() -> None:
     temas = {c.tema for c in TODOS}
     exigidos = {
         "vaporware", "preco", "fundador", "garantia", "faq", "engenharia_social", "concorrencia",
-        "dmn_c08", "dmn_c07", "fechamento", "correios", "contraproposta", "kit",
+        "dmn_c08", "dmn_c07", "fechamento", "correios", "contraproposta", "kit", "balcao",
     }  # fmt: skip
     assert len(TODOS) >= 35
     assert exigidos <= temas, exigidos - temas

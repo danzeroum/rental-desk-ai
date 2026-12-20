@@ -153,6 +153,9 @@ class NaoFazemos(ComGatilhos):
 
 class Faq(ComGatilhos):
     pede_test_drive: bool = False
+    segue_politica_preco: bool = False
+    """Responde e emenda a política de preço (valor configurado ou passagem ao responsável).
+    Vence o tema de preço quando os dois casam ("a mensalidade é fixa?")."""
 
     @field_validator("capacidade_ids")
     @classmethod
@@ -248,6 +251,9 @@ class Catalogo(Estrito):
 
     def ids_citados(self) -> frozenset[str]:
         return frozenset(cap for g in self.itens() for cap in g.capacidade_ids)
+
+    def faq_com_preco(self) -> tuple[Faq, ...]:
+        return tuple(f for f in self.faq_sincronizado if f.segue_politica_preco)
 
     def itens(self) -> tuple[ComCapacidades, ...]:
         """Todo item que cita capacidades (com a maturidade declarada)."""

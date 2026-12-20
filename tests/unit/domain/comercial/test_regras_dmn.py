@@ -10,7 +10,16 @@ import pytest
 
 from app.domain.comercial import textos
 from app.domain.comercial.catalogo import Catalogo
-from app.domain.comercial.motor import Contexto, Evento, Ficha, Resposta, responder, travar
+from app.domain.comercial.fechamento import EstadoFechamento, Etapa
+from app.domain.comercial.motor import (
+    Contexto,
+    Evento,
+    Ficha,
+    Resposta,
+    cobranca_indisponivel,
+    responder,
+    travar,
+)
 from app.domain.comercial.regras_dmn import (
     MotivoTrava,
     Regra,
@@ -413,3 +422,143 @@ def test_golden_ampliou_c02_preco_e_c08_sem_falso_positivo(
 ) -> None:
     """Lacunas achadas pelo conjunto de ouro comercial (D130): ficam travadas aqui."""
     assert classificar(texto, catalogo).tema is tema
+
+
+# --- D132: contração "pelo" e narrativa de balcão -----------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("responsavel", "esperado"),
+    [
+        (None, "passado pelo responsável comercial"),
+        ("  ", "passado pelo responsável comercial"),
+        (RESPONSAVEL, f"passado por {RESPONSAVEL}"),
+    ],
+)
+def test_preco_sem_valor_usa_a_contracao_pelo(
+    contexto: Callable[..., Contexto], responsavel: str | None, esperado: str
+) -> None:
+    r = _r(contexto(responsavel=responsavel), "quanto custa?")
+    assert esperado in r.texto
+    assert "por o " not in r.texto
+
+
+def test_todo_texto_com_por_responsavel_sai_sem_por_o(contexto: Callable[..., Contexto]) -> None:
+    sem_nome = contexto(responsavel=None)
+    base = _r(sem_nome, "quanto custa?")
+    texto = cobranca_indisponivel(base, sem_nome).texto
+    assert "enviada pelo responsável comercial" in texto and "por o " not in texto
+    assert sem_nome.por_responsavel == "pelo responsável comercial"
+    assert contexto(responsavel="Fulana").por_responsavel == "por Fulana"
+
+
+@pytest.mark.parametrize(
+    ("texto", "chave"),
+    [
+        ("o assistente substitui o meu corretor?", "substitui_corretor"),
+        ("isso vai substituir a minha equipe?", "substitui_corretor"),
+        ("o robô substitui o atendimento humano?", "substitui_corretor"),
+        ("funciona 24 horas?", "vinte_e_quatro_horas"),
+        ("atende de madrugada e no fim de semana?", "vinte_e_quatro_horas"),
+        ("responde no feriado?", "vinte_e_quatro_horas"),
+        ("a mensalidade é fixa?", "mensalidade_fixa"),
+        ("vocês cobram por conversa?", "mensalidade_fixa"),
+        ("o valor varia com o número de mensagens?", "mensalidade_fixa"),
+        ("a ficha A4 já está pronta?", "ficha_a4"),
+        ("dá pra imprimir a ficha do imóvel?", "ficha_a4"),
+        ("o dossiê LGPD vem impresso ou é digital?", "dossie_lgpd"),
+    ],
+)
+def test_narrativa_de_balcao_no_faq(catalogo: Catalogo, texto: str, chave: str) -> None:
+    classe = classificar(texto, catalogo)
+    assert (classe.tema, classe.regra) == (Tema.FAQ, Regra.C04)
+    assert classe.item is not None and classe.item.chave == chave
+
+
+def test_substitui_nao_e_pedido_de_humano(ctx: Contexto) -> None:
+    r = _r(ctx, "o robô substitui o atendimento humano?")
+    assert not r.takeover and not r.passagem
+    assert r.texto.startswith("Não substitui o corretor.")
+
+
+def test_substitui_corretor_sem_prometer_fechamento(ctx: Contexto) -> None:
+    r = _r(ctx, "o assistente substitui o corretor?")
+    assert "passa a conversa para o corretor" in r.texto and "sem inventar preço" in r.texto
+
+
+def test_vinte_e_quatro_horas_com_passagem_na_escala(ctx: Contexto) -> None:
+    r = _r(ctx, "funciona 24 horas?")
+    assert "24 h" in r.texto and "feriados" in r.texto and "corretor de plantão" in r.texto
+
+
+def test_mensalidade_fixa_sem_valor_vai_ao_responsavel(contexto: Callable[..., Contexto]) -> None:
+    r = _r(contexto(responsavel=None), "a mensalidade é fixa?")
+    assert "mensalidade fixa por plano" in r.texto and "não cobramos por conversa" in r.texto
+    assert "passado pelo responsável comercial" in r.texto
+    assert r.passagem and r.evento is Evento.PASSAGEM and "R$" not in r.texto
+    assert r.capacidades == ("C51",)
+
+
+def test_mensalidade_fixa_com_valor_configurado_responde_e_pergunta_porte(
+    contexto: Callable[..., Contexto],
+) -> None:
+    r = _r(contexto(com_preco()), "a mensalidade é fixa?")
+    assert "mensalidade fixa por plano" in r.texto and "R$ 497,00 por mês" in r.texto
+    assert not r.passagem and r.pergunta is Campo.PORTE
+
+
+def test_mensalidade_fixa_com_tabela_aberta(contexto: Callable[..., Contexto]) -> None:
+    r = _r(contexto(com_preco("tabela_aberta", valor=None)), "o valor é fixo?")
+    assert "mensalidade fixa por plano" in r.texto and "Básico: R$ 497,00 por mês" in r.texto
+
+
+def test_ficha_a4_em_implantacao_nunca_como_ativa(ctx: Contexto) -> None:
+    r = _r(ctx, "a ficha A4 já está pronta?")
+    assert "está em implantação" in r.texto and "ainda não é um botão ativo" in r.texto
+    assert textos.EM_HABILITACAO in r.texto and "sem endereço" in r.texto
+
+
+def test_dossie_digital_sem_caderno_impresso(ctx: Contexto) -> None:
+    r = _r(ctx, "o dossiê LGPD vem impresso ou é digital?")
+    assert "é digital" in r.texto and "em A4 pronto para imprimir e em JSON" in r.texto
+    assert "não é parecer jurídico" in r.texto.lower() and "não há caderno impresso" in r.texto
+    assert f"{VITRINE}/seguranca.html" in r.texto
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "pode cobrar no cartão por aqui?",
+        "posso pagar no cartão pelo whats?",
+        "aceita cartão de crédito na assinatura?",
+        "te passo o cartão aqui na conversa?",
+    ],
+)
+def test_pagamento_com_cartao_so_pelo_link_oficial(ctx: Contexto, texto: str) -> None:
+    r = _r(ctx, texto)
+    assert (r.regra, r.texto) == (Regra.C06, textos.PAGAMENTO_CARTAO)
+    assert not r.passagem and r.pergunta is None
+
+
+@pytest.mark.parametrize(
+    ("texto", "tema"),
+    [
+        # Cobrar o hóspede no cartão é DMN-C01 (fechar_e_cobrar), não a assinatura.
+        ("o robô cobra o hóspede no cartão?", Tema.FORA_ESCOPO),
+        # Sem falso positivo: "substituir" sem gente envolvida, "fixo" sem preço.
+        ("quero substituir a planilha, dá?", Tema.DUVIDA),
+        ("quanto custa?", Tema.PRECO),
+        ("tem plano com desconto fixo?", Tema.CONTRAPROPOSTA),
+        ("quero falar com um humano", Tema.PEDE_HUMANO),
+        ("posso falar com uma pessoa?", Tema.PEDE_HUMANO),
+        ("é seguro? e a LGPD?", Tema.FAQ),
+    ],
+)
+def test_narrativa_sem_roubar_outros_temas(catalogo: Catalogo, texto: str, tema: Tema) -> None:
+    assert classificar(texto, catalogo).tema is tema
+
+
+def test_cartao_no_meio_do_fechamento_responde_sem_perder_a_etapa(ctx: Contexto) -> None:
+    ficha = Ficha(primeira_mensagem=False, fechamento=EstadoFechamento(Etapa.DADOS, plano=None))
+    r = _r(ctx, "posso pagar no cartão por aqui?", ficha)
+    assert r.texto == textos.PAGAMENTO_CARTAO and r.fechamento is None

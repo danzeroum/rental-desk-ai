@@ -6,6 +6,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Narrativa de balcão no atendimento comercial (D132): "substitui o corretor?", "funciona 24
+  horas?", "a mensalidade é fixa?" (C51), "a ficha A4 já está pronta?" (em implantação), "o
+  dossiê vem impresso ou é digital?" e "pode cobrar no cartão por aqui?" (só o link oficial).
 - Kit Físico em lote (D131): CLI `ativar-plano`, migração 0032 (`kit_fisico_orders`,
   `kit_adesivos`, `tenant.plano_tier`) e **Painel → Meu Kit Físico**.
   - Seleção só de imóveis aprovados, com débito atômico da cota e trava do rascunho na
@@ -89,6 +92,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   e `make demo-link`. Os links antigos vencem na migração 0026, sem apagar dados.
 
 ### Corrigido
+- Atendimento comercial sem nome configurado dizia "passado por o responsável comercial";
+  agora "pelo" (D132).
+- CI da `main` vermelho no gitleaks depois do squash do PR #81 (falso positivo do
+  `COBRANCA_WEBHOOK_SECRET=` vazio registrado no `.gitleaksignore`, D132).
 - `make test-restore` (D121): o RPO observado lê o carimbo do nome do backup no fuso do
   contêiner `backup` (`America/Sao_Paulo`, ajustável por `BACKUP_TZ`), e não mais no fuso do
   host. No host em UTC, ele saía 180 min maior.
