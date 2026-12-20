@@ -51,7 +51,8 @@ async def test_broker_sees_only_attendance(panel: PanelClient, team: Team) -> No
     panel.login(team.corretor_email)
     page = panel.get("/painel/passagens").text
     assert _itens(_lateral(page)) == [
-        "Passagens", "Agenda de visitas", "Datas e calendários", "Meus avisos", "Ajuda",
+        "Passagens", "Agenda de visitas", "Datas e calendários", "Divulgar imóveis",
+        "Meus avisos", "Ajuda",
     ]  # fmt: skip
     assert "Catálogo" not in _lateral(page) and "Planilha" not in page.split("<main")[0]
     inferior = _inferior(page)

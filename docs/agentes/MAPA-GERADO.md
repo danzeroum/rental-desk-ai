@@ -114,6 +114,7 @@
 | `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
 | `app/domain/decision_ledger.py` | Livro de decisões (D123): uma linha por turno respondido, só com categorias e números. |
 | `app/domain/demo_summary.py` | Resumo executivo de um link de test-drive (D119). Puro: fatos estruturados entram, um |
+| `app/domain/divulgacao.py` | Central "Divulgar este imóvel" (DMN-05, D128): textos prontos e dados da placa e da ficha A4. |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
 | `app/domain/filters.py` | Edição dos filtros dita pelo cliente (D080). Puro, sem I/O. |
 | `app/domain/guest_templates.py` | Modelos de mensagem ao cliente que a equipe envia pelo app (D098). |
@@ -239,6 +240,7 @@
 | `app/web/routes_conversa.py` | Chat embutido do painel (D100): ler e responder o cliente pelo navegador, em tempo real. |
 | `app/web/routes_data.py` | Planilha (RF14, RF15) e datas das casas (RF13, RF16) no painel. |
 | `app/web/routes_demo.py` | Test-drive por link (D106): o visitante conversa com o assistente de uma imobiliária real. |
+| `app/web/routes_divulgacao.py` | Central "Divulgar este imóvel" no painel (D128, P-05/P-06): kit por imóvel aprovado, placa A4 |
 | `app/web/routes_dossier.py` | Dossiê LGPD & Governança (D120): HTML imprimível (A4) e JSON auditável. |
 | `app/web/routes_onboarding.py` | Assistente de implantação (RF28) e simulador de conversa no painel. |
 | `app/web/routes_operator.py` | Painel do operador (RF23): saúde de cada imobiliária. |
@@ -273,6 +275,7 @@
 | `app/workers/decision_ledger.py` | Gravação e expurgo do livro de decisões (D123). |
 | `app/workers/demo_purge.py` | Limpeza diária das imobiliárias de demonstração (`is_demo`), sem tocar no test-drive. |
 | `app/workers/demo_summary.py` | Fatos do resumo executivo de um link de test-drive (D119), lidos numa sessão da imobiliária. |
+| `app/workers/divulgacao.py` | Leitura da Central "Divulgar este imóvel" no painel (D128, DMN-05). |
 | `app/workers/engine.py` | Motor de uma volta da conversa (SPEC, seção 3, passos 5 a 10), sem banco. |
 | `app/workers/handoff_views.py` | Leituras de passagem usadas pelo painel e pelo app móvel (D098, D100), na mesma conta. |
 | `app/workers/handoffs.py` | Passagem ao corretor: aviso, assumir, escalonamento, pausa e desfecho (RF10-RF12, RF17, RF19). |
@@ -412,6 +415,9 @@
 | GET | `/painel/equipe` | `app/web/routes_settings.py:team_page` |
 | GET | `/painel/escolher` | `app/web/routes_panel.py:choose_page` |
 | POST | `/painel/escolher` | `app/web/routes_panel.py:choose` |
+| GET | `/painel/imoveis` | `app/web/routes_divulgacao.py:kit_list` |
+| GET | `/painel/imoveis/{ref}/ficha` | `app/web/routes_divulgacao.py:ficha` |
+| GET | `/painel/imoveis/{ref}/placa` | `app/web/routes_divulgacao.py:placa` |
 | GET | `/painel/implantacao` | `app/web/routes_onboarding.py:onboarding_page` |
 | POST | `/painel/membros` | `app/web/routes_settings.py:invite_member` |
 | GET | `/painel/membros/{user_id}/plantao` | `app/web/routes_settings.py:duty_page` |
@@ -564,6 +570,7 @@
 | `tests/unit/test_config.py` | — |
 | `tests/unit/test_crypto.py` | — |
 | `tests/unit/test_db_url.py` | — |
+| `tests/unit/test_divulgacao.py` | DMN-05 (D128): textos de divulgação, placa e ficha, a partir só do cadastro aprovado. |
 | `tests/unit/test_entrada_nul.py` | Bug achado pela bateria do piloto: byte nulo (`\x00`) no texto virava erro 500 (o Postgres |
 | `tests/unit/test_factories_slug.py` | O slug de teste não pode carregar dígitos: ele vai no link do aviso de privacidade da 1ª |
 | `tests/unit/test_fcm_push.py` | FCM HTTP v1 (D099): OAuth2 da conta de serviço, cache do token, payload sem PII, aparelho |
@@ -649,6 +656,7 @@
 | `tests/integration/test_delivery_status.py` | Status de entrega (enviada, entregue, lida, falhou) gravado na mensagem e na trilha imutável. |
 | `tests/integration/test_demo.py` | Modo demonstração (RF25): criar, renovar e ligar o número de teste. |
 | `tests/integration/test_demo_summary.py` | Resumo executivo do test-drive (D119), portões 4 a 6: precisão contra as tabelas, link sem |
+| `tests/integration/test_divulgacao_painel.py` | Central "Divulgar este imóvel" no painel (D128, DMN-05), contra o banco real. |
 | `tests/integration/test_fluxo.py` | Página pública /fluxo (D094, D095): os processos em níveis (BPMN e DMN) explicados para quem |
 | `tests/integration/test_handoffs.py` | Passagem ao corretor (M6): aviso, rodízio, escalonamento, assumir, desfecho e pausa. |
 | `tests/integration/test_import_service.py` | Importação e aprovação no banco (M2): rascunho, aprovação registrada, bloqueios. |

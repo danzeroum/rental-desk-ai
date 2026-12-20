@@ -1,0 +1,41 @@
+{#- Ficha Oficial A4 (D128): 1 folha, atributos aprovados, QR `?src=pdf`. Sem rua/número/CEP. -#}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ficha · {{ f.ref }} · {{ f.agency }}</title>
+<link rel="stylesheet" href="{{ static_url('divulgacao/impressos.css') }}">
+</head>
+<body class="impresso">
+<p class="impresso-barra nao-imprimir"><a href="/painel/imoveis">Voltar</a> · Use “Imprimir” do navegador (A4, retrato) ou salve em PDF.</p>
+<main class="folha ficha">
+  <header class="ficha-topo">
+    <div>
+      <p class="ficha-loja">{{ f.agency }}{% if f.creci %} · CRECI {{ f.creci }}{% endif %}</p>
+      <p class="ficha-ref">REF. {{ f.ref }} · gerada em {{ gerada }}</p>
+    </div>
+    <p class="ficha-aviso">{{ f.notice }}</p>
+  </header>
+  <h1>{{ f.title }}</h1>
+  <figure class="ficha-foto{% if not f.image %} ficha-foto-vazia{% endif %}">
+    {% if f.image %}<img src="{{ f.image }}" alt="Foto do imóvel {{ f.ref }}" width="1200" height="800" referrerpolicy="no-referrer">
+    {% else %}<span aria-hidden="true">Fotos no atendimento pelo WhatsApp</span>{% endif %}
+  </figure>
+  <table class="ficha-tabela">
+    <tbody>
+    {% for label, value in f.rows %}<tr><th scope="row">{{ label }}</th><td>{{ value }}</td></tr>{% endfor %}
+    {% if f.amenities %}<tr><th scope="row">Atributos</th><td>{{ f.amenities | join(' · ') }}</td></tr>{% endif %}
+    </tbody>
+  </table>
+  <footer class="ficha-rodape">
+    <div class="ficha-qr" role="img" aria-label="QR Code do imóvel {{ f.ref }}">{{ qr | safe }}</div>
+    <div>
+      <p class="ficha-chamada">{{ f.footer }}</p>
+      <p class="ficha-legal">{{ f.legal }}</p>
+    </div>
+  </footer>
+</main>
+</body>
+</html>

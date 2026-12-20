@@ -45,6 +45,7 @@
     {{ item("passagens", "/painel/passagens", "Passagens", nav.passagens_abertas if nav else 0) }}
     {{ item("agenda", "/painel/agenda", "Agenda de visitas") }}
     {{ item("datas", "/painel/bloqueios", "Datas e calendários", tipo="alerta" if nav and nav.datas_alerta else "") }}
+    {{ item("divulgar", "/painel/imoveis", "Divulgar imóveis") }}
     {% if gestor %}
       {{ item("simulador", "/painel/simulador", "Simulador") }}
       <p class="grupo">Catálogo</p>

@@ -1,0 +1,26 @@
+{#- Placa A4 (D128): alto contraste, sem foto, 1 folha. Só bairro, nunca rua/número/CEP (D101). -#}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Placa · {{ p.ref }} · {{ p.agency }}</title>
+<link rel="stylesheet" href="{{ static_url('divulgacao/impressos.css') }}">
+</head>
+<body class="impresso">
+<p class="impresso-barra nao-imprimir"><a href="/painel/imoveis">Voltar</a> · Use “Imprimir” do navegador (A4, retrato, sem margens extras) ou salve em PDF.</p>
+<main class="folha placa">
+  <header class="placa-topo">
+    <p class="placa-loja">{{ p.agency }}{% if p.creci %} · CRECI {{ p.creci }}{% endif %}</p>
+    <p class="placa-plantao">{{ p.header }}</p>
+  </header>
+  <p class="placa-negocio">{{ p.deal }}</p>
+  <p class="placa-ref">REF. {{ p.ref }}</p>
+  <p class="placa-tipo">{{ p.type_label }}{% if p.typology %} · {{ p.typology }}{% endif %}</p>
+  {% if p.neighborhood %}<p class="placa-bairro">{{ p.neighborhood }}</p>{% endif %}
+  <div class="placa-qr" role="img" aria-label="QR Code do imóvel {{ p.ref }}">{{ qr | safe }}</div>
+  <p class="placa-rodape">{{ p.footer }}</p>
+</main>
+</body>
+</html>
