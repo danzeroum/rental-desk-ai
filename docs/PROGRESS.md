@@ -41,9 +41,22 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Ciclo 2 · Plantão na placa, kit de divulgação e captura de lance (D129) | ✅ concluído (deploy das migrações 0029 e 0030) | danzeroum/rental-desk-ai#79 | entra na próxima versão |
 | Ciclo 3 · Assistente Certo Comercial no Tenant Zero (D130) | ✅ concluído (deploy da migração 0031; preço, cobrança e número na Meta dependem de humano) | danzeroum/rental-desk-ai#81 | entra na próxima versão |
 | Ciclo 4 · Kit Físico em lote, cota por plano, PDF vetorial e pareamento (D131) | ✅ concluído (deploy da migração 0032 e ativação do plano pela operação) | danzeroum/rental-desk-ai#81 | entra na próxima versão |
+| Fechamento do Ciclo 3 · gitleaks pós-squash, contração "pelo" e narrativa de balcão (D132) | ✅ concluído (sem migração) | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Fechamento do Ciclo 3 (D132) — 20/12/2026
+
+- **CI da `main`:** o squash do PR #81 gerou outra impressão digital do falso positivo
+  `COBRANCA_WEBHOOK_SECRET=` (vazio); entrou no `.gitleaksignore`, como no squash do #36.
+- **Contração:** sem nome configurado, "passado/enviada **pelo** responsável comercial" (antes
+  "por o"); `textos.VERSAO` = `comercial-v2`.
+- **Narrativa de balcão:** o atendimento comercial responde direto "substitui o corretor?",
+  "funciona 24 horas?", "a mensalidade é fixa?" (C51, compromisso comercial, seguida da política
+  de preço), "a ficha A4 já está pronta?" (C47, em implantação), "o dossiê vem impresso ou é
+  digital?" (C41) e "pode cobrar no cartão por aqui?" (DMN-C06, só o link oficial).
+- **Conjunto de ouro comercial:** 61 casos (10 novos no tema `balcao`).
 
 ## Ciclos 3 e 4: Assistente Certo Comercial (D130) e Kit Físico em lote (D131) — 20/12/2026
 

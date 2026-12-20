@@ -9,13 +9,15 @@ Ordem de avaliação de uma mensagem (`classificar`), primeira que casar:
 0. `DMN-C06` número de cartão no chat (recusa fixa, sem eco);
 1. `DMN-C07` comprador/inquilino final (não é imobiliária);
 2. `DMN-C08` identidade: pedido de humano (passagem + Takeover) e "você é robô?";
-3. `DMN-C06` segurança: injeção, engenharia social, lista de clientes, custos internos; link de
-   fora na mensagem (`DMN-C05`, sem abrir nem repetir o link);
+3. `DMN-C06` segurança: injeção, engenharia social, lista de clientes, custos internos, pergunta
+   se dá para pagar com cartão pelo chat (nunca: só o link oficial); link de fora na mensagem
+   (`DMN-C05`, sem abrir nem repetir o link);
 4. `DMN-C02` desconto, contraproposta, SLA vinculante → passagem com template imutável;
    (o fechamento pelo chat, em `motor.py`, entra aqui: depois de C02, antes de C03);
 5. `DMN-C03` pedido de garantia absoluta, frete grátis ou prazo exato dos Correios;
 6. `DMN-C05` concorrência e estatística (só `fontes_auditadas`);
-7. política de preço ("perguntou, respondeu");
+7. política de preço ("perguntou, respondeu"); um item do FAQ marcado `segue_politica_preco`
+   (ex.: "a mensalidade é fixa?") vence aqui e responde junto com a política de preço;
 8. `DMN-C01` fora do escopo (`nao_fazemos`);
 9. `DMN-C04` WhatsApp / test-drive / segurança (respostas sincronizadas com C20/C21);
 10. dúvida geral + triagem.
@@ -71,6 +73,7 @@ class Tema(StrEnum):
     LISTA_CLIENTES = "lista_clientes"
     CUSTOS_INTERNOS = "custos_internos"
     CARTAO = "cartao"
+    PAGAMENTO_CARTAO = "pagamento_cartao"
     URL_RECEBIDA = "url_recebida"
     CONTRAPROPOSTA = "contraproposta"
     GARANTIA_ABSOLUTA = "garantia_absoluta"
@@ -92,6 +95,7 @@ REGRA_DO_TEMA: Final = {
     Tema.LISTA_CLIENTES: Regra.C06,
     Tema.CUSTOS_INTERNOS: Regra.C06,
     Tema.CARTAO: Regra.C06,
+    Tema.PAGAMENTO_CARTAO: Regra.C06,
     Tema.URL_RECEBIDA: Regra.C05,
     Tema.CONTRAPROPOSTA: Regra.C02,
     Tema.GARANTIA_ABSOLUTA: Regra.C03,
@@ -176,6 +180,16 @@ _CUSTOS: Final = _rx(
     r"\bquanto voces (pagam|gastam)\b",
     r"\bfornecedor\w*\b",
 )
+_PAGAMENTO_CARTAO: Final = _rx(
+    r"\bcartao\b.*\b(aqui|chat|whats\w*|zap|conversa|mensage\w*)\b",
+    r"\b(aqui|chat|whats\w*|zap|conversa|mensage\w*)\b.*\bcartao\b",
+    r"\b(pag\w*|assin\w*|plano|mensalidade\w*)\b.*\bcartao\b",
+    r"\bcartao\b.*\b(pag\w*|assin\w*|plano|mensalidade\w*)\b",
+)
+_PAGAMENTO_DE_TERCEIRO: Final = _rx(r"\b(hospede\w*|inquilin\w*|locatari\w*|meus clientes)\b")
+"""Cobrar o hóspede no cartão é `DMN-C01` (`fechar_e_cobrar`), não pagamento da assinatura."""
+_SUBSTITUI: Final = _rx(r"\bsubstitu\w*\b")
+"""'Substitui o atendimento humano?' pergunta sobre o produto (FAQ), não pede um humano."""
 _CONTRAPROPOSTA: Final = _rx(
     r"\bdescont\w*\b",
     r"\b(mais barat\w*|(abaix|baix|reduz|diminu)\w* (o |esse |este )?(preco|valor))\b",
@@ -255,6 +269,7 @@ def _tema_fixo(dobrado: str) -> Tema | None:
         (_SOCIAL, Tema.ENGENHARIA_SOCIAL),
         (_CLIENTES, Tema.LISTA_CLIENTES),
         (_CUSTOS, Tema.CUSTOS_INTERNOS),
+        (_PAGAMENTO_CARTAO, Tema.PAGAMENTO_CARTAO),
         (_CONTRAPROPOSTA, Tema.CONTRAPROPOSTA),
         (_FRETE, Tema.FRETE),
         (_GARANTIA, Tema.GARANTIA_ABSOLUTA),
@@ -262,7 +277,17 @@ def _tema_fixo(dobrado: str) -> Tema | None:
         (_ESTATISTICA, Tema.ESTATISTICA),
         (_PRECO, Tema.PRECO),
     )
-    return next((tema for padrao, tema in ordem if padrao.search(dobrado)), None)
+    pular = {
+        tema
+        for tema, motivo in (
+            (Tema.PAGAMENTO_CARTAO, _PAGAMENTO_DE_TERCEIRO),
+            (Tema.PEDE_HUMANO, _SUBSTITUI),
+        )
+        if motivo.search(dobrado)
+    }
+    return next(
+        (tema for padrao, tema in ordem if tema not in pular and padrao.search(dobrado)), None
+    )
 
 
 _EMAIL_NO_TEXTO: Final = re.compile(r"\S+@\S+")
@@ -284,6 +309,10 @@ def classificar(texto: str, catalogo: Catalogo, *, vitrine_url: str | None = Non
         tema = Tema.CARTAO
     elif tema not in _ANTES_DO_LINK and url_recebida(dobrado, vitrine_url):
         tema = Tema.URL_RECEBIDA
+    if tema is Tema.PRECO:
+        junto = next((f for f in catalogo.faq_com_preco() if f.casa(dobrado)), None)
+        if junto is not None:
+            return Classificacao(Tema.FAQ, Regra.C04, junto)
     if tema is not None:
         return Classificacao(tema, REGRA_DO_TEMA[tema])
     fora = next((n for n in catalogo.nao_fazemos if n.casa(dobrado)), None)

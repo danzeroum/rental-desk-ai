@@ -55,14 +55,18 @@ C05, política de preço, C01 e C04.
 
 - **C07:** comprador final sai sem ficha.
 - **C08:** "você é robô?" admite, oferece pessoa e segue; pedido de humano vira Takeover,
-  respeitando a DMN-03.
+  respeitando a DMN-03. "Substitui o atendimento humano?" é pergunta sobre o produto, não pedido
+  de humano (D132).
 - **C06:** engenharia social, injeção, lista de clientes, custos internos e número de cartão são
-  recusados sem eco.
+  recusados sem eco; "dá para pagar no cartão por aqui?" ouve que o pagamento é só pelo link
+  oficial enviado na conversa (D132).
 - **C02:** contraproposta, desconto, SLA e multa vão ao responsável sem repetir o valor.
 - **C03:** garantias absolutas, frete grátis e prazo dos Correios nunca são prometidos.
 - **C05:** link de concorrente não é aberto.
 - **C01 e C04:** o que não existe responde como fora do escopo; a FAQ vem sincronizada com as
-  capacidades e a maturidade de cada uma.
+  capacidades e a maturidade de cada uma. A narrativa de balcão (D132) responde direto: não
+  substitui o corretor, atende 24 h com passagem na escala da imobiliária, mensalidade fixa por
+  plano (seguida da política de preço), Ficha Oficial A4 em implantação e dossiê LGPD digital.
 
 A trava de saída vale para todo texto: termo proibido, link fora da vitrine, URL interna de
 auditoria, percentual não auditado ou capacidade fora do catálogo viram texto fixo seguro e

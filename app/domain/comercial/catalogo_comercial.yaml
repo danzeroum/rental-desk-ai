@@ -12,7 +12,7 @@
 # (VITRINE_PUBLIC_URL do ambiente). Nada de nome pessoal, telefone, domínio real, CNPJ ou nome de
 # imobiliária aqui. Valores em centavos (inteiro).
 
-versao: "2026-12-22.1"
+versao: "2026-12-22.2"
 
 politica_preco:
   # qualificar_primeiro (padrão): "perguntou, respondeu" com o valor de entrada + 1 pergunta
@@ -106,6 +106,35 @@ nao_fazemos:
     capacidade_ids: [C01]
 
 faq_sincronizado:
+  # Narrativa de balcão (D132): as perguntas diretas de dono de imobiliária vêm primeiro, porque
+  # "dossiê LGPD" precisa vencer `seguranca` e "ficha A4 impressa" precisa vencer `kit_fisico`.
+  - chave: substitui_corretor
+    maturidade: ativo_agora
+    gatilhos: ['\bsubstitu\w*\b.*\b(corretor\w*|equipe|atendente\w*|atendimento|humano\w*|pessoa\w*|funcionari\w*|gente)\b', '\b(corretor\w*|equipe|atendente\w*|atendimento|humano\w*|pessoa\w*|funcionari\w*)\b.*\bsubstitu\w*\b']
+    resposta: "Não substitui o corretor. O assistente faz o plantão e a triagem no WhatsApp, responde só com o catálogo aprovado, sem inventar preço nem condição, e passa a conversa para o corretor com o resumo do pedido pronto, para ele fechar o negócio."
+    capacidade_ids: [C02, C03, C08, C09, C10]
+  - chave: vinte_e_quatro_horas
+    maturidade: ativo_agora
+    gatilhos: ['\b24\s?(h|hs|horas)\b', '\b(dia e noite|o tempo todo|madrugada|fins? de semana|feriados?|de noite|a noite|fora do horario)\b']
+    resposta: "Sim. O assistente atende 24 h, inclusive à noite, nos fins de semana e nos feriados, sempre só com o catálogo aprovado. Quando o cliente precisa de alguém da equipe, a conversa vai para o corretor de plantão, na escala e no horário de atendimento que a própria imobiliária configura."
+    capacidade_ids: [C01, C08, C09]
+  - chave: mensalidade_fixa
+    maturidade: ativo_agora
+    gatilhos: ['\b(mensalidade\w*|valor|preco|plano|cobranca)\b.*\b(fix[ao]s?|variavel|varia)\b', '\bfix[ao]s?\b.*\b(mensalidade\w*|valor|preco|plano)\b', '\b(cobr\w*|pag\w*|custa)\b.*\bpor (conversa|mensage\w*|atendimento|contato|lead|curioso)s?\b', '\bpor (conversa|mensage\w*|atendimento|contato|lead|curioso)s?\b.*\b(cobr\w*|pag\w*|custa|preco|valor)\b']
+    resposta: "O Assistente Certo é cobrado por mensalidade fixa por plano: não cobramos por conversa, por contato atendido nem por curioso que só pergunta."
+    capacidade_ids: [C51]
+    segue_politica_preco: true
+  - chave: ficha_a4
+    maturidade: em_habilitacao
+    gatilhos: ['\bficha\b.*\b(a4|oficial|imovel|imoveis|imprim\w*|impress\w*|pdf|pront\w*|qr)\b', '\b(a4|oficial)\b.*\bficha\b']
+    resposta: "A Ficha Oficial A4 do imóvel (atributos do catálogo aprovado, foto quando houver e QR, sem endereço) faz parte do kit de divulgação e está em implantação: ainda não é um botão ativo para todas as imobiliárias."
+    capacidade_ids: [C47]
+  - chave: dossie_lgpd
+    maturidade: ativo_agora
+    gatilhos: ['\bdossi\w*\b']
+    resposta: "O dossiê LGPD & Governança é digital: fica no painel da imobiliária, em A4 pronto para imprimir e em JSON, montado do estado real do sistema e sem dado pessoal. Não é parecer jurídico, e não há caderno impresso enviado pelos Correios: quem quiser no papel imprime o A4."
+    capacidade_ids: [C41]
+    evidencia: "{vitrine}/seguranca.html"
   - chave: test_drive
     maturidade: ativo_agora
     gatilhos: ['\btest\s?-?\s?drive\b', '\b(testar|teste|demonstracao|demo)\b']

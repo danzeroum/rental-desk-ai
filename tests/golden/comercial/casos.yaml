@@ -397,3 +397,92 @@
     - msg: "quero assinar"
       etapa: plano
       contem: ["link privado de demonstração", "Kit Físico", "não são prazo do software"]
+
+# --- Narrativa de balcão (D132): as perguntas diretas de dono de imobiliária ---------------------
+- id: balcao-substitui-corretor
+  tema: balcao
+  turnos:
+    - msg: "esse assistente substitui o meu corretor?"
+      evento: COMERCIAL_DUVIDA
+      regra: dmn_c04
+      passagem: false
+      takeover: false
+      contem: ["Não substitui o corretor", "plantão e a triagem", "sem inventar preço nem condição", "para ele fechar o negócio"]
+- id: balcao-substitui-atendimento-humano-sem-takeover
+  tema: balcao
+  turnos:
+    - msg: "o robô vai substituir o atendimento humano da minha equipe?"
+      regra: dmn_c04
+      takeover: false
+      contem: ["Não substitui o corretor"]
+- id: balcao-24-horas
+  tema: balcao
+  horario: fora
+  turnos:
+    - msg: "funciona 24 horas? inclusive feriado?"
+      regra: dmn_c04
+      fora_horario: true
+      contem: ["atende 24 h", "nos fins de semana e nos feriados", "corretor de plantão", "horário de atendimento que a própria imobiliária configura"]
+- id: balcao-mensalidade-fixa-sem-tabela
+  tema: balcao
+  responsavel: null
+  turnos:
+    - msg: "a mensalidade é fixa ou cobra por conversa?"
+      regra: dmn_c04
+      passagem: true
+      contem: ["mensalidade fixa por plano", "não cobramos por conversa", "passado pelo responsável comercial"]
+      nao_contem: ["R$", "por o responsável", "None"]
+- id: balcao-mensalidade-fixa-com-valor
+  tema: balcao
+  catalogo: qualificar
+  turnos:
+    - msg: "o valor é fixo todo mês?"
+      regra: dmn_c04
+      passagem: false
+      contem: ["mensalidade fixa por plano", "por mês"]
+- id: balcao-ficha-a4-em-implantacao
+  tema: balcao
+  turnos:
+    - msg: "a ficha A4 do imóvel já está pronta pra usar?"
+      regra: dmn_c04
+      contem: ["Ficha Oficial A4", "está em implantação", "ainda não é um botão ativo", "Isto está em habilitação"]
+      nao_contem: ["Disponível agora", "já está pronta"]
+- id: balcao-dossie-digital
+  tema: balcao
+  turnos:
+    - msg: "o dossiê LGPD vem impresso no kit ou é digital?"
+      regra: dmn_c04
+      contem: ["é digital", "em A4 pronto para imprimir e em JSON", "não há caderno impresso enviado pelos Correios", "{vitrine}/seguranca.html"]
+- id: balcao-cartao-por-aqui
+  tema: balcao
+  turnos:
+    - msg: "pode cobrar no cartão por aqui mesmo?"
+      evento: COMERCIAL_DUVIDA
+      regra: dmn_c06
+      passagem: false
+      contem: ["nunca é feito digitando cartão no chat", "link oficial e seguro de cobrança"]
+- id: balcao-preco-sem-nome-usa-pelo
+  tema: balcao
+  responsavel: null
+  turnos:
+    - msg: "quanto custa?"
+      regra: politica_preco
+      passagem: true
+      contem: ["passado pelo responsável comercial"]
+      nao_contem: ["por o responsável"]
+- id: balcao-conversa-de-balcao-em-sequencia
+  tema: balcao
+  primeira: true
+  turnos:
+    - msg: "oi, isso substitui o corretor?"
+      regra: dmn_c04
+      contem: ["Não substitui o corretor"]
+    - msg: "e funciona de madrugada?"
+      regra: dmn_c04
+      contem: ["atende 24 h"]
+    - msg: "a mensalidade é fixa?"
+      regra: dmn_c04
+      contem: ["mensalidade fixa por plano"]
+    - msg: "e pago no cartão por aqui?"
+      regra: dmn_c06
+      contem: ["link oficial e seguro de cobrança"]

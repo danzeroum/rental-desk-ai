@@ -2,15 +2,17 @@
 criar uma versão nova (`VERSAO`), com revisão humana no PR. Puro.
 
 Marcadores trocados pelo motor: `{responsavel}` (nome configurado no tenant, nunca fixo aqui),
-`{prazo}` (`DMN-03`) e `{vitrine}` (URL pública configurada por ambiente).
+`{prazo}` (`DMN-03`) e `{vitrine}` (URL pública configurada por ambiente). "por {responsavel}"
+vira "pelo responsável comercial" sem nome configurado (a contração "por o" não existe).
 """
 
 from __future__ import annotations
 
 from typing import Final
 
-VERSAO: Final = "comercial-v1"
+VERSAO: Final = "comercial-v2"
 RESPONSAVEL_PADRAO: Final = "o responsável comercial"
+POR_RESPONSAVEL_PADRAO: Final = "pelo responsável comercial"
 
 SAUDACAO: Final = (
     "Olá! Aqui é o atendimento automático do Assistente Certo, o assistente de WhatsApp para "
@@ -115,6 +117,11 @@ FRETE: Final = "Não prometemos frete grátis nem prazo exato de entrega. {aviso
 CARTAO: Final = (
     "Por segurança, não envie número de cartão por aqui, e este atendimento nunca vai pedir. "
     "O pagamento é feito só pelo link oficial de cobrança."
+)
+PAGAMENTO_CARTAO: Final = (
+    "Não: o pagamento nunca é feito digitando cartão no chat, e este atendimento nunca vai pedir "
+    "o número. A assinatura é fechada só pelo link oficial e seguro de cobrança, enviado aqui na "
+    "conversa depois que você escolhe o plano."
 )
 
 # --- Fechamento pelo chat (D130), orquestrado fora da IA ----------------------------------------
