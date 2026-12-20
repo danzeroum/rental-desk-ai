@@ -83,8 +83,8 @@ do lado esquerdo em `site/*.html`).
 | compliance, privacy by design | proteção dos dados e relatório LGPD |
 | robô, agente inteligente, chatbot (posicionamento) | atendimento automático da imobiliária |
 
-Exceções conscientes: a citação do fundador fica literal ("passa para um humano", "lead"), porque
-é a fala assinada do fundador; e o FAQ só muda junto com o `FAQPage` do JSON-LD, palavra por palavra
+Exceções conscientes: a citação do fundador fica literal ("passa para um humano"), porque é a fala
+assinada do fundador ("lead" virou "interessado" a pedido); e o FAQ só muda junto com o `FAQPage` do JSON-LD, palavra por palavra
 (`tests/unit/test_landing_seo.py`). Os códigos crus do livro de decisões (`handoff`, `quote`…)
 ficam em `simulacao.json`; na página, o registro sai com rótulos de balcão do gerador.
 
