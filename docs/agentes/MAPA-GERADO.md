@@ -742,7 +742,7 @@
 | `tests/integration/test_lgpd_dossier.py` | Dossiê LGPD & Governança (D120), portões 1 a 5 contra o banco real e as rotas. |
 | `tests/integration/test_live_simulator.py` | Simulador comercial do operador (`/operador/simulador`): acesso, pipeline real, saída |
 | `tests/integration/test_marca_balcao_certo.py` | Fase 1 do redesenho (D070): marca e casca nova nas telas de acesso, públicas e do painel, |
-| `tests/integration/test_marca_v3.py` | Marca v3 do Assistente Certo (D088): ativos sem estilo nem script (CSP), macro `marca()` na |
+| `tests/integration/test_marca_v3.py` | Marca v3 do Assistente Certo (D088, símbolo A-Z na D133): ativos sem estilo nem script |
 | `tests/integration/test_media_purge_resiliencia.py` | Expurgo das imagens com disco que falha de propósito (D101, adendo D103), contra o Postgres |
 | `tests/integration/test_midia_recebida.py` | D102: imagem recebida do cliente (WhatsApp e Telegram), do webhook ao disco. |
 | `tests/integration/test_migrations.py` | Migrações: modelos e banco sem divergência; ida e volta limpas. |
