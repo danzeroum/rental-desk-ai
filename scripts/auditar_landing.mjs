@@ -7,7 +7,8 @@
 //   - headings: exatamente um <h1> e nenhum salto de nível;
 //   - index.html: os 3 prints com alt significativo; o <video> com controls, poster, rótulo
 //     acessível e fallback textual com link;
-//   - seguranca.html: carimbo "Exemplo real — imobiliária fictícia" e link para o PDF;
+//   - seguranca.html: carimbo "Exemplo real · Imobiliária Maré Alta", a frase literal "Exemplo real —
+//     imobiliária fictícia (Imobiliária Maré Alta)" no texto e link para o PDF;
 //   - 0 erro de console e 0 resposta 404 (página e todos os recursos que ela pede);
 //   - 0 estouro lateral (scrollWidth ≤ largura da janela), conferido em todas as larguras;
 //   - Tab alcança todos os links, CTAs, perguntas e o vídeo, sempre com foco visível
@@ -27,7 +28,8 @@ const { chromium } = require("playwright");
 const ROOT = resolve(new URL("..", import.meta.url).pathname, "marketing/site");
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript",
   ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4",
-  ".xml": "application/xml", ".txt": "text/plain", ".ico": "image/x-icon" };
+  ".xml": "application/xml", ".txt": "text/plain", ".ico": "image/x-icon", ".woff2": "font/woff2",
+  ".json": "application/json", ".pdf": "application/pdf" };
 const PAGES = ["index.html", "seguranca.html"];
 const VIEWPORTS = [{ width: 1280, height: 800 }, { width: 320, height: 568 }, { width: 390, height: 844 }];
 const MIN_NORMAL = 4.5;
@@ -124,14 +126,18 @@ function inspectPage({ minNormal, minLarge }) {
   const carimbo = [...document.querySelectorAll(".carimbo")].map((c) => c.textContent.trim());
   const pdfLinks = [...document.querySelectorAll('a[href$=".pdf"]')].map((a) => a.getAttribute("href"));
   const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-  return { headings, jumps, prints, video, contrast: checked, carimbo, pdfLinks, overflow };
+  const ficticia = document.body.innerText.replace(/\s+/g, " ").includes("Exemplo real — imobiliária fictícia (Imobiliária Maré Alta)");
+  return { headings, jumps, prints, video, contrast: checked, carimbo, ficticia, pdfLinks, overflow };
 }
 
 async function tabWalk(page) {
-  // Alvos esperados: tudo que é focável e visível (links, CTAs, perguntas, vídeo).
+  // Alvos esperados: tudo que é focável e visível (links, CTAs, perguntas, vídeo). Fica de fora
+  // só o que tem tabindex="-1" de propósito: as abas inativas do micro-teste (tabindex móvel do
+  // padrão WAI-ARIA de abas), alcançadas pelas setas e conferidas em simulador().
   const expected = await page.evaluate(() => {
     const visible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
     return [...document.querySelectorAll("a[href], summary, video[controls], button")]
+      .filter((el) => el.getAttribute("tabindex") !== "-1")
       .filter(visible).map((el, i) => { el.dataset.auditoria = String(i); return i; });
   });
   const reached = new Map();
@@ -171,8 +177,9 @@ function findings(pagina, vp, data, tabs) {
     const v = data.video;
     add("vídeo com controls, poster, rótulo e fallback com link", Boolean(v && v.controls && v.poster && v.label.length >= 20 && v.fallback && v.fallbackLink), "completar atributos do <video>", v && `controls=${v.controls} poster=${Boolean(v.poster)} rótulo=${v.label.length} car. fallback=${Boolean(v.fallback)} link=${v.fallbackLink} playsinline=${v.playsinline} preload=${v.preload}`);
   } else {
-    const stamp = "Exemplo real — imobiliária fictícia (Imobiliária Maré Alta)";
+    const stamp = "Exemplo real · Imobiliária Maré Alta";
     add("carimbo do dossiê de exemplo", data.carimbo.includes(stamp), "manter o carimbo literal", data.carimbo.join("; "));
+    add("aviso literal de imobiliária fictícia no texto", data.ficticia, "manter \"Exemplo real — imobiliária fictícia (Imobiliária Maré Alta)\"");
     const pdf = "assets/demo-2026-12/dossie-lgpd-exemplo.pdf";
     add("link para o PDF do dossiê de exemplo", data.pdfLinks.includes(pdf), "linkar o PDF gerado por make marketing-dossie", data.pdfLinks.join("; "));
   }

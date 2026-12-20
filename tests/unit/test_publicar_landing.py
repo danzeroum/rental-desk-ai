@@ -81,7 +81,7 @@ def test_security_page_gets_origin_in_canonical_and_social_tags(tmp_path: Path) 
     page = f"{ORIGIN}/seguranca.html"
     assert f'<link rel="canonical" href="{page}">' in html
     assert f'<meta property="og:url" content="{page}">' in html
-    assert f'<meta property="og:image" content="{ORIGIN}/assets/og-card.png">' in html
+    assert f'<meta property="og:image" content="{ORIGIN}/assets/og-card-v2.png">' in html
     assert f"https://wa.me/{PHONE}" in html
     assert f"<loc>{page}</loc>" in (dest / "sitemap.xml").read_text(encoding="utf-8")
     assert (dest / "assets" / "demo-2026-12" / "dossie-lgpd-exemplo.pdf").stat().st_size > 0

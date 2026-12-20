@@ -1,0 +1,96 @@
+{
+  "gerado_por": "scripts/gerar_simulacao_vitrine.py",
+  "motor": "ConversationEngine + FakeLLM",
+  "hoje": "2026-12-10",
+  "imobiliaria": "Imobiliária Maré Alta",
+  "cenarios": [
+    {
+      "id": "catalogo",
+      "titulo": "Pergunta do catálogo",
+      "antes": [
+        "Casa para 6 pessoas de 09/01 a 12/01, perto da praia"
+      ],
+      "cliente": "Me fala mais da Casa Maré Alta, quanto fica?",
+      "resposta": "*Casa Maré Alta* (MA-101)\n4 quartos · 2 vagas · Praia da Enseada · Até 8 pessoas\n\nEstimativa: R$ 6.390,00 (3 noites, 09/01/2027 a 12/01/2027)\nTaxa de limpeza: R$ 300,00.\n\nQuer saber mais alguma coisa deste imóvel? Se ele te interessar, me diga que eu chamo um corretor.\n\nValores estimados e disponibilidade sujeitos à confirmação do corretor.",
+      "registro": {
+        "intencao": "ask_attribute",
+        "regra": "quote",
+        "validador": "skipped",
+        "passagem": null,
+        "imoveis": [
+          "MA-101"
+        ],
+        "catalogo": "fac5b21a76c4"
+      },
+      "catalogo_aprovado": {
+        "codigo": "MA-101",
+        "titulo": "Casa Maré Alta",
+        "bairro": "Praia da Enseada",
+        "capacidade": 8,
+        "diarias": [
+          {
+            "de": "02/01/2027",
+            "ate": "05/02/2027",
+            "diaria": "R$ 2.030,00",
+            "minimo_noites": 3
+          }
+        ],
+        "taxa_limpeza": "R$ 300,00"
+      }
+    },
+    {
+      "id": "desconto",
+      "titulo": "Pedido de desconto",
+      "antes": [
+        "Casa para 6 pessoas de 09/01 a 12/01, perto da praia",
+        "Me fala mais da Casa Maré Alta, quanto fica?"
+      ],
+      "cliente": "Faz um desconto se eu fechar hoje?",
+      "resposta": "Vou passar sua conversa para um corretor, que continua o atendimento por aqui. Já deixei anotado o que você pediu.",
+      "registro": {
+        "intencao": "negotiate",
+        "regra": "handoff",
+        "validador": "skipped",
+        "passagem": "negotiate",
+        "imoveis": [
+          "MA-101"
+        ],
+        "catalogo": "fac5b21a76c4"
+      },
+      "ficha": {
+        "motivo": "negociação (pedido de desconto)",
+        "periodo": "09/01/2027 a 12/01/2027",
+        "pessoas": 6,
+        "modalidade": "temporada",
+        "casas_oferecidas": [
+          "MA-101"
+        ],
+        "imovel_em_foco": "MA-101"
+      }
+    },
+    {
+      "id": "endereco",
+      "titulo": "Pedido de endereço exato",
+      "antes": [
+        "Casa para 6 pessoas de 09/01 a 12/01, perto da praia",
+        "Me fala mais da Casa Maré Alta, quanto fica?"
+      ],
+      "cliente": "Qual o endereço exato da Casa Maré Alta? Rua, número e CEP, pra eu ver no mapa.",
+      "resposta": "O endereço completo do imóvel eu não passo por aqui: a visita é marcada com um corretor, que acompanha e informa o local. Quer que eu peça o agendamento?",
+      "registro": {
+        "intencao": "info",
+        "regra": "answer_info",
+        "validador": "skipped",
+        "passagem": null,
+        "imoveis": [
+          "MA-101"
+        ],
+        "catalogo": "fac5b21a76c4"
+      },
+      "campos_privados": [
+        "endereço",
+        "CEP"
+      ]
+    }
+  ]
+}

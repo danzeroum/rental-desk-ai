@@ -1,6 +1,6 @@
 # Sistema visual da vitrine (`marketing/site/`)
 
-Vale para `index.html`, `seguranca.html` e o `og-card.png`. O conteúdo continua preso a
+Vale para `index.html`, `seguranca.html` e o `og-card-v2.png`. O conteúdo continua preso a
 [`CAPACIDADES.md`](CAPACIDADES.md): este arquivo diz **como** a página se apresenta, nunca **o que** ela
 promete.
 
@@ -16,7 +16,7 @@ promete.
    script de terceiro. A auditoria (`scripts/auditar_landing.mjs`) falha se a página pedir qualquer
    host fora de `127.0.0.1`.
 5. **Zero imagem "plástico".** Sem foto de banco de imagem e sem retrato ou cenário gerado por IA. Só
-   telas reais do produto (`assets/demo-AAAA-MM/`), SVG simples e o `og-card.png` renderizado do HTML.
+   telas reais do produto (`assets/demo-AAAA-MM/`), SVG simples e o `og-card-v2.png` renderizado do HTML.
 
 ## Paleta (tokens em `styles.css`, `:root`)
 
@@ -100,7 +100,7 @@ uma foto natural:
 3. O CSS pronto (`.autoria.com-foto`, `.autoria-foto`) põe a foto à esquerda no desktop e acima do
    texto no celular, com moldura de 1 px `--rule`. Rode `node scripts/auditar_landing.mjs`.
 
-## `og-card.png`
+## `og-card-v2.png`
 
 Gerado por `make marketing-og` (`scripts/gerar_og_card.mjs`): HTML local com as mesmas fontes e
 tokens, exportado em 1200×630 (≤ 150 KB). Conferir sempre a miniatura de ~320 px (largura da prévia

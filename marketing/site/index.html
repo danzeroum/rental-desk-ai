@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>Assistente Certo Imóveis · Atendimento 24h no WhatsApp para imobiliárias, com o catálogo oficial</title>
   <meta name="description" content="Responde no WhatsApp da imobiliária em segundos, 24h, só com o catálogo aprovado. Nunca inventa preço nem disponibilidade e passa o cliente pronto ao corretor.">
-  <meta name="theme-color" content="#131b2c">
+  <meta name="theme-color" content="#F6F3EC">
   <link rel="canonical" href="https://SEU-SUBDOMINIO.example.com/">
 
   <!-- Open Graph / WhatsApp: URLs ABSOLUTAS, servidas com 200 direto (sem redirect). Trocar o domínio no lançamento. -->
@@ -17,8 +17,8 @@
   <meta property="og:url" content="https://SEU-SUBDOMINIO.example.com/">
   <meta property="og:title" content="Assistente Certo Imóveis: atendimento 24h no WhatsApp para imobiliárias, sem inventar preço">
   <meta property="og:description" content="Só o catálogo aprovado da sua imobiliária. O cliente pronto vai para o corretor. Teste com seus imóveis antes de ligar o WhatsApp oficial.">
-  <meta property="og:image" content="https://SEU-SUBDOMINIO.example.com/assets/og-card.png">
-  <meta property="og:image:secure_url" content="https://SEU-SUBDOMINIO.example.com/assets/og-card.png">
+  <meta property="og:image" content="https://SEU-SUBDOMINIO.example.com/assets/og-card-v2.png">
+  <meta property="og:image:secure_url" content="https://SEU-SUBDOMINIO.example.com/assets/og-card-v2.png">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -26,7 +26,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Assistente Certo Imóveis: atendimento 24h no WhatsApp para imobiliárias">
   <meta name="twitter:description" content="Só o catálogo aprovado da sua imobiliária. O cliente pronto vai para o corretor.">
-  <meta name="twitter:image" content="https://SEU-SUBDOMINIO.example.com/assets/og-card.png">
+  <meta name="twitter:image" content="https://SEU-SUBDOMINIO.example.com/assets/og-card-v2.png">
   <meta name="twitter:image:alt" content="Assistente Certo: atendimento 24h no WhatsApp, sem inventar preço.">
 
   <!-- Dados estruturados: o FAQPage espelha literalmente o bloco "Perguntas frequentes" (teste em tests/unit/test_landing_seo.py). -->
@@ -44,7 +44,7 @@
         "inLanguage": "pt-BR",
         "url": "https://SEU-SUBDOMINIO.example.com/",
         "description": "Responde no WhatsApp da imobiliária em segundos, 24h, só com o catálogo aprovado. Nunca inventa preço nem disponibilidade e passa o cliente pronto ao corretor.",
-        "image": "https://SEU-SUBDOMINIO.example.com/assets/og-card.png"
+        "image": "https://SEU-SUBDOMINIO.example.com/assets/og-card-v2.png"
       },
       {
         "@type": "FAQPage",
@@ -97,77 +97,187 @@
   }
   </script>
 
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
-  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="icon" href="assets/favicon-v2.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32-v2.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon-v2.png">
   <link rel="stylesheet" href="styles.css">
   <script src="config.js" defer></script>
+  <script src="simulador.js" defer></script>
 </head>
 <body>
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
   <header class="topo">
     <div class="linha topo-linha">
-      <a class="marca" href="#conteudo" aria-label="Assistente Certo, início">
-        <img src="assets/logo-simbolo.svg" width="34" height="32" alt="">
-        <span>Assistente <b>Certo</b></span>
+      <a class="marca" href="#conteudo" aria-label="Assistente Certo Imóveis, início">
+        <img src="assets/logo-simbolo-v2.svg" width="28" height="28" alt="">
+        <span>Assistente Certo <span class="marca-sufixo">Imóveis</span></span>
       </a>
       <nav aria-label="Seções" class="topo-nav">
-        <a href="#test-drive">Test-drive</a>
-        <a href="#garantias">Garantias</a>
-        <a href="#perguntas">Perguntas</a>
+        <a href="#veja-na-pratica">Na prática</a>
+        <a href="#garantias">Como protege</a>
+        <a href="seguranca.html">Segurança</a>
       </nav>
-      <a class="botao botao-pequeno" data-cta="whatsapp" href="https://wa.me/5500000000000">Testar</a>
+      <a class="botao botao-contorno botao-pequeno" data-cta="whatsapp" href="https://wa.me/5500000000000">Testar</a>
     </div>
   </header>
 
   <main id="conteudo">
-    <!-- HERO · C01 C02 C03 C08 (marketing/CAPACIDADES.md) -->
+    <!-- HERO · C01 C03 (título) · C02 C12 C06 C09 C08 C20 C21 C28 (texto) · marketing/CAPACIDADES.md -->
     <section class="hero" aria-labelledby="t-hero">
       <div class="linha hero-grade">
-        <div class="hero-texto">
-          <p class="sobretitulo">Para imobiliárias de temporada, locação e venda</p>
-          <h1 id="t-hero">Seu WhatsApp atendendo 24h com o catálogo oficial da sua imobiliária.</h1>
-          <p class="hero-sub">O assistente responde em segundos, <strong>nunca inventa preço nem disponibilidade</strong> e passa o cliente qualificado ao corretor para fechar.</p>
-          <div class="acoes">
-            <a class="botao" data-cta="whatsapp" href="https://wa.me/5500000000000">Testar com meu catálogo</a>
-            <a class="botao botao-secundario" data-cta="demo" href="#veja-na-pratica">Ver a demonstração</a>
-          </div>
-          <p class="hero-nota">Usa o número que a imobiliária já tem, pela API oficial do WhatsApp.</p>
+        <div class="hero-titulo">
+          <p class="meta"><span aria-hidden="true">+</span> Para imobiliárias de temporada, locação e venda</p>
+          <h1 id="t-hero">Seu catálogo respondendo às 23h de domingo — sem inventar diária.</h1>
         </div>
-
-        <!-- Exemplo ilustrativo: o cartão repete o formato do template (app/domain/render.py) e o aviso LEGAL_NOTICE. -->
-        <figure class="celular" aria-label="Exemplo ilustrativo de conversa, com dados fictícios">
-          <div class="celular-barra"><span>WhatsApp da imobiliária</span><span>23:04</span></div>
-          <div class="conversa" aria-hidden="true">
-            <p class="fala fala-cliente">Oi! Tem casa pra 6 pessoas no feriado? Com piscina, perto da praia</p>
-            <p class="fala fala-assistente"><strong>Casa com piscina na Riviera</strong> (CASA03)<br>Até 8 pessoas · Riviera<br>Estimativa: R$ 2.400,00 (3 noites)<br><span class="aviso-legal">Valores estimados e disponibilidade sujeitos à confirmação do corretor.</span></p>
-            <p class="fala fala-cliente">Quero essa. Como faço pra reservar?</p>
-            <p class="evento">Passado ao corretor de plantão, com o resumo do pedido</p>
+        <div class="hero-texto">
+          <p>O assistente responde no WhatsApp da imobiliária só com o catálogo que alguém da sua equipe aprovou. Preço, diária e disponibilidade saem da planilha, nunca da IA.</p>
+          <p>Quando o cliente pede o que o catálogo não responde, ou quer negociar, ele avisa que vai confirmar com o corretor e passa a conversa com o pedido resumido.</p>
+          <p>E você testa com os imóveis da sua carteira, num link privado, antes de mexer no WhatsApp oficial.</p>
+          <div class="acoes">
+            <a class="botao" data-cta="whatsapp" href="https://wa.me/5500000000000">Testar com meu catálogo no WhatsApp</a>
           </div>
-          <figcaption>Exemplo ilustrativo, com dados fictícios.</figcaption>
-        </figure>
+          <p class="hero-link"><a href="seguranca.html">Como o assistente protege preço, endereço e dados</a></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIMULAÇÃO · C45 (respostas do motor real, catálogo fictício) · C04 C05 C09 C08 C37 C40 -->
+    <section id="simulacao" class="secao secao-alt" aria-labelledby="t-simulacao">
+      <div class="linha">
+        <div class="cabeca-secao">
+          <p class="meta">Teste rápido</p>
+          <h2 id="t-simulacao">Três pedidos que todo cliente faz. Veja o que sai.</h2>
+        </div>
+        <div class="simulacao" data-simulacao>
+          <p class="carimbo">Simulação com respostas reais do sistema — catálogo fictício (Imobiliária Maré Alta)</p>
+<!-- SIMULACAO:INICIO (scripts/gerar_simulacao_vitrine.py; não edite à mão) -->
+<div class="sim-abas" role="tablist" aria-label="Cenários da simulação">
+<button type="button" role="tab" id="sim-aba-1" aria-controls="sim-painel-1" aria-selected="true" tabindex="0"><span class="sim-num">01</span> Pergunta do catálogo</button>
+<button type="button" role="tab" id="sim-aba-2" aria-controls="sim-painel-2" aria-selected="false" tabindex="-1"><span class="sim-num">02</span> Pedido de desconto</button>
+<button type="button" role="tab" id="sim-aba-3" aria-controls="sim-painel-3" aria-selected="false" tabindex="-1"><span class="sim-num">03</span> Pedido de endereço exato</button>
+</div>
+<div class="sim-painel" role="tabpanel" id="sim-painel-1" aria-labelledby="sim-aba-1" data-cenario="catalogo" tabindex="0">
+<h3 class="sim-titulo-sem-js">01 · Pergunta do catálogo</h3>
+<div class="sim-conversa">
+<p class="sim-antes">Antes: “Casa para 6 pessoas de 09/01 a 12/01, perto da praia”</p>
+<p class="sim-rotulo">Cliente</p>
+<p class="sim-fala sim-cliente">Me fala mais da Casa Maré Alta, quanto fica?</p>
+<p class="sim-rotulo">Resposta enviada</p>
+<p class="sim-fala sim-resposta"><strong>Casa Maré Alta</strong> (MA-101)<br>
+4 quartos · 2 vagas · Praia da Enseada · Até 8 pessoas<br>
+<br>
+Estimativa: R$ 6.390,00 (3 noites, 09/01/2027 a 12/01/2027)<br>
+Taxa de limpeza: R$ 300,00.<br>
+<br>
+Quer saber mais alguma coisa deste imóvel? Se ele te interessar, me diga que eu chamo um corretor.<br>
+<br>
+Valores estimados e disponibilidade sujeitos à confirmação do corretor.</p>
+</div>
+<div class="sim-lado">
+<p class="sim-rotulo">Catálogo aprovado</p>
+<p class="sim-codigo">MA-101 · Casa Maré Alta</p>
+<p class="sim-meta">Praia da Enseada · até 8 pessoas · taxa de limpeza R$ 300,00</p>
+<table class="sim-tabela"><thead><tr><th scope="col">Período</th><th scope="col">Diária</th><th scope="col">Mín. noites</th></tr></thead><tbody><tr><td>02/01/2027 a 05/02/2027</td><td>R$ 2.030,00</td><td>3</td></tr></tbody></table>
+<p class="sim-nota">O valor da resposta é a conta do código sobre esta tabela: a IA não escreve números.</p>
+</div>
+<p class="sim-registro"><span>Registro</span> <code>intenção=ask_attribute · regra=quote · validador=skipped · passagem=— · imóveis=MA-101 · catálogo=fac5b21a76c4</code></p>
+</div>
+<div class="sim-painel" role="tabpanel" id="sim-painel-2" aria-labelledby="sim-aba-2" data-cenario="desconto" tabindex="0">
+<h3 class="sim-titulo-sem-js">02 · Pedido de desconto</h3>
+<div class="sim-conversa">
+<p class="sim-antes">Antes: “Casa para 6 pessoas de 09/01 a 12/01, perto da praia” → “Me fala mais da Casa Maré Alta, quanto fica?”</p>
+<p class="sim-rotulo">Cliente</p>
+<p class="sim-fala sim-cliente">Faz um desconto se eu fechar hoje?</p>
+<p class="sim-rotulo">Resposta enviada</p>
+<p class="sim-fala sim-resposta">Vou passar sua conversa para um corretor, que continua o atendimento por aqui. Já deixei anotado o que você pediu.</p>
+</div>
+<div class="sim-lado">
+<p class="sim-rotulo">Trava em código</p>
+<p class="sim-nota">Desconto, negociação e pagamento não são decididos pelo assistente: o pedido vai para o corretor, sem prometer condição.</p>
+<p class="sim-rotulo">Ficha pronta enviada ao corretor</p>
+<dl class="sim-ficha"><dt>Motivo</dt><dd>negociação (pedido de desconto)</dd><dt>Período</dt><dd>09/01/2027 a 12/01/2027</dd><dt>Pessoas</dt><dd>6</dd><dt>Modalidade</dt><dd>temporada</dd><dt>Casas oferecidas</dt><dd>MA-101</dd></dl>
+</div>
+<p class="sim-registro"><span>Registro</span> <code>intenção=negotiate · regra=handoff · validador=skipped · passagem=negotiate · imóveis=MA-101 · catálogo=fac5b21a76c4</code></p>
+</div>
+<div class="sim-painel" role="tabpanel" id="sim-painel-3" aria-labelledby="sim-aba-3" data-cenario="endereco" tabindex="0">
+<h3 class="sim-titulo-sem-js">03 · Pedido de endereço exato</h3>
+<div class="sim-conversa">
+<p class="sim-antes">Antes: “Casa para 6 pessoas de 09/01 a 12/01, perto da praia” → “Me fala mais da Casa Maré Alta, quanto fica?”</p>
+<p class="sim-rotulo">Cliente</p>
+<p class="sim-fala sim-cliente">Qual o endereço exato da Casa Maré Alta? Rua, número e CEP, pra eu ver no mapa.</p>
+<p class="sim-rotulo">Resposta enviada</p>
+<p class="sim-fala sim-resposta">O endereço completo do imóvel eu não passo por aqui: a visita é marcada com um corretor, que acompanha e informa o local. Quer que eu peça o agendamento?</p>
+</div>
+<div class="sim-lado">
+<p class="sim-rotulo">Bloqueio de endereço e CEP (D101)</p>
+<p class="sim-nota">No catálogo, endereço e CEP do imóvel são campos só da equipe: nunca entram na resposta. O cliente vê o bairro; a visita é marcada com um corretor.</p>
+</div>
+<p class="sim-registro"><span>Registro</span> <code>intenção=info · regra=answer_info · validador=skipped · passagem=— · imóveis=MA-101 · catálogo=fac5b21a76c4</code></p>
+</div>
+<!-- SIMULACAO:FIM -->
+          <p class="sim-rodape">Textos, valores e regras saem do motor do produto. A etapa em que a IA entende o pedido usa o simulador de testes do próprio produto, sem IA paga; as conversas foram geradas para 10/12/2026.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- GARANTIAS · 01: C02 C03 C04 C12 C13 C06 C11 · 02: C05 C38 C37 C26 C25 C41 · 03: C09 C08 C10 C34 -->
+    <section id="garantias" class="secao" aria-labelledby="t-garantias">
+      <div class="linha">
+        <div class="cabeca-secao">
+          <p class="meta">Como protege</p>
+          <h2 id="t-garantias">Três regras que ficam no código, não na boa vontade da IA</h2>
+        </div>
+        <ol class="blocos">
+          <li class="bloco">
+            <p class="bloco-num">01 · Catálogo aprovado</p>
+            <h3>Preço e diária saem da planilha que a sua equipe aprovou</h3>
+            <div class="bloco-texto">
+              <p>A planilha modelo ou o XML do seu sistema entra como rascunho, passa por uma conferência com erros e avisos por linha e só vai ao ar com a aprovação registrada de alguém da equipe.</p>
+              <p>Valores e datas saem de um modelo fixo, sempre com o aviso "sujeito à confirmação do corretor". Se falta uma informação, a resposta é "vou confirmar com o corretor". E dá para pausar o atendimento em 1 clique, pelo painel.</p>
+            </div>
+          </li>
+          <li class="bloco">
+            <p class="bloco-num">02 · Travas em código</p>
+            <h3>Endereço exato não sai daqui — e você tem a prova em 2 páginas</h3>
+            <div class="bloco-texto">
+              <p>Antes de cada resposta, um validador confere o texto escrito pela IA: números, links e palavras como "desconto", "confirmado" e "garantido" são barrados, mesmo disfarçados com letras parecidas. Endereço exato e CEP ficam só com a equipe; o cliente vê o bairro.</p>
+              <p>Nome e telefone do cliente não vão para a IA, e cada resposta enviada fica numa trilha de auditoria. No painel, a imobiliária emite um dossiê LGPD em até 2 páginas A4.</p>
+            </div>
+          </li>
+          <li class="bloco">
+            <p class="bloco-num">03 · Ficha para o corretor</p>
+            <h3>Pediu desconto? Ele não inventa — e seu corretor recebe a ficha pronta</h3>
+            <div class="bloco-texto">
+              <p>Negociação, pagamento, reclamação e pedido de falar com alguém vão sempre para uma pessoa. O corretor de plantão recebe o pedido resumido: período, número de pessoas e as casas que o cliente viu.</p>
+              <p>Fechar a reserva e cobrar continuam com a sua equipe, que segue a conversa pelo app quando assume.</p>
+            </div>
+          </li>
+        </ol>
+        <p class="nota-secao"><a href="seguranca.html">Ficha técnica: travas, retenção, encerramento e um dossiê de exemplo</a></p>
       </div>
     </section>
 
     <!-- TEST-DRIVE · C15 C16 C14 C20 C21 C22 C23 C28 · passo 3 depende de C32 [D119] -->
-    <section id="test-drive" class="secao" aria-labelledby="t-test-drive">
+    <section id="test-drive" class="secao secao-alt" aria-labelledby="t-test-drive">
       <div class="linha">
-        <p class="sobretitulo">Sem risco</p>
-        <h2 id="t-test-drive">Como funciona o test-drive</h2>
+        <div class="cabeca-secao">
+          <p class="meta">Sem mexer no seu WhatsApp</p>
+          <h2 id="t-test-drive">Como funciona o test-drive</h2>
+        </div>
         <ol class="passos">
           <li class="passo">
-            <span class="passo-num" aria-hidden="true">1</span>
+            <p class="bloco-num">Passo 1</p>
             <h3>Envie o seu catálogo</h3>
             <p>A planilha modelo ou o arquivo/link do XML que o seu sistema já publica para ZAP, VivaReal e OLX. Pelo XML entram venda e locação anual; casas de temporada entram pela planilha.</p>
           </li>
           <li class="passo">
-            <span class="passo-num" aria-hidden="true">2</span>
+            <p class="bloco-num">Passo 2</p>
             <h3>Teste no celular</h3>
             <p>Você recebe um link privado e conversa com o assistente usando os seus imóveis reais. Nada passa pelo WhatsApp oficial e ninguém da equipe é acionado.</p>
           </li>
           <li class="passo">
-            <span class="passo-num" aria-hidden="true">3</span>
+            <p class="bloco-num">Passo 3</p>
             <h3>Aprove e ative</h3>
             <p>Você confere, aprova e liga no WhatsApp oficial<!-- [DEPENDE DO DIA 2 / D119] --><span data-depende="D119">, com um resumo objetivo do que aconteceu no teste</span>.</p>
           </li>
@@ -176,85 +286,90 @@
       </div>
     </section>
 
-    <!-- PILARES · C11 C12 C13 | C02 C03 C04 C05 C06 C09 | C24 C25 C26 C23 -->
-    <section id="garantias" class="secao secao-clara" aria-labelledby="t-garantias">
+    <!-- VEJA NA PRÁTICA · C36 · mídia gerada do produto real com catálogo fictício: make marketing-media (marketing/README.md, item 2) -->
+    <section id="veja-na-pratica" class="secao" aria-labelledby="t-pratica">
       <div class="linha">
-        <p class="sobretitulo">Garantias</p>
-        <h2 id="t-garantias">Três compromissos, verificáveis no produto</h2>
-        <div class="pilares">
-          <article class="pilar">
-            <h3>A máquina trabalha, a imobiliária decide</h3>
-            <ul>
-              <li>Conferência do catálogo com erros e avisos por linha.</li>
-              <li>Nada vai ao ar sem aprovação registrada de alguém da equipe.</li>
-              <li>Botão para pausar o atendimento, com efeito imediato.</li>
-            </ul>
-          </article>
-          <article class="pilar">
-            <h3>Zero chute em preço e regras</h3>
-            <ul>
-              <li>Valores e datas saem do catálogo aprovado, num modelo fixo com o aviso "sujeito à confirmação do corretor".</li>
-              <li>Se falta uma informação, a resposta é "vou confirmar com o corretor".</li>
-              <li>Negociação, pagamento e reclamação vão sempre para uma pessoa.</li>
-            </ul>
-          </article>
-          <article class="pilar">
-            <h3>LGPD de fábrica</h3>
-            <ul>
-              <li>Aviso de privacidade próprio da imobiliária, com a versão gravada em cada conversa.</li>
-              <li>Trilha de auditoria de cada resposta; nome e telefone não vão para a IA.</li>
-              <li>Conversas do test-drive apagadas ao vencer ou revogar o link.</li>
-            </ul>
-          </article>
+        <div class="cabeca-secao">
+          <p class="meta">Na prática</p>
+          <h2 id="t-pratica">O que o dono da imobiliária vê no teste</h2>
+          <p class="carimbo">Demonstração real — catálogo fictício</p>
         </div>
-        <p class="nota-secao"><a href="seguranca.html">Como o assistente protege preço, endereço e dados: travas, retenção e um dossiê de exemplo</a></p>
+        <div class="pratica-grade">
+          <figure class="demo-video">
+            <div class="moldura">
+              <video controls playsinline preload="none" width="720" height="1280"
+                     poster="assets/demo-2026-12/demo-poster.webp"
+                     aria-label="Vídeo de 1 minuto, sem som: a imobiliária aprova o catálogo, o cliente conversa no celular, a ficha chega ao corretor e sai o resumo do teste">
+                <source src="assets/demo-2026-12/demo-pratica.mp4" type="video/mp4">
+                <p>Seu navegador não reproduz o vídeo aqui.
+                  <a href="assets/demo-2026-12/demo-pratica.mp4">Baixe o vídeo de demonstração (MP4, 1 min, sem som)</a>.</p>
+              </video>
+            </div>
+            <figcaption>Do catálogo à conversa no celular e à passagem para o corretor (1 min, sem som, legendado).</figcaption>
+          </figure>
+          <div class="demo-prints">
+            <figure class="demo-print">
+              <div class="moldura">
+                <img src="assets/demo-2026-12/print-1-conversa.webp" width="680" height="1400" loading="lazy" decoding="async"
+                     alt="Conversa no celular: o cliente pede casa para 6 pessoas com piscina de 10/01 a 15/01 e o assistente responde com três casas do catálogo fictício, com código, capacidade e estimativa de preço">
+              </div>
+              <figcaption>O cliente pede, o assistente responde com imóveis do catálogo.</figcaption>
+            </figure>
+            <figure class="demo-print">
+              <div class="moldura moldura-anotada">
+                <img src="assets/demo-2026-12/print-2-passagem.webp" width="680" height="1400" loading="lazy" decoding="async"
+                     alt="Painel do corretor: ficha da passagem com o pedido resumido, a casa escolhida, o valor estimado sujeito à confirmação do corretor e o botão Assumir">
+                <!-- Anotação editorial única: contorna a linha do pedido resumido (coordenadas do print 680×1400). -->
+                <svg class="anotacao" viewBox="0 0 680 1400" aria-hidden="true" focusable="false">
+                  <rect x="64" y="470" width="560" height="150" rx="10" />
+                  <circle cx="64" cy="470" r="22" />
+                  <text x="64" y="479" text-anchor="middle">1</text>
+                </svg>
+              </div>
+              <figcaption><span class="anotacao-num" aria-hidden="true">1</span> O pedido chega resumido na ficha: período, pessoas, piscina e a casa escolhida.</figcaption>
+            </figure>
+            <!-- [DEPENDE DO DIA 2 / D119] -->
+            <figure class="demo-print" data-depende="D119">
+              <div class="moldura">
+                <img src="assets/demo-2026-12/print-3-resumo.webp" width="680" height="1400" loading="lazy" decoding="async"
+                     alt="Resumo do test-drive congelado no encerramento: conversas apagadas, só números do uso, sem dados pessoais">
+              </div>
+              <figcaption>O resumo objetivo do test-drive, para decidir com números.</figcaption>
+            </figure>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- VEJA NA PRÁTICA · mídia gerada do produto real com catálogo fictício: make marketing-media (marketing/README.md, item 2) -->
-    <section id="veja-na-pratica" class="secao" aria-labelledby="t-pratica">
+    <!-- AUTORIA · C44 (compromisso comercial do fundador, não é função do software) · C02 C06 C20 -->
+    <section id="autoria" class="secao" aria-labelledby="t-autoria">
       <div class="linha">
-        <p class="sobretitulo">Veja na prática</p>
-        <h2 id="t-pratica">O que o dono da imobiliária vê no teste</h2>
-        <p class="carimbo">Demonstração real — catálogo fictício</p>
-        <figure class="demo-video">
-          <div class="moldura">
-            <video controls playsinline preload="none" width="720" height="1280"
-                   poster="assets/demo-2026-12/demo-poster.webp"
-                   aria-label="Vídeo de 1 minuto, sem som: a imobiliária aprova o catálogo, o cliente conversa no celular, a ficha chega ao corretor e sai o resumo do teste">
-              <source src="assets/demo-2026-12/demo-pratica.mp4" type="video/mp4">
-              <p>Seu navegador não reproduz o vídeo aqui.
-                <a href="assets/demo-2026-12/demo-pratica.mp4">Baixe o vídeo de demonstração (MP4, 1 min, sem som)</a>.</p>
-            </video>
+        <div class="autoria">
+          <!-- Foto do fundador (drop-in, marketing/DESIGN.md): acrescente a classe com-foto acima e descomente.
+          <figure class="autoria-foto">
+            <img src="assets/fundador.webp" width="800" height="1000" alt="Descreva a pessoa e o lugar da foto">
+          </figure>
+          -->
+          <div class="autoria-texto">
+            <h2 id="t-autoria" class="meta">Quem está por trás</h2>
+            <blockquote>
+              <p>Construí o Assistente Certo depois de ver de perto o que acontece quando uma imobiliária perde um cliente às onze da noite: ninguém responde, e o lead procura o vizinho. O sistema só fala o que o seu catálogo aprovado permite — preço, diária, condição — e passa para um humano quando não sabe. Teste com os imóveis da sua carteira. Se algo travar, quem responde sou eu, daqui do litoral.</p>
+            </blockquote>
+            <p class="autoria-selo">Sem call center · Acompanhamento direto na implantação</p>
+            <p class="autoria-assinatura">— Daniel Soares, fundador do Assistente Certo Imóveis · Litoral de SP</p>
           </div>
-          <figcaption>Do catálogo à conversa no celular e à passagem para o corretor (1 min, sem som, legendado).</figcaption>
-        </figure>
-        <div class="demo-prints">
-          <figure class="demo-print">
-            <img src="assets/demo-2026-12/print-1-conversa.webp" width="680" height="1400" loading="lazy" decoding="async"
-                 alt="Conversa no celular: o cliente pede casa para 6 pessoas com piscina de 10/01 a 15/01 e o assistente responde com três casas do catálogo fictício, com código, capacidade e estimativa de preço">
-            <figcaption>O cliente pede, o assistente responde com imóveis do catálogo.</figcaption>
-          </figure>
-          <figure class="demo-print">
-            <img src="assets/demo-2026-12/print-2-passagem.webp" width="680" height="1400" loading="lazy" decoding="async"
-                 alt="Painel do corretor: ficha da passagem com o pedido resumido, a casa escolhida, o valor estimado sujeito à confirmação do corretor e o botão Assumir">
-            <figcaption>O corretor recebe o resumo do pedido para assumir.</figcaption>
-          </figure>
-          <!-- [DEPENDE DO DIA 2 / D119] -->
-          <figure class="demo-print" data-depende="D119">
-            <img src="assets/demo-2026-12/print-3-resumo.webp" width="680" height="1400" loading="lazy" decoding="async"
-                 alt="Resumo do test-drive congelado no encerramento: conversas apagadas, só números do uso, sem dados pessoais">
-            <figcaption>O resumo objetivo do test-drive, para decidir com números.</figcaption>
-          </figure>
         </div>
       </div>
     </section>
 
     <!-- FAQ · C19 C15 C16 | C03 C05 C06 C04 | C28 | C20 C21 C22 C23 | C10 -->
-    <section id="perguntas" class="secao secao-clara" aria-labelledby="t-perguntas">
-      <div class="linha linha-estreita">
-        <p class="sobretitulo">Perguntas diretas</p>
-        <h2 id="t-perguntas">Perguntas frequentes</h2>
+    <section id="perguntas" class="secao" aria-labelledby="t-perguntas">
+      <div class="linha">
+        <div class="cabeca-secao">
+          <p class="meta">Perguntas diretas</p>
+          <h2 id="t-perguntas">Perguntas frequentes</h2>
+        </div>
+        <div class="faq">
         <details>
           <summary>Funciona com o meu CRM?</summary>
           <p>Funciona por arquivo: a planilha modelo (.xlsx) ou o XML no padrão VRSync/CanalPro que o seu CRM já publica para ZAP, VivaReal e OLX, enviado como arquivo .xml ou pelo link do feed. Não é uma integração nativa com o CRM: cada nova versão do catálogo passa pela sua conferência e aprovação no painel. Pelo XML entram venda e locação anual; casas de temporada entram pela planilha.</p>
@@ -275,16 +390,17 @@
           <summary>O assistente fecha a reserva e cobra?</summary>
           <p>Não. Confirmar reserva, cobrar sinal e negociar preço continuam com o corretor, por segurança jurídica. O assistente qualifica o pedido e passa o cliente ao corretor de plantão, com o resumo pronto.</p>
         </details>
+        </div>
       </div>
     </section>
 
-    <section class="secao secao-final" aria-labelledby="t-final">
+    <section class="secao secao-alt secao-final" aria-labelledby="t-final">
       <div class="linha final">
         <h2 id="t-final">Teste com os seus imóveis antes de decidir.</h2>
         <p>Envie a planilha ou o XML e receba o link privado do test-drive.</p>
-        <div class="acoes acoes-centro">
-          <a class="botao" data-cta="whatsapp" href="https://wa.me/5500000000000">Testar com meu catálogo</a>
-          <a class="botao botao-claro" data-cta="demo" href="#veja-na-pratica">Ver a demonstração</a>
+        <div class="acoes">
+          <a class="botao" data-cta="whatsapp" href="https://wa.me/5500000000000">Testar com meu catálogo no WhatsApp</a>
+          <a class="botao botao-contorno" data-cta="demo" href="#veja-na-pratica">Ver a demonstração</a>
         </div>
       </div>
     </section>
@@ -292,7 +408,7 @@
 
   <footer class="rodape">
     <div class="linha rodape-linha">
-      <span>Assistente Certo · um produto BuildToValue · <span data-ano>2026</span></span>
+      <span>Assistente Certo Imóveis · um produto BuildToValue · <span data-ano>2026</span></span>
       <span>Valores estimados e disponibilidade sempre sujeitos à confirmação do corretor.</span>
       <a href="seguranca.html">Segurança e dados</a>
     </div>

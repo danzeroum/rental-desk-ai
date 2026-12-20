@@ -9,7 +9,7 @@ unidade só leem os arquivos estáticos (JSON-LD, sitemap) e rodam `scripts/publ
 | `site/index.html`, `site/styles.css`, `site/config.js` | Landing estática (sem build, sem CDN, fonte do sistema). |
 | `site/seguranca.html` | Página "Segurança e dados": catálogo aprovado, travas em código, retenção e saída, dossiê de exemplo. Cada afirmação aponta uma linha de `CAPACIDADES.md` (comentários `C..` no HTML). |
 | `site/sitemap.xml` | Mapa do site com o marcador de origem (trocado por `scripts/publicar_landing.sh`). |
-| `site/assets/` | `og-card.png` (1200×630, prévia do WhatsApp), favicons e símbolo copiados de `app/web/static/marca/`. |
+| `site/assets/` | `og-card-v2.png` (1200×630, prévia do WhatsApp), favicons e símbolo `-v2` na paleta da vitrine (`make marketing-og`), fontes OFL em `fonts/`. |
 | `site/assets/demo-AAAA-MM/` | Vídeo e prints do "Veja na prática" (`make marketing-media`) e `dossie-lgpd-exemplo.pdf` (`make marketing-dossie`). Não edite à mão. |
 | `playbooks/roteiro-abordagem-e-call.md` | Mensagens de abordagem, call de 15 min e roteiro do vídeo de 60–90 s. |
 | `one-pager/assistente-certo-one-pager.html` | Folha A4 para imprimir ou salvar em PDF. |
@@ -118,9 +118,9 @@ Marque tudo antes do primeiro disparo.
     Sem o print 3, a grade fica com 2 prints: troque `repeat(3, 1fr)` por `repeat(2, 1fr)` em `.demo-prints` (`site/styles.css`).
 - [ ] **3. One-pager em 1 página A4.** No Chrome, abra o one-pager, `Ctrl+P` → Destino "Salvar como PDF", Papel A4, Margens "Padrão", **"Gráficos de plano de fundo" marcado**. A prévia deve mostrar **1 página**. Depois de trocar os `{…}`, confira de novo: nomes longos podem quebrar linha.
 - [ ] **4. Teste real da prévia no WhatsApp (obrigatório antes de qualquer disparo).** Publicado o site, mande o link da landing para o seu próprio WhatsApp (ou "Mensagem para mim") e confira no celular:
-  - o card `og-card.png` aparece, sem corte, com título e subtítulo legíveis;
-  - `curl -sI https://SEU-SUBDOMINIO/assets/og-card.png` responde `HTTP/2 200` direto, `content-type: image/png`, sem `location:`;
-  - se a prévia não aparecer ou vier antiga, o WhatsApp guarda cache por URL: teste com `https://SEU-SUBDOMINIO/?v=2`. Se trocar a imagem, mude o nome do arquivo (ex.: `og-card-v2.png`), porque `/assets/*` tem cache de 30 dias `immutable`.
+  - o card `og-card-v2.png` aparece, sem corte, com título e subtítulo legíveis;
+  - `curl -sI https://SEU-SUBDOMINIO/assets/og-card-v2.png` responde `HTTP/2 200` direto, `content-type: image/png`, sem `location:`;
+  - se a prévia não aparecer ou vier antiga, o WhatsApp guarda cache por URL: teste com `https://SEU-SUBDOMINIO/?v=2`. Se trocar a imagem, mude o nome do arquivo (ex.: `og-card-v3.png`), porque `/assets/*` tem cache de 30 dias `immutable`.
 - [ ] **5. Remover o `noindex` na virada para o público** (só quando quiser aparecer no Google):
   - `site/index.html` e `site/seguranca.html`: apague a linha `<meta name="robots" content="noindex, nofollow">` (marcada com `<!-- REMOVER NO LANÇAMENTO PÚBLICO -->`);
   - `caddy-snippet.Caddyfile`: apague a linha `X-Robots-Tag "noindex, nofollow"` (com o mesmo comentário) e recarregue o Caddy;
@@ -185,9 +185,16 @@ make marketing-dossie
 3. CRM: sempre "por arquivo (`.xlsx`/`.xml`) ou link do feed XML VRSync/CanalPro". Nunca integração nativa.
 4. Nada de CDN nem build: HTML, CSS e JS à mão. Fontes só locais (`site/assets/fonts/`, OFL, `scripts/baixar_fontes_landing.sh`), com a pilha do sistema como reserva. Sistema visual: [`DESIGN.md`](DESIGN.md).
 
-## Como o `og-card.png` foi feito
+## Como o `og-card-v2.png` e os ícones são feitos
 
-PNG 1200×630 (≈ 20 KB, 64 cores) desenhado a partir do símbolo `app/web/static/marca/simbolo-escuro-1024.png`
-e da paleta do painel (`app/web/static/painel.css`: navy `#131b2c`, terracota `#e8772f`/`#bd4e1c`,
-texto `#eeebe5`). Título em 76 px e subtítulo em 34 px no canvas de 1200 px, conferidos numa redução
-para 360×189 (largura da prévia no celular).
+`make marketing-og` (`scripts/gerar_og_card.mjs`) renderiza HTML local no Chromium do Playwright, com
+as fontes de `site/assets/fonts/` e os tokens de [`DESIGN.md`](DESIGN.md), sem rede (requisição que
+não seja `file://` é bloqueada e faz o script falhar). Saem `og-card-v2.png` (1200×630, limite de
+150 KB), `favicon-32-v2.png` e `apple-touch-icon-v2.png` (a partir de `favicon-v2.svg`). Confira
+sempre a miniatura de ~320 px. O sufixo `-v2` existe por causa do cache `immutable` de `/assets/*`:
+ao trocar a arte, troque o nome. Os arquivos sem sufixo continuam no repositório porque o
+one-pager (`one-pager/`) ainda usa o símbolo e o favicon antigos.
+
+O micro-teste da página inicial sai de `make marketing-simulacao`
+(`scripts/gerar_simulacao_vitrine.py`): o motor real com o simulador de testes da IA e o catálogo
+fictício; `tests/unit/test_simulacao_vitrine.py` falha se o HTML divergir do motor.
