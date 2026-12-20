@@ -565,6 +565,26 @@ Ollama). Para a imobiliária responder, ela precisa estar **atendendo** (não em
   - Muitas `download_failed` seguidas: confira o token da Meta (Painel → Canais) ou o bot do
     Telegram. Imobiliária suspensa não baixa nada, de propósito.
 
+## Divulgação do imóvel, Tela-Ponte e fila de propostas (D129)
+
+- **O que é:** link curto público `/i/{slug}/{ref}` (Open Graph por imóvel, `noindex`, sem
+  cookie), redirect fechado `/i/{slug}/{ref}/go/whatsapp|site`, **Painel → Divulgar imóveis**
+  (posts, chamada de portal, placa e ficha A4 com QR) e **Painel → Propostas e lances** (fila do
+  corretor com "Marcar como retornado").
+- **Implantar numa instalação que já existe** (migrações 0029 e 0030):
+  1. `make backup` (sempre antes de migrar) e `git pull` na `main`;
+  2. se quiser outro limite da Tela-Ponte, `SHARE_RATE_PER_MINUTE=<n>` no `.env` (padrão 60 por
+     minuto por IP; o IP fica só como hash no Redis);
+  3. `make migrate` (aplica a 0029: tabela `share_counter` com FORCE RLS e o gatilho que torna o
+     `slug` da imobiliária imutável; e a 0030: tabela `proposal` com FORCE RLS);
+  4. `make up` e confira: `make ps` (todos `healthy`); abra `/i/<slug>/<código>` de um imóvel
+     aprovado (ficha leve, sem login) e um código inexistente (404).
+- **Voltar a migração** (raro): `docker compose --project-directory . -f deploy/docker-compose.yml --env-file .env --profile tools run --rm migrate alembic downgrade 0028`.
+  Apaga a fila de propostas e os contadores de divulgação; volte também para a versão anterior
+  do código.
+- **Retenção:** o trecho da proposta é mascarado na gravação e anonimizado junto com a conversa
+  (D097); o contato do cliente não é copiado para a fila (é lido da conversa, sob RLS).
+
 ## Situação da imobiliária e modo sombra
 
 Implantação → **modo sombra** → atendendo, em **Painel → Situação** (gestor ou operador como suporte).
