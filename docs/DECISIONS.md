@@ -3866,7 +3866,7 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   para `P-xx` (quebra `/fluxo`, os PNG e `tests/integration/test_fluxo.py`); suíte BPMS ou
   ferramenta de process mining (dependência e custo sem volume que justifique).
 
-## D129 · Divulgação do imóvel: Tela-Ponte `/i/{slug}/{ref}`, Open Graph por imóvel e redirect fechado
+## D129 · Ciclo 2: Tela-Ponte `/i/{slug}/{ref}`, kit de divulgação e captura de lance sem negociar
 
 - **Contexto (Ciclo 2, P-05):** a placa na rua, o post e o PDF precisam de um link curto que
   mostre o imóvel aprovado e leve ao WhatsApp do atendimento, sem expor endereço, sem rastrear
@@ -3929,3 +3929,58 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   vista pública, D101, semelhantes) e `tests/integration/test_tela_ponte.py` (ativo + OG +
   reserva da imagem, retirado, 404 iguais, suspensa/arquivada, isolamento, contagem por tipo
   de visitante, redirect fechado, 429, zero `Set-Cookie`, Botão 2, slug imutável).
+- **Kit "Divulgar este imóvel" (P-06, DMN-05 em `app/domain/divulgacao.py`, puro):**
+  - `/painel/imoveis` (gestor e corretor; busca e 30 por página) lista só o catálogo aprovado em
+    uso. Rascunho, retirado e imóvel de outra imobiliária → 404; imobiliária suspensa ou
+    arquivada → 403 (o link impresso cairia no 404 da Tela-Ponte).
+  - Formatos com texto fixo (`divulgacao-v1`, Jinja `StrictUndefined`, sem LLM): `post_completo`
+    (Facebook/grupos), `status_curto` (Status/Instagram, até 2 linhas), chamada de portal no
+    **Modo Número** (sem link: "informe o cód. REF"), links por origem (`?src=bio`,
+    `?src=portal`, `?src=social`) e assinatura. Placa A4 (alto contraste, sem foto, QR
+    `?src=placa`) e Ficha Oficial A4 (tabela de atributos, foto direta quando houver, QR
+    `?src=pdf`, data de emissão), ambas imprimíveis numa folha pelo navegador.
+  - QR em SVG gerado no servidor com `segno` (já era dependência, pinada no `uv.lock`, usada no
+    TOTP): nenhuma API externa e nenhuma dependência nova.
+  - Regras DMN-05: (1) valores, códigos e datas só do template; (2) endereço, número, CEP ou
+    observação livre em qualquer campo → bloqueio fail-closed (`PrivateLeakError`, o imóvel sai
+    da lista; placa e ficha respondem 409); (3) onde há valor, há "sujeito à confirmação do
+    corretor" (C04); (4) CRECI só aparece quando cadastrado no perfil institucional; o portal
+    recebe só a chamada sem link, porque cada portal tem regra própria de URL no anúncio.
+  - A ficha com foto direta libera `img-src https:` só naquela página do painel.
+- **Captura de lance/proposta (P-02 subfluxo, DMN-02 em `app/domain/proposal.py`, puro):**
+  - Detecção determinística sobre o texto dobrado: valor ("ofereço 450 mil", "pago 3.200",
+    "fecha por 2 mil"), permuta ("aceita carro?"), desconto ("faz desconto?") e condição
+    ("sem caução", "à vista", "financiamento", "entrada", "parcelado"). Verbos de orçamento
+    ("tenho", "pago", "dou") só contam com imóvel em foco: sem foco é orçamento de busca. Abaixo
+    de R$ 100 não é lance.
+  - O motor troca a intenção para proposta/negociação mesmo que a IA tenha anotado busca ou
+    conversa, e responde com **template versionado e imutável** (`proposta-v1`), um dentro e
+    outro fora do horário, conferido literalmente nos testes de ouro `F-LANCE-01..04`. O valor
+    citado nunca volta ao cliente; o assistente não aceita, recusa nem comenta.
+  - Passagem por pagamento com cartão ou chave Pix na mensagem segue a regra D078, sem virar
+    proposta.
+  - **Horário da proposta** = plantão configurado da imobiliária aberto **e** dentro da régua
+    nacional da D127 (DMN-03). Promete "retorna em breve" só quando os dois dizem que há gente;
+    o aviso ao corretor continua o da passagem (fora do plantão, a contagem começa na abertura).
+  - Tabela `proposal` (migração 0030, FORCE RLS, retenção D097 limpa o trecho junto com as
+    mensagens; exclusão do titular apaga em cascata; exportação do titular lista as propostas):
+    imóvel, tipo, valor citado em centavos, condições, trecho literal mascarado (até 280),
+    flag de horário, `pendente`/`retornado` com quem e quando, qualificação fixa
+    `intencao_nao_vinculante` e a versão do template. Test-drive não entra na fila.
+  - **Livro de decisões:** só `business_event=proposta_recebida` e `business_hours` (chaves novas
+    da lista fechada, só em turno elevado) e o código do imóvel; nada do valor nem do texto.
+  - `/painel/propostas` (corretor e gestor): ficha com selos "Fora do horário" e "Intenção não
+    vinculante"; contato só para o gestor ou quem assumiu a passagem (D071/D100). "Marcar como
+    retornado" é POST com CSRF, filtro por `tenant_id` + RLS, auditado (`proposal_returned`);
+    proposta de outra imobiliária ou já retornada dá a mesma resposta.
+  - `/painel/atividade` ganhou Propostas (total, pendentes, retornadas, fora do horário, por
+    tipo) e Divulgação (visitas de pessoas e cliques WhatsApp/Site por origem, imóvel retirado,
+    prévias à parte), com a nota de que o Modo Número dos portais não tem atribuição automática.
+- **Divergências do pedido no Ciclo 2:**
+  - "Notificação com buffer de janela BRT": o buffer real é o do plantão da imobiliária (a
+    passagem já espera a abertura); a régua D127 entra só no template e na flag.
+  - "Dados de contato na estrutura de propostas": o contato não é copiado; a ficha lê o da
+    conversa sob RLS, com a mesma regra de quem pode ver.
+- **Testes do Ciclo 2:** `tests/unit/test_divulgacao.py`, `tests/unit/test_proposal.py`,
+  `tests/unit/domain/test_decision_ledger.py`, `tests/golden/cases/fluxos.yaml` (`F-LANCE-*`),
+  `tests/integration/test_divulgacao_painel.py`, `tests/integration/test_propostas.py`.

@@ -547,7 +547,10 @@ class ResponsePipeline:
                 return None
             handoff_id = await self._create_handoff(session, batch, result.handoff)
             if result.offer is not None and not loaded.simulated:
-                session.add(self._proposal(batch, loaded, result, result.offer, handoff_id))
+                row = self._proposal(batch, loaded, result, result.offer, handoff_id)
+                # Mesmo instante que decidiu o horário comercial da proposta.
+                row.created_at = self.clock()
+                session.add(row)
             return handoff_id
 
     @staticmethod

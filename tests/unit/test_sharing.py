@@ -19,8 +19,8 @@ def prop(**changes: object) -> PropertyData:
         code="MA-101", title="Casa Maré Alta", neighborhood="Praia da Enseada",
         photos_url=None, max_guests=8, bedrooms=4, suites=2, bathrooms=3, parking_spots=2,
         has_pool=True, accepts_pets=True, allows_parties=False, ac_in_bedrooms=True,
-        has_wifi=True, has_barbecue=True, beach_distance_m=120, public_notes="Rua das Gaivotas",
-        property_type=PropertyType.CASA, address="Rua das Gaivotas, 45", postal_code="11600-000",
+        has_wifi=True, has_barbecue=True, beach_distance_m=120, public_notes="Rua Privada D101",
+        property_type=PropertyType.CASA, address="Rua Privada D101, 999", postal_code="11260-999",
     )  # fmt: skip
     return replace(base, **changes)  # type: ignore[arg-type]
 
@@ -187,14 +187,14 @@ def test_public_listing_for_season_house() -> None:
 def test_public_listing_never_carries_address_cep_or_notes() -> None:
     view = sharing.public_listing(prop(), ALL, season_from_cents=145_000)
     text = _all_text(view)
-    assert "Gaivotas" not in text and "11600" not in text and "45" not in view.title
+    assert "Privada D101" not in text and "11260" not in text and "999" not in view.title
     assert not sharing.leaks_private(text, prop())
 
 
 def test_title_repeating_address_is_replaced() -> None:
-    leaky = prop(title="Casa na Rua das Gaivotas, 45")
+    leaky = prop(title="Casa na Rua Privada D101, 999")
     assert sharing.public_title(leaky) == "Casa · Praia da Enseada"
-    cep = prop(title="Casa CEP 11600000")
+    cep = prop(title="Casa CEP 11260999")
     assert sharing.public_title(cep) == "Casa · Praia da Enseada"
 
 

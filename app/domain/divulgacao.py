@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import astuple, dataclass
 from typing import Final
 
-from jinja2 import Environment, StrictUndefined
+from jinja2 import Environment, StrictUndefined, select_autoescape
 
 from app.domain.catalog import PropertyData
 from app.domain.sharing import PUBLIC_SEAL, SUBJECT_NOTICE, PublicListing, Source, leaks_private
@@ -35,7 +35,13 @@ LEAK_MESSAGE: Final = (
     "Ajuste o título ou o bairro na planilha e aprove de novo."
 )
 
-_env = Environment(undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)  # noqa: S701 - texto puro, não HTML
+_env = Environment(
+    # Texto puro para colar em rede social (como app.domain.render): o painel escapa ao exibir.
+    autoescape=select_autoescape(enabled_extensions=("html", "xml"), default_for_string=False),
+    undefined=StrictUndefined,
+    trim_blocks=True,
+    lstrip_blocks=True,
+)
 
 _POST_COMPLETO = _env.from_string(
     """{{ l.type_label }}{% if l.location %} · {{ l.location }}{% endif %} · Cód. {{ l.ref }}

@@ -27,7 +27,7 @@ async def activity(request: Request, ctx: ManagerCtx, dias: str | None = None) -
     end = datetime.combine(today + timedelta(days=1), datetime.min.time(), tzinfo=TIMEZONE)
     async with ctx.db() as session:
         data = await load_activity(session, ctx.tenant_id, (start, end))
-        proposals = await proposal_stats(session, ctx.tenant_id, start)
+        proposals = await proposal_stats(session, ctx.tenant_id, (start, end))
         sharing = await share_stats(session, ctx.tenant_id, first)
     return render(
         request, "panel/atividade.html",

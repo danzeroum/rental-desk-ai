@@ -790,6 +790,7 @@
 | `make marketing-og` | og-card.png (1200×630) e ícones da vitrine, renderizados de HTML local com as fontes do site (sem rede) |
 | `make divulgacao-og` | Imagem de reserva do Open Graph da Tela-Ponte /i/... (1200×630, neutra, fontes locais, sem rede; D129) |
 | `make marketing-simulacao` | Micro-teste da vitrine: respostas do motor real (FakeLLM, catálogo fictício) em index.html e simulacao.json |
+| `make marketing-demo-presencial` | PDFs A4 sintéticos do kit de demo presencial (placa e ficha da Maré Alta, MA-101), sem banco e sem rede |
 | `make marketing-dossie` | PDF do Dossiê LGPD de exemplo (seguranca.html) do produto real com imobiliária fictícia, em ambiente descartável |
 | `make test` | Testes de unidade e integração, com cobertura (precisa de make test-deps-up) |
 | `make coverage-core` | — |

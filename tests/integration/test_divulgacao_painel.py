@@ -73,8 +73,8 @@ async def other(ops_sessions: Sessions, app_sessions: Sessions) -> Agency:
 
 
 def _no_private(text: str) -> None:
-    assert "Gaivotas" not in text
-    assert "11600" not in text
+    assert "Privada D101" not in text
+    assert "11260" not in text
     assert "Chave na" not in text
 
 

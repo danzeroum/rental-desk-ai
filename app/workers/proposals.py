@@ -171,11 +171,16 @@ class ShareStats:
 
 
 async def proposal_stats(
-    session: AsyncSession, tenant_id: uuid.UUID, since: datetime
+    session: AsyncSession, tenant_id: uuid.UUID, period: tuple[datetime, datetime]
 ) -> ProposalStats:
+    start, end = period
     rows = await session.execute(
         select(Proposal.kind, Proposal.status, Proposal.in_business_hours, func.count())
-        .where(Proposal.tenant_id == tenant_id, Proposal.created_at >= since)
+        .where(
+            Proposal.tenant_id == tenant_id,
+            Proposal.created_at >= start,
+            Proposal.created_at < end,
+        )
         .group_by(Proposal.kind, Proposal.status, Proposal.in_business_hours)
     )
     kinds: Counter[str] = Counter()

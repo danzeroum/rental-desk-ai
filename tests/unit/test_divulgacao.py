@@ -23,7 +23,7 @@ def season(**changes: object) -> PropertyData:
         max_guests=8, bedrooms=4, suites=2, bathrooms=3, parking_spots=2, has_pool=True,
         accepts_pets=True, allows_parties=False, ac_in_bedrooms=True, has_wifi=True,
         has_barbecue=True, beach_distance_m=120, public_notes="chave com o zelador",
-        property_type=PropertyType.CASA, address="Rua das Gaivotas, 45", postal_code="11600-000",
+        property_type=PropertyType.CASA, address="Rua Privada D101, 999", postal_code="11260-999",
     )  # fmt: skip
     return replace(base, **changes)  # type: ignore[arg-type]
 
@@ -131,7 +131,7 @@ def test_d101_no_address_cep_or_notes_anywhere(prop: PropertyData) -> None:
     plate = divulgacao.placa(listing, MARE)
     sheet = divulgacao.ficha(listing, MARE)
     blob = " ".join([k.post_completo, k.status_curto, k.chamada_portal, repr(plate), repr(sheet)])
-    for private in ("Gaivotas", "45", "11600", "zelador"):
+    for private in ("Privada D101", "999", "11260", "zelador"):
         assert private not in blob.replace("MA-1", ""), private
     assert not divulgacao.leaks_private_any(plate, prop)
     assert not divulgacao.leaks_private_any(sheet, prop)
@@ -140,10 +140,14 @@ def test_d101_no_address_cep_or_notes_anywhere(prop: PropertyData) -> None:
 def test_leaking_region_fails_closed() -> None:
     prop = season()
     listing = sharing.public_listing(prop, ALL)
-    leaky = replace(listing, location="Rua das Gaivotas, 45")
+    leaky = replace(listing, location="Rua Privada D101, 999")
     with pytest.raises(divulgacao.PrivateLeakError):
         divulgacao.build_kit(leaky, prop, MARE)
     assert divulgacao.leaks_private_any(divulgacao.placa(leaky, MARE), prop)
+    assert divulgacao.leaks_private_any(divulgacao.ficha(leaky, MARE), prop)
+    cep_in_title = replace(listing, title="Casa perto do CEP 11260-999")
+    assert divulgacao.leaks_private_any(divulgacao.ficha(cep_in_title, MARE), prop)
+    assert not divulgacao.leaks_private_any(divulgacao.ficha(listing, MARE), prop)
 
 
 def test_not_approved_has_no_kit() -> None:

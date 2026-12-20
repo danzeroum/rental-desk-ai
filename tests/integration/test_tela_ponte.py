@@ -41,8 +41,8 @@ HUMAN: Final = {
 WHATSAPP_PREVIEW: Final = {"user-agent": "WhatsApp/2.24.1.6 A"}
 CURL: Final = {"user-agent": "curl/8.5.0"}
 PHONE: Final = "+55 00 00000-0000"
-ADDRESS: Final = "Rua das Gaivotas, 45"
-CEP: Final = "11600-000"
+ADDRESS: Final = "Rua Privada D101, 999"
+CEP: Final = "11260-999"
 SEAL: Final = "Valor conferido na ficha aprovada · Atendimento 24h"
 
 
@@ -133,8 +133,8 @@ async def agency(ops_sessions: Sessions, app_sessions: Sessions) -> Agency:
 
 
 def _no_private(text: str) -> None:
-    assert "Gaivotas" not in text
-    assert "11600" not in text
+    assert "Privada D101" not in text
+    assert "11260" not in text
     assert "Chave na" not in text
 
 
