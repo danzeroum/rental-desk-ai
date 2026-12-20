@@ -225,7 +225,8 @@ def _estatistica(ctx: Contexto) -> _Base:
 
 def _do_catalogo(classe: Classificacao, ctx: Contexto) -> _Base:
     item = classe.item
-    assert item is not None  # noqa: S101 (C01 e C04 sempre trazem o item)
+    if item is None:
+        raise ValueError("C01 e C04 sempre trazem o item do catálogo")
     if item.maturidade is Maturidade.FUTURO:
         return _Base(textos.FUTURO, Evento.FORA_ESCOPO, capacidades=item.capacidade_ids)
     texto = item.resposta + _evidencia(item.evidencia, ctx)
@@ -299,7 +300,8 @@ def _dados_do_plano(ctx: Contexto, plano: Tier, *, prefixo: str = "") -> _Base:
 
 def _cobranca(ctx: Contexto, est: EstadoFechamento, email: str | None, cnpj: str | None) -> _Base:
     plano = est.plano
-    assert plano is not None  # noqa: S101 (etapa DADOS sempre tem plano)
+    if plano is None:
+        raise ValueError("a etapa de dados sempre tem plano")
     nome = ctx.catalogo.kit_fisico_politica.nome(plano)
     preco = ctx.catalogo.politica_preco.plano(plano)
     if ctx.cobranca_ativa and preco is not None:

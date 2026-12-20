@@ -340,9 +340,8 @@ class ComercialService:
         now = self.clock()
         async with tenant_session(self.sessions, tenant_id) as session:
             tenant = await session.get(Tenant, tenant_id)
-        if not is_comercial(tenant):
+        if tenant is None or not is_comercial(tenant):
             return checkout.Aplicado(checkout.ResultadoEvento.IGNORADO)
-        assert tenant is not None  # noqa: S101 (is_comercial)
         aplicado = await self.checkout.evento_pagamento(
             tenant_id, pedido_id, tipo=tipo, evento_id=evento_id, id_externo=id_externo,
             valor_centavos=valor_centavos, now=now,

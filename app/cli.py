@@ -349,7 +349,8 @@ async def ativar_plano(
     momento = now or datetime.now(UTC)
     async with tenant_session(service.db, tenant_id) as session:
         tenant = await session.get(Tenant, tenant_id)
-        assert tenant is not None  # noqa: S101 (conferido acima)
+        if tenant is None:
+            raise CliError(f"imobiliária {slug!r} não encontrada")
         pedido = await kit_fisico.criar_pedido_do_plano(
             session, tenant, carregar_catalogo(), now=momento
         )

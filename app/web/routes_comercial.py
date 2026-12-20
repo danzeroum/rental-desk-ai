@@ -91,9 +91,8 @@ async def _painel(ctx: TenantContext) -> PainelComercial:
     """A caixa só existe para o Tenant Zero; para as demais imobiliárias, 404."""
     async with ctx.db() as session:
         tenant = await session.get(Tenant, ctx.tenant_id)
-    if not is_comercial(tenant):
+    if tenant is None or not is_comercial(tenant):
         raise HTTPException(status.HTTP_404_NOT_FOUND)
-    assert tenant is not None  # garantido por is_comercial  # noqa: S101
     state = ctx.request.app.state
     ledger = (
         DecisionLedgerWriter(state.sessions) if state.settings.decision_ledger_enabled else None
