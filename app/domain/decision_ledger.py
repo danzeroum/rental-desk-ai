@@ -46,8 +46,12 @@ ELEVATED_KEYS: Final = frozenset(
         "handoff_reason",
         "llm_unavailable",
         "refusal_fallback",
+        "business_event",
+        "business_hours",
     }
 )
+BUSINESS_EVENTS: Final = frozenset({"proposta_recebida"})
+"""D129: evento de negócio anônimo do turno (só o nome; o resto fica na fila sob RLS)."""
 REJECTION_CODES: Final = frozenset(
     {str(r) for r in Rejection} | {"llm_unavailable", "tipo_de_imovel_errado"}
 )
@@ -152,6 +156,8 @@ def elevated_details(
     *,
     llm_unavailable: bool,
     refusal_fallback: bool,
+    business_event: str | None = None,
+    business_hours: bool | None = None,
 ) -> dict[str, Any] | None:
     """Só em turno elevado; só chaves da lista fechada, valores numéricos ou de enumeração."""
     if result not in ELEVATED_OUTCOMES and handoff_reason is None:
@@ -166,6 +172,9 @@ def elevated_details(
         "llm_unavailable": bool(llm_unavailable),
         "refusal_fallback": bool(refusal_fallback),
     }
+    if business_event in BUSINESS_EVENTS:
+        details["business_event"] = business_event
+        details["business_hours"] = bool(business_hours)
     return details
 
 
@@ -187,6 +196,8 @@ def build_record(
     property_codes: Iterable[object],
     llm_unavailable: bool = False,
     snapshot_id: uuid.UUID | None = None,
+    business_event: str | None = None,
+    business_hours: bool | None = None,
 ) -> DecisionRecord:
     result = outcome(validator)
     reason = str(handoff_reason) if handoff_reason is not None else None
@@ -195,6 +206,7 @@ def build_record(
     details = elevated_details(
         validator, result, reason, llm_unavailable=llm_unavailable,
         refusal_fallback=any(c.get("fallback_from") for c in llm_calls),
+        business_event=business_event, business_hours=business_hours,
     )  # fmt: skip
     return DecisionRecord(
         correlation_id=correlation_id,

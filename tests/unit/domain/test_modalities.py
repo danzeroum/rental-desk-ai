@@ -264,7 +264,9 @@ async def test_sale_and_rent_triggers_hand_off_instead_of_generic_reply(text: st
         "visit",
         "guarantee",
     }
-    assert result.text.startswith("Vou passar sua conversa para um corretor")
+    # D129: permuta é proposta detectada sem IA: template fixo, sem negociar.
+    opening = "Anotei sua proposta" if "permuta" in text else "Vou passar sua conversa"
+    assert result.text.startswith(opening)
 
 
 # --- Valor informado com tolerância de 10% (D053) -----------------------------------------

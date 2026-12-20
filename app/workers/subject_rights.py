@@ -35,6 +35,7 @@ from app.models import (
     Handoff,
     Intent,
     Message,
+    Proposal,
 )
 from app.models.enums import HandoffStatus
 from app.workers.channels import TELEGRAM, TELEGRAM_SUBJECT_PREFIX, WEB
@@ -151,6 +152,11 @@ async def export(session: AsyncSession, phone_e164: str) -> dict[str, Any] | Non
         intents = (
             await session.execute(select(Intent).where(Intent.conversation_id == conversation.id))
         ).scalars()
+        proposals = (
+            await session.execute(
+                select(Proposal).where(Proposal.conversation_id == conversation.id)
+            )
+        ).scalars()
         events = (
             await session.execute(
                 select(AuditLog.event_type, AuditLog.created_at)
@@ -181,6 +187,19 @@ async def export(session: AsyncSession, phone_e164: str) -> dict[str, Any] | Non
                         "contato_de_retorno": h.callback_phone,
                     }
                     for h in handoffs
+                ],
+                "propostas_registradas": [
+                    {
+                        "quando": _iso(p.created_at),
+                        "imovel": p.property_ref,
+                        "tipo": p.kind,
+                        "valor_centavos": p.amount_cents,
+                        "condicoes": p.conditions,
+                        "trecho": p.excerpt,
+                        "situacao": p.status,
+                        "qualificacao": p.qualification,
+                    }
+                    for p in proposals
                 ],
                 "extracoes_do_pedido": [i.payload for i in intents],
                 "registro_de_auditoria": [

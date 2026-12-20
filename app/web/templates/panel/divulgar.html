@@ -1,0 +1,64 @@
+{% extends "panel/_layout.html" %}
+{% set atual = "divulgar" %}
+{% from "_icones.html" import icone, icone_aviso %}
+{% block title %}Divulgar imóveis{% endblock %}
+{% macro copiavel(id, rotulo, texto, dica="") %}
+<div class="divulgar-texto">
+  <p class="divulgar-rotulo"><strong>{{ rotulo }}</strong>{% if dica %} <span class="dica">{{ dica }}</span>{% endif %}</p>
+  <pre id="{{ id }}" class="divulgar-pre">{{ texto }}</pre>
+  <p><button type="button" class="secundario" data-copiar="{{ id }}" hidden>Copiar</button></p>
+</div>
+{% endmacro %}
+{% block content %}
+<div class="divulgar">
+<h1>Divulgar imóveis</h1>
+<p class="dica">Material pronto de cada imóvel do catálogo aprovado: placa com QR Code, textos para redes e portais, link curto e ficha A4. Tudo sai do cadastro aprovado, sem rua, número nem CEP.</p>
+{% if blocked %}
+<p class="aviso alerta">{{ icone_aviso("alerta") }}<span>{{ blocked_message }}</span></p>
+{% elif data is none or (data.total == 0 and not q) %}
+<div class="vazio">{{ icone("vazio") }}<strong>Nenhum imóvel aprovado ainda</strong>
+  <span class="dica">Aprove a planilha ou o XML em <a href="/painel/dados">Planilha</a> para liberar a divulgação.</span></div>
+{% else %}
+<form class="divulgar-busca" method="get" action="/painel/imoveis" role="search">
+  <label for="divulgar-q">Buscar por código, título ou bairro</label>
+  <input id="divulgar-q" name="q" value="{{ q }}" maxlength="60">
+  <button class="secundario">Buscar</button>
+</form>
+<p class="dica">{{ data.total }} {{ "imóvel aprovado" if data.total == 1 else "imóveis aprovados" }}{% if q %} com “{{ q }}”{% endif %}.</p>
+<ul class="divulgar-lista">
+{% for item in data.items %}
+{% set l = item.listing %}{% set k = item.kit %}
+<li class="cartao divulgar-item">
+  <p class="divulgar-cab"><span class="divulgar-ref">REF. {{ l.ref }}</span>{% if l.deals %}<span class="dica">{{ l.deals | join(' · ') }}</span>{% endif %}</p>
+  <h2>{{ l.title }}</h2>
+  <p class="dica">{{ l.type_label }}{% if l.location %} · {{ l.location }}{% endif %}{% if l.headline_price %} · {{ l.headline_price }}{% endif %}</p>
+  <details class="divulgar-gaveta">
+    <summary>Divulgar este imóvel</summary>
+    <div class="divulgar-corpo">
+      <p class="acoes">
+        <a class="botao" href="/painel/imoveis/{{ l.ref }}/placa" target="_blank" rel="noopener">1 · Placa A4 com QR Code</a>
+        <a class="botao secundario" href="/painel/imoveis/{{ l.ref }}/ficha" target="_blank" rel="noopener">5 · Ficha Oficial A4 / PDF</a>
+      </p>
+      {{ copiavel("post-" ~ l.ref, "2A · Post completo", k.post_completo, "Facebook e grupos") }}
+      {{ copiavel("status-" ~ l.ref, "2B · Status curto", k.status_curto, "WhatsApp Status e Instagram") }}
+      {{ copiavel("portal-" ~ l.ref, "3 · Chamada para portal", k.chamada_portal, "OLX, ZAP e VivaReal, sem link (Modo Número)") }}
+      {{ copiavel("bio-" ~ l.ref, "4 · Link curto", k.link_bio, "bio do Instagram e assinatura de e-mail") }}
+      {{ copiavel("link-portal-" ~ l.ref, "4 · Link para campo de site de portal", k.link_portal) }}
+      <p class="dica">Pelo Modo Número, o portal não diz de onde veio o contato: esses atendimentos entram no total, sem atribuição automática por portal. A atividade mostra só as origens rastreáveis pelo link curto.</p>
+    </div>
+  </details>
+</li>
+{% else %}
+<li class="dica">Nenhum imóvel aprovado com “{{ q }}”.</li>
+{% endfor %}
+</ul>
+{% if data.pages > 1 %}
+<nav class="acoes" aria-label="Páginas">
+  {% if data.page > 1 %}<a href="?pagina={{ data.page - 1 }}{% if q %}&q={{ q | urlencode }}{% endif %}">Anterior</a>{% endif %}
+  <span class="dica">Página {{ data.page }} de {{ data.pages }}</span>
+  {% if data.page < data.pages %}<a href="?pagina={{ data.page + 1 }}{% if q %}&q={{ q | urlencode }}{% endif %}">Próxima</a>{% endif %}
+</nav>
+{% endif %}
+{% endif %}
+</div>
+{% endblock %}

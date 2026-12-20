@@ -23,8 +23,9 @@ from app.core.audit import append_audit
 from app.core.config import TIMEZONE
 from app.core.crypto import Keyring
 from app.core.logging import get_logger
+from app.core.masking import mask_pii
 from app.core.rls import tenant_session
-from app.domain import callback
+from app.domain import activity, callback, proposal
 from app.domain.callback import returns_here
 from app.domain.catalog import BlockData, RateData
 from app.domain.decision import HandoffReason
@@ -46,6 +47,7 @@ from app.models import (
     Message,
     PrivacyNotice,
     Property,
+    Proposal,
     Rate,
     SearchResult,
     Tenant,
@@ -53,7 +55,13 @@ from app.models import (
 from app.models.enums import Direction, HandoffStatus, TenantStatus
 from app.workers import agenda
 from app.workers.calendar_sync import CalendarSync
-from app.workers.engine import Catalog, ConversationEngine, TurnContext, TurnResult
+from app.workers.engine import (
+    Catalog,
+    ConversationEngine,
+    HandoffPlan,
+    TurnContext,
+    TurnResult,
+)
 from app.workers.handoffs import HandoffService, hours_of
 from app.workers.processor import InboundBatch, TurnSupersededError
 from app.workers.responder import send_reply
@@ -118,6 +126,7 @@ async def build_turn_context(
         data_fresh=not is_data_stale(tenant.availability_updated_at, now),
         audio_not_understood=audio_not_understood,
         brokers_back=None if hours.is_open(now) else hours.describe_next_opening(now),
+        in_business_hours=hours.is_open(now) and activity.is_business_hours(now),
         # D079: só as modalidades com imóvel no catálogo; as outras dizem que não há opções.
         modalities=stocked(enabled, offered) if catalog and catalog.properties else enabled,
         institutional_profile=profile_from(tenant.institutional_profile),
@@ -234,6 +243,8 @@ def decision_record(
             handoff_reason=result.handoff.reason if result.handoff else None,
             llm_calls=result.llm_calls, prompt_version=PROMPT_VERSION, property_codes=codes,
             llm_unavailable=result.llm_unavailable, snapshot_id=loaded.snapshot_id,
+            business_event=proposal.EVENT if result.offer else None,
+            business_hours=loaded.context.in_business_hours,
         )  # fmt: skip
     except Exception as exc:
         log.warning("decision_ledger_registro_falhou", error_type=type(exc).__name__)
@@ -534,22 +545,51 @@ class ResponsePipeline:
                 await self._store_callback(session, batch, result.callback_phone)
             if result.handoff is None or not create_handoff:
                 return None
-            if await self._open_handoff(session, batch.conversation_id, str(result.handoff.reason)):
-                # D078 (suíte A15): "alô?", "tem alguém aí?" com a passagem já aberta não abrem
-                # outra nem avisam o corretor de novo; a conversa já está na fila dele. Motivo
-                # novo (visita depois de financiamento) abre outra: é pedido diferente.
-                log.info("passagem_ja_aberta", reason=result.handoff.reason)
-                return None
-            handoff = Handoff(
-                tenant_id=batch.tenant_id,
-                conversation_id=batch.conversation_id,
-                reason=result.handoff.reason,
-                summary=result.handoff.summary,
-            )
-            session.add(handoff)
-            await session.flush()
-            app_events.emit(session, app_events.AppEvent(
-                batch.tenant_id, app_events.HANDOFF_CREATED,
-                {"handoff_id": str(handoff.id), "conversation_id": str(batch.conversation_id)},
-            ))  # fmt: skip
-            return handoff.id
+            handoff_id = await self._create_handoff(session, batch, result.handoff)
+            if result.offer is not None and not loaded.simulated:
+                row = self._proposal(batch, loaded, result, result.offer, handoff_id)
+                # Mesmo instante que decidiu o horário comercial da proposta.
+                row.created_at = self.clock()
+                session.add(row)
+            return handoff_id
+
+    @staticmethod
+    def _proposal(
+        batch: InboundBatch,
+        loaded: _Loaded,
+        result: TurnResult,
+        offer: proposal.Offer,
+        handoff_id: uuid.UUID | None,
+    ) -> Proposal:
+        """Ficha da Proposta (D129): intenção não vinculante; trecho mascarado, sem contato."""
+        return Proposal(
+            tenant_id=batch.tenant_id, conversation_id=batch.conversation_id,
+            handoff_id=handoff_id, property_ref=result.offer_ref, kind=offer.kind.value,
+            amount_cents=offer.amount_cents, conditions=[c.value for c in offer.conditions],
+            excerpt=proposal.excerpt(mask_pii(batch.combined_text or "")),
+            in_business_hours=loaded.context.in_business_hours,
+            template_version=proposal.TEMPLATE_VERSION,
+        )  # fmt: skip
+
+    async def _create_handoff(
+        self, session: AsyncSession, batch: InboundBatch, plan: HandoffPlan
+    ) -> uuid.UUID | None:
+        if await self._open_handoff(session, batch.conversation_id, str(plan.reason)):
+            # D078 (suíte A15): "alô?", "tem alguém aí?" com a passagem já aberta não abrem
+            # outra nem avisam o corretor de novo; a conversa já está na fila dele. Motivo
+            # novo (visita depois de financiamento) abre outra: é pedido diferente.
+            log.info("passagem_ja_aberta", reason=plan.reason)
+            return None
+        handoff = Handoff(
+            tenant_id=batch.tenant_id,
+            conversation_id=batch.conversation_id,
+            reason=plan.reason,
+            summary=plan.summary,
+        )
+        session.add(handoff)
+        await session.flush()
+        app_events.emit(session, app_events.AppEvent(
+            batch.tenant_id, app_events.HANDOFF_CREATED,
+            {"handoff_id": str(handoff.id), "conversation_id": str(batch.conversation_id)},
+        ))  # fmt: skip
+        return handoff.id

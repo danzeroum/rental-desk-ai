@@ -1,0 +1,78 @@
+{#- Tela-Ponte pública (D129): server-side, sem cookie, sem formulário, sem script, sem fonte
+    externa. Só bairro/região e atributos aprovados (D101). -#}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{ og_title }}</title>
+<meta name="description" content="{{ og_description }}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="{{ store.name }}">
+<meta property="og:title" content="{{ og_title }}">
+<meta property="og:description" content="{{ og_description }}">
+<meta property="og:url" content="{{ og_url }}">
+<meta property="og:image" content="{{ og_image }}">
+<meta property="og:image:alt" content="{{ og_title }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ og_title }}">
+<meta name="twitter:description" content="{{ og_description }}">
+<meta name="twitter:image" content="{{ og_image }}">
+<meta name="theme-color" content="#2D4739">
+<link rel="stylesheet" href="{{ static_url('divulgacao/tela-ponte.css') }}">
+</head>
+<body>
+<main class="tp">
+  <p class="tp-loja">{{ store.name }}{% if store.creci %} · CRECI {{ store.creci }}{% endif %}</p>
+{% if listing %}
+  <figure class="tp-foto{% if not listing.image %} tp-foto-vazia{% endif %}">
+    {% if listing.image %}
+    <img src="{{ listing.image }}" alt="Foto do imóvel cód. {{ listing.ref }}" width="1200" height="800" decoding="async" referrerpolicy="no-referrer">
+    {% else %}
+    <span class="tp-foto-tipo" aria-hidden="true">{{ listing.type_label }}</span>
+    <span class="tp-foto-ref" aria-hidden="true">{{ listing.ref }}</span>
+    {% endif %}
+  </figure>
+  <article class="tp-ficha" aria-labelledby="tp-titulo">
+    <p class="tp-ref"><span class="tp-codigo">REF. {{ listing.ref }}</span><span class="tp-selo">{{ seal }}</span></p>
+    {% if listing.deals %}<p class="tp-negocio">{{ listing.deals | join(' · ') }}</p>{% endif %}
+    <h1 id="tp-titulo">{{ listing.title }}</h1>
+    {% for line in listing.price_lines %}
+    <p class="tp-valor{% if not loop.first %} tp-valor-extra{% endif %}">{{ line }}</p>
+    {% endfor %}
+    {% if listing.fees %}<p class="tp-taxas">{{ listing.fees }}</p>{% endif %}
+    <dl class="tp-dados">
+      {% if listing.typology %}<div><dt>Tipologia</dt><dd>{{ listing.type_label }} · {{ listing.typology }}</dd></div>{% endif %}
+      {% if listing.location %}<div><dt>Localização</dt><dd>{{ listing.location }}</dd></div>{% endif %}
+    </dl>
+    {% if listing.amenities %}
+    <ul class="tp-atributos">
+      {% for item in listing.amenities %}<li>{{ item }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    <p class="tp-aviso">{{ notice }} Endereço exato informado somente no atendimento direto.</p>
+  </article>
+{% else %}
+  <article class="tp-ficha tp-retirado" aria-labelledby="tp-titulo">
+    <p class="tp-ref"><span class="tp-codigo">REF. {{ code }}</span></p>
+    <h1 id="tp-titulo">{{ headline }}</h1>
+    <p class="tp-texto">Fale com o atendimento pelo WhatsApp: indicamos opções aprovadas parecidas com o que você procura.</p>
+    {% if page.similar %}
+    <ul class="tp-semelhantes">
+      {% for item in page.similar %}
+      <li><a href="/i/{{ store.slug }}/{{ item.ref }}?src={{ source }}"><span class="tp-codigo">REF. {{ item.ref }}</span> {{ item.title }}{% if item.headline_price %}<span class="tp-sub">{{ item.headline_price }}</span>{% endif %}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </article>
+{% endif %}
+  <nav class="tp-acoes" aria-label="Contato">
+    {% if go_whatsapp %}<a class="tp-botao" href="{{ go_whatsapp }}" rel="nofollow">Consultar ou enviar proposta no WhatsApp</a>{% endif %}
+    {% if go_site %}<a class="tp-botao tp-secundario" href="{{ go_site }}" rel="nofollow noopener">Ver mais detalhes no site da imobiliária</a>{% endif %}
+  </nav>
+  <footer class="tp-rodape">Atendimento automático · {{ store.name }} · Atendimento 24h</footer>
+</main>
+</body>
+</html>

@@ -21,6 +21,8 @@ from app.models.conversation import (
     SearchResult,
 )
 from app.models.demo import DemoLink, DemoVisitor
+from app.models.proposal import Proposal
+from app.models.sharing import ShareCounter
 from app.models.tenant import (
     AppUser,
     Tenant,
@@ -59,9 +61,11 @@ __all__ = [
     "Message",
     "PrivacyNotice",
     "Property",
+    "Proposal",
     "Rate",
     "Resource",
     "SearchResult",
+    "ShareCounter",
     "SheetLink",
     "Tenant",
     "TenantChannel",

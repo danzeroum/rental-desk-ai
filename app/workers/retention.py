@@ -30,7 +30,7 @@ from app.core.logging import get_logger
 from app.core.masking import mask_pii
 from app.core.rls import tenant_session
 from app.domain.retention import ANONYMIZED_MARK, RetentionResult, cutoff, scrub
-from app.models import Contact, Conversation, Handoff, Message
+from app.models import Contact, Conversation, Handoff, Message, Proposal
 from app.models.enums import HandoffStatus
 
 log = get_logger(__name__)
@@ -119,6 +119,12 @@ async def _anonymize(session: AsyncSession, contact: Contact, now: datetime) -> 
         select(Message).join(Conversation, Conversation.id == Message.conversation_id)
         .where(Conversation.contact_id == contact.id)
     ))  # fmt: skip
+    proposals = await session.scalars(
+        select(Proposal).join(Conversation, Conversation.id == Proposal.conversation_id)
+        .where(Conversation.contact_id == contact.id)
+    )  # fmt: skip
+    for row in proposals:  # D129: o trecho literal do lance sai junto com as mensagens
+        row.excerpt = _clean(row.excerpt, phone, name) or ""
     for message in messages:
         message.body = _clean(message.body, phone, name)
         message.transcript = _clean(message.transcript, phone, name)

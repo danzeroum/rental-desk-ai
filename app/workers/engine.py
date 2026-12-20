@@ -18,8 +18,8 @@ from typing import Any, Final
 
 from app.adapters.llm import LLMClient, LLMUnavailableError, loads_object
 from app.core.logging import get_logger
-from app.core.masking import strip_forward_stamps
-from app.domain import callback, notices, render, season, visit_chat
+from app.core.masking import mask_pii, strip_forward_stamps
+from app.domain import callback, notices, proposal, render, season, visit_chat
 from app.domain.budget import (
     asks_condition,
     completes_thousands,
@@ -38,6 +38,7 @@ from app.domain.cues import (
 from app.domain.decision import LISTING_CRITERIA, Action, Decision, HandoffReason, decide
 from app.domain.extraction import (
     THIRD_PARTY_NOTE,
+    YIELDS_TO_NEGOTIATION,
     Extraction,
     IntentKind,
     ground_central,
@@ -253,6 +254,9 @@ class TurnContext:
     agenda: VisitAgenda | None = None
     """Agenda de visitas (D085) ligada na imobiliária; `None` = pedido de visita vira passagem
     como antes (também no simulador, que não cria pré-agendamento de verdade)."""
+    in_business_hours: bool = True
+    """D129: horário comercial para a proposta: plantão da imobiliária aberto **e** dentro da
+    régua nacional da D127 (DMN-03). Escolhe o template e a flag do livro de decisões."""
 
 
 INTENT_CATEGORIES: Final = {
@@ -268,6 +272,10 @@ INTENT_CATEGORIES: Final = {
 START_INTENT: Final = "start_command"
 CALLBACK_INTENT: Final = "callback_contact"
 SHORT_REQUEST_WORDS: Final = 10
+OFFER_REASONS: Final = frozenset(
+    {HandoffReason.NEGOTIATE, HandoffReason.PROPOSAL, HandoffReason.PAYMENT}
+)
+"""D129: passagens em que um lance detectado no texto vira a Ficha da Proposta."""
 
 
 def short(text: str) -> bool:
@@ -341,6 +349,10 @@ class TurnResult:
     agenda_step: bool = False
     """Esta volta ofereceu, segurou ou desmarcou horário (D085): os horários oferecidos só
     continuam valendo na volta seguinte se a desta for de agenda."""
+    offer: proposal.Offer | None = None
+    """D129: lance/proposta detectado sem IA; vira linha na fila de propostas (RLS)."""
+    offer_ref: str | None = None
+    """Código do imóvel da proposta (do catálogo), quando há um em foco."""
 
     @property
     def refusal_fallbacks(self) -> list[dict[str, Any]]:
@@ -1002,6 +1014,7 @@ class ConversationEngine:
         extraction = ground_guests(extraction, ctx.new_text or "")
         extraction = ground_central(extraction, ctx.new_text or "")
         extraction = ground_negotiate(extraction, ctx.new_text or "")
+        extraction = self._ground_offer(ctx, extraction)
         extraction = ground_payment(extraction, ctx.new_text or "")
         extraction = ground_language(extraction, ctx.new_text or "")
         extraction = ground_other_guest_data(extraction, ctx.new_text or "")
@@ -1034,12 +1047,7 @@ class ConversationEngine:
         state = decision.state
         match decision.action:
             case Action.HANDOFF:
-                reason = decision.reason or HandoffReason.HUMAN
-                text = self._handoff_text(ctx, reason)
-                plan = self._handoff_plan(state, reason, decision.property_code)
-                if reason is HandoffReason.COMMERCIAL and third_party_referral(ctx.new_text or ""):
-                    plan.summary["observacao"] = THIRD_PARTY_NOTE
-                return TurnResult(text, state, handoff=plan)
+                return self._handoff(ctx, decision)
             case (
                 Action.ASK
                 | Action.UNSUPPORTED_MODALITY
@@ -1059,6 +1067,60 @@ class ConversationEngine:
             case Action.START_COMMAND:
                 # C05/D064: nunca chega aqui (encerra antes do motor); defesa contra regressão.
                 return TurnResult(render.START_AGAIN, state)
+
+    def _handoff(self, ctx: TurnContext, decision: Decision) -> TurnResult:
+        """Passagem ao corretor; lance/proposta detectado vira template fixo (D129)."""
+        state = decision.state
+        reason = decision.reason or HandoffReason.HUMAN
+        plan = self._handoff_plan(state, reason, decision.property_code)
+        if reason is HandoffReason.COMMERCIAL and third_party_referral(ctx.new_text or ""):
+            plan.summary["observacao"] = THIRD_PARTY_NOTE
+        offer = self._offer(ctx, reason)
+        if offer is None:
+            return TurnResult(self._handoff_text(ctx, reason), state, handoff=plan)
+        ref = decision.property_code or state.active_listing_code
+        reply = proposal.reply(ref, in_business_hours=ctx.in_business_hours)
+        return TurnResult(reply, state, handoff=plan, offer=offer, offer_ref=ref)
+
+    @staticmethod
+    def _has_focus(ctx: TurnContext) -> bool:
+        """Imóvel em foco: o da conversa ou um código do catálogo citado nesta mensagem."""
+        if ctx.state.active_listing_code:
+            return True
+        words = set(re.findall(r"[A-Z0-9][A-Z0-9_-]*", (ctx.new_text or "").upper()))
+        return bool(ctx.catalog and words & ctx.catalog.codes)
+
+    @classmethod
+    def _detected_offer(cls, ctx: TurnContext) -> proposal.Offer | None:
+        offer = proposal.detect_offer(ctx.new_text)
+        if offer is None or (offer.needs_focus and not cls._has_focus(ctx)):
+            return None  # "tenho 400 mil" sem imóvel em foco é orçamento de busca
+        return offer
+
+    @classmethod
+    def _ground_offer(cls, ctx: TurnContext, extraction: Extraction) -> Extraction:
+        """D129 (DMN-02): lance, permuta ou condição detectados no texto vão ao corretor como
+        proposta, mesmo que a IA tenha anotado busca ou conversa. A IA nunca negocia."""
+        if extraction.intent not in YIELDS_TO_NEGOTIATION:
+            return extraction
+        offer = cls._detected_offer(ctx)
+        if offer is None:
+            return extraction
+        intent = (
+            IntentKind.NEGOTIATE
+            if offer.kind is proposal.OfferKind.DESCONTO
+            else (IntentKind.PROPOSAL)
+        )
+        return extraction.model_copy(update={"intent": intent})
+
+    @classmethod
+    def _offer(cls, ctx: TurnContext, reason: HandoffReason) -> proposal.Offer | None:
+        text = ctx.new_text or ""
+        if reason is HandoffReason.PAYMENT and mask_pii(text) != text:
+            return None  # cartão ou chave Pix na mensagem: segue a passagem por pagamento (D078)
+        if reason not in OFFER_REASONS:
+            return None
+        return cls._detected_offer(ctx)
 
     @staticmethod
     def _handoff_text(ctx: TurnContext, reason: HandoffReason) -> str:
