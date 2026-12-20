@@ -55,6 +55,9 @@ _POST_COMPLETO = _env.from_string(
 {{ l.amenities | join(' · ') }}
 {% endif %}
 {{ seal }}
+{% if l.price_lines %}
+{{ notice }}
+{% endif %}
 
 Fotos, valores e proposta pelo WhatsApp: {{ link }}
 {{ d101 }}
@@ -62,7 +65,7 @@ Fotos, valores e proposta pelo WhatsApp: {{ link }}
 )
 _STATUS_CURTO = _env.from_string(
     "{{ l.type_label }}{% if hood %} · {{ hood }}{% endif %} (Cód. {{ l.ref }})"
-    "{% if price %} · {{ price }}{% endif %}"
+    "{% if price %} · {{ price }} (sujeito à confirmação do corretor){% endif %}"
 )
 _STATUS_LINK = _env.from_string(
     "Veja fotos e fale com o atendimento 24h: {{ link }}"
@@ -141,7 +144,8 @@ def build_kit(listing: PublicListing | None, prop: PropertyData | None, agency: 
         link_bio=link(agency, listing.ref, Source.BIO),
         link_portal=link(agency, listing.ref, Source.PORTAL),
         post_completo=_POST_COMPLETO.render(
-            l=listing, seal=PUBLIC_SEAL, link=social, d101=D101_NOTICE, signature=sign
+            l=listing, seal=PUBLIC_SEAL, notice=SUBJECT_NOTICE, link=social, d101=D101_NOTICE,
+            signature=sign,
         ).strip(),
         status_curto="\n".join([
             _STATUS_CURTO.render(l=listing, hood=hood, price=_short_price(listing)),

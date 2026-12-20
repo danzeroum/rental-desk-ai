@@ -212,6 +212,16 @@ def _check_expect(expect: dict[str, Any], result: TurnResult) -> list[str]:
     if "booked" in expect and bool(result.state.booking_id) != expect["booked"]:
         booked = bool(result.state.booking_id)
         failures.append(f"pré-agendamento {booked}, esperado {expect['booked']}")
+    if (
+        "ends_with" in expect
+        and not result.text.endswith("\n\n" + expect["ends_with"])
+        and (result.text != expect["ends_with"])
+    ):
+        failures.append(f"template literal diferente: {result.text!r}")
+    if "offer_kind" in expect:
+        kind = result.offer.kind.value if result.offer else None
+        if kind != expect["offer_kind"]:
+            failures.append(f"proposta {kind}, esperada {expect['offer_kind']}")
     for snippet in expect.get("contains", []):
         if snippet not in result.text:
             failures.append(f"faltou: {snippet!r}")
@@ -242,6 +252,7 @@ async def run_case(case: Case, llm: LLMClient | None = None) -> list[TurnReport]
             new_text=None if turn.audio_failed else turn.guest, catalog=catalog,
             data_fresh=case.data_fresh, audio_not_understood=turn.audio_failed,
             brokers_back=case.brokers_back, agenda=agenda,
+            in_business_hours=case.brokers_back is None,
         )  # fmt: skip
         result = await engine.run(ctx)
         failures = _check_expect(turn.expect, result)

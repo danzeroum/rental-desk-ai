@@ -52,6 +52,7 @@ def test_post_completo_literal_for_season() -> None:
         "Piscina · Aceita pet · Ar-condicionado nos quartos · Wi-Fi · Churrasqueira · "
         "A 120 m da praia\n"
         "Valor conferido na ficha aprovada · Atendimento 24h\n"
+        "Valores e disponibilidade sujeitos à confirmação do corretor.\n"
         "\n"
         f"Fotos, valores e proposta pelo WhatsApp: {ORIGIN}/i/mare-alta/MA-101?src=social\n"
         "Endereço exato informado somente no atendimento direto.\n"
@@ -76,7 +77,8 @@ def test_post_without_fees_has_no_empty_line_for_them() -> None:
 def test_status_curto_is_one_or_two_lines() -> None:
     text = kit(season(), season_from_cents=145_000).status_curto
     assert text == (
-        "Casa · Praia da Enseada (Cód. MA-101) · diárias a partir de R$ 1.450,00\n"
+        "Casa · Praia da Enseada (Cód. MA-101) · diárias a partir de R$ 1.450,00"
+        " (sujeito à confirmação do corretor)\n"
         f"Veja fotos e fale com o atendimento 24h: {ORIGIN}/i/mare-alta/MA-101?src=social"
         " · CRECI 00000-J"
     )
@@ -85,8 +87,19 @@ def test_status_curto_is_one_or_two_lines() -> None:
     assert (
         short.splitlines()[0]
         == "Apartamento · Praia da Enseada (Cód. MA-102) · R$ 3.200,00 por mês"
+        " (sujeito à confirmação do corretor)"
     )
     assert "CRECI" not in short
+
+
+def test_every_format_with_value_carries_broker_notice() -> None:
+    """DMN-05 linha 3 (C04): onde há valor, há o aviso de confirmação do corretor."""
+    priced = kit(season(), season_from_cents=145_000)
+    assert sharing.SUBJECT_NOTICE in priced.post_completo
+    assert "(sujeito à confirmação do corretor)" in priced.status_curto
+    bare = kit(season())
+    assert "R$" not in bare.status_curto and "sujeito à confirmação" not in bare.status_curto
+    assert "R$" not in priced.chamada_portal  # portal no Modo Número: sem valor, sem aviso
 
 
 def test_status_curto_without_price_number() -> None:

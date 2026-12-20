@@ -61,10 +61,29 @@ def test_rejected_turn_carries_only_whitelisted_details() -> None:
     record = _record(validator=validator)
     assert record.elevated_event is True
     details = record.elevated_details
-    assert details is not None and set(details) == dl.ELEVATED_KEYS
+    assert details is not None
+    assert set(details) == dl.ELEVATED_KEYS - {"business_event", "business_hours"}
     assert details["rejection_codes"] == ["digits"]  # o texto livre ficou fora
     assert details["validator_attempts"] == 2 and details["validator_rejections"] == 1
     assert "R$" not in str(details)
+
+
+def test_proposal_event_is_anonymous_and_whitelisted() -> None:
+    """D129: o livro guarda só `proposta_recebida` e a flag de horário; nada do lance."""
+    record = _record(handoff_reason="proposal", business_event="proposta_recebida",
+                     business_hours=False)  # fmt: skip
+    details = record.elevated_details
+    assert details is not None and set(details) == dl.ELEVATED_KEYS
+    assert details["business_event"] == "proposta_recebida"
+    assert details["business_hours"] is False
+
+
+def test_unknown_business_event_is_dropped() -> None:
+    record = _record(handoff_reason="proposal", business_event="tenho 400 mil à vista",
+                     business_hours=True)  # fmt: skip
+    details = record.elevated_details
+    assert details is not None and "business_event" not in details
+    assert "400" not in str(details)
 
 
 def test_handoff_elevates_even_when_validator_was_skipped() -> None:

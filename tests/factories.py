@@ -33,6 +33,7 @@ from app.models import (
     Message,
     PrivacyNotice,
     Property,
+    Proposal,
     Rate,
     Resource,
     SearchResult,
@@ -270,5 +271,10 @@ async def seed_tenant_data(
         s.add(ShareCounter(tenant_id=tenant_id, day=now.date(), property_ref="CASA01",
                            source="placa", visitor_bucket="visitante_humano", event_type="view",
                            count=1))  # fmt: skip
+        # Fila de propostas (D129): intenção não vinculante, trecho já mascarado.
+        s.add(Proposal(tenant_id=tenant_id, conversation_id=conversation.id,
+                       property_ref="CASA01", kind="valor", amount_cents=150_000,
+                       conditions=["a_vista"], excerpt="Ofereço 1.500 à vista",
+                       in_business_hours=True, template_version="proposta-v1"))  # fmt: skip
         ids.update(resource_id=resource.id)
     return ids

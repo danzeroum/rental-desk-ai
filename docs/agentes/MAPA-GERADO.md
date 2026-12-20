@@ -142,6 +142,7 @@
 | `app/domain/pricing.py` | Valor estimado de uma estadia (SPEC, seção 6). Puro, sem I/O. |
 | `app/domain/privacy.py` | Aviso de privacidade padrão (RF02, SPEC seção 9). Puro, sem I/O. |
 | `app/domain/prompts.py` | Prompts e esquemas JSON enviados ao LLM (SPEC, seção 3, passos 5 e 9). Puro. |
+| `app/domain/proposal.py` | Captura estruturada de lance/proposta (DMN-02, D129). Puro, sem I/O. |
 | `app/domain/reminder.py` | Resposta do gestor ao lembrete das 9h (RF16). Puro, sem I/O. |
 | `app/domain/render.py` | Textos montados pelo código (Jinja): cards, perguntas, respostas e avisos (RF08). |
 | `app/domain/report.py` | Relatório semanal da imobiliária (RF18). Puro, sem I/O e sem dados pessoais. |
@@ -197,6 +198,7 @@
 | `app/models/conversation.py` | Hóspedes, conversas, mensagens, extrações, buscas e passagens ao corretor. |
 | `app/models/demo.py` | Test-drive por link (D106): o link do operador e os visitantes de cada link. |
 | `app/models/enums.py` | Valores fechados guardados como texto com CHECK (ver DECISIONS, D012). |
+| `app/models/proposal.py` | Fila de propostas/lances (D129, P-02 subfluxo de lance, DMN-02). |
 | `app/models/sharing.py` | Divulgação do imóvel (D128): contadores anônimos da Tela-Ponte `/i/{slug}/{ref}`. |
 | `app/models/tenant.py` | Imobiliária (tenant), identidade de usuários e roteamento de canais. |
 
@@ -246,6 +248,7 @@
 | `app/web/routes_operator.py` | Painel do operador (RF23): saúde de cada imobiliária. |
 | `app/web/routes_panel.py` | Painel do gestor: escolher imobiliária, início, pausa (RF19) e passagens (RF11, RF17). |
 | `app/web/routes_privacy.py` | Titular de dados (RF21) no painel e página pública do aviso de privacidade (RF02). |
+| `app/web/routes_proposals.py` | Fila "Propostas / Lances pendentes" (D129, P-02 subfluxo de lance). |
 | `app/web/routes_public.py` | Páginas de produto (RF31): central de ajuda, termos, política de privacidade, status e o mapa |
 | `app/web/routes_results.py` | Painel de resultados (RF30): hoje, 7 dias e 30 dias, com a mesma conta do relatório. |
 | `app/web/routes_settings.py` | Configuração da imobiliária (RF24), membros e consentimento para avisos ativos. |
@@ -289,6 +292,7 @@
 | `app/workers/operator_health.py` | Leitura dos fatos do Cockpit `/operador/saude` (D122). |
 | `app/workers/pipeline.py` | Pipeline de resposta ligado ao banco (SPEC, seção 3, passos 5 a 11). |
 | `app/workers/processor.py` | Processamento de um lote de mensagens de uma conversa (SPEC, seção 3, passos 3-4). |
+| `app/workers/proposals.py` | Fila "Propostas / Lances pendentes" e números da Atividade (D129, P-02 subfluxo de lance). |
 | `app/workers/queue.py` | Fila de processamento sobre Redis (D002): debounce, prioridade, limite anti-abuso. |
 | `app/workers/reminders.py` | Lembrete diário das 9h ao gestor e leitura da resposta (RF16). |
 | `app/workers/reports.py` | Relatório semanal (RF18): agrega a semana, grava em `weekly_report` e envia por e-mail. |
@@ -436,6 +440,8 @@
 | POST | `/painel/pausa` | `app/web/routes_panel.py:pause` |
 | POST | `/painel/planilha-google` | `app/web/routes_sync.py:link_sheet` |
 | POST | `/painel/planilha-google/{action}` | `app/web/routes_sync.py:sheet_action` |
+| GET | `/painel/propostas` | `app/web/routes_proposals.py:proposals` |
+| POST | `/painel/propostas/{proposal_id}/retornado` | `app/web/routes_proposals.py:returned` |
 | GET | `/painel/resultados` | `app/web/routes_results.py:results` |
 | GET | `/painel/simulador` | `app/web/routes_onboarding.py:simulator_page` |
 | POST | `/painel/simulador` | `app/web/routes_onboarding.py:simulator_say` |
@@ -497,6 +503,7 @@
 | `migrations/versions/20261218_0027_resumo_do_test_drive.py` | resumo executivo congelado do test-drive (D119) |
 | `migrations/versions/20261218_0028_decision_ledger.py` | livro de decisões por turno (D123) |
 | `migrations/versions/20261220_0029_divulgacao_do_imovel.py` | divulgação do imóvel: slug imutável e contadores anônimos da Tela-Ponte (D128) |
+| `migrations/versions/20261221_0030_fila_de_propostas.py` | fila de propostas/lances: intenção não vinculante, sem IA negociar (D129) |
 
 ## Testes
 
@@ -600,6 +607,7 @@
 | `tests/unit/test_phones.py` | — |
 | `tests/unit/test_piloto_app.py` | `make check-piloto`, camada do app móvel (D099): variáveis sem valor na saída, Caddyfile do |
 | `tests/unit/test_piloto_conferencia.py` | Conferência antes do piloto (D090), partes sem banco: marca antiga, ativos da marca v3, |
+| `tests/unit/test_proposal.py` | DMN-02 (D129): detecção determinística de lance/proposta e templates versionados da trava. |
 | `tests/unit/test_provisioning.py` | Funções puras do `provision-demo` (D119): perfil, detecção do catálogo, modalidades e |
 | `tests/unit/test_pse_gate.py` | Portão da pse-suite (scripts/pse_gate.py): achado novo e triagem velha reprovam. |
 | `tests/unit/test_pse_provas.py` | Provas objetivas da triagem da pse-suite (docs/pse/TRIAGEM-PSE.md). |
@@ -692,6 +700,7 @@
 | `tests/integration/test_piloto_trava.py` | Piloto (D090): trava humana, idempotência e situações da imobiliária junto com a visita. |
 | `tests/integration/test_pipeline.py` | Pipeline de resposta (M5) com banco real: contexto → motor → envio → gravação. |
 | `tests/integration/test_privacy_notice_link.py` | RF02: toda conversa nova guarda o aviso de privacidade vigente (privacy_notice_id nunca nulo). |
+| `tests/integration/test_propostas.py` | Captura de lance/proposta (D129, DMN-02) ponta a ponta, contra o banco real. |
 | `tests/integration/test_provision_demo.py` | `provision-demo` (D119), portões 1 a 3. |
 | `tests/integration/test_public_and_security.py` | Páginas de produto (RF31) e revisão de segurança automática das rotas (M11). |
 | `tests/integration/test_push_delivery.py` | Entrega do push contra o banco real (D099): FCM HTTP v1 simulado na camada HTTP, aparelho |

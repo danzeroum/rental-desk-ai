@@ -34,6 +34,40 @@
 </section>
 {% if test_drive %}<p class="dica">{{ test_drive }} {{ "turno" if test_drive == 1 else "turnos" }} de test-drive no período, fora destas contas.</p>{% endif %}
 {% endif %}
+{% set p = propostas %}
+<section class="cartao" aria-labelledby="h-propostas">
+  <h2 id="h-propostas">Propostas e lances recebidos</h2>
+  {% if p.total %}
+  <div class="grade numeros">
+    {{ tile("Propostas registradas", p.total, "intenções não vinculantes") }}
+    {{ tile("Pendentes de retorno", p.pending, "na fila Propostas / Lances") }}
+    {{ tile("Retornadas pela equipe", p.returned) }}
+    {{ tile("Chegaram fora do horário", p.out_of_hours) }}
+  </div>
+  <div class="tabela"><table><thead><tr><th>Tipo</th><th>Quantidade</th></tr></thead><tbody>
+  {% for label, count in p.by_kind %}<tr><td>{{ label }}</td><td>{{ count }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<p class="dica">Nenhuma proposta ou lance registrado nos últimos {{ dias }} dias.</p>{% endif %}
+  <p class="dica">O assistente não negocia: anota a proposta, responde com uma frase fixa e passa ao corretor. <a href="/painel/propostas">Abrir a fila</a>.</p>
+</section>
+{% set d = divulgacao %}
+<section class="cartao" aria-labelledby="h-divulgacao">
+  <h2 id="h-divulgacao">Divulgação dos imóveis</h2>
+  {% if d.empty %}<p class="dica">Nenhum acesso ao link curto dos imóveis nos últimos {{ dias }} dias.</p>
+  {% else %}
+  <div class="grade numeros">
+    {{ tile("Visitas de pessoas", d.views, "abriram a página do imóvel") }}
+    {{ tile("Cliques no WhatsApp", d.whatsapp) }}
+    {{ tile("Cliques no site", d.site) }}
+    {{ tile("Imóvel retirado", d.fallbacks, "visitas que viram opções semelhantes") }}
+  </div>
+  <div class="tabela"><table><thead><tr><th>Origem</th><th>Visitas</th><th>WhatsApp</th><th>Site</th></tr></thead><tbody>
+  {% for r in d.rows %}<tr><td>{{ r.label }}</td><td>{{ r.views }}</td><td>{{ r.whatsapp }}</td><td>{{ r.site }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="dica">Prévias em redes/WhatsApp: {{ d.previews }} (o robô do aplicativo montando a miniatura do link; não conta como pessoa).</p>
+  {% endif %}
+  <p class="dica">Só contamos origens rastreáveis pelo link curto (placa, redes sociais, ficha PDF, bio, portal com link e acesso direto). Contatos que chegam dos portais pelo número (Modo Número, OLX/ZAP) não têm atribuição automática.</p>
+</section>
 <p class="dica atividade-regra"><strong>Como contamos.</strong> Atendimento = cada resposta enviada pelo assistente a um cliente real (test-drive fica de fora). Horário comercial, no horário de Brasília: segunda a sexta das 9h às 18h e sábado das 9h às 13h; domingos e os feriados nacionais de data fixa (1/1, 21/4, 1/5, 7/9, 12/10, 2/11, 15/11, 20/11 e 25/12) contam como fora do horário. É uma régua única, não o horário configurado pela imobiliária. Travas = respostas em que o validador recusou a frase escrita pela IA ou trocou por uma frase fixa.</p>
 </div>
 {% endblock %}
