@@ -730,7 +730,7 @@ dialog.confirmar form label { display: flex; }
   .atividade .cartao { box-shadow: none; break-inside: avoid; }
 }
 
-/* Divulgar imóveis (D128): lista com gaveta por imóvel e textos prontos para copiar. */
+/* Divulgar imóveis (D129): lista com gaveta por imóvel e textos prontos para copiar. */
 .divulgar { display: grid; gap: var(--e-3, .75rem); }
 .divulgar-busca { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
 .divulgar-busca label { flex-basis: 100%; }

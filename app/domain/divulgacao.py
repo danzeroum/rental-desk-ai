@@ -1,4 +1,4 @@
-"""Central "Divulgar este imóvel" (DMN-05, D128): textos prontos e dados da placa e da ficha A4.
+"""Central "Divulgar este imóvel" (DMN-05, D129): textos prontos e dados da placa e da ficha A4.
 
 Puro e determinístico: recebe a vista pública do imóvel **aprovado** (`sharing.PublicListing`,
 já sem rua, número, CEP nem observação livre) e devolve os textos por template Jinja. Nada aqui

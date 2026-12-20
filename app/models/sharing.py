@@ -1,4 +1,4 @@
-"""Divulgação do imóvel (D128): contadores anônimos da Tela-Ponte `/i/{slug}/{ref}`.
+"""Divulgação do imóvel (D129): contadores anônimos da Tela-Ponte `/i/{slug}/{ref}`.
 
 Uma linha por imobiliária, dia (America/Sao_Paulo), imóvel, origem, tipo de visitante e evento,
 com um inteiro. Nada de IP, User-Agent, cookie ou pessoa: só categorias fechadas.

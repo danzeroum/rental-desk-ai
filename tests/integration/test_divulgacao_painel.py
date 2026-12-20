@@ -1,4 +1,4 @@
-"""Central "Divulgar este imóvel" no painel (D128, DMN-05), contra o banco real.
+"""Central "Divulgar este imóvel" no painel (D129, DMN-05), contra o banco real.
 
 Lista com kit por imóvel aprovado; Placa A4 (`?src=placa`) e Ficha Oficial A4 (`?src=pdf`) com QR
 em SVG gerado no servidor; rascunho, retirado e outra imobiliária → 404; imobiliária suspensa →

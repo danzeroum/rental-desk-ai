@@ -1,4 +1,4 @@
-"""DMN-05 (D128): textos de divulgação, placa e ficha, a partir só do cadastro aprovado."""
+"""DMN-05 (D129): textos de divulgação, placa e ficha, a partir só do cadastro aprovado."""
 
 from __future__ import annotations
 

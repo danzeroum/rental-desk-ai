@@ -1,4 +1,4 @@
-"""Central "Divulgar este imóvel" no painel (D128, P-05/P-06): kit por imóvel aprovado, placa A4
+"""Central "Divulgar este imóvel" no painel (D129, P-05/P-06): kit por imóvel aprovado, placa A4
 e Ficha Oficial A4 com QR Code gerado no servidor (segno, sem API externa).
 
 Qualquer membro da imobiliária (gestor ou corretor) usa; tudo sob RLS da imobiliária da sessão.

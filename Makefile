@@ -110,7 +110,7 @@ marketing-fontes: ## Fontes .woff2 da vitrine (OFL, versões pinadas) em marketi
 marketing-og: ## og-card.png (1200×630) e ícones da vitrine, renderizados de HTML local com as fontes do site (sem rede)
 	node scripts/gerar_og_card.mjs
 
-divulgacao-og: ## Imagem de reserva do Open Graph da Tela-Ponte /i/... (1200×630, neutra, fontes locais, sem rede; D128)
+divulgacao-og: ## Imagem de reserva do Open Graph da Tela-Ponte /i/... (1200×630, neutra, fontes locais, sem rede; D129)
 	node scripts/gerar_og_imovel.mjs
 
 marketing-simulacao: ## Micro-teste da vitrine: respostas do motor real (FakeLLM, catálogo fictício) em index.html e simulacao.json

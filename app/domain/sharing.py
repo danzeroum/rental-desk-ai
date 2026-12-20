@@ -1,4 +1,4 @@
-"""Divulgação do imóvel: Tela-Ponte `/i/{slug}/{ref}` e redirect fechado (D128). Puro, sem I/O.
+"""Divulgação do imóvel: Tela-Ponte `/i/{slug}/{ref}` e redirect fechado (D129). Puro, sem I/O.
 
 - **DMN-04** (`decide_listing`): imóvel aprovado e no ar → Tela-Ponte; já publicado e retirado
   (tenant atendendo) → fallback gentil; referência que nunca foi ao ar, imobiliária suspensa ou
@@ -74,7 +74,7 @@ CLICK_EVENTS: Final = {
 }
 
 PUBLIC_SEAL: Final = "Valor conferido na ficha aprovada · Atendimento 24h"
-"""Selo público (D128). O pedido trazia "Valor e disponibilidade conferidos · Plantão 24h": a
+"""Selo público (D129). O pedido trazia "Valor e disponibilidade conferidos · Plantão 24h": a
 disponibilidade depende do corretor (CAPACIDADES C04/C07) e o 24 h é do atendimento automático
 (C01), não de um plantão humano."""
 SUBJECT_NOTICE: Final = "Valores e disponibilidade sujeitos à confirmação do corretor."

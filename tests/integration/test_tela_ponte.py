@@ -1,4 +1,4 @@
-"""Tela-Ponte `/i/{slug}/{ref}` e redirect fechado `/go/{destino}` (D128), contra o banco real.
+"""Tela-Ponte `/i/{slug}/{ref}` e redirect fechado `/go/{destino}` (D129), contra o banco real.
 
 Ativo com Open Graph e reserva de `og:image`; retirado → fallback gentil com semelhantes;
 rascunho, inexistente e imobiliária suspensa/arquivada → o mesmo 404; isolamento entre

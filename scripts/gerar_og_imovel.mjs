@@ -1,4 +1,4 @@
-// Gera a imagem de reserva do Open Graph da Tela-Ponte (D128), usada quando o imóvel não tem foto
+// Gera a imagem de reserva do Open Graph da Tela-Ponte (D129), usada quando o imóvel não tem foto
 // com endereço de imagem no cadastro:
 //   app/web/static/divulgacao/og-imovel.png  1200×630, ≤ 150 KB
 //

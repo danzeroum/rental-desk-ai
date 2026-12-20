@@ -1,4 +1,4 @@
-"""Leitura e contagem da Tela-Ponte `/i/{slug}/{ref}` (D128).
+"""Leitura e contagem da Tela-Ponte `/i/{slug}/{ref}` (D129).
 
 O slug acha a imobiliária pela rota global (`tenant_route`, canal `slug`, sem RLS e sem segredo);
 todo o resto roda numa `tenant_session` (RLS) com filtro explícito por `tenant_id`. A decisão

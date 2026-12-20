@@ -1,4 +1,4 @@
-"""divulgação do imóvel: slug imutável e contadores anônimos da Tela-Ponte (D128)
+"""divulgação do imóvel: slug imutável e contadores anônimos da Tela-Ponte (D129)
 
 - `tenant.slug` passa a ser imutável no banco (gatilho `tenant_slug_immutable`): o link curto
   `/i/{slug}/{ref}` vai impresso em placa de rua e não pode quebrar por renomeação. O papel da

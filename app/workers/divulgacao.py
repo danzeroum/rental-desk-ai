@@ -1,4 +1,4 @@
-"""Leitura da Central "Divulgar este imóvel" no painel (D128, DMN-05).
+"""Leitura da Central "Divulgar este imóvel" no painel (D129, DMN-05).
 
 Sempre numa sessão da imobiliária (RLS) com filtro explícito por `tenant_id`, e só do catálogo
 **aprovado em uso** (`tenant.active_snapshot_id`): rascunho e retirado não têm kit.

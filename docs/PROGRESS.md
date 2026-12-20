@@ -42,6 +42,20 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Processos vivos: camada de negócio P-xx (L0/L1/L2) e trava doc ↔ código (D128) — 20/12/2026
+
+- **Auditoria:** a arquitetura BPMN/DMN da D093–D095 (`docs/processos/`, códigos `AC-xx`, gerada
+  por `fonte/`) foi mantida como modelo técnico; nada duplicado. Por cima dela, a camada de negócio
+  `P-01..P-08` (produto), `P-10..P-13` (comercial) e `P-20..P-23` (estratégico): L0 com a visão do
+  CEO, 10 fichas L1, 6 regras L2 (`DMN-01..DMN-06`), ecossistema e jornadas, painel BPM e
+  prontidão para process mining sobre o `decision_ledger` real.
+- **CI:** `tests/unit/test_processos_bpm.py` valida os 18 `.bpmn`/`.dmn` (namespaces, referências,
+  início/fim, `hitPolicy`, fonte citada), a cópia da página `/fluxo` byte a byte, L0 ↔ L1 ↔ L2 e
+  falha se um caminho citado na rastreabilidade sumir. Só biblioteca padrão.
+- **Fica de fora:** modelos `.bpmn`/`.dmn` novos (P-01, DMN-03, P-05): entram pelo gerador
+  `fonte/`, que precisa da biblioteca `danzeroum/bpmn`; regras de P-05/P-06/P-07 marcadas como
+  INCOMPLETE_PLAN até o SPEC do Ciclo 2; nenhuma mudança em `app/` ou `migrations/`.
+
 ## Vitrine `seguranca.html`, dossiê de exemplo e Atividade do Atendimento (D127) — 19/12/2026
 
 - **Vitrine:** `marketing/site/seguranca.html` (travas, retenção, saída e o Dossiê LGPD de
