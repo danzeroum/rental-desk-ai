@@ -3835,3 +3835,34 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   arredondamento, agregação) e `tests/integration/test_panel_activity.py` (agregação exata,
   formato, estado vazio, isolamento, zero dado pessoal, acesso).
 
+
+## D128 · Camada de negócio dos processos (P-xx, L0/L1/L2) sobre os modelos AC-xx, com trava no CI
+
+- **Contexto:** pedido do produto (20/12/2026) de uma arquitetura de processos "viva" com visão de
+  CEO: taxonomia `P-01..P-08` (produto), `P-10..P-13` (comercial), `P-20..P-23` (estratégico), fichas
+  de uma página, regras `DMN-01..DMN-06`, prontidão para process mining e um teste que quebre o CI
+  quando a documentação apontar para código que sumiu. O repositório já tinha a arquitetura em
+  níveis da D095 (`AC-xx`, `DMN-xx.x`), gerada por `docs/processos/fonte/` e servida em `/fluxo`.
+- **Escolha:** os `AC-xx` continuam sendo o **modelo técnico** (BPMN/DMN gerados, fonte de `/fluxo`);
+  os `P-xx` viram a **camada de negócio** em Markdown, em `docs/processos/` (`L0-CADEIA-DE-VALOR-CEO.md`,
+  `L1/`, `L2/`, `ECOSSISTEMA-E-JORNADAS.md`, `PAINEL-BPM-OPERACIONAL.md`, `PROCESS-MINING-READINESS.md`).
+  Cada ficha L1 aponta para os `AC-xx` que a desenham. Regra sem ponto (`DMN-04`) é da camada de
+  negócio; com ponto (`DMN-04.1`) é tabela gerada do `AC-04`.
+  - Status obrigatório por ficha: `em_producao`, `planejado_ciclo_2`, `backlog`, `congelado`,
+    `operacao_ceo`. Itens futuros marcados `[Alvo Ciclo 2]`, `[Backlog]`, `[Alvo futuro]` ou
+    `[Congelado]`, fora da trava.
+  - `tests/unit/test_processos_bpm.py` (só `xml.etree`, `pathlib`, `re`): XML BPMN 2.0/DMN 1.3
+    válido e sem referência quebrada; cópia de `app/web/static/fluxo/` idêntica ao original; L0 ↔ L1
+    ↔ L2 completos; caminhos da rastreabilidade existem; sem telefone, CNPJ, CPF, e-mail ou domínio
+    real nas fichas.
+- **Correções da taxonomia recebida:** o chat do site já existe (D082), então P-08 só congela a
+  vitrine regional; test-drive é D106/D117/D119 (D097 é arquivar imobiliária, que entra em P-04);
+  "amortecimento de notificação" por horário não existe no código (DMN-03 diz isso); valores dos
+  planos não entram no repositório (ficam no controle do CEO).
+- **Regras do Ciclo 2 não inventadas:** DMN-04, DMN-05 e DMN-06 têm só as linhas que o produto já
+  fixou (D101, C04, regra 2 do `CLAUDE.md`); o resto é INCOMPLETE_PLAN até o SPEC.
+- **Alternativas:** `.bpmn`/`.dmn` escritos à mão em `docs/processos/modelos/` (segunda fonte da
+  verdade ao lado do gerador da D093, e desenho de P-02 duplicado com AC-02); renumerar os `AC-xx`
+  para `P-xx` (quebra `/fluxo`, os PNG e `tests/integration/test_fluxo.py`); suíte BPMS ou
+  ferramenta de process mining (dependência e custo sem volume que justifique).
+

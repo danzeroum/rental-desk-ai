@@ -18,6 +18,32 @@ esquecida (o hóspede teve a resposta e não escreveu mais). A arquitetura em n�
 - **`fonte/`**: o gerador. Não edite `.bpmn`, `.dmn` nem `CATALOGO.md` à mão: a próxima geração
   apaga a mudança.
 
+## Camada de negócio: P-xx, L0/L1/L2 (D128)
+
+Por cima dos modelos técnicos `AC-xx`, a visão do negócio inteiro em Markdown, uma página por peça:
+
+- **`L0-CADEIA-DE-VALOR-CEO.md`**: ecossistema → comercial (`P-10..P-13`) → produção do serviço
+  (`P-01..P-08`) → estratégico (`P-20..P-23`), tabela mestre e quadro do CEO.
+- **`L1/`**: uma ficha por processo (os grupos P-10..P-13 e P-20..P-23 numa ficha cada), sempre com
+  os 7 blocos: cabeçalho com **Status real**, atores, fluxo Mermaid (`[Humana]`,
+  `[Automática Síncrona]`, `[Automática Assíncrona]`, `[Regra DMN]`), orquestração, regras, KPIs e
+  **exceções e rastreabilidade** (caminhos reais do repositório).
+- **`L2/`**: `DMN-01..DMN-06`, meia página cada, com hit policy, entradas, saídas, tabela e
+  rastreabilidade. Sem ponto = regra de negócio; com ponto (`DMN-02.3`) = tabela gerada do `AC-xx`.
+- **`ECOSSISTEMA-E-JORNADAS.md`**, **`PAINEL-BPM-OPERACIONAL.md`** e **`PROCESS-MINING-READINESS.md`**.
+
+**Status:** `em_producao` · `planejado_ciclo_2` · `backlog` · `congelado` · `operacao_ceo`. Nunca
+`em_producao` para o que não está na `main`.
+
+**4 regras de ouro:** (1) L1 em até 1 página; (2) L2 em até meia página; (3) toda ficha aponta para
+código e teste reais, ou marca a linha com `[Alvo Ciclo 2]`, `[Backlog]`, `[Alvo futuro]` ou
+`[Congelado]`; (4) todo processo operacional tem ao menos 1 KPI ligado ao painel.
+
+**Validar:** `uv run pytest tests/unit/test_processos_bpm.py`. O teste também valida todos os
+`.bpmn`/`.dmn` daqui e confere que a cópia da página `/fluxo` é idêntica. Renomeou ou apagou um
+arquivo citado numa ficha? Atualize a ficha no mesmo commit. Entregou algo do Ciclo 2? Troque o
+status e o `[Alvo Ciclo 2]` pelo caminho real.
+
 ## Os níveis
 
 | Nível | Nome | Pergunta | Regra de desenho |
