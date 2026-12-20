@@ -326,7 +326,14 @@ figcaption { margin-top: 10px; font-size: 0.875rem; color: var(--muted); line-he
   .sim-painel[hidden] { display: grid !important; }
   .simulacao.com-js .sim-titulo-sem-js { display: block; }
   .simulacao.com-js .sim-painel + .sim-painel { margin-top: 18pt; padding-top: 14pt; border-top: 1px solid var(--rule); }
-  .bloco, .passo, .sim-painel, .faq details, .tabela-ficha tr, figure, .anexo { break-inside: avoid; }
+  .bloco, .passo, .sim-imovel, .sim-fala, .sim-passagem, .faq details, .tabela-ficha tr, figure, .anexo { break-inside: avoid; }
+  .simulacao, .sim-imovel, .moldura, .anexo, .sim-registro, .sim-cliente, .sim-destaque { background: #fff !important; }
+  .simulacao { border: 0; padding: 0; }
+  .sim-painel + .sim-painel .sim-imovel { display: none; } /* a mesma ficha, impressa uma vez só */
+  h2, h3, .sim-titulo-sem-js { break-after: avoid; }
+  .sim-painel { display: block !important; }
+  .sim-painel > * + * { margin-top: 10pt; }
+  .sim-imovel { max-width: 62%; }
   .faq details > * { display: block; }
   a { color: #000; }
   .demo-prints { grid-template-columns: repeat(3, 1fr); }
