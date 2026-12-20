@@ -79,6 +79,11 @@ def _fold(text: str) -> str:
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
+def fold(text: str) -> str:
+    """Normalização pública do D126, para outras travas lerem o texto como o cliente o vê."""
+    return _fold(text)
+
+
 def validate_phrase(text: str, *, property_codes: frozenset[str]) -> ValidationResult:
     """Confere uma frase do LLM. `property_codes`: códigos das casas da imobiliária."""
     folded = _fold(text)

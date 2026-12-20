@@ -110,6 +110,23 @@
 | `app/domain/callback.py` | Contato de retorno na passagem ao corretor (D083). Puro, sem I/O. |
 | `app/domain/catalog.py` | Catálogo aprovado da imobiliária: imóveis, tarifas e bloqueios. Puro, sem I/O. |
 | `app/domain/chat_format.py` | Formatação segura do texto da conversa (D107): *negrito*, _itálico_ e links https. |
+
+### `app/domain/comercial/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/domain/comercial/__init__.py` | Atendimento comercial do próprio Assistente Certo (Tenant Zero, processo P-10B, D128). |
+| `app/domain/comercial/capacidades.py` | Vínculo `catalogo_comercial.toml ↔ marketing/CAPACIDADES.md` (D128, anti-vaporware). Puro. |
+| `app/domain/comercial/catalogo.py` | Catálogo Comercial (D128): schema estrito do `catalogo_comercial.toml`. Puro, sem I/O. |
+| `app/domain/comercial/motor.py` | Motor de uma volta do atendimento comercial (D128). Puro: recebe o texto, o que a ficha já |
+| `app/domain/comercial/regras_dmn.py` | Regras determinísticas do atendimento comercial, `DMN-C01..C08` + `DMN-03` (D128). Puro. |
+| `app/domain/comercial/textos.py` | Textos fixos do atendimento comercial (D128). Versionados e imutáveis: mudar um texto é |
+| `app/domain/comercial/triagem.py` | Triagem suave do interessado (D128): no máximo 3 perguntas, só o que falta. Puro. |
+
+### `app/domain/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
 | `app/domain/cues.py` | Mensagens de conversa que não são pedido de imóvel (D080). Puro, sem I/O. |
 | `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
 | `app/domain/decision_ledger.py` | Livro de decisões (D123): uma linha por turno respondido, só com categorias e números. |
@@ -492,6 +509,11 @@
 
 | Arquivo | Cobre |
 |---|---|
+| `tests/unit/domain/comercial/conftest.py` | Catálogos sintéticos para os testes do atendimento comercial (D128). |
+| `tests/unit/domain/comercial/test_catalogo.py` | Schema estrito do catálogo comercial (D128). |
+| `tests/unit/domain/comercial/test_regras_dmn.py` | Regras `DMN-C01..C08`, política de preço e trava de saída (D128). |
+| `tests/unit/domain/comercial/test_triagem.py` | Triagem suave e origem (D128). |
+| `tests/unit/domain/comercial/test_vinculo_capacidades.py` | Portão anti-vaporware (D128): `catalogo_comercial.toml ↔ marketing/CAPACIDADES.md`. |
 | `tests/unit/domain/test_agenda.py` | Agenda de visitas (D085): cálculo de horários livres, oferta e validade do pré-agendamento. |
 | `tests/unit/domain/test_audit_integrity.py` | Verificador puro da corrente do audit_log (D121) e máscara única de ator. |
 | `tests/unit/domain/test_calendar_sync.py` | Agenda externa (D089), parte pura: evento sem dado pessoal, limite de novas ofertas e o |
