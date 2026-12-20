@@ -48,6 +48,7 @@
     {{ item("datas", "/painel/bloqueios", "Datas e calendários", tipo="alerta" if nav and nav.datas_alerta else "") }}
     {{ item("propostas", "/painel/propostas", "Propostas e lances") }}
     {{ item("divulgar", "/painel/imoveis", "Divulgar imóveis") }}
+    {% if nav and nav.kit %}{{ item("kit", "/painel/kit", "Meu Kit Físico") }}{% endif %}
     {% if nav and nav.expedicao %}{{ item("expedicao", "/painel/expedicao", "Expedição Correios", nav.expedicoes_abertas) }}{% endif %}
     {% if gestor %}
       {{ item("simulador", "/painel/simulador", "Simulador") }}

@@ -80,7 +80,10 @@ from app.models import AppUser, Tenant
 from app.models.comercial import TenantMode
 from app.onboarding import OnboardingError, create_tenant
 from app.web.auth import AuthService
-from app.workers import audit_integrity
+from app.workers import audit_integrity, kit_fisico
+from app.workers.checkout import ler_referencia
+from app.workers.comercial import carregar_catalogo
+from app.workers.decision_ledger import DecisionLedgerWriter
 from app.workers.subject_rights import replay_erasures
 
 
@@ -203,6 +206,17 @@ def _commercial_parser(commands: Any) -> None:
         "--responsavel", default=None,
         help="nome do responsável citado nas respostas comerciais (vazio apaga)",
     )  # fmt: skip
+    plano = commands.add_parser(
+        "ativar-plano",
+        help="D131: grava o plano contratado (pago) e cria o pedido do Kit Físico; roda com "
+        "DATABASE_OPS_URL (só o operador grava o plano). Test-drive é recusado.",
+    )
+    plano.add_argument("--slug", required=True)
+    plano.add_argument("--plano", required=True, choices=["basico", "carro_chefe", "escala"])
+    plano.add_argument(
+        "--checkout", default=None,
+        help="referência da cobrança paga no Tenant Zero ({tenant}.{pedido}), para a trilha",
+    )  # fmt: skip
 
 
 def _provision_parser(commands: Any) -> None:
@@ -307,6 +321,48 @@ async def set_commercial_mode(
                      "responsavel_alterado": responsavel is not None},
         )  # fmt: skip
     return f"Modo de {slug}: {values['tenant_mode']}."
+
+
+async def ativar_plano(
+    service: AuthService, ops_url: str, slug: str, plano: str, checkout_ref: str | None,
+    *, now: datetime | None = None, livro: bool = False,
+) -> str:  # fmt: skip
+    """D131: o plano só é gravado aqui, com o papel de operações (a aplicação não tem GRANT na
+    coluna `plano_tier`). Cria o rascunho do Kit Físico com a cota do plano e o envelope."""
+    if checkout_ref is not None and ler_referencia(checkout_ref) is None:
+        raise CliError("referência de cobrança inválida; use {tenant}.{pedido}")
+    tenant_id = await existing_tenant(service.db, slug.strip().lower())
+    if tenant_id is None:
+        raise CliError(f"imobiliária {slug!r} não encontrada")
+    async with tenant_session(service.db, tenant_id) as session:
+        tenant = await session.get(Tenant, tenant_id)
+        if tenant is not None and tenant.is_demo:
+            raise CliError("imobiliária em test-drive não recebe plano nem Kit Físico")
+    engine = create_async_engine(async_url(ops_url), poolclass=NullPool)
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(
+                update(Tenant).where(Tenant.id == tenant_id).values(plano_tier=plano)
+            )
+    finally:
+        await engine.dispose()
+    momento = now or datetime.now(UTC)
+    async with tenant_session(service.db, tenant_id) as session:
+        tenant = await session.get(Tenant, tenant_id)
+        assert tenant is not None  # noqa: S101 (conferido acima)
+        pedido = await kit_fisico.criar_pedido_do_plano(
+            session, tenant, carregar_catalogo(), now=momento
+        )
+        await append_audit(
+            session, tenant_id=tenant_id, event_type="settings_changed",
+            payload={"plano_tier": plano, "via": "cli", "checkout": checkout_ref,
+                     "kit_pedido": str(pedido.id) if pedido else None},
+        )  # fmt: skip
+    if pedido is None:
+        return f"Plano de {slug}: {plano} (sem Kit Físico)."
+    if livro:
+        await kit_fisico.registrar_pedido(DecisionLedgerWriter(service.db), tenant_id, momento)
+    return f"Plano de {slug}: {plano}; Kit Físico com cota de {pedido.cota_total} adesivos."
 
 
 async def set_modalities(service: AuthService, slug: str, raw: str) -> str:
@@ -466,6 +522,14 @@ async def _admin(service: AuthService, args: argparse.Namespace) -> str:
         return await set_commercial_mode(
             service, str(ops_url), args.slug, args.mode, args.responsavel
         )
+    if args.command == "ativar-plano":
+        settings = get_settings()
+        if settings.database_ops_url is None:
+            raise CliError("rode no contêiner do scheduler (precisa de DATABASE_OPS_URL)")
+        return await ativar_plano(
+            service, str(settings.database_ops_url), args.slug, args.plano, args.checkout,
+            livro=settings.decision_ledger_enabled,
+        )  # fmt: skip
     if args.command == "convert-demo-listings":
         return await convert_listings(service, args.slug, args.mode, dry_run=args.dry_run)
     if args.command == "set-modalities":
@@ -510,7 +574,7 @@ async def _run(args: argparse.Namespace) -> str:
             )
         if args.command in {
             "set-modalities", "create-operator", "convert-demo-listings",
-            "set-institutional-profile", "set-commercial-mode",
+            "set-institutional-profile", "set-commercial-mode", "ativar-plano",
         }:  # fmt: skip
             return await _admin(service, args)
         await reset_totp(service, args.email)

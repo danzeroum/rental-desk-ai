@@ -50,6 +50,10 @@ class Tenant(Timestamped, Base):
             "human_takeover_minutes IN (30, 60, 120, 240, 1440)", name="human_takeover_minutes"
         ),
         CheckConstraint("tenant_mode IN ('imobiliaria', 'comercial_saas')", name="tenant_mode"),
+        CheckConstraint(
+            "plano_tier IS NULL OR plano_tier IN ('basico', 'carro_chefe', 'escala')",
+            name="plano_tier",
+        ),
     )
 
     id: Mapped[UuidPk]
@@ -64,6 +68,9 @@ class Tenant(Timestamped, Base):
     paused_at: Mapped[datetime | None]
     """RF19: botão "pausar assistente"; efeito imediato quando preenchido."""
     is_demo: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    plano_tier: Mapped[str | None] = mapped_column(String(12))
+    """D131: plano contratado (basico | carro_chefe | escala), gravado só pela operação
+    (`ativar-plano`, papel de operações); define a cota do Kit Físico."""
     assistant_name: Mapped[str] = mapped_column(String(60), server_default="Assistente virtual")
     tone: Mapped[str] = mapped_column(String(20), server_default=Tone.FORMAL.value)
     contact_phone: Mapped[str | None] = mapped_column(String(20))

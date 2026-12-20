@@ -14,6 +14,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 
 from app.web import (
     routes_activity,
+    routes_adesivo,
     routes_agenda,
     routes_auth,
     routes_channels,
@@ -25,6 +26,7 @@ from app.web import (
     routes_divulgacao,
     routes_dossier,
     routes_expedicao,
+    routes_kit,
     routes_onboarding,
     routes_operator,
     routes_panel,
@@ -122,6 +124,8 @@ def install_panel(app: FastAPI) -> None:
         routes_proposals,
         routes_comercial,
         routes_expedicao,
+        routes_kit,
+        routes_adesivo,
         routes_onboarding,
         routes_public,
         routes_share,

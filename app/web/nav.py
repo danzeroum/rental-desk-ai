@@ -51,6 +51,8 @@ class Nav:
     expedicao: bool = False
     """A imobiliária tem envelope do Kit Físico (D131): mostra a fila "Expedição Correios"."""
     expedicoes_abertas: int = 0
+    kit: bool = False
+    """Plano com Kit Físico ativado pela operação (D131): mostra "Meu Kit Físico"."""
 
 
 async def _count(session: AsyncSession, query: object) -> int:
@@ -141,4 +143,5 @@ async def load_nav(session: AsyncSession, tenant: Tenant, now: datetime) -> Nav:
         pausado=tenant.paused_at is not None, rotulo=rotulos(), para_resolver=len(fila),
         comercial=comercial, interessados_pendentes=pendentes,
         expedicao=envelopes > 0, expedicoes_abertas=abertas,
+        kit=(tenant.plano_tier is not None and not tenant.is_demo) or envelopes > 0,
     )  # fmt: skip

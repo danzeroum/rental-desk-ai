@@ -58,7 +58,8 @@ def test_maturidade_sustentada_pela_matriz() -> None:
     assert matriz["C20"].sustenta(Maturidade.ATIVO_AGORA)
     assert matriz["C47"].sustenta(Maturidade.EM_HABILITACAO)  # "Disponível no código"
     assert not matriz["C47"].sustenta(Maturidade.ATIVO_AGORA)
-    assert not matriz["C50"].sustenta(Maturidade.EM_HABILITACAO)  # planejado
+    assert matriz["C50"].sustenta(Maturidade.EM_HABILITACAO)  # código pronto, falta o deploy
+    assert not matriz["C50"].sustenta(Maturidade.ATIVO_AGORA)
     assert matriz["C50"].sustenta(Maturidade.FUTURO)
 
 
@@ -98,11 +99,20 @@ def test_capacidade_nao_ativa_marcada_como_ativa_quebra() -> None:
     assert any(p.startswith("C32: maturidade ativo_agora sem lastro") for p in problemas)
 
 
-def test_ciclo_futuro_vendido_como_em_habilitacao_quebra() -> None:
+def test_kit_vendido_como_ativo_antes_do_deploy_quebra() -> None:
     def mutar(d: dict[str, Any]) -> None:
-        d["kit_fisico_politica"]["maturidade"] = "em_habilitacao"
+        d["kit_fisico_politica"]["maturidade"] = "ativo_agora"
 
     problemas = problemas_do_vinculo(parse_catalogo(variante(mutar)), CAPACIDADES)
+    assert any(p.startswith("C50: maturidade ativo_agora sem lastro") for p in problemas)
+
+
+def test_planejado_vendido_como_em_habilitacao_quebra() -> None:
+    planejado = CAPACIDADES.replace(
+        "Disponível no código; depende do deploy da migração 0032",
+        "Planejado; depende do deploy da migração 0032",
+    )
+    problemas = problemas_do_vinculo(parse_catalogo(REAL), planejado)
     assert any(p.startswith("C50: maturidade em_habilitacao sem lastro") for p in problemas)
 
 

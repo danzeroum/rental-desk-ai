@@ -26,6 +26,7 @@ from app.web.common import redirect, render, verify_csrf
 from app.web.context import OPERATOR_ROLE, TenantContext, TenantCtx
 from app.workers import expedicao
 from app.workers.decision_ledger import DecisionLedgerWriter
+from app.workers.kit_fisico import sincronizar_kit
 
 router = APIRouter(prefix="/painel/expedicao")
 
@@ -77,6 +78,7 @@ async def mudar(request: Request, expedicao_id: uuid.UUID, ctx: TenantCtx) -> Re
             rastreio=str(form.get("rastreio", ""))[:30] or None,
             modalidade=str(form.get("modalidade", ""))[:30] or None,
             motivo=str(form.get("motivo", ""))[:400] or None, now=ctx.now(), ledger=ledger,
+            sync_kit=sincronizar_kit,
         )  # fmt: skip
     except LookupError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND) from exc

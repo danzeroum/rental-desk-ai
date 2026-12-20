@@ -28,7 +28,7 @@ politica_preco:
   planos_tabela: []
 
 kit_fisico_politica:
-  maturidade: futuro
+  maturidade: em_habilitacao
   capacidade_ids: [C50]
   liberacao: pos_pagamento
   planos:
@@ -124,7 +124,7 @@ faq_sincronizado:
     capacidade_ids: [C25, C26, C39, C41]
     evidencia: "{vitrine}/seguranca.html"
   - chave: kit_fisico
-    maturidade: futuro
+    maturidade: em_habilitacao
     gatilhos: ['\bkit\b', '\b(adesivo|adesivos|placa|placas|impress\w*|grafica|correios|envelope)\b']
     resposta: "O Kit Físico traz adesivos UV numerados com QR para as placas dos imóveis aprovados, liberados depois do pagamento do plano. Frete e prazo dos Correios variam conforme o CEP e a modalidade de envio e não são prazo do software."
     capacidade_ids: [C50]

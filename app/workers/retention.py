@@ -36,6 +36,7 @@ from app.models import (
     Contact,
     Conversation,
     Handoff,
+    KitFisicoOrder,
     Message,
     Proposal,
 )
@@ -87,12 +88,23 @@ async def anonymize_tenant(
         messages = 0
         for contact in contacts:
             messages += await _anonymize(session, contact, now)
+        await _limpar_sede_entregue(session, cutoff(now, days))
         if contacts:
             await append_audit(
                 session, tenant_id=tenant_id, event_type="retention_applied",
                 payload={"contacts": len(contacts), "messages": messages, "days": days},
             )  # fmt: skip
     return RetentionResult(len(contacts), messages)
+
+
+async def _limpar_sede_entregue(session: AsyncSession, limit: datetime) -> None:
+    """D097/D131: endereço da sede e rastreio saem do kit entregue há mais que a retenção."""
+    await session.execute(
+        update(KitFisicoOrder)
+        .where(KitFisicoOrder.status == "entregue", KitFisicoOrder.updated_at < limit,
+               KitFisicoOrder.destino_sede_json.is_not(None))
+        .values(destino_sede_json=None)
+    )  # fmt: skip
 
 
 async def _expired_contacts(session: AsyncSession, limit: datetime) -> list[Contact]:

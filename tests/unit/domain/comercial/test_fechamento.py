@@ -115,7 +115,7 @@ def test_beneficio_oferece_demo_e_kit_e_pergunta_o_plano(venda: Contexto) -> Non
 
 
 def test_kit_futuro_nao_entra_no_beneficio(contexto: Callable[..., Contexto]) -> None:
-    ctx = contexto(com_preco(planos=True), cobranca=True)  # catálogo real: kit `futuro`
+    ctx = contexto(com_preco(planos=True, kit="futuro"), cobranca=True)
     r = responder("quero contratar", _ficha(), ctx)
     assert "Kit Físico" not in r.texto and "adesivo" not in r.texto
 
@@ -242,7 +242,7 @@ def test_frete_sem_promessa(venda: Contexto, texto: str) -> None:
 
 
 def test_kit_futuro_responde_que_ainda_nao_existe(contexto: Callable[..., Contexto]) -> None:
-    r = responder("vocês mandam adesivo para placa?", _ficha(), contexto())
+    r = responder("vocês mandam adesivo para placa?", _ficha(), contexto(com_preco(kit="futuro")))
     assert r.regra is Regra.C04 and r.texto.startswith(textos.FUTURO.split(":")[0])
     assert "adesivos UV" not in r.texto
 
