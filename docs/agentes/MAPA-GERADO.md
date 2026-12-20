@@ -106,6 +106,8 @@
 | `app/domain/agenda.py` | Agenda de visitas (D085): cálculo de horários livres. Puro, sem I/O. |
 | `app/domain/app_catalog.py` | Catálogo no app móvel (D098), sem I/O: rótulo de preço, destaques e filtro da busca. |
 | `app/domain/app_rules.py` | Regras da equipe sobre conversas (D098, D100), sem I/O: quem vê, quem responde, janela de 24 h. |
+| `app/domain/atlas_bpm.py` | Inventário do Atlas BPM do operador (D134): lê os textos reais dos processos e monta o modelo. |
+| `app/domain/atlas_bpm_roteiro.py` | Roteiro didático do Atlas BPM (D134): textos de estudo que amarram as fontes reais. |
 | `app/domain/audit_integrity.py` | Verificação da corrente de hash do `audit_log` fora do banco (D121). Puro: sem I/O. |
 | `app/domain/budget.py` | Escala do valor dito pelo cliente (D080). Puro, sem I/O. |
 | `app/domain/calendar_sync.py` | Agenda externa do corretor (D089): porta do motor de agendamento. Puro, sem I/O. |
@@ -254,6 +256,7 @@
 
 | Arquivo | O que é (docstring) |
 |---|---|
+| `app/web/atlas.py` | Atlas BPM do operador (D134): monta a página a partir do inventário gerado. |
 | `app/web/auth.py` | Autenticação do painel: senha + TOTP obrigatório, sessões, convite e recuperação. |
 | `app/web/charts.py` | Gráfico de barras em SVG desenhado no servidor (RF30). Puro: só geometria. |
 | `app/web/common.py` | Peças comuns do painel: templates, CSRF, sessão exigida e cabeçalhos de segurança. |
@@ -264,6 +267,7 @@
 | `app/web/routes_activity.py` | Atividade do Atendimento (D127): o que o assistente respondeu, lido do livro de decisões. |
 | `app/web/routes_adesivo.py` | Página pública do adesivo do Kit Físico: `GET /a/{slug}/{código}` (D131). |
 | `app/web/routes_agenda.py` | Agenda de visitas no painel (D085 etapa 4, D089). |
+| `app/web/routes_atlas.py` | Atlas BPM do operador (D134): `/operador/bpm` e as exportações, só para o dono da plataforma. |
 | `app/web/routes_auth.py` | Rotas de acesso ao painel: login, TOTP, convite, nova senha e saída. |
 | `app/web/routes_channels.py` | Painel: canais de atendimento da imobiliária (D061) — WhatsApp, Telegram e chat do site (D082). |
 | `app/web/routes_cockpit.py` | Cockpit do operador (D122): `/operador/saude` (HTML) e `/operador/saude.json`. |
@@ -299,6 +303,7 @@
 | `app/workers/agenda.py` | Agenda de visitas, serviço (D085, etapa 2): oferecer, segurar, confirmar, recusar, desmarcar |
 | `app/workers/app.py` | Montagem do processo `worker` a partir da configuração. |
 | `app/workers/app_push.py` | Push do app móvel (D098, D099): quem recebe e o que vai. |
+| `app/workers/atlas_pulso.py` | Pulso operacional do Atlas BPM (D134): contagens agregadas, sem dado pessoal. |
 | `app/workers/audit_integrity.py` | Carregador do verificador da corrente do `audit_log` (D121). |
 | `app/workers/brokers.py` | Quem pode receber avisos ativos: corretores e gestores com WhatsApp e consentimento. |
 | `app/workers/calendar_sync.py` | Agenda externa dos corretores (D089): provedores, OAuth do Google e sincronização. |
@@ -373,6 +378,10 @@
 | GET | `/login/totp` | `app/web/routes_auth.py:totp_page` |
 | POST | `/login/totp` | `app/web/routes_auth.py:totp_check` |
 | GET | `/operador` | `app/web/routes_operator.py:overview` |
+| GET | `/operador/bpm` | `app/web/routes_atlas.py:atlas_page` |
+| GET | `/operador/bpm/atlas.json` | `app/web/routes_atlas.py:atlas_json` |
+| GET | `/operador/bpm/atlas.md` | `app/web/routes_atlas.py:atlas_md` |
+| GET | `/operador/bpm/pulso.json` | `app/web/routes_atlas.py:pulso_json` |
 | GET | `/operador/demo` | `app/web/routes_demo.py:links_page` |
 | POST | `/operador/demo` | `app/web/routes_demo.py:create_link` |
 | GET | `/operador/demo/{link_id}/resumo` | `app/web/routes_demo.py:summary_page` |
@@ -631,6 +640,7 @@
 | `tests/unit/test_app_events.py` | Eventos do app móvel (D098): formato, só depois do commit e o laço dono do Redis. |
 | `tests/unit/test_app_rules.py` | Regras do app móvel (D098): janela de 24 h, quem responde, quem vê. |
 | `tests/unit/test_app_tokens.py` | Tokens do app móvel (D098): JWT HS256 de 15 min, etapas de 5 min e refresh com prefixo. |
+| `tests/unit/test_atlas_bpm.py` | Atlas BPM do operador (D134): inventário fiel ao repositório, página compatível com a CSP. |
 | `tests/unit/test_canais_selo.py` | D074: selo do cartão do Telegram em Canais (mesmo critério de "parado" do menu e do Início). |
 | `tests/unit/test_capture_webhook.py` | — |
 | `tests/unit/test_charts.py` | — |
@@ -709,6 +719,7 @@
 | `tests/integration/test_app_isolamento.py` | Isolamento entre imobiliárias em todas as rotas do app (RLS com FORCE) e tempo real (SSE). |
 | `tests/integration/test_app_passagens.py` | Passagens e conversa no app móvel (D098): papéis, assumir concorrente, envio idempotente por |
 | `tests/integration/test_app_rate_limit.py` | Limite de ritmo da API do app (pse-suite S-02, OWASP API4). |
+| `tests/integration/test_atlas_bpm.py` | Atlas BPM `/operador/bpm` (D134) contra o app real: RBAC, menu, CSP e Pulso sem dado pessoal. |
 | `tests/integration/test_audit_integrity.py` | verify-audit-chain (D121): recálculo fora do banco igual a `audit_log_verify`, na CLI. |
 | `tests/integration/test_audit_log.py` | Trilha de auditoria: só inclusão, encadeada por hash, detecta adulteração. |
 | `tests/integration/test_bateria_jornadas.py` | Bateria do piloto, pilar 2: jornadas que atravessam camadas (app + painel + banco). |
@@ -867,6 +878,7 @@
 | `make verificar` | Verificação completa de entrega, igual ao CI (lint, mapa, migrações, testes, ouro) |
 | `make verificar-rapido` | Verificação sem banco: lint, mapa, unidade e conjunto de ouro |
 | `make mapa` | Regenera docs/agentes/MAPA-GERADO.md a partir do código |
+| `make atlas` | Atlas BPM do operador (D134): inventário JSON e HTML offline a partir de docs/processos e do código |
 | `make test-deps-down` | — |
 | `make golden` | Conjunto de ouro com o FakeLLM determinístico |
 | `make app-smoke` | App móvel (Flutter) ponta a ponta contra a API local (precisa de make test-deps-up e flutter) |

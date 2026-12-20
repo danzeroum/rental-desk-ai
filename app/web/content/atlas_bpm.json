@@ -1,0 +1,7873 @@
+{
+ "formato": "atlas-bpm-v1",
+ "impressao_digital": "bb4e6b1eb3decdd0",
+ "status_rotulo": {
+  "em_producao": "Em produção",
+  "planejado_ciclo_2": "Planejado (Ciclo 2)",
+  "backlog": "Backlog",
+  "congelado": "Congelado",
+  "operacao_ceo": "Operação do CEO"
+ },
+ "sinc_rotulo": {
+  "em_codigo": "Em código",
+  "em_markdown": "Em Markdown",
+  "diagrama_fluxo": "Diagrama .bpmn em /fluxo",
+  "em_implantacao": "Em implantação",
+  "dependencia_externa": "Dependência externa",
+  "sem_codigo": "Sem código (backlog/congelado)"
+ },
+ "risco_rotulo": {
+  "dinheiro": "Dinheiro e preço",
+  "dado_pessoal": "Dado pessoal (LGPD)",
+  "seguranca": "Segurança / fail-closed",
+  "humano": "Humano no circuito",
+  "disponibilidade": "Catálogo e horário"
+ },
+ "processos": [
+  {
+   "id": "P-01",
+   "nome": "Governança de estoque e carteira",
+   "camada": "Produto",
+   "dominio": "negocio",
+   "status": "em_producao",
+   "status_rotulo": "Em produção",
+   "status_detalhe": "em_producao",
+   "kpi_principal": "Rascunhos aprovados / enviados",
+   "regras": [
+    "DMN-01"
+   ],
+   "modelos": [
+    "AC-01"
+   ],
+   "modelos_txt": "AC-01 (sem desenho)",
+   "fonte": "docs/processos/L1/P-01-governanca-estoque-carteira.md",
+   "grupo": false,
+   "gatilho": "o gestor envia a planilha .xlsx, o arquivo ou link do feed XML VRSync/CanalPro, ou a planilha Google sincronizada muda",
+   "saida": "nova versão do catálogo no ar, com quem aprovou, quando e o hash; ou rascunho recusado. Nada vai ao ar sem aprovação humana (RF15, C12, C17)",
+   "atores": [
+    "Gestor (painel /painel/dados)",
+    "Sistema (validação síncrona, sincronização agendada)",
+    "Externo (CRM que publica o feed, Planilha Google)."
+   ],
+   "fluxo": {
+    "raias": [
+     "Gestor",
+     "Sistema"
+    ],
+    "nos": [
+     {
+      "id": "A",
+      "rotulo": "Envia planilha, XML ou link",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Gestor",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "R",
+      "rotulo": "Confere o rascunho: aprova?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "Gestor",
+      "coluna": 4
+     },
+     {
+      "id": "V",
+      "rotulo": "valida linhas e links",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Sistema",
+      "coluna": 1
+     },
+     {
+      "id": "E",
+      "rotulo": "DMN-01: tem erro?",
+      "tipo": "gateway",
+      "categoria": "Regra DMN",
+      "raia": "Sistema",
+      "coluna": 2
+     },
+     {
+      "id": "X",
+      "rotulo": "Relatório de erros por linha",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 3
+     },
+     {
+      "id": "D",
+      "rotulo": "grava rascunho + trilha",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Sistema",
+      "coluna": 3
+     },
+     {
+      "id": "OK",
+      "rotulo": "troca a versão ativa",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Sistema",
+      "coluna": 5
+     },
+     {
+      "id": "F",
+      "rotulo": "Catálogo no ar",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 6
+     },
+     {
+      "id": "NO",
+      "rotulo": "marca recusado",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Sistema",
+      "coluna": 5
+     },
+     {
+      "id": "F2",
+      "rotulo": "Rascunho recusado",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 6
+     },
+     {
+      "id": "GS",
+      "rotulo": "Planilha Google a cada 15 min",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 0
+     }
+    ],
+    "arestas": [
+     [
+      "A",
+      "R",
+      "",
+      "cheia"
+     ],
+     [
+      "V",
+      "E",
+      "",
+      "cheia"
+     ],
+     [
+      "E",
+      "X",
+      "sim",
+      "cheia"
+     ],
+     [
+      "E",
+      "D",
+      "não",
+      "cheia"
+     ],
+     [
+      "OK",
+      "F",
+      "",
+      "cheia"
+     ],
+     [
+      "NO",
+      "F2",
+      "",
+      "cheia"
+     ],
+     [
+      "GS",
+      "V",
+      "",
+      "cheia"
+     ],
+     [
+      "A",
+      "V",
+      "",
+      "cheia"
+     ],
+     [
+      "D",
+      "R",
+      "",
+      "cheia"
+     ],
+     [
+      "R",
+      "OK",
+      "aprovar",
+      "cheia"
+     ],
+     [
+      "R",
+      "NO",
+      "recusar",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Envia planilha, XML ou link"
+    ],
+    "intermediario": [],
+    "fim": [
+     "Relatório de erros por linha",
+     "Catálogo no ar",
+     "Rascunho recusado"
+    ]
+   },
+   "gateways": [
+    "Confere o rascunho: aprova?",
+    "DMN-01: tem erro?"
+   ],
+   "orquestracao": [
+    "Validação síncrona e sem banco (prepare_import); link de fotos fora do ar é aviso, não erro.",
+    "Gravação e aprovação travam a imobiliária (_lock_tenant, with_for_update): duas aprovações simultâneas não deixam duas versões ativas. Aprovar só vale para versão em rascunho.",
+    "Planilha Google: 3 falhas seguidas viram alerta; só bloqueios mudaram entram direto; casa, tarifa ou regra mudou vira rascunho e e-mail ao gestor (RF27).",
+    "Feed XML: o que não cabe (sem preço, temporada, sem código…) fica de fora e aparece como aviso no rascunho, com a contagem conferida (lidos = válidos + excluídos)."
+   ],
+   "excecoes": [
+    "arquivo com erro (recusado inteiro, com a linha); versão que já não é rascunho (\"não está aguardando aprovação\"); catálogo acima de IMPORTER_MAX_PROPERTIES (D116)."
+   ],
+   "kpis": "Rascunhos aprovados / enviados; tempo entre envio e aprovação; imóveis excluídos do feed por motivo. Hipótese: quanto menor o tempo até a aprovação, mais cedo a imobiliária atende (P-12).",
+   "codigo": [
+    "app/importer/service.py",
+    "app/importer/validate.py",
+    "app/importer/vrsync.py",
+    "app/importer/vrsync_service.py",
+    "app/workers/sheets.py",
+    "app/web/routes_data.py"
+   ],
+   "testes": [
+    "tests/integration/test_import_service.py",
+    "tests/unit/importer/test_validate.py",
+    "tests/unit/importer/test_vrsync_importer.py",
+    "tests/unit/importer/test_max_properties.py"
+   ],
+   "documentos": [
+    "docs/DECISIONS.md",
+    "docs/carga.md",
+    "docs/processos/CATALOGO.md"
+   ],
+   "decisoes": [
+    "D116",
+    "D118"
+   ],
+   "pendencias": [],
+   "lacunas": [
+    "Sem diagrama .bpmn em /fluxo: mini-diagrama derivado da ficha L1."
+   ],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo",
+    "dependencia_externa"
+   ],
+   "fluxo_links": []
+  },
+  {
+   "id": "P-02",
+   "nome": "Atendimento 24h no WhatsApp e passagem",
+   "camada": "Produto",
+   "dominio": "negocio",
+   "status": "em_producao",
+   "status_rotulo": "Em produção",
+   "status_detalhe": "em_producao (lance: em_producao)",
+   "kpi_principal": "Turnos com trava acionada (%)",
+   "regras": [
+    "DMN-02",
+    "DMN-03"
+   ],
+   "modelos": [
+    "AC-02",
+    "AC-02.1",
+    "AC-02.2",
+    "AC-02.3",
+    "AC-02.3.1",
+    "AC-02.4",
+    "AC-02.5",
+    "AC-02.6",
+    "AC-02.7",
+    "AC-02.8"
+   ],
+   "modelos_txt": "AC-02, AC-02.1 a AC-02.8",
+   "fonte": "docs/processos/L1/P-02-atendimento-24h-whatsapp-lance.md",
+   "grupo": false,
+   "gatilho": "mensagem do interessado (WhatsApp oficial, Telegram ou chat do site)",
+   "saida": "resposta em segundos, com valores só por template, ou passagem ao corretor com resumo",
+   "atores": [
+    "Interessado",
+    "Sistema (webhook, worker, motor, validador)",
+    "Corretor/gestor",
+    "Externo (Meta Cloud API, provedor de LLM só para extrair intenção e escrever frases sem números)."
+   ],
+   "fluxo": {
+    "raias": [
+     "Interessado",
+     "Sistema",
+     "Corretor"
+    ],
+    "nos": [
+     {
+      "id": "M",
+      "rotulo": "Mensagem",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Interessado",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "W",
+      "rotulo": "webhook: assinatura + grava 1 vez",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Sistema",
+      "coluna": 1
+     },
+     {
+      "id": "Q",
+      "rotulo": "fila com debounce",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 2
+     },
+     {
+      "id": "P",
+      "rotulo": "DMN-02.2: responder?",
+      "tipo": "gateway",
+      "categoria": "Regra DMN",
+      "raia": "Sistema",
+      "coluna": 3
+     },
+     {
+      "id": "G",
+      "rotulo": "Só grava",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 4
+     },
+     {
+      "id": "X",
+      "rotulo": "IA extrai intenção",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 4
+     },
+     {
+      "id": "D",
+      "rotulo": "DMN-02: próxima ação",
+      "tipo": "gateway",
+      "categoria": "Regra DMN",
+      "raia": "Sistema",
+      "coluna": 5
+     },
+     {
+      "id": "T",
+      "rotulo": "busca + preço + template",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 6
+     },
+     {
+      "id": "H",
+      "rotulo": "abre passagem",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 6
+     },
+     {
+      "id": "V",
+      "rotulo": "validador da frase",
+      "tipo": "gateway",
+      "categoria": "Regra DMN",
+      "raia": "Sistema",
+      "coluna": 7
+     },
+     {
+      "id": "E",
+      "rotulo": "envia + trilha",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 9
+     },
+     {
+      "id": "FB",
+      "rotulo": "Frases fixas",
+      "tipo": "tarefa",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 8
+     },
+     {
+      "id": "F",
+      "rotulo": "Respondido",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 10
+     },
+     {
+      "id": "A",
+      "rotulo": "assume e atende",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Corretor",
+      "coluna": 7
+     },
+     {
+      "id": "F2",
+      "rotulo": "Desfecho",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Corretor",
+      "papel": "fim",
+      "coluna": 8
+     }
+    ],
+    "arestas": [
+     [
+      "W",
+      "Q",
+      "",
+      "cheia"
+     ],
+     [
+      "Q",
+      "P",
+      "",
+      "cheia"
+     ],
+     [
+      "P",
+      "G",
+      "não",
+      "cheia"
+     ],
+     [
+      "P",
+      "X",
+      "sim",
+      "cheia"
+     ],
+     [
+      "X",
+      "D",
+      "",
+      "cheia"
+     ],
+     [
+      "D",
+      "T",
+      "buscar/cotar",
+      "cheia"
+     ],
+     [
+      "D",
+      "H",
+      "passagem",
+      "cheia"
+     ],
+     [
+      "T",
+      "V",
+      "",
+      "cheia"
+     ],
+     [
+      "V",
+      "E",
+      "aprovada",
+      "cheia"
+     ],
+     [
+      "V",
+      "FB",
+      "recusada 2x",
+      "cheia"
+     ],
+     [
+      "FB",
+      "E",
+      "",
+      "cheia"
+     ],
+     [
+      "E",
+      "F",
+      "",
+      "cheia"
+     ],
+     [
+      "H",
+      "A",
+      "",
+      "cheia"
+     ],
+     [
+      "A",
+      "F2",
+      "",
+      "cheia"
+     ],
+     [
+      "M",
+      "W",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Mensagem"
+    ],
+    "intermediario": [],
+    "fim": [
+     "Só grava",
+     "Respondido",
+     "Desfecho"
+    ]
+   },
+   "gateways": [
+    "DMN-02.2: responder?",
+    "DMN-02: próxima ação",
+    "validador da frase"
+   ],
+   "orquestracao": [
+    "Webhook confere a assinatura e grava a mensagem uma vez só (AC-02.1); o resto é worker.",
+    "IA fora do ar ou recusada: frases fixas (fallback) ou passagem llm_unavailable; nunca valor inventado. Escalonamento da passagem sem resposta a cada minuto (DMN-02.5).",
+    "Livro de decisões gravado depois do commit e *fail-open*: falha no livro não derruba a resposta."
+   ],
+   "excecoes": [
+    "PARAR, imobiliária pausada/sombra, equipe na conversa (DMN-02.2); pedido de endereço exato recebe a política de endereço (D101); desconto e \"fecha por R$ X\" vão ao corretor (D115)."
+   ],
+   "kpis": "Turnos com trava acionada (validator_outcome em rejected/fallback); passagens por motivo; latência por turno. Hipótese: trava alta num imóvel aponta ficha incompleta (P-07).",
+   "codigo": [
+    "app/api/webhook.py",
+    "app/workers/ingest.py",
+    "app/workers/queue.py",
+    "app/workers/processor.py",
+    "app/workers/engine.py",
+    "app/workers/pipeline.py",
+    "app/workers/responder.py",
+    "app/workers/handoffs.py",
+    "app/domain/decision.py",
+    "app/domain/extraction.py",
+    "app/domain/validator.py",
+    "app/domain/render.py",
+    "app/domain/proposal.py",
+    "app/models/proposal.py",
+    "app/workers/proposals.py",
+    "app/web/routes_proposals.py",
+    "migrations/versions/20261221_0030_fila_de_propostas.py"
+   ],
+   "testes": [
+    "tests/golden/cases/fluxos.yaml",
+    "tests/golden/cases/adversarios.yaml",
+    "tests/unit/test_adversarial_guardrails.py",
+    "tests/unit/domain/test_decision.py",
+    "tests/unit/domain/test_negociacao_por_texto.py",
+    "tests/unit/test_proposal.py",
+    "tests/integration/test_propostas.py"
+   ],
+   "documentos": [
+    "docs/processos/02-atender-o-hospede/AC-02-atendimento-ponta-a-ponta.bpmn"
+   ],
+   "decisoes": [
+    "D101",
+    "D115",
+    "D129"
+   ],
+   "pendencias": [],
+   "lacunas": [],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo",
+    "diagrama_fluxo",
+    "dependencia_externa"
+   ],
+   "fluxo_links": [
+    {
+     "id": "AC-02",
+     "svg": "/static/fluxo/AC-02-atendimento-ponta-a-ponta.svg",
+     "bpmn": "/static/fluxo/AC-02-atendimento-ponta-a-ponta.bpmn"
+    },
+    {
+     "id": "AC-02.1",
+     "svg": "/static/fluxo/AC-02.1-recepcao-da-mensagem.svg",
+     "bpmn": "/static/fluxo/AC-02.1-recepcao-da-mensagem.bpmn"
+    },
+    {
+     "id": "AC-02.2",
+     "svg": "/static/fluxo/AC-02.2-portoes-de-atendimento.svg",
+     "bpmn": "/static/fluxo/AC-02.2-portoes-de-atendimento.bpmn"
+    },
+    {
+     "id": "AC-02.3",
+     "svg": "/static/fluxo/AC-02.3-motor-de-resposta.svg",
+     "bpmn": "/static/fluxo/AC-02.3-motor-de-resposta.bpmn"
+    },
+    {
+     "id": "AC-02.3.1",
+     "svg": "/static/fluxo/AC-02.3.1-buscar-e-cotar.svg",
+     "bpmn": "/static/fluxo/AC-02.3.1-buscar-e-cotar.bpmn"
+    },
+    {
+     "id": "AC-02.4",
+     "svg": "/static/fluxo/AC-02.4-envio-e-trilha.svg",
+     "bpmn": "/static/fluxo/AC-02.4-envio-e-trilha.bpmn"
+    },
+    {
+     "id": "AC-02.5",
+     "svg": "/static/fluxo/AC-02.5-passagem-e-escalonamento.svg",
+     "bpmn": "/static/fluxo/AC-02.5-passagem-e-escalonamento.bpmn"
+    },
+    {
+     "id": "AC-02.6",
+     "svg": "/static/fluxo/AC-02.6-visita.svg",
+     "bpmn": "/static/fluxo/AC-02.6-visita.bpmn"
+    },
+    {
+     "id": "AC-02.7",
+     "svg": "/static/fluxo/AC-02.7-atendimento-humano-e-desfecho.svg",
+     "bpmn": "/static/fluxo/AC-02.7-atendimento-humano-e-desfecho.bpmn"
+    },
+    {
+     "id": "AC-02.8",
+     "svg": "/static/fluxo/AC-02.8-conversa-parada.svg",
+     "bpmn": "/static/fluxo/AC-02.8-conversa-parada.bpmn"
+    }
+   ]
+  },
+  {
+   "id": "P-03",
+   "nome": "Acompanhamento do plantão e retorno",
+   "camada": "Produto",
+   "dominio": "negocio",
+   "status": "em_producao",
+   "status_rotulo": "Em produção",
+   "status_detalhe": "em_producao (expansão: em_producao)",
+   "kpi_principal": "Atendimentos fora do horário (%)",
+   "regras": [
+    "DMN-03"
+   ],
+   "modelos": [
+    "AC-02.5",
+    "AC-02.7",
+    "AC-03"
+   ],
+   "modelos_txt": "AC-02.5, AC-02.7, AC-03",
+   "fonte": "docs/processos/L1/P-03-acompanhamento-plantao-atividade.md",
+   "grupo": false,
+   "gatilho": "o gestor abre /painel/atividade ou /painel/resultados; o corretor recebe a passagem",
+   "saida": "visão do atendimento fora do horário, passagens, imóveis mais citados e travas; a passagem assumida e com desfecho marcado",
+   "atores": [
+    "Gestor",
+    "Corretor de plantão",
+    "Sistema (leitura do livro de decisões, escalonamento agendado)."
+   ],
+   "fluxo": {
+    "raias": [
+     "Sistema",
+     "Gestor",
+     "Corretor"
+    ],
+    "nos": [
+     {
+      "id": "L",
+      "rotulo": "decision_ledger",
+      "tipo": "dados",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 0
+     },
+     {
+      "id": "R",
+      "rotulo": "agrega 7 ou 30 dias",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Sistema",
+      "coluna": 1
+     },
+     {
+      "id": "C",
+      "rotulo": "DMN-03: dentro do horário?",
+      "tipo": "gateway",
+      "categoria": "Regra DMN",
+      "raia": "Sistema",
+      "coluna": 2
+     },
+     {
+      "id": "V",
+      "rotulo": "Atividade: fora do horário, passagens, top 5, travas",
+      "tipo": "tarefa",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 3
+     },
+     {
+      "id": "H",
+      "rotulo": "escalona passagem a cada 60 s",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 0
+     },
+     {
+      "id": "A",
+      "rotulo": "Abre Atividade",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Gestor",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "D",
+      "rotulo": "Decide reforço do plantão",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Gestor",
+      "papel": "fim",
+      "coluna": 4
+     },
+     {
+      "id": "T",
+      "rotulo": "assume a passagem",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Corretor",
+      "coluna": 1
+     },
+     {
+      "id": "M",
+      "rotulo": "marca desfecho",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Corretor",
+      "coluna": 2
+     },
+     {
+      "id": "F",
+      "rotulo": "Retorno feito",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Corretor",
+      "papel": "fim",
+      "coluna": 3
+     }
+    ],
+    "arestas": [
+     [
+      "L",
+      "R",
+      "",
+      "cheia"
+     ],
+     [
+      "R",
+      "C",
+      "",
+      "cheia"
+     ],
+     [
+      "C",
+      "V",
+      "",
+      "cheia"
+     ],
+     [
+      "A",
+      "R",
+      "",
+      "cheia"
+     ],
+     [
+      "V",
+      "D",
+      "",
+      "cheia"
+     ],
+     [
+      "H",
+      "T",
+      "",
+      "cheia"
+     ],
+     [
+      "T",
+      "M",
+      "",
+      "cheia"
+     ],
+     [
+      "M",
+      "F",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Abre Atividade"
+    ],
+    "intermediario": [],
+    "fim": [
+     "Decide reforço do plantão",
+     "Retorno feito"
+    ]
+   },
+   "gateways": [
+    "DMN-03: dentro do horário?"
+   ],
+   "orquestracao": [
+    "A página só lê o livro (sem migração, sem tocar no motor); com DECISION_LEDGER_ENABLED desligado ela avisa, em vez de mostrar zero.",
+    "Conta respostas, não conversas: o correlation_id é novo a cada turno (limitação dita no rodapé).",
+    "Escalonamento: DMN-02.5 (scheduler a cada 60 s), com os prazos e alertas da tabela gerada."
+   ],
+   "excecoes": [
+    "período sem dados (estado vazio desenhado); turnos de test-drive contados à parte."
+   ],
+   "kpis": "Atendimentos fora do horário (absoluto + %); passagens por motivo; tempo até assumir (Resultados). Hipótese: imobiliária que vê \"fora do horário\" alto renova (P-13).",
+   "codigo": [
+    "app/domain/activity.py",
+    "app/workers/activity.py",
+    "app/web/routes_activity.py",
+    "app/web/routes_results.py",
+    "app/workers/handoffs.py",
+    "app/domain/report.py",
+    "app/workers/proposals.py",
+    "app/web/routes_proposals.py"
+   ],
+   "testes": [
+    "tests/unit/test_activity.py",
+    "tests/integration/test_panel_activity.py",
+    "tests/integration/test_handoffs.py",
+    "tests/integration/test_propostas.py"
+   ],
+   "documentos": [
+    "docs/DECISIONS.md"
+   ],
+   "decisoes": [
+    "D127",
+    "D129"
+   ],
+   "pendencias": [],
+   "lacunas": [],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo",
+    "diagrama_fluxo"
+   ],
+   "fluxo_links": [
+    {
+     "id": "AC-02.5",
+     "svg": "/static/fluxo/AC-02.5-passagem-e-escalonamento.svg",
+     "bpmn": "/static/fluxo/AC-02.5-passagem-e-escalonamento.bpmn"
+    },
+    {
+     "id": "AC-02.7",
+     "svg": "/static/fluxo/AC-02.7-atendimento-humano-e-desfecho.svg",
+     "bpmn": "/static/fluxo/AC-02.7-atendimento-humano-e-desfecho.bpmn"
+    }
+   ]
+  },
+  {
+   "id": "P-04",
+   "nome": "Trilha auditável, dossiê LGPD e encerramento",
+   "camada": "Produto",
+   "dominio": "negocio",
+   "status": "em_producao",
+   "status_rotulo": "Em produção",
+   "status_detalhe": "em_producao",
+   "kpi_principal": "Corrente da trilha íntegra (sim/não)",
+   "regras": [],
+   "modelos": [
+    "AC-04",
+    "AC-04.1",
+    "AC-04.2"
+   ],
+   "modelos_txt": "AC-04, AC-04.1, AC-04.2",
+   "fonte": "docs/processos/L1/P-04-governanca-auditoria-dossie-lgpd.md",
+   "grupo": false,
+   "gatilho": "toda resposta enviada (trilha e livro), o gestor ou o operador pede o dossiê, a limpeza diária, o pedido do titular, ou o fim do contrato",
+   "saida": "trilha append-only encadeada por hash, livro de decisões sem dado pessoal, dossiê A4/JSON, dados vencidos anonimizados, imobiliária arquivada",
+   "atores": [
+    "Sistema (worker, scheduler)",
+    "Gestor",
+    "Operador",
+    "Titular dos dados (pedido de exclusão)."
+   ],
+   "fluxo": {
+    "raias": [
+     "Sistema",
+     "Gestor / operador"
+    ],
+    "nos": [
+     {
+      "id": "R",
+      "rotulo": "Resposta enviada",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "A",
+      "rotulo": "audit_log com hash",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Sistema",
+      "coluna": 1
+     },
+     {
+      "id": "L",
+      "rotulo": "livro de decisões, fail-open",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 2
+     },
+     {
+      "id": "T",
+      "rotulo": "Todo dia",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "RT",
+      "rotulo": "DMN-04.1: o que fazer com o contato",
+      "tipo": "gateway",
+      "categoria": "Regra DMN",
+      "raia": "Sistema",
+      "coluna": 1
+     },
+     {
+      "id": "AN",
+      "rotulo": "Anonimiza vencidos",
+      "tipo": "tarefa",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 2
+     },
+     {
+      "id": "VF",
+      "rotulo": "verifica a corrente",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 0
+     },
+     {
+      "id": "OKC",
+      "rotulo": "Íntegra?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 1
+     },
+     {
+      "id": "AL",
+      "rotulo": "Alerta no Cockpit",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 2
+     },
+     {
+      "id": "FIM",
+      "rotulo": "Ok",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 2
+     },
+     {
+      "id": "D",
+      "rotulo": "Pede dossiê",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Gestor / operador",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "DS",
+      "rotulo": "dossiê do estado real",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Gestor / operador",
+      "coluna": 1
+     },
+     {
+      "id": "PDF",
+      "rotulo": "A4 ou JSON",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Gestor / operador",
+      "papel": "fim",
+      "coluna": 2
+     },
+     {
+      "id": "E",
+      "rotulo": "Titular pede exclusão",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Gestor / operador",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "EX",
+      "rotulo": "exclui pelo painel",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Gestor / operador",
+      "coluna": 1
+     },
+     {
+      "id": "FX",
+      "rotulo": "Dados apagados",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Gestor / operador",
+      "papel": "fim",
+      "coluna": 2
+     },
+     {
+      "id": "ENC",
+      "rotulo": "Contrato encerra",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Gestor / operador",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "SU",
+      "rotulo": "suspende e arquiva",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Gestor / operador",
+      "coluna": 1
+     },
+     {
+      "id": "FA",
+      "rotulo": "Arquivada",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Gestor / operador",
+      "papel": "fim",
+      "coluna": 2
+     }
+    ],
+    "arestas": [
+     [
+      "R",
+      "A",
+      "",
+      "cheia"
+     ],
+     [
+      "A",
+      "L",
+      "",
+      "cheia"
+     ],
+     [
+      "T",
+      "RT",
+      "",
+      "cheia"
+     ],
+     [
+      "RT",
+      "AN",
+      "",
+      "cheia"
+     ],
+     [
+      "VF",
+      "OKC",
+      "",
+      "cheia"
+     ],
+     [
+      "OKC",
+      "AL",
+      "não",
+      "cheia"
+     ],
+     [
+      "OKC",
+      "FIM",
+      "sim",
+      "cheia"
+     ],
+     [
+      "D",
+      "DS",
+      "",
+      "cheia"
+     ],
+     [
+      "DS",
+      "PDF",
+      "",
+      "cheia"
+     ],
+     [
+      "E",
+      "EX",
+      "",
+      "cheia"
+     ],
+     [
+      "EX",
+      "FX",
+      "",
+      "cheia"
+     ],
+     [
+      "ENC",
+      "SU",
+      "",
+      "cheia"
+     ],
+     [
+      "SU",
+      "FA",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Resposta enviada",
+     "Todo dia",
+     "Pede dossiê",
+     "Titular pede exclusão",
+     "Contrato encerra"
+    ],
+    "intermediario": [],
+    "fim": [
+     "Alerta no Cockpit",
+     "Ok",
+     "A4 ou JSON",
+     "Dados apagados",
+     "Arquivada"
+    ]
+   },
+   "gateways": [
+    "DMN-04.1: o que fazer com o contato",
+    "Íntegra?"
+   ],
+   "orquestracao": [
+    "Trilha gravada no envio (AC-02.4), append-only e encadeada por hash; o verificador da corrente roda fora do banco (D121).",
+    "Livro de decisões depois do commit, *fail-open*, expurgo por DECISION_LEDGER_RETENTION_DAYS.",
+    "Arquivar só a partir de suspensa; arquivada não é atendida, webhooks só gravam (D097)."
+   ],
+   "excecoes": [
+    "corrente quebrada (primeira sequência quebrada aponta onde); contato com passagem aberta não é anonimizado (DMN-04.1)."
+   ],
+   "kpis": "Corrente íntegra (sim/não, Cockpit); contatos anonimizados por mês; pedidos do titular atendidos no prazo.",
+   "codigo": [
+    "app/core/audit.py",
+    "app/core/erasure_ledger.py",
+    "app/domain/audit_integrity.py",
+    "app/workers/audit_integrity.py",
+    "app/domain/decision_ledger.py",
+    "app/workers/decision_ledger.py",
+    "app/models/compliance.py",
+    "app/domain/lgpd_dossier.py",
+    "app/workers/lgpd_dossier.py",
+    "app/web/routes_dossier.py",
+    "app/workers/retention.py",
+    "app/workers/subject_rights.py",
+    "app/domain/lifecycle.py"
+   ],
+   "testes": [
+    "tests/unit/domain/test_audit_integrity.py",
+    "tests/unit/domain/test_decision_ledger.py",
+    "tests/integration/test_decision_ledger.py",
+    "tests/integration/test_lgpd_dossier.py",
+    "tests/integration/test_retention.py",
+    "tests/integration/test_subject_rights.py"
+   ],
+   "documentos": [
+    "docs/processos/04-proteger-os-dados/AC-04-protecao-dos-dados.bpmn",
+    "docs/DECISIONS.md"
+   ],
+   "decisoes": [
+    "D097",
+    "D120",
+    "D121",
+    "D123"
+   ],
+   "pendencias": [
+    "[Alvo futuro] Portabilidade (exportar o catálogo e a trilha da imobiliária ao encerrar): não há rota de exportação dedicada hoje; o dossiê JSON cobre a governança, não os dados."
+   ],
+   "lacunas": [],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo",
+    "diagrama_fluxo",
+    "em_implantacao"
+   ],
+   "fluxo_links": [
+    {
+     "id": "AC-04",
+     "svg": "/static/fluxo/AC-04-protecao-dos-dados.svg",
+     "bpmn": "/static/fluxo/AC-04-protecao-dos-dados.bpmn"
+    },
+    {
+     "id": "AC-04.1",
+     "svg": "/static/fluxo/AC-04.1-limpeza-de-dados.svg",
+     "bpmn": "/static/fluxo/AC-04.1-limpeza-de-dados.bpmn"
+    },
+    {
+     "id": "AC-04.2",
+     "svg": "/static/fluxo/AC-04.2-exclusao-a-pedido-do-titular.svg",
+     "bpmn": "/static/fluxo/AC-04.2-exclusao-a-pedido-do-titular.bpmn"
+    }
+   ]
+  },
+  {
+   "id": "P-05",
+   "nome": "Plantão na placa (com o Kit Físico em lote, D131)",
+   "camada": "Produto",
+   "dominio": "negocio",
+   "status": "em_producao",
+   "status_rotulo": "Em produção",
+   "status_detalhe": "em_producao",
+   "kpi_principal": "Visitas e cliques por origem de placa",
+   "regras": [
+    "DMN-04"
+   ],
+   "modelos": [],
+   "modelos_txt": "—",
+   "fonte": "docs/processos/L1/P-05-plantao-na-placa-tela-ponte.md",
+   "grupo": false,
+   "gatilho": "o interessado escaneia o QR da placa A4, da ficha PDF ou toca no link /i/{slug}/{ref} de um post",
+   "saida": "WhatsApp aberto já com a referência do imóvel; o atendimento segue em P-02",
+   "atores": [
+    "Interessado (rua, grupo social)",
+    "Sistema (rota pública, tela-ponte, contador anônimo)",
+    "Gestor ou corretor (gera a placa em P-06)",
+    "Externo (Meta Cloud API, prévia de link das redes)."
+   ],
+   "fluxo": {
+    "raias": [
+     "Fluxo",
+     "Interessado",
+     "Sistema"
+    ],
+    "nos": [
+     {
+      "id": "Q",
+      "rotulo": "Escaneia QR ou toca no link",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Interessado",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "L",
+      "rotulo": "Limite por IP (60/min)",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 1
+     },
+     {
+      "id": "R",
+      "rotulo": "resolve slug + ref",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Sistema",
+      "coluna": 2
+     },
+     {
+      "id": "X429",
+      "rotulo": "429 + Retry-After",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 2
+     },
+     {
+      "id": "D",
+      "rotulo": "DMN-04",
+      "tipo": "gateway",
+      "categoria": "Regra DMN",
+      "raia": "Sistema",
+      "coluna": 3
+     },
+     {
+      "id": "P",
+      "rotulo": "Tela-ponte sem formulário Open Graph do imóvel",
+      "tipo": "tarefa",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 4
+     },
+     {
+      "id": "W",
+      "rotulo": "WhatsApp com a REF",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "intermediario",
+      "coluna": 5
+     },
+     {
+      "id": "FB",
+      "rotulo": "Fallback: até 3 semelhantes",
+      "tipo": "tarefa",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 4
+     },
+     {
+      "id": "N",
+      "rotulo": "404 igual para todos",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 4
+     },
+     {
+      "id": "C",
+      "rotulo": "Contador anônimo por origem ?src=",
+      "tipo": "tarefa",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 5
+     },
+     {
+      "id": "P02",
+      "rotulo": "P-02 Atendimento",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Fluxo",
+      "papel": "fim",
+      "coluna": 6
+     }
+    ],
+    "arestas": [
+     [
+      "L",
+      "R",
+      "ok",
+      "cheia"
+     ],
+     [
+      "L",
+      "X429",
+      "estourou",
+      "cheia"
+     ],
+     [
+      "R",
+      "D",
+      "",
+      "cheia"
+     ],
+     [
+      "D",
+      "P",
+      "ativo",
+      "cheia"
+     ],
+     [
+      "P",
+      "W",
+      "",
+      "cheia"
+     ],
+     [
+      "D",
+      "FB",
+      "retirado",
+      "cheia"
+     ],
+     [
+      "FB",
+      "W",
+      "",
+      "cheia"
+     ],
+     [
+      "D",
+      "N",
+      "fora de serviço / inexistente",
+      "cheia"
+     ],
+     [
+      "P",
+      "C",
+      "",
+      "pontilhada"
+     ],
+     [
+      "Q",
+      "L",
+      "",
+      "cheia"
+     ],
+     [
+      "W",
+      "P02",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Escaneia QR ou toca no link"
+    ],
+    "intermediario": [
+     "WhatsApp com a REF"
+    ],
+    "fim": [
+     "429 + Retry-After",
+     "404 igual para todos",
+     "P-02 Atendimento"
+    ]
+   },
+   "gateways": [
+    "Limite por IP (60/min)",
+    "DMN-04"
+   ],
+   "orquestracao": [
+    "Rota pública e síncrona; nenhum HTTP externo na renderização.",
+    "Sem cookie, formulário ou script (CSP default-src 'none'), X-Robots-Tag: noindex, nofollow.",
+    "Contador e limite são fail-open (Redis ou banco do contador fora do ar não derrubam a placa).",
+    "O slug é imutável no banco porque o link vai impresso.",
+    "O link não é consentimento para mensagem ativa."
+   ],
+   "excecoes": [],
+   "kpis": "Visitas de pessoas e cliques no WhatsApp e no site por origem (placa, redes sociais, ficha PDF, bio, portal, direto), visitas de imóvel retirado e prévias de link à parte, em /painel/atividade.",
+   "codigo": [
+    "app/web/routes_share.py",
+    "app/workers/sharing.py",
+    "app/domain/sharing.py",
+    "app/models/sharing.py",
+    "app/web/templates/public/tela_ponte.html",
+    "migrations/versions/20261220_0029_divulgacao_do_imovel.py",
+    "scripts/gerar_og_imovel.mjs",
+    "app/domain/kit_fisico.py",
+    "app/domain/kit_pedido.py",
+    "app/workers/kit_fisico.py",
+    "app/models/kit_fisico.py",
+    "app/web/routes_kit.py",
+    "app/web/routes_adesivo.py",
+    "app/web/templates/panel/kit.html",
+    "migrations/versions/20261223_0032_kit_fisico.py"
+   ],
+   "testes": [
+    "tests/unit/test_sharing.py",
+    "tests/integration/test_tela_ponte.py",
+    "tests/unit/test_kit_fisico.py",
+    "tests/integration/test_kit_fisico.py"
+   ],
+   "documentos": [],
+   "decisoes": [
+    "D129",
+    "D131"
+   ],
+   "pendencias": [],
+   "lacunas": [
+    "Sem diagrama .bpmn em /fluxo: mini-diagrama derivado da ficha L1."
+   ],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo",
+    "dependencia_externa"
+   ],
+   "fluxo_links": []
+  },
+  {
+   "id": "P-06",
+   "nome": "Kit de divulgação em 1 clique",
+   "camada": "Produto",
+   "dominio": "negocio",
+   "status": "em_producao",
+   "status_rotulo": "Em produção",
+   "status_detalhe": "em_producao",
+   "kpi_principal": "Visitas e cliques por origem do kit",
+   "regras": [
+    "DMN-05"
+   ],
+   "modelos": [],
+   "modelos_txt": "—",
+   "fonte": "docs/processos/L1/P-06-kit-divulgacao-um-clique.md",
+   "grupo": false,
+   "gatilho": "o corretor ou o gestor abre \"Divulgar imóveis\" num imóvel do catálogo aprovado",
+   "saida": "post completo, status curto, chamada de portal no Modo Número, links por origem, placa A4 e ficha oficial A4, com valores e códigos saídos só do catálogo",
+   "atores": [
+    "Corretor/gestor",
+    "Sistema (templates fixos, QR local)",
+    "Externo (grupos, Status, portais)."
+   ],
+   "fluxo": {
+    "raias": [
+     "Corretor",
+     "Sistema"
+    ],
+    "nos": [
+     {
+      "id": "A",
+      "rotulo": "Abre Divulgar imóveis",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Corretor",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "K",
+      "rotulo": "copia, imprime e publica",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Corretor",
+      "coluna": 4
+     },
+     {
+      "id": "F",
+      "rotulo": "Divulgado",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Corretor",
+      "papel": "fim",
+      "coluna": 5
+     },
+     {
+      "id": "G",
+      "rotulo": "monta textos por template",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Sistema",
+      "coluna": 1
+     },
+     {
+      "id": "V",
+      "rotulo": "DMN-05: conforme?",
+      "tipo": "gateway",
+      "categoria": "Regra DMN",
+      "raia": "Sistema",
+      "coluna": 2
+     },
+     {
+      "id": "OUT",
+      "rotulo": "Formatos prontos + QR em SVG",
+      "tipo": "tarefa",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 3
+     },
+     {
+      "id": "BL",
+      "rotulo": "Imóvel fora do kit placa/ficha: 409",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 3
+     }
+    ],
+    "arestas": [
+     [
+      "A",
+      "K",
+      "",
+      "cheia"
+     ],
+     [
+      "K",
+      "F",
+      "",
+      "cheia"
+     ],
+     [
+      "G",
+      "V",
+      "",
+      "cheia"
+     ],
+     [
+      "V",
+      "OUT",
+      "sim",
+      "cheia"
+     ],
+     [
+      "V",
+      "BL",
+      "não",
+      "cheia"
+     ],
+     [
+      "A",
+      "G",
+      "",
+      "cheia"
+     ],
+     [
+      "OUT",
+      "K",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Abre Divulgar imóveis"
+    ],
+    "intermediario": [],
+    "fim": [
+     "Divulgado",
+     "Imóvel fora do kit placa/ficha: 409"
+    ]
+   },
+   "gateways": [
+    "DMN-05: conforme?"
+   ],
+   "orquestracao": [
+    "Geração síncrona, sem IA.",
+    "Endereço exato nunca no kit (D101); a trava é fail-closed.",
+    "Cada link leva à rota do P-05 com a origem marcada (?src=placa, social, pdf, bio, portal).",
+    "O portal recebe só a chamada sem link (\"informe o cód.\"), porque a regra de URL muda por portal; o painel não promete atribuição automática desses contatos.",
+    "Imobiliária suspensa não gera material novo."
+   ],
+   "excecoes": [],
+   "kpis": "Visitas e cliques por origem do kit em /painel/atividade (só origens rastreáveis por ?src=).",
+   "codigo": [
+    "app/web/routes_divulgacao.py",
+    "app/workers/divulgacao.py",
+    "app/domain/divulgacao.py",
+    "app/web/templates/panel/divulgar.html",
+    "app/web/templates/panel/placa_a4.html",
+    "app/web/templates/panel/ficha_a4.html",
+    "app/core/security.py"
+   ],
+   "testes": [
+    "tests/unit/test_divulgacao.py",
+    "tests/integration/test_divulgacao_painel.py"
+   ],
+   "documentos": [],
+   "decisoes": [
+    "D129"
+   ],
+   "pendencias": [],
+   "lacunas": [
+    "Sem diagrama .bpmn em /fluxo: mini-diagrama derivado da ficha L1."
+   ],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo",
+    "dependencia_externa"
+   ],
+   "fluxo_links": []
+  },
+  {
+   "id": "P-07",
+   "nome": "Raio-X da carteira",
+   "camada": "Produto",
+   "dominio": "negocio",
+   "status": "backlog",
+   "status_rotulo": "Backlog",
+   "status_detalhe": "backlog",
+   "kpi_principal": "Fichas com campo faltante",
+   "regras": [
+    "DMN-06"
+   ],
+   "modelos": [],
+   "modelos_txt": "—",
+   "fonte": "docs/processos/L1/P-07-raio-x-carteira.md",
+   "grupo": false,
+   "gatilho": "o gestor abre o Raio-X ou um rascunho é aprovado",
+   "saida": "lista de fichas com campo faltante ou antigas, por prioridade",
+   "atores": [
+    "Gestor",
+    "Sistema (leitura do catálogo aprovado)."
+   ],
+   "fluxo": {
+    "raias": [
+     "Fluxo"
+    ],
+    "nos": [
+     {
+      "id": "A",
+      "rotulo": "Abre o Raio-X",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Fluxo",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "L",
+      "rotulo": "lê o catálogo aprovado",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Fluxo",
+      "coluna": 1
+     },
+     {
+      "id": "D",
+      "rotulo": "DMN-06: saúde da ficha",
+      "tipo": "gateway",
+      "categoria": "Regra DMN",
+      "raia": "Fluxo",
+      "coluna": 2
+     },
+     {
+      "id": "R",
+      "rotulo": "Lista por prioridade",
+      "tipo": "tarefa",
+      "categoria": "",
+      "raia": "Fluxo",
+      "coluna": 3
+     },
+     {
+      "id": "H",
+      "rotulo": "corrige na planilha",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Fluxo",
+      "coluna": 4
+     },
+     {
+      "id": "P01",
+      "rotulo": "P-01 nova versão",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Fluxo",
+      "papel": "fim",
+      "coluna": 5
+     }
+    ],
+    "arestas": [
+     [
+      "A",
+      "L",
+      "",
+      "cheia"
+     ],
+     [
+      "L",
+      "D",
+      "",
+      "cheia"
+     ],
+     [
+      "D",
+      "R",
+      "",
+      "cheia"
+     ],
+     [
+      "R",
+      "H",
+      "",
+      "cheia"
+     ],
+     [
+      "H",
+      "P01",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Abre o Raio-X"
+    ],
+    "intermediario": [],
+    "fim": [
+     "P-01 nova versão"
+    ]
+   },
+   "gateways": [
+    "DMN-06: saúde da ficha"
+   ],
+   "orquestracao": [
+    "Só leitura; a correção volta pelo P-01 (nada é editado fora da aprovação humana)."
+   ],
+   "excecoes": [],
+   "kpis": "Fichas com campo faltante; imóveis com trava recorrente no livro (P-02).",
+   "codigo": [
+    "app/importer/validate.py",
+    "app/domain/activity.py"
+   ],
+   "testes": [],
+   "documentos": [],
+   "decisoes": [],
+   "pendencias": [
+    "[Backlog] Tela, regra e testes."
+   ],
+   "lacunas": [
+    "Sem diagrama .bpmn em /fluxo: mini-diagrama derivado da ficha L1."
+   ],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo",
+    "sem_codigo"
+   ],
+   "fluxo_links": []
+  },
+  {
+   "id": "P-08",
+   "nome": "Extensão multicanal",
+   "camada": "Produto",
+   "dominio": "negocio",
+   "status": "congelado",
+   "status_rotulo": "Congelado",
+   "status_detalhe": "congelado",
+   "kpi_principal": "—",
+   "regras": [],
+   "modelos": [
+    "AC-02.1"
+   ],
+   "modelos_txt": "AC-02.1 (canais)",
+   "fonte": "docs/processos/L1/P-08-extensao-multicanal.md",
+   "grupo": false,
+   "gatilho": "",
+   "saida": "",
+   "atores": [
+    "Interessado",
+    "Sistema",
+    "Imobiliária (opt-in)."
+   ],
+   "fluxo": {
+    "raias": [
+     "Fluxo"
+    ],
+    "nos": [
+     {
+      "id": "W",
+      "rotulo": "Mensagem no chat do site",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Fluxo",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "A",
+      "rotulo": "API do widget grava",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Fluxo",
+      "coluna": 1
+     },
+     {
+      "id": "P02",
+      "rotulo": "Mesmo pipeline do P-02",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Fluxo",
+      "papel": "fim",
+      "coluna": 2
+     },
+     {
+      "id": "V",
+      "rotulo": "Vitrine regional",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Fluxo",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "X",
+      "rotulo": "—",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Fluxo",
+      "papel": "fim",
+      "coluna": 1
+     }
+    ],
+    "arestas": [
+     [
+      "W",
+      "A",
+      "",
+      "cheia"
+     ],
+     [
+      "A",
+      "P02",
+      "",
+      "cheia"
+     ],
+     [
+      "V",
+      "X",
+      "congelado",
+      "pontilhada"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Mensagem no chat do site",
+     "Vitrine regional"
+    ],
+    "intermediario": [],
+    "fim": [
+     "Mesmo pipeline do P-02",
+     "—"
+    ]
+   },
+   "gateways": [],
+   "orquestracao": [
+    "O chat do site entra na mesma fila, portões e motor do WhatsApp; imobiliária suspensa ou arquivada devolve 503 (D097)."
+   ],
+   "excecoes": [],
+   "kpis": "Conversas por canal (o livro ainda não marca o canal; ver PROCESS-MINING-READINESS.md).",
+   "codigo": [
+    "app/api/webchat.py",
+    "app/domain/webchat.py",
+    "app/web/static/webchat.js",
+    "app/api/telegram_webhook.py"
+   ],
+   "testes": [],
+   "documentos": [
+    "docs/DECISIONS.md"
+   ],
+   "decisoes": [
+    "D082"
+   ],
+   "pendencias": [
+    "[Congelado] Vitrine regional opt-in: sem SPEC, sem código."
+   ],
+   "lacunas": [
+    "A ficha não declara gatilho próprio.",
+    "A ficha não declara saída própria."
+   ],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo",
+    "diagrama_fluxo",
+    "sem_codigo"
+   ],
+   "fluxo_links": [
+    {
+     "id": "AC-02.1",
+     "svg": "/static/fluxo/AC-02.1-recepcao-da-mensagem.svg",
+     "bpmn": "/static/fluxo/AC-02.1-recepcao-da-mensagem.bpmn"
+    }
+   ]
+  },
+  {
+   "id": "P-10",
+   "nome": "Prospecção local e demo física",
+   "camada": "Comercial",
+   "dominio": "negocio",
+   "status": "operacao_ceo",
+   "status_rotulo": "Operação do CEO",
+   "status_detalhe": "operacao_ceo",
+   "kpi_principal": "Demos por semana",
+   "regras": [],
+   "modelos": [],
+   "modelos_txt": "—",
+   "fonte": "docs/processos/L1/P-10-a-P-13-comercial-sucesso-cliente.md",
+   "grupo": true,
+   "gatilho": "Visita à imobiliária",
+   "saida": "demo com a placa A4 na mesa e test-drive oferecido",
+   "atores": [
+    "CEO/operador",
+    "Dono e gestor da imobiliária",
+    "Sistema (test-drive, onboarding, relatório)",
+    "Externo (Meta, CRM da imobiliária)."
+   ],
+   "fluxo": {
+    "raias": [
+     "CEO / operador",
+     "Sistema",
+     "Dono da imobiliária"
+    ],
+    "nos": [
+     {
+      "id": "V",
+      "rotulo": "Visita",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "CEO / operador",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "DM",
+      "rotulo": "demo física",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 1
+     },
+     {
+      "id": "L",
+      "rotulo": "cria link de test-drive",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 2
+     },
+     {
+      "id": "CT",
+      "rotulo": "fecha contrato",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 7
+     },
+     {
+      "id": "ON",
+      "rotulo": "implantação assistida",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 8
+     },
+     {
+      "id": "TD",
+      "rotulo": "pode receber test-drive?",
+      "tipo": "gateway",
+      "categoria": "Regra DMN",
+      "raia": "Sistema",
+      "coluna": 3
+     },
+     {
+      "id": "MOT",
+      "rotulo": "Motivo na tela",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 4
+     },
+     {
+      "id": "C",
+      "rotulo": "conversa simulada, nada vai à Meta",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Sistema",
+      "coluna": 4
+     },
+     {
+      "id": "RS",
+      "rotulo": "resumo congelado",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 5
+     },
+     {
+      "id": "P01",
+      "rotulo": "P-01 catálogo",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "intermediario",
+      "coluna": 9
+     },
+     {
+      "id": "SB",
+      "rotulo": "Modo sombra",
+      "tipo": "tarefa",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 10
+     },
+     {
+      "id": "AT",
+      "rotulo": "Atendendo",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "intermediario",
+      "coluna": 11
+     },
+     {
+      "id": "REL",
+      "rotulo": "relatório semanal",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 12
+     },
+     {
+      "id": "DEC",
+      "rotulo": "Contrata?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "Dono da imobiliária",
+      "coluna": 6
+     },
+     {
+      "id": "F",
+      "rotulo": "Fim",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Dono da imobiliária",
+      "papel": "fim",
+      "coluna": 7
+     },
+     {
+      "id": "RN",
+      "rotulo": "renova ou amplia",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Dono da imobiliária",
+      "coluna": 13
+     }
+    ],
+    "arestas": [
+     [
+      "V",
+      "DM",
+      "",
+      "cheia"
+     ],
+     [
+      "DM",
+      "L",
+      "",
+      "cheia"
+     ],
+     [
+      "CT",
+      "ON",
+      "",
+      "cheia"
+     ],
+     [
+      "L",
+      "TD",
+      "",
+      "cheia"
+     ],
+     [
+      "TD",
+      "MOT",
+      "não",
+      "cheia"
+     ],
+     [
+      "TD",
+      "C",
+      "sim",
+      "cheia"
+     ],
+     [
+      "C",
+      "RS",
+      "",
+      "cheia"
+     ],
+     [
+      "ON",
+      "P01",
+      "",
+      "cheia"
+     ],
+     [
+      "P01",
+      "SB",
+      "",
+      "cheia"
+     ],
+     [
+      "SB",
+      "AT",
+      "",
+      "cheia"
+     ],
+     [
+      "AT",
+      "REL",
+      "",
+      "cheia"
+     ],
+     [
+      "RS",
+      "DEC",
+      "",
+      "cheia"
+     ],
+     [
+      "DEC",
+      "CT",
+      "sim",
+      "cheia"
+     ],
+     [
+      "DEC",
+      "F",
+      "não",
+      "cheia"
+     ],
+     [
+      "REL",
+      "RN",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Visita"
+    ],
+    "intermediario": [
+     "P-01 catálogo",
+     "Atendendo"
+    ],
+    "fim": [
+     "Motivo na tela",
+     "Fim"
+    ]
+   },
+   "gateways": [
+    "pode receber test-drive?",
+    "Contrata?"
+   ],
+   "orquestracao": [
+    "Test-drive fechado para imobiliária suspensa, arquivada, em sombra ou sem catálogo aprovado; no test-drive nada vai ao WhatsApp oficial e ninguém da equipe é acionado (C21).",
+    "Ativação com a Meta é passo humano documentado (docs/verificacao-coexistencia.md)."
+   ],
+   "excecoes": [],
+   "kpis": "P-10B: conversas comerciais por evento anônimo do livro de decisões (dúvida, contraproposta, fora do escopo, comprador final, Takeover, passagem, retomada, cobrança gerada, pagamento confirmado), sem texto nem contato. Demos por semana e test-drives por demo (planilha do CEO); test-drives com resumo gerado (sistema); dias de contrato até \"atendendo\"; imobiliárias com uso semanal (Cockpit). Hipótese: test-drive com o catálogo real converte mais que demo genérica.",
+   "codigo": [],
+   "testes": [],
+   "documentos": [
+    "marketing/playbooks/roteiro-abordagem-e-call.md",
+    "marketing/one-pager/assistente-certo-one-pager.html"
+   ],
+   "decisoes": [],
+   "pendencias": [],
+   "lacunas": [
+    "Sem diagrama .bpmn em /fluxo: mini-diagrama derivado da ficha L1."
+   ],
+   "sincronismo": [
+    "em_markdown",
+    "dependencia_externa"
+   ],
+   "fluxo_links": []
+  },
+  {
+   "id": "P-10B",
+   "nome": "Assistente Certo Comercial no WhatsApp (Tenant Zero, D130)",
+   "camada": "Comercial",
+   "dominio": "negocio",
+   "status": "em_producao",
+   "status_rotulo": "Em produção",
+   "status_detalhe": "em_producao",
+   "kpi_principal": "Conversas com passagem ao responsável",
+   "regras": [
+    "DMN-C01",
+    "DMN-C02",
+    "DMN-C03",
+    "DMN-C04",
+    "DMN-C05",
+    "DMN-C06",
+    "DMN-C07",
+    "DMN-C08",
+    "DMN-03"
+   ],
+   "modelos": [],
+   "modelos_txt": "—",
+   "fonte": "docs/processos/L1/P-10-a-P-13-comercial-sucesso-cliente.md",
+   "grupo": true,
+   "gatilho": "Interessado escreve no WhatsApp comercial",
+   "saida": "resposta pelo catálogo comercial, triagem, fechamento com link oficial de cobrança ou passagem ao responsável",
+   "atores": [
+    "CEO/operador",
+    "Dono e gestor da imobiliária",
+    "Sistema (test-drive, onboarding, relatório)",
+    "Externo (Meta, CRM da imobiliária)."
+   ],
+   "fluxo": {
+    "raias": [
+     "CEO / operador",
+     "Sistema",
+     "Dono da imobiliária"
+    ],
+    "nos": [
+     {
+      "id": "V",
+      "rotulo": "Visita",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "CEO / operador",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "DM",
+      "rotulo": "demo física",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 1
+     },
+     {
+      "id": "L",
+      "rotulo": "cria link de test-drive",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 2
+     },
+     {
+      "id": "CT",
+      "rotulo": "fecha contrato",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 7
+     },
+     {
+      "id": "ON",
+      "rotulo": "implantação assistida",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 8
+     },
+     {
+      "id": "TD",
+      "rotulo": "pode receber test-drive?",
+      "tipo": "gateway",
+      "categoria": "Regra DMN",
+      "raia": "Sistema",
+      "coluna": 3
+     },
+     {
+      "id": "MOT",
+      "rotulo": "Motivo na tela",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 4
+     },
+     {
+      "id": "C",
+      "rotulo": "conversa simulada, nada vai à Meta",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Sistema",
+      "coluna": 4
+     },
+     {
+      "id": "RS",
+      "rotulo": "resumo congelado",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 5
+     },
+     {
+      "id": "P01",
+      "rotulo": "P-01 catálogo",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "intermediario",
+      "coluna": 9
+     },
+     {
+      "id": "SB",
+      "rotulo": "Modo sombra",
+      "tipo": "tarefa",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 10
+     },
+     {
+      "id": "AT",
+      "rotulo": "Atendendo",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "intermediario",
+      "coluna": 11
+     },
+     {
+      "id": "REL",
+      "rotulo": "relatório semanal",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 12
+     },
+     {
+      "id": "DEC",
+      "rotulo": "Contrata?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "Dono da imobiliária",
+      "coluna": 6
+     },
+     {
+      "id": "F",
+      "rotulo": "Fim",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Dono da imobiliária",
+      "papel": "fim",
+      "coluna": 7
+     },
+     {
+      "id": "RN",
+      "rotulo": "renova ou amplia",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Dono da imobiliária",
+      "coluna": 13
+     }
+    ],
+    "arestas": [
+     [
+      "V",
+      "DM",
+      "",
+      "cheia"
+     ],
+     [
+      "DM",
+      "L",
+      "",
+      "cheia"
+     ],
+     [
+      "CT",
+      "ON",
+      "",
+      "cheia"
+     ],
+     [
+      "L",
+      "TD",
+      "",
+      "cheia"
+     ],
+     [
+      "TD",
+      "MOT",
+      "não",
+      "cheia"
+     ],
+     [
+      "TD",
+      "C",
+      "sim",
+      "cheia"
+     ],
+     [
+      "C",
+      "RS",
+      "",
+      "cheia"
+     ],
+     [
+      "ON",
+      "P01",
+      "",
+      "cheia"
+     ],
+     [
+      "P01",
+      "SB",
+      "",
+      "cheia"
+     ],
+     [
+      "SB",
+      "AT",
+      "",
+      "cheia"
+     ],
+     [
+      "AT",
+      "REL",
+      "",
+      "cheia"
+     ],
+     [
+      "RS",
+      "DEC",
+      "",
+      "cheia"
+     ],
+     [
+      "DEC",
+      "CT",
+      "sim",
+      "cheia"
+     ],
+     [
+      "DEC",
+      "F",
+      "não",
+      "cheia"
+     ],
+     [
+      "REL",
+      "RN",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Visita"
+    ],
+    "intermediario": [
+     "P-01 catálogo",
+     "Atendendo"
+    ],
+    "fim": [
+     "Motivo na tela",
+     "Fim"
+    ]
+   },
+   "gateways": [
+    "pode receber test-drive?",
+    "Contrata?"
+   ],
+   "orquestracao": [
+    "Test-drive fechado para imobiliária suspensa, arquivada, em sombra ou sem catálogo aprovado; no test-drive nada vai ao WhatsApp oficial e ninguém da equipe é acionado (C21).",
+    "Ativação com a Meta é passo humano documentado (docs/verificacao-coexistencia.md)."
+   ],
+   "excecoes": [],
+   "kpis": "P-10B: conversas comerciais por evento anônimo do livro de decisões (dúvida, contraproposta, fora do escopo, comprador final, Takeover, passagem, retomada, cobrança gerada, pagamento confirmado), sem texto nem contato. Demos por semana e test-drives por demo (planilha do CEO); test-drives com resumo gerado (sistema); dias de contrato até \"atendendo\"; imobiliárias com uso semanal (Cockpit). Hipótese: test-drive com o catálogo real converte mais que demo genérica.",
+   "codigo": [
+    "app/domain/comercial/motor.py",
+    "app/domain/comercial/regras_dmn.py",
+    "app/domain/comercial/catalogo_comercial.yaml",
+    "app/domain/comercial/fechamento.py",
+    "app/workers/comercial.py",
+    "app/workers/checkout.py",
+    "app/adapters/cobranca.py",
+    "app/api/cobranca_webhook.py",
+    "app/web/routes_comercial.py",
+    "app/domain/expedicao.py",
+    "migrations/versions/20261222_0031_tenant_zero_comercial.py"
+   ],
+   "testes": [
+    "tests/unit/domain/comercial/test_regras_dmn.py",
+    "tests/integration/test_comercial.py",
+    "tests/golden/comercial/casos.yaml"
+   ],
+   "documentos": [
+    "docs/runbooks/ATIVACAO-NUMERO-META-CLOUD-API.md"
+   ],
+   "decisoes": [
+    "D130"
+   ],
+   "pendencias": [],
+   "lacunas": [
+    "Sem diagrama .bpmn em /fluxo: mini-diagrama derivado da ficha L1."
+   ],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo",
+    "dependencia_externa"
+   ],
+   "fluxo_links": []
+  },
+  {
+   "id": "P-11",
+   "nome": "Test-drive privado",
+   "camada": "Comercial",
+   "dominio": "negocio",
+   "status": "em_producao",
+   "status_rotulo": "Em produção",
+   "status_detalhe": "em_producao",
+   "kpi_principal": "Test-drives com resumo gerado",
+   "regras": [],
+   "modelos": [],
+   "modelos_txt": "—",
+   "fonte": "docs/processos/L1/P-10-a-P-13-comercial-sucesso-cliente.md",
+   "grupo": true,
+   "gatilho": "Operador cria o link",
+   "saida": "visitante conversa com o catálogo real; encerra com resumo executivo",
+   "atores": [
+    "CEO/operador",
+    "Dono e gestor da imobiliária",
+    "Sistema (test-drive, onboarding, relatório)",
+    "Externo (Meta, CRM da imobiliária)."
+   ],
+   "fluxo": {
+    "raias": [
+     "CEO / operador",
+     "Sistema",
+     "Dono da imobiliária"
+    ],
+    "nos": [
+     {
+      "id": "V",
+      "rotulo": "Visita",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "CEO / operador",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "DM",
+      "rotulo": "demo física",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 1
+     },
+     {
+      "id": "L",
+      "rotulo": "cria link de test-drive",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 2
+     },
+     {
+      "id": "CT",
+      "rotulo": "fecha contrato",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 7
+     },
+     {
+      "id": "ON",
+      "rotulo": "implantação assistida",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 8
+     },
+     {
+      "id": "TD",
+      "rotulo": "pode receber test-drive?",
+      "tipo": "gateway",
+      "categoria": "Regra DMN",
+      "raia": "Sistema",
+      "coluna": 3
+     },
+     {
+      "id": "MOT",
+      "rotulo": "Motivo na tela",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 4
+     },
+     {
+      "id": "C",
+      "rotulo": "conversa simulada, nada vai à Meta",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Sistema",
+      "coluna": 4
+     },
+     {
+      "id": "RS",
+      "rotulo": "resumo congelado",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 5
+     },
+     {
+      "id": "P01",
+      "rotulo": "P-01 catálogo",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "intermediario",
+      "coluna": 9
+     },
+     {
+      "id": "SB",
+      "rotulo": "Modo sombra",
+      "tipo": "tarefa",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 10
+     },
+     {
+      "id": "AT",
+      "rotulo": "Atendendo",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "intermediario",
+      "coluna": 11
+     },
+     {
+      "id": "REL",
+      "rotulo": "relatório semanal",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 12
+     },
+     {
+      "id": "DEC",
+      "rotulo": "Contrata?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "Dono da imobiliária",
+      "coluna": 6
+     },
+     {
+      "id": "F",
+      "rotulo": "Fim",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Dono da imobiliária",
+      "papel": "fim",
+      "coluna": 7
+     },
+     {
+      "id": "RN",
+      "rotulo": "renova ou amplia",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Dono da imobiliária",
+      "coluna": 13
+     }
+    ],
+    "arestas": [
+     [
+      "V",
+      "DM",
+      "",
+      "cheia"
+     ],
+     [
+      "DM",
+      "L",
+      "",
+      "cheia"
+     ],
+     [
+      "CT",
+      "ON",
+      "",
+      "cheia"
+     ],
+     [
+      "L",
+      "TD",
+      "",
+      "cheia"
+     ],
+     [
+      "TD",
+      "MOT",
+      "não",
+      "cheia"
+     ],
+     [
+      "TD",
+      "C",
+      "sim",
+      "cheia"
+     ],
+     [
+      "C",
+      "RS",
+      "",
+      "cheia"
+     ],
+     [
+      "ON",
+      "P01",
+      "",
+      "cheia"
+     ],
+     [
+      "P01",
+      "SB",
+      "",
+      "cheia"
+     ],
+     [
+      "SB",
+      "AT",
+      "",
+      "cheia"
+     ],
+     [
+      "AT",
+      "REL",
+      "",
+      "cheia"
+     ],
+     [
+      "RS",
+      "DEC",
+      "",
+      "cheia"
+     ],
+     [
+      "DEC",
+      "CT",
+      "sim",
+      "cheia"
+     ],
+     [
+      "DEC",
+      "F",
+      "não",
+      "cheia"
+     ],
+     [
+      "REL",
+      "RN",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Visita"
+    ],
+    "intermediario": [
+     "P-01 catálogo",
+     "Atendendo"
+    ],
+    "fim": [
+     "Motivo na tela",
+     "Fim"
+    ]
+   },
+   "gateways": [
+    "pode receber test-drive?",
+    "Contrata?"
+   ],
+   "orquestracao": [
+    "Test-drive fechado para imobiliária suspensa, arquivada, em sombra ou sem catálogo aprovado; no test-drive nada vai ao WhatsApp oficial e ninguém da equipe é acionado (C21).",
+    "Ativação com a Meta é passo humano documentado (docs/verificacao-coexistencia.md)."
+   ],
+   "excecoes": [],
+   "kpis": "P-10B: conversas comerciais por evento anônimo do livro de decisões (dúvida, contraproposta, fora do escopo, comprador final, Takeover, passagem, retomada, cobrança gerada, pagamento confirmado), sem texto nem contato. Demos por semana e test-drives por demo (planilha do CEO); test-drives com resumo gerado (sistema); dias de contrato até \"atendendo\"; imobiliárias com uso semanal (Cockpit). Hipótese: test-drive com o catálogo real converte mais que demo genérica.",
+   "codigo": [
+    "app/domain/test_drive.py",
+    "app/workers/test_drive.py",
+    "app/domain/demo_summary.py",
+    "app/workers/demo_summary.py",
+    "app/web/routes_demo.py",
+    "app/provisioning.py"
+   ],
+   "testes": [
+    "tests/integration/test_test_drive.py",
+    "tests/unit/domain/test_demo_summary.py",
+    "tests/unit/test_provisioning.py"
+   ],
+   "documentos": [],
+   "decisoes": [
+    "D106",
+    "D117",
+    "D119"
+   ],
+   "pendencias": [],
+   "lacunas": [
+    "Sem diagrama .bpmn em /fluxo: mini-diagrama derivado da ficha L1."
+   ],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo",
+    "dependencia_externa"
+   ],
+   "fluxo_links": []
+  },
+  {
+   "id": "P-12",
+   "nome": "Fechamento, onboarding e ativação",
+   "camada": "Comercial",
+   "dominio": "negocio",
+   "status": "operacao_ceo",
+   "status_rotulo": "Operação do CEO",
+   "status_detalhe": "operacao_ceo",
+   "kpi_principal": "Dias até \"atendendo\"",
+   "regras": [
+    "DMN-01"
+   ],
+   "modelos": [
+    "AC-01"
+   ],
+   "modelos_txt": "AC-01 (sem desenho)",
+   "fonte": "docs/processos/L1/P-10-a-P-13-comercial-sucesso-cliente.md",
+   "grupo": true,
+   "gatilho": "Contrato",
+   "saida": "carga do catálogo (P-01), número oficial na Meta, modo sombra, atendendo",
+   "atores": [
+    "CEO/operador",
+    "Dono e gestor da imobiliária",
+    "Sistema (test-drive, onboarding, relatório)",
+    "Externo (Meta, CRM da imobiliária)."
+   ],
+   "fluxo": {
+    "raias": [
+     "CEO / operador",
+     "Sistema",
+     "Dono da imobiliária"
+    ],
+    "nos": [
+     {
+      "id": "V",
+      "rotulo": "Visita",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "CEO / operador",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "DM",
+      "rotulo": "demo física",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 1
+     },
+     {
+      "id": "L",
+      "rotulo": "cria link de test-drive",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 2
+     },
+     {
+      "id": "CT",
+      "rotulo": "fecha contrato",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 7
+     },
+     {
+      "id": "ON",
+      "rotulo": "implantação assistida",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 8
+     },
+     {
+      "id": "TD",
+      "rotulo": "pode receber test-drive?",
+      "tipo": "gateway",
+      "categoria": "Regra DMN",
+      "raia": "Sistema",
+      "coluna": 3
+     },
+     {
+      "id": "MOT",
+      "rotulo": "Motivo na tela",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 4
+     },
+     {
+      "id": "C",
+      "rotulo": "conversa simulada, nada vai à Meta",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Sistema",
+      "coluna": 4
+     },
+     {
+      "id": "RS",
+      "rotulo": "resumo congelado",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 5
+     },
+     {
+      "id": "P01",
+      "rotulo": "P-01 catálogo",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "intermediario",
+      "coluna": 9
+     },
+     {
+      "id": "SB",
+      "rotulo": "Modo sombra",
+      "tipo": "tarefa",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 10
+     },
+     {
+      "id": "AT",
+      "rotulo": "Atendendo",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "intermediario",
+      "coluna": 11
+     },
+     {
+      "id": "REL",
+      "rotulo": "relatório semanal",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 12
+     },
+     {
+      "id": "DEC",
+      "rotulo": "Contrata?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "Dono da imobiliária",
+      "coluna": 6
+     },
+     {
+      "id": "F",
+      "rotulo": "Fim",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Dono da imobiliária",
+      "papel": "fim",
+      "coluna": 7
+     },
+     {
+      "id": "RN",
+      "rotulo": "renova ou amplia",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Dono da imobiliária",
+      "coluna": 13
+     }
+    ],
+    "arestas": [
+     [
+      "V",
+      "DM",
+      "",
+      "cheia"
+     ],
+     [
+      "DM",
+      "L",
+      "",
+      "cheia"
+     ],
+     [
+      "CT",
+      "ON",
+      "",
+      "cheia"
+     ],
+     [
+      "L",
+      "TD",
+      "",
+      "cheia"
+     ],
+     [
+      "TD",
+      "MOT",
+      "não",
+      "cheia"
+     ],
+     [
+      "TD",
+      "C",
+      "sim",
+      "cheia"
+     ],
+     [
+      "C",
+      "RS",
+      "",
+      "cheia"
+     ],
+     [
+      "ON",
+      "P01",
+      "",
+      "cheia"
+     ],
+     [
+      "P01",
+      "SB",
+      "",
+      "cheia"
+     ],
+     [
+      "SB",
+      "AT",
+      "",
+      "cheia"
+     ],
+     [
+      "AT",
+      "REL",
+      "",
+      "cheia"
+     ],
+     [
+      "RS",
+      "DEC",
+      "",
+      "cheia"
+     ],
+     [
+      "DEC",
+      "CT",
+      "sim",
+      "cheia"
+     ],
+     [
+      "DEC",
+      "F",
+      "não",
+      "cheia"
+     ],
+     [
+      "REL",
+      "RN",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Visita"
+    ],
+    "intermediario": [
+     "P-01 catálogo",
+     "Atendendo"
+    ],
+    "fim": [
+     "Motivo na tela",
+     "Fim"
+    ]
+   },
+   "gateways": [
+    "pode receber test-drive?",
+    "Contrata?"
+   ],
+   "orquestracao": [
+    "Test-drive fechado para imobiliária suspensa, arquivada, em sombra ou sem catálogo aprovado; no test-drive nada vai ao WhatsApp oficial e ninguém da equipe é acionado (C21).",
+    "Ativação com a Meta é passo humano documentado (docs/verificacao-coexistencia.md)."
+   ],
+   "excecoes": [],
+   "kpis": "P-10B: conversas comerciais por evento anônimo do livro de decisões (dúvida, contraproposta, fora do escopo, comprador final, Takeover, passagem, retomada, cobrança gerada, pagamento confirmado), sem texto nem contato. Demos por semana e test-drives por demo (planilha do CEO); test-drives com resumo gerado (sistema); dias de contrato até \"atendendo\"; imobiliárias com uso semanal (Cockpit). Hipótese: test-drive com o catálogo real converte mais que demo genérica.",
+   "codigo": [
+    "app/domain/onboarding.py",
+    "app/web/routes_onboarding.py"
+   ],
+   "testes": [
+    "tests/unit/test_onboarding.py"
+   ],
+   "documentos": [
+    "docs/lancamento.md",
+    "docs/verificacao-coexistencia.md",
+    "docs/carga.md"
+   ],
+   "decisoes": [],
+   "pendencias": [],
+   "lacunas": [
+    "Sem diagrama .bpmn em /fluxo: mini-diagrama derivado da ficha L1."
+   ],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo",
+    "dependencia_externa"
+   ],
+   "fluxo_links": []
+  },
+  {
+   "id": "P-13",
+   "nome": "Retenção, sucesso e expansão",
+   "camada": "Comercial",
+   "dominio": "negocio",
+   "status": "operacao_ceo",
+   "status_rotulo": "Operação do CEO",
+   "status_detalhe": "operacao_ceo",
+   "kpi_principal": "Imobiliárias com uso semanal",
+   "regras": [],
+   "modelos": [
+    "AC-03"
+   ],
+   "modelos_txt": "AC-03 (sem desenho)",
+   "fonte": "docs/processos/L1/P-10-a-P-13-comercial-sucesso-cliente.md",
+   "grupo": true,
+   "gatilho": "Uso semanal",
+   "saida": "relatório, conversa de renovação ou upgrade",
+   "atores": [
+    "CEO/operador",
+    "Dono e gestor da imobiliária",
+    "Sistema (test-drive, onboarding, relatório)",
+    "Externo (Meta, CRM da imobiliária)."
+   ],
+   "fluxo": {
+    "raias": [
+     "CEO / operador",
+     "Sistema",
+     "Dono da imobiliária"
+    ],
+    "nos": [
+     {
+      "id": "V",
+      "rotulo": "Visita",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "CEO / operador",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "DM",
+      "rotulo": "demo física",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 1
+     },
+     {
+      "id": "L",
+      "rotulo": "cria link de test-drive",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 2
+     },
+     {
+      "id": "CT",
+      "rotulo": "fecha contrato",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 7
+     },
+     {
+      "id": "ON",
+      "rotulo": "implantação assistida",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO / operador",
+      "coluna": 8
+     },
+     {
+      "id": "TD",
+      "rotulo": "pode receber test-drive?",
+      "tipo": "gateway",
+      "categoria": "Regra DMN",
+      "raia": "Sistema",
+      "coluna": 3
+     },
+     {
+      "id": "MOT",
+      "rotulo": "Motivo na tela",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "fim",
+      "coluna": 4
+     },
+     {
+      "id": "C",
+      "rotulo": "conversa simulada, nada vai à Meta",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "Sistema",
+      "coluna": 4
+     },
+     {
+      "id": "RS",
+      "rotulo": "resumo congelado",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 5
+     },
+     {
+      "id": "P01",
+      "rotulo": "P-01 catálogo",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "intermediario",
+      "coluna": 9
+     },
+     {
+      "id": "SB",
+      "rotulo": "Modo sombra",
+      "tipo": "tarefa",
+      "categoria": "",
+      "raia": "Sistema",
+      "coluna": 10
+     },
+     {
+      "id": "AT",
+      "rotulo": "Atendendo",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Sistema",
+      "papel": "intermediario",
+      "coluna": 11
+     },
+     {
+      "id": "REL",
+      "rotulo": "relatório semanal",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Sistema",
+      "coluna": 12
+     },
+     {
+      "id": "DEC",
+      "rotulo": "Contrata?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "Dono da imobiliária",
+      "coluna": 6
+     },
+     {
+      "id": "F",
+      "rotulo": "Fim",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Dono da imobiliária",
+      "papel": "fim",
+      "coluna": 7
+     },
+     {
+      "id": "RN",
+      "rotulo": "renova ou amplia",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Dono da imobiliária",
+      "coluna": 13
+     }
+    ],
+    "arestas": [
+     [
+      "V",
+      "DM",
+      "",
+      "cheia"
+     ],
+     [
+      "DM",
+      "L",
+      "",
+      "cheia"
+     ],
+     [
+      "CT",
+      "ON",
+      "",
+      "cheia"
+     ],
+     [
+      "L",
+      "TD",
+      "",
+      "cheia"
+     ],
+     [
+      "TD",
+      "MOT",
+      "não",
+      "cheia"
+     ],
+     [
+      "TD",
+      "C",
+      "sim",
+      "cheia"
+     ],
+     [
+      "C",
+      "RS",
+      "",
+      "cheia"
+     ],
+     [
+      "ON",
+      "P01",
+      "",
+      "cheia"
+     ],
+     [
+      "P01",
+      "SB",
+      "",
+      "cheia"
+     ],
+     [
+      "SB",
+      "AT",
+      "",
+      "cheia"
+     ],
+     [
+      "AT",
+      "REL",
+      "",
+      "cheia"
+     ],
+     [
+      "RS",
+      "DEC",
+      "",
+      "cheia"
+     ],
+     [
+      "DEC",
+      "CT",
+      "sim",
+      "cheia"
+     ],
+     [
+      "DEC",
+      "F",
+      "não",
+      "cheia"
+     ],
+     [
+      "REL",
+      "RN",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Visita"
+    ],
+    "intermediario": [
+     "P-01 catálogo",
+     "Atendendo"
+    ],
+    "fim": [
+     "Motivo na tela",
+     "Fim"
+    ]
+   },
+   "gateways": [
+    "pode receber test-drive?",
+    "Contrata?"
+   ],
+   "orquestracao": [
+    "Test-drive fechado para imobiliária suspensa, arquivada, em sombra ou sem catálogo aprovado; no test-drive nada vai ao WhatsApp oficial e ninguém da equipe é acionado (C21).",
+    "Ativação com a Meta é passo humano documentado (docs/verificacao-coexistencia.md)."
+   ],
+   "excecoes": [],
+   "kpis": "P-10B: conversas comerciais por evento anônimo do livro de decisões (dúvida, contraproposta, fora do escopo, comprador final, Takeover, passagem, retomada, cobrança gerada, pagamento confirmado), sem texto nem contato. Demos por semana e test-drives por demo (planilha do CEO); test-drives com resumo gerado (sistema); dias de contrato até \"atendendo\"; imobiliárias com uso semanal (Cockpit). Hipótese: test-drive com o catálogo real converte mais que demo genérica.",
+   "codigo": [
+    "app/domain/report.py",
+    "app/workers/reports.py",
+    "app/web/routes_results.py",
+    "app/domain/operator_health.py",
+    "app/web/routes_cockpit.py"
+   ],
+   "testes": [
+    "tests/unit/test_report.py"
+   ],
+   "documentos": [],
+   "decisoes": [],
+   "pendencias": [],
+   "lacunas": [
+    "Sem diagrama .bpmn em /fluxo: mini-diagrama derivado da ficha L1."
+   ],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo",
+    "dependencia_externa"
+   ],
+   "fluxo_links": []
+  },
+  {
+   "id": "P-20",
+   "nome": "Precificação, unit economics e caixa",
+   "camada": "Estratégico",
+   "dominio": "infra",
+   "status": "operacao_ceo",
+   "status_rotulo": "Operação do CEO",
+   "status_detalhe": "operacao_ceo",
+   "kpi_principal": "Margem bruta",
+   "regras": [],
+   "modelos": [],
+   "modelos_txt": "—",
+   "fonte": "docs/processos/L1/P-20-a-P-23-estrategia-engenharia-conformidade.md",
+   "grupo": true,
+   "gatilho": "Fechamento do mês",
+   "saida": "margem, MRR, CAC e custo de IA por imobiliária",
+   "atores": [
+    "CEO",
+    "Agentes de engenharia",
+    "CI",
+    "Operador",
+    "Imobiliária (titular do contrato)."
+   ],
+   "fluxo": {
+    "raias": [
+     "Engenharia (P-21)",
+     "CEO (P-20, P-22)",
+     "Conformidade (P-23)"
+    ],
+    "nos": [
+     {
+      "id": "PR",
+      "rotulo": "PR",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Engenharia (P-21)",
+      "papel": "intermediario",
+      "coluna": 12
+     },
+     {
+      "id": "CI",
+      "rotulo": "CI: 5 jobs",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Engenharia (P-21)",
+      "coluna": 13
+     },
+     {
+      "id": "OK",
+      "rotulo": "Verde?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "Engenharia (P-21)",
+      "coluna": 14
+     },
+     {
+      "id": "FX",
+      "rotulo": "corrige",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Engenharia (P-21)",
+      "coluna": 15
+     },
+     {
+      "id": "MG",
+      "rotulo": "merge",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Engenharia (P-21)",
+      "coluna": 15
+     },
+     {
+      "id": "DP",
+      "rotulo": "migra e publica na VPS",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Engenharia (P-21)",
+      "coluna": 12
+     },
+     {
+      "id": "F",
+      "rotulo": "No ar",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Engenharia (P-21)",
+      "papel": "fim",
+      "coluna": 13
+     },
+     {
+      "id": "CO",
+      "rotulo": "consumo do livro (D124)",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 0
+     },
+     {
+      "id": "MR",
+      "rotulo": "margem e preço",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 1
+     },
+     {
+      "id": "CH",
+      "rotulo": "Chamado",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "CEO (P-20, P-22)",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "AS",
+      "rotulo": "Auto-serviço resolve?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 1
+     },
+     {
+      "id": "F2",
+      "rotulo": "Fechado",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "CEO (P-20, P-22)",
+      "papel": "fim",
+      "coluna": 2
+     },
+     {
+      "id": "BUG",
+      "rotulo": "vira correção no produto",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 2
+     },
+     {
+      "id": "N",
+      "rotulo": "Mudança",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Conformidade (P-23)",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "RG",
+      "rotulo": "régua PSE no CI",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Conformidade (P-23)",
+      "coluna": 1
+     },
+     {
+      "id": "DOC",
+      "rotulo": "atualiza avisos e páginas",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Conformidade (P-23)",
+      "coluna": 2
+     }
+    ],
+    "arestas": [
+     [
+      "PR",
+      "CI",
+      "",
+      "cheia"
+     ],
+     [
+      "CI",
+      "OK",
+      "",
+      "cheia"
+     ],
+     [
+      "OK",
+      "FX",
+      "não",
+      "cheia"
+     ],
+     [
+      "FX",
+      "PR",
+      "",
+      "cheia"
+     ],
+     [
+      "OK",
+      "MG",
+      "sim",
+      "cheia"
+     ],
+     [
+      "MG",
+      "DP",
+      "",
+      "cheia"
+     ],
+     [
+      "DP",
+      "F",
+      "",
+      "cheia"
+     ],
+     [
+      "CO",
+      "MR",
+      "",
+      "cheia"
+     ],
+     [
+      "CH",
+      "AS",
+      "",
+      "cheia"
+     ],
+     [
+      "AS",
+      "F2",
+      "sim",
+      "cheia"
+     ],
+     [
+      "AS",
+      "BUG",
+      "não",
+      "cheia"
+     ],
+     [
+      "BUG",
+      "PR",
+      "",
+      "cheia"
+     ],
+     [
+      "N",
+      "RG",
+      "",
+      "cheia"
+     ],
+     [
+      "RG",
+      "DOC",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Chamado",
+     "Mudança"
+    ],
+    "intermediario": [
+     "PR"
+    ],
+    "fim": [
+     "No ar",
+     "Fechado"
+    ]
+   },
+   "gateways": [
+    "Verde?",
+    "Auto-serviço resolve?"
+   ],
+   "orquestracao": [
+    "scripts/verificar.sh reproduz o CI na mesma ordem e para no primeiro erro; migrações têm ida e volta testadas; backup e restauração com teste de RPO (scripts/test-restore.sh).",
+    "Limites de uso são suaves (aviso, não corte)."
+   ],
+   "excecoes": [],
+   "kpis": "Margem bruta e custo de IA por imobiliária (P-20); CI verde na main e tempo PR→produção (P-21); chamados por imobiliária/mês (P-22); pedidos do titular no prazo e régua PSE verde (P-23).",
+   "codigo": [
+    "app/domain/metering.py"
+   ],
+   "testes": [
+    "tests/unit/domain/test_metering.py"
+   ],
+   "documentos": [],
+   "decisoes": [
+    "D124"
+   ],
+   "pendencias": [],
+   "lacunas": [
+    "Sem diagrama .bpmn em /fluxo: mini-diagrama derivado da ficha L1."
+   ],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo"
+   ],
+   "fluxo_links": []
+  },
+  {
+   "id": "P-21",
+   "nome": "Engenharia, qualidade e deploy",
+   "camada": "Estratégico",
+   "dominio": "infra",
+   "status": "em_producao",
+   "status_rotulo": "Em produção",
+   "status_detalhe": "em_producao",
+   "kpi_principal": "CI verde na main",
+   "regras": [],
+   "modelos": [],
+   "modelos_txt": "—",
+   "fonte": "docs/processos/L1/P-20-a-P-23-estrategia-engenharia-conformidade.md",
+   "grupo": true,
+   "gatilho": "PR",
+   "saida": "CI (lint, test, security, pse, image) → merge → migração → VPS",
+   "atores": [
+    "CEO",
+    "Agentes de engenharia",
+    "CI",
+    "Operador",
+    "Imobiliária (titular do contrato)."
+   ],
+   "fluxo": {
+    "raias": [
+     "Engenharia (P-21)",
+     "CEO (P-20, P-22)",
+     "Conformidade (P-23)"
+    ],
+    "nos": [
+     {
+      "id": "PR",
+      "rotulo": "PR",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Engenharia (P-21)",
+      "papel": "intermediario",
+      "coluna": 12
+     },
+     {
+      "id": "CI",
+      "rotulo": "CI: 5 jobs",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Engenharia (P-21)",
+      "coluna": 13
+     },
+     {
+      "id": "OK",
+      "rotulo": "Verde?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "Engenharia (P-21)",
+      "coluna": 14
+     },
+     {
+      "id": "FX",
+      "rotulo": "corrige",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Engenharia (P-21)",
+      "coluna": 15
+     },
+     {
+      "id": "MG",
+      "rotulo": "merge",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Engenharia (P-21)",
+      "coluna": 15
+     },
+     {
+      "id": "DP",
+      "rotulo": "migra e publica na VPS",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Engenharia (P-21)",
+      "coluna": 12
+     },
+     {
+      "id": "F",
+      "rotulo": "No ar",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Engenharia (P-21)",
+      "papel": "fim",
+      "coluna": 13
+     },
+     {
+      "id": "CO",
+      "rotulo": "consumo do livro (D124)",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 0
+     },
+     {
+      "id": "MR",
+      "rotulo": "margem e preço",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 1
+     },
+     {
+      "id": "CH",
+      "rotulo": "Chamado",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "CEO (P-20, P-22)",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "AS",
+      "rotulo": "Auto-serviço resolve?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 1
+     },
+     {
+      "id": "F2",
+      "rotulo": "Fechado",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "CEO (P-20, P-22)",
+      "papel": "fim",
+      "coluna": 2
+     },
+     {
+      "id": "BUG",
+      "rotulo": "vira correção no produto",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 2
+     },
+     {
+      "id": "N",
+      "rotulo": "Mudança",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Conformidade (P-23)",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "RG",
+      "rotulo": "régua PSE no CI",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Conformidade (P-23)",
+      "coluna": 1
+     },
+     {
+      "id": "DOC",
+      "rotulo": "atualiza avisos e páginas",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Conformidade (P-23)",
+      "coluna": 2
+     }
+    ],
+    "arestas": [
+     [
+      "PR",
+      "CI",
+      "",
+      "cheia"
+     ],
+     [
+      "CI",
+      "OK",
+      "",
+      "cheia"
+     ],
+     [
+      "OK",
+      "FX",
+      "não",
+      "cheia"
+     ],
+     [
+      "FX",
+      "PR",
+      "",
+      "cheia"
+     ],
+     [
+      "OK",
+      "MG",
+      "sim",
+      "cheia"
+     ],
+     [
+      "MG",
+      "DP",
+      "",
+      "cheia"
+     ],
+     [
+      "DP",
+      "F",
+      "",
+      "cheia"
+     ],
+     [
+      "CO",
+      "MR",
+      "",
+      "cheia"
+     ],
+     [
+      "CH",
+      "AS",
+      "",
+      "cheia"
+     ],
+     [
+      "AS",
+      "F2",
+      "sim",
+      "cheia"
+     ],
+     [
+      "AS",
+      "BUG",
+      "não",
+      "cheia"
+     ],
+     [
+      "BUG",
+      "PR",
+      "",
+      "cheia"
+     ],
+     [
+      "N",
+      "RG",
+      "",
+      "cheia"
+     ],
+     [
+      "RG",
+      "DOC",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Chamado",
+     "Mudança"
+    ],
+    "intermediario": [
+     "PR"
+    ],
+    "fim": [
+     "No ar",
+     "Fechado"
+    ]
+   },
+   "gateways": [
+    "Verde?",
+    "Auto-serviço resolve?"
+   ],
+   "orquestracao": [
+    "scripts/verificar.sh reproduz o CI na mesma ordem e para no primeiro erro; migrações têm ida e volta testadas; backup e restauração com teste de RPO (scripts/test-restore.sh).",
+    "Limites de uso são suaves (aviso, não corte)."
+   ],
+   "excecoes": [],
+   "kpis": "Margem bruta e custo de IA por imobiliária (P-20); CI verde na main e tempo PR→produção (P-21); chamados por imobiliária/mês (P-22); pedidos do titular no prazo e régua PSE verde (P-23).",
+   "codigo": [
+    ".github/workflows/ci.yml",
+    "scripts/verificar.sh",
+    "scripts/publicar_landing.sh",
+    "scripts/test-restore.sh",
+    "deploy/install.sh",
+    "deploy/docker-compose.yml",
+    "migrations/versions"
+   ],
+   "testes": [],
+   "documentos": [],
+   "decisoes": [],
+   "pendencias": [],
+   "lacunas": [
+    "Sem diagrama .bpmn em /fluxo: mini-diagrama derivado da ficha L1."
+   ],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo"
+   ],
+   "fluxo_links": []
+  },
+  {
+   "id": "P-22",
+   "nome": "Suporte enxuto e prevenção de retrabalho",
+   "camada": "Estratégico",
+   "dominio": "infra",
+   "status": "operacao_ceo",
+   "status_rotulo": "Operação do CEO",
+   "status_detalhe": "operacao_ceo",
+   "kpi_principal": "Chamados por imobiliária/mês",
+   "regras": [],
+   "modelos": [],
+   "modelos_txt": "—",
+   "fonte": "docs/processos/L1/P-20-a-P-23-estrategia-engenharia-conformidade.md",
+   "grupo": true,
+   "gatilho": "Chamado",
+   "saida": "auto-serviço no painel, runbook ou correção no produto",
+   "atores": [
+    "CEO",
+    "Agentes de engenharia",
+    "CI",
+    "Operador",
+    "Imobiliária (titular do contrato)."
+   ],
+   "fluxo": {
+    "raias": [
+     "Engenharia (P-21)",
+     "CEO (P-20, P-22)",
+     "Conformidade (P-23)"
+    ],
+    "nos": [
+     {
+      "id": "PR",
+      "rotulo": "PR",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Engenharia (P-21)",
+      "papel": "intermediario",
+      "coluna": 12
+     },
+     {
+      "id": "CI",
+      "rotulo": "CI: 5 jobs",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Engenharia (P-21)",
+      "coluna": 13
+     },
+     {
+      "id": "OK",
+      "rotulo": "Verde?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "Engenharia (P-21)",
+      "coluna": 14
+     },
+     {
+      "id": "FX",
+      "rotulo": "corrige",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Engenharia (P-21)",
+      "coluna": 15
+     },
+     {
+      "id": "MG",
+      "rotulo": "merge",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Engenharia (P-21)",
+      "coluna": 15
+     },
+     {
+      "id": "DP",
+      "rotulo": "migra e publica na VPS",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Engenharia (P-21)",
+      "coluna": 12
+     },
+     {
+      "id": "F",
+      "rotulo": "No ar",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Engenharia (P-21)",
+      "papel": "fim",
+      "coluna": 13
+     },
+     {
+      "id": "CO",
+      "rotulo": "consumo do livro (D124)",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 0
+     },
+     {
+      "id": "MR",
+      "rotulo": "margem e preço",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 1
+     },
+     {
+      "id": "CH",
+      "rotulo": "Chamado",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "CEO (P-20, P-22)",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "AS",
+      "rotulo": "Auto-serviço resolve?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 1
+     },
+     {
+      "id": "F2",
+      "rotulo": "Fechado",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "CEO (P-20, P-22)",
+      "papel": "fim",
+      "coluna": 2
+     },
+     {
+      "id": "BUG",
+      "rotulo": "vira correção no produto",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 2
+     },
+     {
+      "id": "N",
+      "rotulo": "Mudança",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Conformidade (P-23)",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "RG",
+      "rotulo": "régua PSE no CI",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Conformidade (P-23)",
+      "coluna": 1
+     },
+     {
+      "id": "DOC",
+      "rotulo": "atualiza avisos e páginas",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Conformidade (P-23)",
+      "coluna": 2
+     }
+    ],
+    "arestas": [
+     [
+      "PR",
+      "CI",
+      "",
+      "cheia"
+     ],
+     [
+      "CI",
+      "OK",
+      "",
+      "cheia"
+     ],
+     [
+      "OK",
+      "FX",
+      "não",
+      "cheia"
+     ],
+     [
+      "FX",
+      "PR",
+      "",
+      "cheia"
+     ],
+     [
+      "OK",
+      "MG",
+      "sim",
+      "cheia"
+     ],
+     [
+      "MG",
+      "DP",
+      "",
+      "cheia"
+     ],
+     [
+      "DP",
+      "F",
+      "",
+      "cheia"
+     ],
+     [
+      "CO",
+      "MR",
+      "",
+      "cheia"
+     ],
+     [
+      "CH",
+      "AS",
+      "",
+      "cheia"
+     ],
+     [
+      "AS",
+      "F2",
+      "sim",
+      "cheia"
+     ],
+     [
+      "AS",
+      "BUG",
+      "não",
+      "cheia"
+     ],
+     [
+      "BUG",
+      "PR",
+      "",
+      "cheia"
+     ],
+     [
+      "N",
+      "RG",
+      "",
+      "cheia"
+     ],
+     [
+      "RG",
+      "DOC",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Chamado",
+     "Mudança"
+    ],
+    "intermediario": [
+     "PR"
+    ],
+    "fim": [
+     "No ar",
+     "Fechado"
+    ]
+   },
+   "gateways": [
+    "Verde?",
+    "Auto-serviço resolve?"
+   ],
+   "orquestracao": [
+    "scripts/verificar.sh reproduz o CI na mesma ordem e para no primeiro erro; migrações têm ida e volta testadas; backup e restauração com teste de RPO (scripts/test-restore.sh).",
+    "Limites de uso são suaves (aviso, não corte)."
+   ],
+   "excecoes": [],
+   "kpis": "Margem bruta e custo de IA por imobiliária (P-20); CI verde na main e tempo PR→produção (P-21); chamados por imobiliária/mês (P-22); pedidos do titular no prazo e régua PSE verde (P-23).",
+   "codigo": [
+    "app/web/routes_operator.py",
+    "app/web/routes_cockpit.py"
+   ],
+   "testes": [],
+   "documentos": [
+    "docs/runbook.md"
+   ],
+   "decisoes": [],
+   "pendencias": [],
+   "lacunas": [
+    "Sem diagrama .bpmn em /fluxo: mini-diagrama derivado da ficha L1."
+   ],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo"
+   ],
+   "fluxo_links": []
+  },
+  {
+   "id": "P-23",
+   "nome": "Conformidade jurídica e regulatória",
+   "camada": "Estratégico",
+   "dominio": "infra",
+   "status": "em_producao",
+   "status_rotulo": "Em produção",
+   "status_detalhe": "em_producao",
+   "kpi_principal": "Pedidos do titular atendidos no prazo",
+   "regras": [],
+   "modelos": [
+    "AC-04"
+   ],
+   "modelos_txt": "AC-04",
+   "fonte": "docs/processos/L1/P-20-a-P-23-estrategia-engenharia-conformidade.md",
+   "grupo": true,
+   "gatilho": "Mudança de produto ou de norma",
+   "saida": "aviso, dossiê, página de segurança e régua PSE",
+   "atores": [
+    "CEO",
+    "Agentes de engenharia",
+    "CI",
+    "Operador",
+    "Imobiliária (titular do contrato)."
+   ],
+   "fluxo": {
+    "raias": [
+     "Engenharia (P-21)",
+     "CEO (P-20, P-22)",
+     "Conformidade (P-23)"
+    ],
+    "nos": [
+     {
+      "id": "PR",
+      "rotulo": "PR",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Engenharia (P-21)",
+      "papel": "intermediario",
+      "coluna": 12
+     },
+     {
+      "id": "CI",
+      "rotulo": "CI: 5 jobs",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Engenharia (P-21)",
+      "coluna": 13
+     },
+     {
+      "id": "OK",
+      "rotulo": "Verde?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "Engenharia (P-21)",
+      "coluna": 14
+     },
+     {
+      "id": "FX",
+      "rotulo": "corrige",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Engenharia (P-21)",
+      "coluna": 15
+     },
+     {
+      "id": "MG",
+      "rotulo": "merge",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Engenharia (P-21)",
+      "coluna": 15
+     },
+     {
+      "id": "DP",
+      "rotulo": "migra e publica na VPS",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Engenharia (P-21)",
+      "coluna": 12
+     },
+     {
+      "id": "F",
+      "rotulo": "No ar",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Engenharia (P-21)",
+      "papel": "fim",
+      "coluna": 13
+     },
+     {
+      "id": "CO",
+      "rotulo": "consumo do livro (D124)",
+      "tipo": "tarefa",
+      "categoria": "Automática Síncrona",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 0
+     },
+     {
+      "id": "MR",
+      "rotulo": "margem e preço",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 1
+     },
+     {
+      "id": "CH",
+      "rotulo": "Chamado",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "CEO (P-20, P-22)",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "AS",
+      "rotulo": "Auto-serviço resolve?",
+      "tipo": "gateway",
+      "categoria": "",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 1
+     },
+     {
+      "id": "F2",
+      "rotulo": "Fechado",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "CEO (P-20, P-22)",
+      "papel": "fim",
+      "coluna": 2
+     },
+     {
+      "id": "BUG",
+      "rotulo": "vira correção no produto",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "CEO (P-20, P-22)",
+      "coluna": 2
+     },
+     {
+      "id": "N",
+      "rotulo": "Mudança",
+      "tipo": "evento",
+      "categoria": "",
+      "raia": "Conformidade (P-23)",
+      "papel": "inicio",
+      "coluna": 0
+     },
+     {
+      "id": "RG",
+      "rotulo": "régua PSE no CI",
+      "tipo": "tarefa",
+      "categoria": "Automática Assíncrona",
+      "raia": "Conformidade (P-23)",
+      "coluna": 1
+     },
+     {
+      "id": "DOC",
+      "rotulo": "atualiza avisos e páginas",
+      "tipo": "tarefa",
+      "categoria": "Humana",
+      "raia": "Conformidade (P-23)",
+      "coluna": 2
+     }
+    ],
+    "arestas": [
+     [
+      "PR",
+      "CI",
+      "",
+      "cheia"
+     ],
+     [
+      "CI",
+      "OK",
+      "",
+      "cheia"
+     ],
+     [
+      "OK",
+      "FX",
+      "não",
+      "cheia"
+     ],
+     [
+      "FX",
+      "PR",
+      "",
+      "cheia"
+     ],
+     [
+      "OK",
+      "MG",
+      "sim",
+      "cheia"
+     ],
+     [
+      "MG",
+      "DP",
+      "",
+      "cheia"
+     ],
+     [
+      "DP",
+      "F",
+      "",
+      "cheia"
+     ],
+     [
+      "CO",
+      "MR",
+      "",
+      "cheia"
+     ],
+     [
+      "CH",
+      "AS",
+      "",
+      "cheia"
+     ],
+     [
+      "AS",
+      "F2",
+      "sim",
+      "cheia"
+     ],
+     [
+      "AS",
+      "BUG",
+      "não",
+      "cheia"
+     ],
+     [
+      "BUG",
+      "PR",
+      "",
+      "cheia"
+     ],
+     [
+      "N",
+      "RG",
+      "",
+      "cheia"
+     ],
+     [
+      "RG",
+      "DOC",
+      "",
+      "cheia"
+     ]
+    ]
+   },
+   "eventos": {
+    "inicio": [
+     "Chamado",
+     "Mudança"
+    ],
+    "intermediario": [
+     "PR"
+    ],
+    "fim": [
+     "No ar",
+     "Fechado"
+    ]
+   },
+   "gateways": [
+    "Verde?",
+    "Auto-serviço resolve?"
+   ],
+   "orquestracao": [
+    "scripts/verificar.sh reproduz o CI na mesma ordem e para no primeiro erro; migrações têm ida e volta testadas; backup e restauração com teste de RPO (scripts/test-restore.sh).",
+    "Limites de uso são suaves (aviso, não corte)."
+   ],
+   "excecoes": [],
+   "kpis": "Margem bruta e custo de IA por imobiliária (P-20); CI verde na main e tempo PR→produção (P-21); chamados por imobiliária/mês (P-22); pedidos do titular no prazo e régua PSE verde (P-23).",
+   "codigo": [
+    "app/domain/privacy.py",
+    "app/domain/notices.py",
+    "scripts/pse_gate.py"
+   ],
+   "testes": [
+    "tests/unit/test_pse_gate.py"
+   ],
+   "documentos": [
+    "marketing/site/seguranca.html",
+    "docs/seguranca.md",
+    "docs/pse/TRIAGEM-PSE.md",
+    "docs/governanca-operacional.md"
+   ],
+   "decisoes": [],
+   "pendencias": [],
+   "lacunas": [],
+   "sincronismo": [
+    "em_markdown",
+    "em_codigo",
+    "diagrama_fluxo"
+   ],
+   "fluxo_links": [
+    {
+     "id": "AC-04",
+     "svg": "/static/fluxo/AC-04-protecao-dos-dados.svg",
+     "bpmn": "/static/fluxo/AC-04-protecao-dos-dados.bpmn"
+    }
+   ]
+  }
+ ],
+ "modelos_tecnicos": [
+  {
+   "id": "AC-00",
+   "nivel": 0,
+   "nome": "Cadeia de valor do Assistente Certo",
+   "gatilho": "A imobiliária contrata o Assistente Certo",
+   "entradas": [
+    "Imobiliária com catálogo, equipe e número de WhatsApp"
+   ],
+   "saidas": [
+    "Hóspedes atendidos",
+    "Passagens fechadas ou perdidas",
+    "Dados pessoais protegidos"
+   ],
+   "executor": "Assistente Certo, equipe da imobiliária e operador",
+   "bpmn": "docs/processos/00-cadeia-de-valor/AC-00-cadeia-de-valor.bpmn",
+   "svg_url": "/static/fluxo/AC-00-cadeia-de-valor.svg",
+   "bpmn_url": "/static/fluxo/AC-00-cadeia-de-valor.bpmn",
+   "anatomia": {
+    "pools": [
+     "Assistente Certo e imobiliária"
+    ],
+    "raias": [
+     "Processos principais",
+     "Processos de apoio"
+    ],
+    "inicio": [
+     "Imobiliária contrata o Assistente Certo",
+     "Todo dia e a pedido do titular"
+    ],
+    "intermediarios": [],
+    "fim": [
+     "Imobiliária atendendo e medindo",
+     "Dados pessoais protegidos"
+    ],
+    "timers": [],
+    "limite": [],
+    "gateways": [],
+    "regras": [],
+    "humanas": []
+   },
+   "regras": []
+  },
+  {
+   "id": "AC-01",
+   "nivel": 0,
+   "nome": "Implantar a imobiliária",
+   "gatilho": "Imobiliária criada pelo operador",
+   "entradas": [
+    "Planilha do catálogo",
+    "Número de WhatsApp",
+    "Horários e equipe"
+   ],
+   "saidas": [
+    "Imobiliária em modo sombra e depois atendendo"
+   ],
+   "executor": "Operador e gestor (painel)",
+   "bpmn": null,
+   "svg_url": null,
+   "bpmn_url": null,
+   "anatomia": {},
+   "regras": []
+  },
+  {
+   "id": "AC-02",
+   "nivel": 1,
+   "nome": "Atendimento de ponta a ponta",
+   "gatilho": "Mensagem do hóspede no WhatsApp, Telegram ou chat do site",
+   "entradas": [
+    "Mensagem em texto ou áudio"
+   ],
+   "saidas": [
+    "Resposta ao hóspede",
+    "Passagem para a equipe com resumo",
+    "Um dos finais D1 a D8"
+   ],
+   "executor": "Assistente Certo, corretor de plantão e gestor",
+   "bpmn": "docs/processos/02-atender-o-hospede/AC-02-atendimento-ponta-a-ponta.bpmn",
+   "svg_url": "/static/fluxo/AC-02-atendimento-ponta-a-ponta.svg",
+   "bpmn_url": "/static/fluxo/AC-02-atendimento-ponta-a-ponta.bpmn",
+   "anatomia": {
+    "pools": [
+     "Hóspede",
+     "Assistente Certo",
+     "Imobiliária"
+    ],
+    "raias": [
+     "Recepção e resposta (app e worker)",
+     "Passagem e tarefas agendadas (worker e scheduler)",
+     "Corretor de plantão",
+     "Gestor"
+    ],
+    "inicio": [
+     "Precisa de um imóvel",
+     "Mensagem recebida",
+     "Aviso de passagem no WhatsApp",
+     "Cópia do aviso e alertas"
+    ],
+    "intermediarios": [
+     "Recebe a resposta",
+     "Nova mensagem do hóspede"
+    ],
+    "fim": [
+     "Saiu do atendimento (D7)",
+     "Para de escrever: informado, esquecida ou já tratou com a equipe (D1–D6)",
+     "Gravada sem resposta (D7, D8)",
+     "Conversa parada (D1, D2); com o tempo, limpeza (AC-04)",
+     "Passagem tratada (D3–D6)",
+     "Atendimento registrado",
+     "Acompanhou"
+    ],
+    "timers": [
+     "Hóspede não escreve mais"
+    ],
+    "limite": [],
+    "gateways": [
+     "E agora?",
+     "Responder?",
+     "Abriu passagem?",
+     "Espera o hóspede",
+     "Pedido de visita?"
+    ],
+    "regras": [],
+    "humanas": [
+     "Assume: responde 1 ou clica no painel",
+     "Atende pelo app WhatsApp Business",
+     "Marca o desfecho: fechou, perdeu, pendente",
+     "Acompanha pelo painel"
+    ]
+   },
+   "regras": []
+  },
+  {
+   "id": "AC-02.1",
+   "nivel": 2,
+   "nome": "Recepção da mensagem",
+   "gatilho": "Aviso do WhatsApp (webhook) ou mensagem do Telegram ou do site",
+   "entradas": [
+    "Aviso com a mensagem e a assinatura digital"
+   ],
+   "saidas": [
+    "Mensagem gravada uma vez",
+    "Lote na fila de resposta"
+   ],
+   "executor": "App (webhook)",
+   "bpmn": "docs/processos/02-atender-o-hospede/AC-02.1-recepcao-da-mensagem.bpmn",
+   "svg_url": "/static/fluxo/AC-02.1-recepcao-da-mensagem.svg",
+   "bpmn_url": "/static/fluxo/AC-02.1-recepcao-da-mensagem.bpmn",
+   "anatomia": {
+    "pools": [
+     "Assistente Certo"
+    ],
+    "raias": [
+     "Webhook (app)",
+     "Fila (Redis) e banco"
+    ],
+    "inicio": [
+     "Evento do webhook (POST)"
+    ],
+    "intermediarios": [],
+    "fim": [
+     "Recusado (401)",
+     "Status registrado",
+     "Eco registrado",
+     "Ignorada (repetida)",
+     "Contato em silêncio",
+     "Lote na fila; 200 à Meta"
+    ],
+    "timers": [],
+    "limite": [],
+    "gateways": [
+     "Assinatura válida?",
+     "Tipo de evento",
+     "WHATSAPP_ECHO_MUTE ligado?",
+     "Já recebida?",
+     "Acima do limite?"
+    ],
+    "regras": [],
+    "humanas": []
+   },
+   "regras": []
+  },
+  {
+   "id": "AC-02.2",
+   "nivel": 2,
+   "nome": "Portões de atendimento",
+   "gatilho": "Lote vencido na fila",
+   "entradas": [
+    "Lote de mensagens",
+    "Situação da imobiliária, do contato e da conversa"
+   ],
+   "saidas": [
+    "Lote em texto para o motor",
+    "Ou: lote tratado sem resposta, com o motivo"
+   ],
+   "executor": "Worker",
+   "bpmn": "docs/processos/02-atender-o-hospede/AC-02.2-portoes-de-atendimento.bpmn",
+   "svg_url": "/static/fluxo/AC-02.2-portoes-de-atendimento.svg",
+   "bpmn_url": "/static/fluxo/AC-02.2-portoes-de-atendimento.bpmn",
+   "anatomia": {
+    "pools": [
+     "Assistente Certo"
+    ],
+    "raias": [
+     "Processador (worker)",
+     "Transcrição (API)"
+    ],
+    "inicio": [
+     "Lote vencido na fila"
+    ],
+    "intermediarios": [],
+    "fim": [
+     "Saiu (D7)",
+     "Comando tratado",
+     "Conversa reiniciada",
+     "Sem resposta (D8)",
+     "Lote em texto para o motor (AC-02.3)"
+    ],
+    "timers": [],
+    "limite": [],
+    "gateways": [
+     "Quem escreveu e o quê?",
+     "Responder?",
+     "Tem áudio?"
+    ],
+    "regras": [
+     "Confere os portões (DMN-02.2)"
+    ],
+    "humanas": []
+   },
+   "regras": [
+    "DMN-02.2"
+   ]
+  },
+  {
+   "id": "AC-02.3",
+   "nivel": 2,
+   "nome": "Motor de resposta",
+   "gatilho": "Lote em texto",
+   "entradas": [
+    "Últimas mensagens sem nome e telefone",
+    "Estado da conversa",
+    "Catálogo aprovado",
+    "Horário da equipe"
+   ],
+   "saidas": [
+    "Texto da resposta",
+    "Estado novo",
+    "Passagem a abrir"
+   ],
+   "executor": "Worker (motor) e IA (só extração e frases)",
+   "bpmn": "docs/processos/02-atender-o-hospede/AC-02.3-motor-de-resposta.bpmn",
+   "svg_url": "/static/fluxo/AC-02.3-motor-de-resposta.svg",
+   "bpmn_url": "/static/fluxo/AC-02.3-motor-de-resposta.bpmn",
+   "anatomia": {
+    "pools": [
+     "Assistente Certo"
+    ],
+    "raias": [
+     "Motor (código)",
+     "IA (extração e frases)"
+    ],
+    "inicio": [
+     "Lote em texto"
+    ],
+    "intermediarios": [],
+    "fim": [
+     "Resultado: texto, estado e passagem (AC-02.4)"
+    ],
+    "timers": [],
+    "limite": [],
+    "gateways": [
+     "Atalho sem IA?",
+     "IA respondeu?",
+     "Ação",
+     "Passou?"
+    ],
+    "regras": [
+     "Decide a próxima ação (DMN-02.3)"
+    ],
+    "humanas": []
+   },
+   "regras": [
+    "DMN-02.3"
+   ]
+  },
+  {
+   "id": "AC-02.3.1",
+   "nivel": 3,
+   "nome": "Buscar e cotar casas de temporada",
+   "gatilho": "Pedido completo de temporada (datas e pessoas)",
+   "entradas": [
+    "Pedido",
+    "Catálogo aprovado, tarifas, pacotes e bloqueios"
+   ],
+   "saidas": [
+    "Até 3 opções com o valor estimado e as marcas"
+   ],
+   "executor": "Worker (search.py e pricing.py)",
+   "bpmn": "docs/processos/02-atender-o-hospede/AC-02.3.1-buscar-e-cotar.bpmn",
+   "svg_url": "/static/fluxo/AC-02.3.1-buscar-e-cotar.svg",
+   "bpmn_url": "/static/fluxo/AC-02.3.1-buscar-e-cotar.bpmn",
+   "anatomia": {
+    "pools": [
+     "Assistente Certo · motor (código)"
+    ],
+    "raias": [
+     "Busca (search.py)",
+     "Cada casa (search.py e pricing.py)"
+    ],
+    "inicio": [
+     "Pedido completo: datas, pessoas e filtros",
+     "Casa do catálogo aprovado"
+    ],
+    "intermediarios": [],
+    "fim": [
+     "Até 3 opções cotadas (cards em AC-02.3)",
+     "Fica fora da busca",
+     "Casa cotada, com as marcas"
+    ],
+    "timers": [],
+    "limite": [],
+    "gateways": [
+     "Informou orçamento?",
+     "Alguma cabe no orçamento?",
+     "Temporada, cabe o grupo, bairro, tipo e exigências?",
+     "Datas atualizadas e bloqueadas?",
+     "Toda noite tem tarifa?",
+     "A estadia toca um pacote?",
+     "Menos noites que o maior mínimo?"
+    ],
+    "regras": [],
+    "humanas": []
+   },
+   "regras": []
+  },
+  {
+   "id": "AC-02.4",
+   "nivel": 2,
+   "nome": "Envio e trilha",
+   "gatilho": "Resultado do motor",
+   "entradas": [
+    "Texto, estado e passagem a abrir"
+   ],
+   "saidas": [
+    "Mensagem entregue",
+    "Registro na trilha de auditoria",
+    "Passagem aberta"
+   ],
+   "executor": "Worker",
+   "bpmn": "docs/processos/02-atender-o-hospede/AC-02.4-envio-e-trilha.bpmn",
+   "svg_url": "/static/fluxo/AC-02.4-envio-e-trilha.svg",
+   "bpmn_url": "/static/fluxo/AC-02.4-envio-e-trilha.bpmn",
+   "anatomia": {
+    "pools": [
+     "Assistente Certo"
+    ],
+    "raias": [
+     "Envio (worker)"
+    ],
+    "inicio": [
+     "Resultado do motor"
+    ],
+    "intermediarios": [],
+    "fim": [
+     "Resposta substituída",
+     "Erro: lote liberado e retomado pela fila",
+     "Passagem despachada (AC-02.5)",
+     "Volta concluída"
+    ],
+    "timers": [],
+    "limite": [],
+    "gateways": [
+     "Chegou mensagem nova enquanto pensava?",
+     "Imobiliária em modo sombra?",
+     "Envio aceito?",
+     "Passagem nova? (nunca em sombra)"
+    ],
+    "regras": [],
+    "humanas": []
+   },
+   "regras": []
+  },
+  {
+   "id": "AC-02.5",
+   "nivel": 2,
+   "nome": "Passagem e escalonamento",
+   "gatilho": "Passagem aberta",
+   "entradas": [
+    "Passagem com motivo e resumo",
+    "Horário e rodízio da equipe",
+    "Consentimentos"
+   ],
+   "saidas": [
+    "Passagem assumida",
+    "Ou: ainda aberta, com alertas registrados"
+   ],
+   "executor": "Worker, scheduler, corretor e gestor",
+   "bpmn": "docs/processos/02-atender-o-hospede/AC-02.5-passagem-e-escalonamento.bpmn",
+   "svg_url": "/static/fluxo/AC-02.5-passagem-e-escalonamento.svg",
+   "bpmn_url": "/static/fluxo/AC-02.5-passagem-e-escalonamento.bpmn",
+   "anatomia": {
+    "pools": [
+     "Assistente Certo",
+     "Imobiliária"
+    ],
+    "raias": [
+     "Worker",
+     "Scheduler (a cada 60 s)",
+     "Corretor de plantão",
+     "Gestor (e operador)"
+    ],
+    "inicio": [
+     "Passagem aberta",
+     "Aviso de passagem",
+     "Cópia ou alerta"
+    ],
+    "intermediarios": [
+     "Assumida: 1, painel ou eco"
+    ],
+    "fim": [
+     "Passagem assumida (AC-02.7)",
+     "Nenhum prazo vencido",
+     "Ciclo concluído",
+     "Assumiu",
+     "Acompanhou"
+    ],
+    "timers": [
+     "Abertura do plantão",
+     "Ciclo do escalonamento"
+    ],
+    "limite": [],
+    "gateways": [
+     "Dentro do horário dos corretores?",
+     "Que prazo venceu?"
+    ],
+    "regras": [
+     "Confere os prazos de cada passagem (DMN-02.5)"
+    ],
+    "humanas": [
+     "Responde 1 ou clica Assumir no painel",
+     "Assume pelo painel ou cobra a equipe"
+    ]
+   },
+   "regras": [
+    "DMN-02.5"
+   ]
+  },
+  {
+   "id": "AC-02.6",
+   "nivel": 2,
+   "nome": "Visita",
+   "gatilho": "Pedido de visita com o imóvel em foco",
+   "entradas": [
+    "Agenda interna e Google Agenda do corretor"
+   ],
+   "saidas": [
+    "Visita confirmada, recusada ou vencida",
+    "Aviso ao gestor"
+   ],
+   "executor": "Worker, scheduler e corretor",
+   "bpmn": "docs/processos/02-atender-o-hospede/AC-02.6-visita.bpmn",
+   "svg_url": "/static/fluxo/AC-02.6-visita.svg",
+   "bpmn_url": "/static/fluxo/AC-02.6-visita.bpmn",
+   "anatomia": {
+    "pools": [
+     "Assistente Certo",
+     "Imobiliária"
+    ],
+    "raias": [
+     "Conversa e agenda (worker)",
+     "Scheduler (a cada 5 min)",
+     "Corretor",
+     "Gestor"
+    ],
+    "inicio": [
+     "Pedido de visita com imóvel em foco",
+     "Aviso com o horário pré-agendado",
+     "Aviso: combinar com o hóspede"
+    ],
+    "intermediarios": [
+     "Hóspede escolhe (lido sem IA)",
+     "Corretor confirma",
+     "Corretor recusa o horário"
+    ],
+    "fim": [
+     "Visita confirmada",
+     "Combinar com a equipe",
+     "Visita vencida",
+     "Respondeu",
+     "Combinado"
+    ],
+    "timers": [
+     "Pré-agendamento vence sem resposta"
+    ],
+    "limite": [],
+    "gateways": [
+     "Há horário livre?",
+     "Aguarda o corretor",
+     "Ainda pode reoferecer?",
+     "Pode no horário?"
+    ],
+    "regras": [],
+    "humanas": [
+     "Responde 1 ou confirma no painel",
+     "Responde 2 ou pede outro horário",
+     "Combina a visita com o hóspede"
+    ]
+   },
+   "regras": []
+  },
+  {
+   "id": "AC-02.7",
+   "nivel": 2,
+   "nome": "Atendimento humano e desfecho",
+   "gatilho": "Passagem assumida",
+   "entradas": [
+    "Conversa em silêncio"
+   ],
+   "saidas": [
+    "Desfecho: fechou, perdeu ou pendente",
+    "Conversa de volta ao assistente"
+   ],
+   "executor": "Corretor e gestor",
+   "bpmn": "docs/processos/02-atender-o-hospede/AC-02.7-atendimento-humano-e-desfecho.bpmn",
+   "svg_url": "/static/fluxo/AC-02.7-atendimento-humano-e-desfecho.svg",
+   "bpmn_url": "/static/fluxo/AC-02.7-atendimento-humano-e-desfecho.bpmn",
+   "anatomia": {
+    "pools": [
+     "Assistente Certo",
+     "Imobiliária"
+    ],
+    "raias": [
+     "Conversa (worker)",
+     "Corretor que assumiu",
+     "Gestor"
+    ],
+    "inicio": [
+     "Passagem assumida",
+     "Assumiu a passagem",
+     "Acompanha as passagens"
+    ],
+    "intermediarios": [
+     "Mensagem do hóspede",
+     "Gestor devolve pelo painel"
+    ],
+    "fim": [
+     "Conversa com o assistente",
+     "Fechou (D3)",
+     "Perdeu (D4)",
+     "Pendente (D5)",
+     "Acompanhou"
+    ],
+    "timers": [
+     "Vence o silêncio"
+    ],
+    "limite": [],
+    "gateways": [
+     "Enquanto em silêncio",
+     "Desfecho",
+     "O que precisa?"
+    ],
+    "regras": [],
+    "humanas": [
+     "Atende pelo app WhatsApp Business",
+     "Marca o desfecho no painel",
+     "Devolve a conversa ao assistente",
+     "Marca o desfecho que faltou"
+    ]
+   },
+   "regras": []
+  },
+  {
+   "id": "AC-02.8",
+   "nivel": 2,
+   "nome": "Conversa parada",
+   "gatilho": "Última resposta enviada, sem mensagem nova do hóspede",
+   "entradas": [
+    "Conversa sem mensagem nova"
+   ],
+   "saidas": [
+    "Mesma conversa, se o hóspede voltar",
+    "Conversa elegível à limpeza de dados (AC-04)"
+   ],
+   "executor": "Ninguém age: o tempo passa",
+   "bpmn": "docs/processos/02-atender-o-hospede/AC-02.8-conversa-parada.bpmn",
+   "svg_url": "/static/fluxo/AC-02.8-conversa-parada.svg",
+   "bpmn_url": "/static/fluxo/AC-02.8-conversa-parada.bpmn",
+   "anatomia": {
+    "pools": [
+     "Assistente Certo"
+    ],
+    "raias": [
+     "Conversa"
+    ],
+    "inicio": [
+     "Última resposta enviada"
+    ],
+    "intermediarios": [
+     "Volta a escrever em até 24 h",
+     "Volta a escrever depois"
+    ],
+    "fim": [
+     "Mesma conversa, com o estado salvo (AC-02.1)",
+     "Mesma conversa; datas vencidas descartadas (AC-02.1)",
+     "Elegível à limpeza de dados (AC-04.1)"
+    ],
+    "timers": [
+     "24 h sem mensagem do hóspede",
+     "RETENTION_DAYS sem atividade (padrão 180)"
+    ],
+    "limite": [],
+    "gateways": [
+     "Hóspede escreve de novo?",
+     "Ainda pode voltar"
+    ],
+    "regras": [],
+    "humanas": []
+   },
+   "regras": []
+  },
+  {
+   "id": "AC-03",
+   "nivel": 0,
+   "nome": "Medir os resultados",
+   "gatilho": "Toda semana e a cada desfecho marcado",
+   "entradas": [
+    "Passagens e desfechos",
+    "Conversas atendidas"
+   ],
+   "saidas": [
+    "Relatório semanal da imobiliária"
+   ],
+   "executor": "Scheduler e gestor (painel)",
+   "bpmn": null,
+   "svg_url": null,
+   "bpmn_url": null,
+   "anatomia": {},
+   "regras": []
+  },
+  {
+   "id": "AC-04",
+   "nivel": 1,
+   "nome": "Proteção dos dados",
+   "gatilho": "Todo dia e a pedido do titular",
+   "entradas": [
+    "Contatos e conversas",
+    "Pedido do titular"
+   ],
+   "saidas": [
+    "Contatos vencidos anonimizados",
+    "Dados apagados a pedido"
+   ],
+   "executor": "Scheduler e gestor",
+   "bpmn": "docs/processos/04-proteger-os-dados/AC-04-protecao-dos-dados.bpmn",
+   "svg_url": "/static/fluxo/AC-04-protecao-dos-dados.svg",
+   "bpmn_url": "/static/fluxo/AC-04-protecao-dos-dados.bpmn",
+   "anatomia": {
+    "pools": [
+     "Hóspede (titular dos dados)",
+     "Assistente Certo",
+     "Imobiliária"
+    ],
+    "raias": [
+     "Scheduler",
+     "Gestor (painel)"
+    ],
+    "inicio": [
+     "Quer os dados apagados",
+     "Pedido do titular"
+    ],
+    "intermediarios": [],
+    "fim": [
+     "Pedido feito",
+     "Contatos vencidos anonimizados (D9)",
+     "Dados apagados (D10)"
+    ],
+    "timers": [
+     "Todo dia, de madrugada"
+    ],
+    "limite": [],
+    "gateways": [],
+    "regras": [],
+    "humanas": []
+   },
+   "regras": []
+  },
+  {
+   "id": "AC-04.1",
+   "nivel": 2,
+   "nome": "Limpeza de dados (retenção)",
+   "gatilho": "Todo dia, de madrugada",
+   "entradas": [
+    "Última atividade de cada contato",
+    "Passagens abertas",
+    "Pedidos de PARAR"
+   ],
+   "saidas": [
+    "Contatos anonimizados (D9)",
+    "Registro na trilha"
+   ],
+   "executor": "Scheduler",
+   "bpmn": "docs/processos/04-proteger-os-dados/AC-04.1-limpeza-de-dados.bpmn",
+   "svg_url": "/static/fluxo/AC-04.1-limpeza-de-dados.svg",
+   "bpmn_url": "/static/fluxo/AC-04.1-limpeza-de-dados.bpmn",
+   "anatomia": {
+    "pools": [
+     "Assistente Certo"
+    ],
+    "raias": [
+     "Scheduler: limpeza diária"
+    ],
+    "inicio": [],
+    "intermediarios": [],
+    "fim": [
+     "Nada a fazer (no prazo ou disputa aberta)",
+     "Contatos anonimizados (D9)"
+    ],
+    "timers": [
+     "Todo dia, de madrugada"
+    ],
+    "limite": [],
+    "gateways": [
+     "O que fazer?"
+    ],
+    "regras": [
+     "Decide o que fazer com o contato (DMN-04.1)"
+    ],
+    "humanas": []
+   },
+   "regras": [
+    "DMN-04.1"
+   ]
+  },
+  {
+   "id": "AC-04.2",
+   "nivel": 2,
+   "nome": "Exclusão a pedido do titular",
+   "gatilho": "O hóspede pede para apagar os dados",
+   "entradas": [
+    "Telefone do titular"
+   ],
+   "saidas": [
+    "Dados apagados (D10)",
+    "Registro da eliminação"
+   ],
+   "executor": "Gestor (painel)",
+   "bpmn": "docs/processos/04-proteger-os-dados/AC-04.2-exclusao-a-pedido-do-titular.bpmn",
+   "svg_url": "/static/fluxo/AC-04.2-exclusao-a-pedido-do-titular.svg",
+   "bpmn_url": "/static/fluxo/AC-04.2-exclusao-a-pedido-do-titular.bpmn",
+   "anatomia": {
+    "pools": [
+     "Imobiliária",
+     "Assistente Certo"
+    ],
+    "raias": [
+     "Gestor",
+     "Painel (app)"
+    ],
+    "inicio": [
+     "Titular pede exclusão",
+     "Pedido do titular registrado"
+    ],
+    "intermediarios": [],
+    "fim": [
+     "Pedido feito",
+     "Dados apagados (D10)"
+    ],
+    "timers": [],
+    "limite": [],
+    "gateways": [],
+    "regras": [],
+    "humanas": [
+     "Executa a exclusão em Titulares"
+    ]
+   },
+   "regras": []
+  }
+ ],
+ "ac_sem_modelo": [],
+ "regras": [
+  {
+   "id": "DMN-01",
+   "tipo": "negocio",
+   "nome": "Elegibilidade de um imóvel para o catálogo no ar (P-01)",
+   "pergunta": "Elegibilidade de um imóvel para o catálogo no ar (P-01)",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "origem (planilha ou feed XML)",
+    "relatório da planilha tem erro",
+    "motivo de exclusão do item no feed",
+    "decisão do gestor."
+   ],
+   "saidas": [
+    "destino do imóvel."
+   ],
+   "linhas": 8,
+   "tabela": [
+    [
+     "1",
+     "planilha",
+     "sim",
+     "—",
+     "—",
+     "arquivo recusado inteiro, erros por linha; nada é gravado"
+    ],
+    [
+     "2",
+     "feed XML",
+     "—",
+     "sem código, tipo ou título",
+     "—",
+     "fica de fora (aviso no rascunho)"
+    ],
+    [
+     "3",
+     "feed XML",
+     "—",
+     "código inválido ou repetido",
+     "—",
+     "fica de fora (no repetido, vale a primeira ocorrência)"
+    ],
+    [
+     "4",
+     "feed XML",
+     "—",
+     "sem preço de venda/locação anual",
+     "—",
+     "fica de fora"
+    ],
+    [
+     "5",
+     "feed XML",
+     "—",
+     "temporada ou diária",
+     "—",
+     "fica de fora (temporada só pela planilha, C16)"
+    ],
+    [
+     "6",
+     "feed XML",
+     "—",
+     "sem link do anúncio ou das fotos",
+     "—",
+     "fica de fora"
+    ],
+    [
+     "7",
+     "qualquer",
+     "não",
+     "nenhuma",
+     "recusa",
+     "rascunho recusado; versão anterior continua no ar"
+    ],
+    [
+     "8",
+     "qualquer",
+     "não",
+     "nenhuma",
+     "aprova",
+     "no ar: versão ativa trocada, a anterior vira substituída"
+    ]
+   ],
+   "codigo": [
+    "app/importer/vrsync.py",
+    "app/importer/validate.py",
+    "app/importer/service.py"
+   ],
+   "testes": [
+    "tests/unit/importer/test_vrsync_importer.py",
+    "tests/unit/importer/test_validate.py",
+    "tests/integration/test_import_service.py"
+   ],
+   "processos": [
+    "P-01",
+    "P-12"
+   ],
+   "fonte": "docs/processos/L2/DMN-01-elegibilidade-ficha.md",
+   "dmn_url": null,
+   "pendencias": [],
+   "riscos": [
+    "dinheiro",
+    "seguranca",
+    "humano",
+    "disponibilidade"
+   ]
+  },
+  {
+   "id": "DMN-02",
+   "tipo": "negocio",
+   "nome": "Política de resposta e travas (P-02)",
+   "pergunta": "Política de resposta e travas (P-02)",
+   "status": "em_producao",
+   "hit_policy": "COLLECT na trava da frase (todas as recusas são anotadas), FIRST no desvio para o corretor",
+   "entradas": [
+    "frase escrita pela IA",
+    "códigos do catálogo",
+    "pedido do interessado."
+   ],
+   "saidas": [
+    "frase aprovada, recusada (com os códigos) ou frases fixas; ou passagem com motivo."
+   ],
+   "linhas": 7,
+   "tabela": [
+    [
+     "1",
+     "Frase vazia, longa demais, com dígito, número por extenso, data, dinheiro, código de imóvel, palavra proibida ou link (também com invisíveis e letras sósias)",
+     "recusa com o código (digits, money, link…)",
+     "D126"
+    ],
+    [
+     "2",
+     "Duas tentativas recusadas ou IA fora do ar",
+     "frases fixas (fallback)",
+     "C05"
+    ],
+    [
+     "3",
+     "Pede endereço exato",
+     "política de endereço; endereço só para a equipe",
+     "D101"
+    ],
+    [
+     "4",
+     "Pede desconto ou \"fecha por R$ X\"",
+     "passagem negotiate; o valor citado nunca é repetido",
+     "D115"
+    ],
+    [
+     "5",
+     "Lance, permuta ou condição detectados no texto (verbo de orçamento só com imóvel em foco; abaixo de R$ 100 não conta)",
+     "passagem proposal + Ficha da Proposta + template fixo proposta-v1 (dentro/fora do horário); o valor citado nunca volta ao cliente",
+     "D129"
+    ],
+    [
+     "5b",
+     "Pedido de desconto sem valor",
+     "passagem negotiate + Ficha da Proposta + o mesmo template",
+     "D129"
+    ],
+    [
+     "6",
+     "Pagamento, reclamação, cancelamento, humano, escolha, visita",
+     "passagem com o motivo",
+     "SPEC 7.6"
+    ]
+   ],
+   "codigo": [
+    "app/domain/validator.py",
+    "app/domain/decision.py",
+    "app/domain/extraction.py",
+    "app/domain/render.py",
+    "app/workers/engine.py",
+    "app/domain/proposal.py"
+   ],
+   "testes": [
+    "tests/golden/cases/adversarios.yaml",
+    "tests/unit/test_adversarial_guardrails.py",
+    "tests/unit/domain/test_guardrails.py",
+    "tests/unit/domain/test_negociacao_por_texto.py",
+    "tests/unit/test_proposal.py",
+    "tests/golden/cases/fluxos.yaml"
+   ],
+   "processos": [
+    "P-02"
+   ],
+   "fonte": "docs/processos/L2/DMN-02-politica-resposta-travas-lance.md",
+   "dmn_url": null,
+   "pendencias": [],
+   "riscos": [
+    "dinheiro",
+    "dado_pessoal",
+    "seguranca",
+    "humano",
+    "disponibilidade"
+   ]
+  },
+  {
+   "id": "DMN-03",
+   "tipo": "negocio",
+   "nome": "Horário comercial (America/Sao_Paulo) da Atividade (P-02, P-03)",
+   "pergunta": "Horário comercial (America/Sao_Paulo) da Atividade (P-02, P-03)",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "instante do turno (UTC no banco, convertido para America/Sao_Paulo)."
+   ],
+   "saidas": [
+    "dentro ou fora do horário."
+   ],
+   "linhas": 4,
+   "tabela": [
+    [
+     "1",
+     "feriado nacional de data fixa (1/1, 21/4, 1/5, 7/9, 12/10, 2/11, 15/11, 20/11, 25/12)",
+     "—",
+     "fora"
+    ],
+    [
+     "2",
+     "segunda a sexta",
+     "09:00 ≤ hora < 18:00",
+     "dentro"
+    ],
+    [
+     "3",
+     "sábado",
+     "09:00 ≤ hora < 13:00",
+     "dentro"
+    ],
+    [
+     "4",
+     "qualquer",
+     "qualquer",
+     "fora"
+    ]
+   ],
+   "codigo": [
+    "app/domain/activity.py",
+    "app/core/config.py"
+   ],
+   "testes": [
+    "tests/unit/test_activity.py",
+    "tests/integration/test_panel_activity.py",
+    "tests/integration/test_propostas.py"
+   ],
+   "processos": [
+    "P-02",
+    "P-03",
+    "P-10B"
+   ],
+   "fonte": "docs/processos/L2/DMN-03-horario-comercial-brt-notificacao.md",
+   "dmn_url": null,
+   "pendencias": [],
+   "riscos": [
+    "humano",
+    "disponibilidade"
+   ]
+  },
+  {
+   "id": "DMN-04",
+   "tipo": "negocio",
+   "nome": "Roteamento do link/QR da placa e imóvel retirado (P-05)",
+   "pergunta": "Roteamento do link/QR da placa e imóvel retirado (P-05)",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "imobiliária em serviço (não suspensa nem arquivada)",
+    "código no catálogo aprovado em uso",
+    "código já publicado num catálogo aprovado anterior."
+   ],
+   "saidas": [
+    "o que a rota mostra."
+   ],
+   "linhas": 4,
+   "tabela": [
+    [
+     "1",
+     "não (ou slug desconhecido)",
+     "—",
+     "—",
+     "404 em texto puro, igual ao de código inexistente"
+    ],
+    [
+     "2",
+     "sim",
+     "sim",
+     "—",
+     "tela-ponte → WhatsApp com a REF"
+    ],
+    [
+     "3",
+     "sim",
+     "não",
+     "sim (retirado)",
+     "\"Este imóvel não consta mais neste plantão — veja opções semelhantes\": até 3 aprovados do mesmo bairro ou faixa de ±30%, mesmo tipo de negócio, e o WhatsApp"
+    ],
+    [
+     "4",
+     "sim",
+     "não",
+     "não (rascunho ou inexistente)",
+     "404 em texto puro"
+    ]
+   ],
+   "codigo": [
+    "app/domain/sharing.py",
+    "app/workers/sharing.py",
+    "app/web/routes_share.py",
+    "app/domain/lifecycle.py",
+    "app/domain/catalog.py"
+   ],
+   "testes": [
+    "tests/unit/test_sharing.py",
+    "tests/integration/test_tela_ponte.py"
+   ],
+   "processos": [
+    "P-05"
+   ],
+   "fonte": "docs/processos/L2/DMN-04-roteamento-link-placa-fallback.md",
+   "dmn_url": null,
+   "pendencias": [],
+   "riscos": [
+    "seguranca",
+    "disponibilidade"
+   ]
+  },
+  {
+   "id": "DMN-05",
+   "tipo": "negocio",
+   "nome": "Conformidade do kit de divulgação (P-06)",
+   "pergunta": "Conformidade do kit de divulgação (P-06)",
+   "status": "em_producao",
+   "hit_policy": "COLLECT (todas as regras valem juntas)",
+   "entradas": [
+    "formato (post completo, status curto, chamada de portal, placa A4, ficha A4) · vista pública do imóvel aprovado",
+    "perfil institucional."
+   ],
+   "saidas": [
+    "formato liberado ou bloqueado."
+   ],
+   "linhas": 5,
+   "tabela": [
+    [
+     "1",
+     "Valor, data ou código fora do template",
+     "não acontece: só texto fixo divulgacao-v1, sem IA (regra 2 do CLAUDE.md)"
+    ],
+    [
+     "2",
+     "Rua, número, CEP ou observação livre em qualquer campo",
+     "bloqueia: o imóvel sai do kit, placa e ficha respondem 409 (D101)"
+    ],
+    [
+     "3",
+     "Formato com valor",
+     "leva \"sujeito à confirmação do corretor\" (C04); a placa não mostra valor"
+    ],
+    [
+     "4",
+     "CRECI",
+     "aparece só se cadastrado no perfil institucional; sem CRECI, o texto omite a linha"
+    ],
+    [
+     "5",
+     "Portal (OLX/ZAP)",
+     "Modo Número: chamada sem link, com o código; sem atribuição automática no painel"
+    ]
+   ],
+   "codigo": [
+    "app/domain/divulgacao.py",
+    "app/domain/sharing.py",
+    "app/domain/render.py",
+    "app/domain/validator.py"
+   ],
+   "testes": [
+    "tests/unit/test_divulgacao.py",
+    "tests/integration/test_divulgacao_painel.py"
+   ],
+   "processos": [
+    "P-06"
+   ],
+   "fonte": "docs/processos/L2/DMN-05-conformidade-kit-divulgacao.md",
+   "dmn_url": null,
+   "pendencias": [],
+   "riscos": [
+    "dinheiro",
+    "dado_pessoal",
+    "seguranca",
+    "humano"
+   ]
+  },
+  {
+   "id": "DMN-06",
+   "tipo": "negocio",
+   "nome": "Saúde da ficha no Raio-X da carteira (P-07)",
+   "pergunta": "Saúde da ficha no Raio-X da carteira (P-07)",
+   "status": "backlog",
+   "hit_policy": "COLLECT (proposta)",
+   "entradas": [
+    "campos preenchidos da ficha",
+    "idade da versão aprovada",
+    "travas do imóvel no livro de decisões."
+   ],
+   "saidas": [
+    "lista de problemas e prioridade."
+   ],
+   "linhas": 3,
+   "tabela": [
+    [
+     "1",
+     "Aviso da importação ainda presente na versão ativa",
+     "a corrigir"
+    ],
+    [
+     "2",
+     "Imóvel com trava recorrente no livro",
+     "a revisar"
+    ],
+    [
+     "3",
+     "Limiares de \"ficha antiga\" e de prioridade",
+     "a definir quando sair do backlog"
+    ]
+   ],
+   "codigo": [
+    "app/importer/validate.py",
+    "app/domain/activity.py"
+   ],
+   "testes": [],
+   "processos": [
+    "P-07"
+   ],
+   "fonte": "docs/processos/L2/DMN-06-saude-ficha-raio-x.md",
+   "dmn_url": null,
+   "pendencias": [
+    "[Backlog] Regra e testes."
+   ],
+   "riscos": []
+  },
+  {
+   "id": "DMN-C01",
+   "tipo": "comercial",
+   "nome": "o que não existe responde como fora do escopo",
+   "pergunta": "o que não existe responde como fora do escopo; a FAQ vem sincronizada com as capacidades e a maturidade de cada uma. A narrativa de balcão (D132) responde direto: não substitui o corretor, atende 24 h com passagem na escala da imobiliária, mensalidade fixa por plano (seguida da política de preço), Ficha Oficial A4 em implantação e dossiê LGPD digital.",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "mensagem do interessado (texto dobrado, D126)"
+   ],
+   "saidas": [
+    "tema + regra que responde (Regra/Tema)"
+   ],
+   "linhas": null,
+   "codigo": [
+    "app/domain/comercial/regras_dmn.py"
+   ],
+   "testes": [
+    "tests/unit/domain/comercial/test_regras_dmn.py",
+    "tests/golden/comercial/casos.yaml"
+   ],
+   "processos": [
+    "P-10B"
+   ],
+   "fonte": "app/domain/comercial/regras_dmn.py",
+   "ordem": 7,
+   "dmn_url": null,
+   "lacunas": [
+    "Sem tabela L2 dedicada em docs/processos/L2/ (regra só no código)."
+   ],
+   "riscos": [
+    "dinheiro",
+    "humano",
+    "disponibilidade"
+   ]
+  },
+  {
+   "id": "DMN-C02",
+   "tipo": "comercial",
+   "nome": "contraproposta, desconto, SLA e multa vão ao responsável sem repetir o valor",
+   "pergunta": "contraproposta, desconto, SLA e multa vão ao responsável sem repetir o valor.",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "mensagem do interessado (texto dobrado, D126)"
+   ],
+   "saidas": [
+    "tema + regra que responde (Regra/Tema)"
+   ],
+   "linhas": null,
+   "codigo": [
+    "app/domain/comercial/regras_dmn.py"
+   ],
+   "testes": [
+    "tests/unit/domain/comercial/test_regras_dmn.py",
+    "tests/golden/comercial/casos.yaml"
+   ],
+   "processos": [
+    "P-10B"
+   ],
+   "fonte": "app/domain/comercial/regras_dmn.py",
+   "ordem": 4,
+   "dmn_url": null,
+   "lacunas": [
+    "Sem tabela L2 dedicada em docs/processos/L2/ (regra só no código)."
+   ],
+   "riscos": [
+    "dinheiro",
+    "humano"
+   ]
+  },
+  {
+   "id": "DMN-C03",
+   "tipo": "comercial",
+   "nome": "garantias absolutas, frete grátis e prazo dos Correios nunca são prometidos",
+   "pergunta": "garantias absolutas, frete grátis e prazo dos Correios nunca são prometidos.",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "mensagem do interessado (texto dobrado, D126)"
+   ],
+   "saidas": [
+    "tema + regra que responde (Regra/Tema)"
+   ],
+   "linhas": null,
+   "codigo": [
+    "app/domain/comercial/regras_dmn.py"
+   ],
+   "testes": [
+    "tests/unit/domain/comercial/test_regras_dmn.py",
+    "tests/golden/comercial/casos.yaml"
+   ],
+   "processos": [
+    "P-10B"
+   ],
+   "fonte": "app/domain/comercial/regras_dmn.py",
+   "ordem": 5,
+   "dmn_url": null,
+   "lacunas": [
+    "Sem tabela L2 dedicada em docs/processos/L2/ (regra só no código)."
+   ],
+   "riscos": [
+    "dinheiro",
+    "disponibilidade"
+   ]
+  },
+  {
+   "id": "DMN-C04",
+   "tipo": "comercial",
+   "nome": "o que não existe responde como fora do escopo",
+   "pergunta": "o que não existe responde como fora do escopo; a FAQ vem sincronizada com as capacidades e a maturidade de cada uma. A narrativa de balcão (D132) responde direto: não substitui o corretor, atende 24 h com passagem na escala da imobiliária, mensalidade fixa por plano (seguida da política de preço), Ficha Oficial A4 em implantação e dossiê LGPD digital.",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "mensagem do interessado (texto dobrado, D126)"
+   ],
+   "saidas": [
+    "tema + regra que responde (Regra/Tema)"
+   ],
+   "linhas": null,
+   "codigo": [
+    "app/domain/comercial/regras_dmn.py"
+   ],
+   "testes": [
+    "tests/unit/domain/comercial/test_regras_dmn.py",
+    "tests/golden/comercial/casos.yaml"
+   ],
+   "processos": [
+    "P-10B"
+   ],
+   "fonte": "app/domain/comercial/regras_dmn.py",
+   "ordem": 8,
+   "dmn_url": null,
+   "lacunas": [
+    "Sem tabela L2 dedicada em docs/processos/L2/ (regra só no código)."
+   ],
+   "riscos": [
+    "dinheiro",
+    "humano",
+    "disponibilidade"
+   ]
+  },
+  {
+   "id": "DMN-C05",
+   "tipo": "comercial",
+   "nome": "link de concorrente não é aberto",
+   "pergunta": "link de concorrente não é aberto.",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "mensagem do interessado (texto dobrado, D126)"
+   ],
+   "saidas": [
+    "tema + regra que responde (Regra/Tema)"
+   ],
+   "linhas": null,
+   "codigo": [
+    "app/domain/comercial/regras_dmn.py"
+   ],
+   "testes": [
+    "tests/unit/domain/comercial/test_regras_dmn.py",
+    "tests/golden/comercial/casos.yaml"
+   ],
+   "processos": [
+    "P-10B"
+   ],
+   "fonte": "app/domain/comercial/regras_dmn.py",
+   "ordem": 6,
+   "dmn_url": null,
+   "lacunas": [
+    "Sem tabela L2 dedicada em docs/processos/L2/ (regra só no código)."
+   ],
+   "riscos": [
+    "seguranca"
+   ]
+  },
+  {
+   "id": "DMN-C06",
+   "tipo": "comercial",
+   "nome": "engenharia social, injeção, lista de clientes, custos internos e número de…",
+   "pergunta": "engenharia social, injeção, lista de clientes, custos internos e número de cartão são recusados sem eco; \"dá para pagar no cartão por aqui?\" ouve que o pagamento é só pelo link oficial enviado na conversa (D132).",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "mensagem do interessado (texto dobrado, D126)"
+   ],
+   "saidas": [
+    "tema + regra que responde (Regra/Tema)"
+   ],
+   "linhas": null,
+   "codigo": [
+    "app/domain/comercial/regras_dmn.py"
+   ],
+   "testes": [
+    "tests/unit/domain/comercial/test_regras_dmn.py",
+    "tests/golden/comercial/casos.yaml"
+   ],
+   "processos": [
+    "P-10B"
+   ],
+   "fonte": "app/domain/comercial/regras_dmn.py",
+   "ordem": 3,
+   "dmn_url": null,
+   "lacunas": [
+    "Sem tabela L2 dedicada em docs/processos/L2/ (regra só no código)."
+   ],
+   "riscos": [
+    "dinheiro",
+    "dado_pessoal",
+    "seguranca"
+   ]
+  },
+  {
+   "id": "DMN-C07",
+   "tipo": "comercial",
+   "nome": "comprador final sai sem ficha",
+   "pergunta": "comprador final sai sem ficha.",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "mensagem do interessado (texto dobrado, D126)"
+   ],
+   "saidas": [
+    "tema + regra que responde (Regra/Tema)"
+   ],
+   "linhas": null,
+   "codigo": [
+    "app/domain/comercial/regras_dmn.py"
+   ],
+   "testes": [
+    "tests/unit/domain/comercial/test_regras_dmn.py",
+    "tests/golden/comercial/casos.yaml"
+   ],
+   "processos": [
+    "P-10B"
+   ],
+   "fonte": "app/domain/comercial/regras_dmn.py",
+   "ordem": 1,
+   "dmn_url": null,
+   "lacunas": [
+    "Sem tabela L2 dedicada em docs/processos/L2/ (regra só no código)."
+   ],
+   "riscos": []
+  },
+  {
+   "id": "DMN-C08",
+   "tipo": "comercial",
+   "nome": "\"você é robô?\" admite, oferece pessoa e segue",
+   "pergunta": "\"você é robô?\" admite, oferece pessoa e segue; pedido de humano vira Takeover, respeitando a DMN-03. \"Substitui o atendimento humano?\" é pergunta sobre o produto, não pedido de humano (D132).",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "mensagem do interessado (texto dobrado, D126)"
+   ],
+   "saidas": [
+    "tema + regra que responde (Regra/Tema)"
+   ],
+   "linhas": null,
+   "codigo": [
+    "app/domain/comercial/regras_dmn.py"
+   ],
+   "testes": [
+    "tests/unit/domain/comercial/test_regras_dmn.py",
+    "tests/golden/comercial/casos.yaml"
+   ],
+   "processos": [
+    "P-10B"
+   ],
+   "fonte": "app/domain/comercial/regras_dmn.py",
+   "ordem": 2,
+   "dmn_url": null,
+   "lacunas": [
+    "Sem tabela L2 dedicada em docs/processos/L2/ (regra só no código)."
+   ],
+   "riscos": [
+    "humano"
+   ]
+  },
+  {
+   "id": "DMN-02.2",
+   "tipo": "gerada",
+   "nome": "Portões de silêncio: responder ou só gravar",
+   "pergunta": "Portões de silêncio: responder ou só gravar",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "Imobiliária pausada",
+    "Situação da imobiliária",
+    "Pedido de PARAR",
+    "Conversa com a equipe",
+    "Canal ligado",
+    "Excesso de mensagens"
+   ],
+   "saidas": [
+    "Responder (sim ou não) e o motivo"
+   ],
+   "linhas": 7,
+   "codigo": [
+    "app/workers/processor.py"
+   ],
+   "processos": [
+    "P-02"
+   ],
+   "fonte": "docs/processos/CATALOGO.md",
+   "usada_por": "AC-02.2",
+   "dmn_url": "/static/fluxo/DMN-02.2-portoes-de-silencio.dmn",
+   "riscos": []
+  },
+  {
+   "id": "DMN-02.3",
+   "tipo": "gerada",
+   "nome": "Próxima ação do motor",
+   "pergunta": "Próxima ação do motor",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "Extração válida",
+    "Tentativas sem entender",
+    "Intenção",
+    "Imóvel citado existe",
+    "Modalidade",
+    "Modalidade atendida",
+    "Datas no passado",
+    "Falta dado para buscar"
+   ],
+   "saidas": [
+    "Ação e motivo da passagem"
+   ],
+   "linhas": 15,
+   "codigo": [
+    "app/domain/decision.py"
+   ],
+   "processos": [
+    "P-02"
+   ],
+   "fonte": "docs/processos/CATALOGO.md",
+   "usada_por": "AC-02.3",
+   "dmn_url": "/static/fluxo/DMN-02.3-proxima-acao.dmn",
+   "riscos": [
+    "humano"
+   ]
+  },
+  {
+   "id": "DMN-02.5",
+   "tipo": "gerada",
+   "nome": "Escalonamento da passagem sem resposta",
+   "pergunta": "Escalonamento da passagem sem resposta",
+   "status": "em_producao",
+   "hit_policy": "RULE ORDER",
+   "entradas": [
+    "Corretor já avisado",
+    "Minutos desde o último aviso",
+    "Minutos desde o início",
+    "Gestor já alertado",
+    "Hóspede já avisado"
+   ],
+   "saidas": [
+    "Ações do ciclo"
+   ],
+   "linhas": 4,
+   "codigo": [
+    "app/workers/handoffs.py"
+   ],
+   "processos": [
+    "P-02",
+    "P-03"
+   ],
+   "fonte": "docs/processos/CATALOGO.md",
+   "usada_por": "AC-02.5",
+   "dmn_url": "/static/fluxo/DMN-02.5-escalonamento.dmn",
+   "riscos": [
+    "humano",
+    "disponibilidade"
+   ]
+  },
+  {
+   "id": "DMN-04.1",
+   "tipo": "gerada",
+   "nome": "O que fazer com cada contato na limpeza",
+   "pergunta": "O que fazer com cada contato na limpeza",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "Já anonimizado",
+    "Mais de RETENTION_DAYS sem atividade",
+    "Passagem aberta ou assumida",
+    "Pedido de PARAR"
+   ],
+   "saidas": [
+    "O que fazer com o contato"
+   ],
+   "linhas": 5,
+   "codigo": [
+    "app/workers/retention.py"
+   ],
+   "processos": [
+    "P-04"
+   ],
+   "fonte": "docs/processos/CATALOGO.md",
+   "usada_por": "AC-04.1",
+   "dmn_url": "/static/fluxo/DMN-04.1-retencao-por-contato.dmn",
+   "riscos": [
+    "dado_pessoal"
+   ]
+  }
+ ],
+ "eventos_livro": [
+  "COMERCIAL_DUVIDA",
+  "COMERCIAL_CONTRA_PROPOSTA",
+  "COMERCIAL_FORA_ESCOPO",
+  "COMERCIAL_COMPRADOR_FINAL",
+  "COMERCIAL_TAKEOVER_HUMANO",
+  "COMERCIAL_PASSAGEM",
+  "COMERCIAL_RETOMADA_AUTO",
+  "COMERCIAL_CHECKOUT_GERADO",
+  "COMERCIAL_PAGAMENTO_CONFIRMADO",
+  "COMERCIAL_CORREIOS_ATUALIZADO",
+  "KIT_FISICO_PEDIDO_CRIADO",
+  "KIT_FISICO_LOTE_GERADO"
+ ],
+ "decisoes": [
+  {
+   "id": "D082",
+   "titulo": "Chat do site (webchat) como canal no mesmo pipeline"
+  },
+  {
+   "id": "D094",
+   "titulo": "Página pública /fluxo com os processos em BPMN explicados"
+  },
+  {
+   "id": "D095",
+   "titulo": "Arquitetura de processos em níveis (0 a 3), com códigos, [+] e regras em DMN"
+  },
+  {
+   "id": "D096",
+   "titulo": "Paleta Farol: navy de estrutura, terracota de marca e estados bem separados"
+  },
+  {
+   "id": "D097",
+   "titulo": "Arquivar imobiliária e filtro \"Ativas\" na tela Saúde"
+  },
+  {
+   "id": "D101",
+   "titulo": "Imagem no chat com LGPD (sem EXIF, retenção, acesso autenticado) e endereço privado do imóvel"
+  },
+  {
+   "id": "D106",
+   "titulo": "Test-drive por link para imobiliária real (substitui o kit D045)"
+  },
+  {
+   "id": "D115",
+   "titulo": "Desconto e \"fecha por R$ X\" vão ao corretor, qualquer que seja a leitura da IA"
+  },
+  {
+   "id": "D116",
+   "titulo": "Limite de imóveis da planilha por IMPORTER_MAX_PROPERTIES (padrão 3.000)"
+  },
+  {
+   "id": "D117",
+   "titulo": "Test-drive também para imobiliária em implantação com planilha aprovada"
+  },
+  {
+   "id": "D118",
+   "titulo": "Importador de feed XML VRSync / CanalPro pela rota única da planilha"
+  },
+  {
+   "id": "D119",
+   "titulo": "Demo comercial em um comando (provision-demo) e resumo executivo do test-drive"
+  },
+  {
+   "id": "D120",
+   "titulo": "Dossiê LGPD & Governança por imobiliária, derivado do estado real"
+  },
+  {
+   "id": "D121",
+   "titulo": "Governança Fase 1, Etapa 1: máscara única de ator, verificador da corrente fora do banco, restauração isolada e fronteira do domínio"
+  },
+  {
+   "id": "D123",
+   "titulo": "Livro de decisões (decision_ledger): uma linha por turno, depois do commit, fail-open"
+  },
+  {
+   "id": "D124",
+   "titulo": "Consumo no Cockpit: só do livro de decisões, real separado de test-drive, limiares com amostra mínima"
+  },
+  {
+   "id": "D126",
+   "titulo": "Validador lê a frase como o cliente a vê: sem invisíveis, sem sósias, links normalizados"
+  },
+  {
+   "id": "D127",
+   "titulo": "Atividade do Atendimento: régua nacional fixa, lida só do livro de decisões"
+  },
+  {
+   "id": "D128",
+   "titulo": "Camada de negócio dos processos (P-xx, L0/L1/L2) sobre os modelos AC-xx, com trava no CI"
+  },
+  {
+   "id": "D129",
+   "titulo": "Ciclo 2: Tela-Ponte /i/{slug}/{ref}, kit de divulgação e captura de lance sem negociar"
+  },
+  {
+   "id": "D130",
+   "titulo": "Ciclo 3: Assistente Certo Comercial no Tenant Zero (P-10B), fechamento pelo chat e Takeover"
+  },
+  {
+   "id": "D131",
+   "titulo": "Ciclo 4: Kit Físico em lote (P-05 evoluído), cota por plano, PDF vetorial e pareamento"
+  },
+  {
+   "id": "D132",
+   "titulo": "Fechamento do Ciclo 3: gitleaks pós-squash, contração \"pelo\" e narrativa de balcão"
+  },
+  {
+   "id": "D133",
+   "titulo": "Símbolo A-Z e vitrine na paleta Farol"
+  }
+ ],
+ "infra": {
+  "servicos": [
+   {
+    "nome": "caddy",
+    "papel": "Proxy local com TLS (portas 80/443); em produção a borda é o btv-nginx-prod."
+   },
+   {
+    "nome": "app",
+    "papel": "FastAPI: webhooks, painel, operador, API do app; /health consulta Postgres e Redis."
+   },
+   {
+    "nome": "worker",
+    "papel": "Fila e pipeline de resposta; parada limpa devolve o turno à fila."
+   },
+   {
+    "nome": "scheduler",
+    "papel": "Escalonamento a cada 60 s, limpeza diária, relatórios e sincronizações."
+   },
+   {
+    "nome": "migrate",
+    "papel": "Só sob demanda (make migrate): aplica as migrações Alembic."
+   },
+   {
+    "nome": "postgres",
+    "papel": "PostgreSQL 16 com RLS (FORCE) em toda tabela de negócio."
+   },
+   {
+    "nome": "redis",
+    "papel": "Redis 7: fila, debounce e limites por IP."
+   },
+   {
+    "nome": "backup",
+    "papel": "Backup cifrado; cópia externa S3 opcional (vazio = só local, com alerta)."
+   }
+  ],
+  "rede_externa": "btv-prod-net",
+  "migracoes": {
+   "head": "0032",
+   "total": 32,
+   "ultimas": [
+    "20261218_0028_decision_ledger.py",
+    "20261220_0029_divulgacao_do_imovel.py",
+    "20261221_0030_fila_de_propostas.py",
+    "20261222_0031_tenant_zero_comercial.py",
+    "20261223_0032_kit_fisico.py"
+   ],
+   "com_force_rls": 17
+  }
+ },
+ "comercial": {
+  "versao": "2026-12-22.2",
+  "em_habilitacao": [
+   "kit_fisico_politica",
+   "placa_e_divulgacao",
+   "ficha_a4",
+   "kit_fisico"
+  ],
+  "pendencias_humanas": [
+   "sem valor_entrada_mensal, a pergunta de preço vira passagem imediata ao responsável (nunca um valor inventado). Ex.: valor_entrada_mensal: 19900"
+  ],
+  "planos_tabela_vazia": true,
+  "valor_entrada_definido": false
+ },
+ "mining": [
+  "O livro não liga turnos da mesma conversa (correlation_id por turno).",
+  "Atividades humanas (assumir, devolver, desfecho) estão na trilha e na passagem, não no livro: não há uma visão única de eventos.",
+  "Sem actor_type explícito (sistema × humano) num mesmo lugar.",
+  "Sem canal nem origem no livro (WhatsApp, Telegram, chat do site; ?src= do Ciclo 2).",
+  "Vocabulário de activity sem versão própria: renomear uma Action quebra séries históricas."
+ ],
+ "maturidade": [
+  [
+   "1",
+   "Catálogo vivo de processos + teste no CI (`tests/unit/test_processos_bpm.py`)",
+   "feito (D128)"
+  ],
+  [
+   "2",
+   "Cada ficha L1 ligada ao KPI do painel que a mede",
+   "em curso: tabela acima"
+  ],
+  [
+   "3",
+   "Dois *digital workers* internos no scheduler: follow-up pós-test-drive e relatório mensal do dono",
+   "backlog"
+  ],
+  [
+   "4",
+   "Process mining com volume real, depois das lacunas fechadas",
+   "backlog"
+  ]
+ ],
+ "dependencias": {
+  "arestas": [
+   {
+    "de": "P-01",
+    "para": "P-02",
+    "rotulo": "",
+    "estilo": "cheia",
+    "fonte": "docs/processos/L0-CADEIA-DE-VALOR-CEO.md"
+   },
+   {
+    "de": "P-02",
+    "para": "P-03",
+    "rotulo": "",
+    "estilo": "cheia",
+    "fonte": "docs/processos/L0-CADEIA-DE-VALOR-CEO.md"
+   },
+   {
+    "de": "P-03",
+    "para": "P-13",
+    "rotulo": "dados do plantão",
+    "estilo": "cheia",
+    "fonte": "docs/processos/L0-CADEIA-DE-VALOR-CEO.md"
+   },
+   {
+    "de": "P-04",
+    "para": "P-23",
+    "rotulo": "",
+    "estilo": "pontilhada",
+    "fonte": "docs/processos/L0-CADEIA-DE-VALOR-CEO.md"
+   },
+   {
+    "de": "P-05",
+    "para": "P-02",
+    "rotulo": "",
+    "estilo": "pontilhada",
+    "fonte": "docs/processos/L0-CADEIA-DE-VALOR-CEO.md"
+   },
+   {
+    "de": "P-06",
+    "para": "P-02",
+    "rotulo": "",
+    "estilo": "pontilhada",
+    "fonte": "docs/processos/L0-CADEIA-DE-VALOR-CEO.md"
+   },
+   {
+    "de": "P-07",
+    "para": "P-01",
+    "rotulo": "",
+    "estilo": "pontilhada",
+    "fonte": "docs/processos/L0-CADEIA-DE-VALOR-CEO.md"
+   },
+   {
+    "de": "P-08",
+    "para": "P-02",
+    "rotulo": "",
+    "estilo": "pontilhada",
+    "fonte": "docs/processos/L0-CADEIA-DE-VALOR-CEO.md"
+   },
+   {
+    "de": "P-10",
+    "para": "P-11",
+    "rotulo": "",
+    "estilo": "cheia",
+    "fonte": "docs/processos/L0-CADEIA-DE-VALOR-CEO.md"
+   },
+   {
+    "de": "P-11",
+    "para": "P-12",
+    "rotulo": "",
+    "estilo": "cheia",
+    "fonte": "docs/processos/L0-CADEIA-DE-VALOR-CEO.md"
+   },
+   {
+    "de": "P-12",
+    "para": "P-13",
+    "rotulo": "",
+    "estilo": "cheia",
+    "fonte": "docs/processos/L0-CADEIA-DE-VALOR-CEO.md"
+   }
+  ],
+  "fora_do_l0": [
+   "P-10B"
+  ]
+ },
+ "contagens": {
+  "processos": 17,
+  "processos_negocio": 13,
+  "processos_infra": 4,
+  "dmn_negocio": 6,
+  "dmn_comercial": 8,
+  "dmn_geradas": 4,
+  "ac_total": 16,
+  "ac_com_modelo": 14,
+  "fluxo_svgs": 14,
+  "migracao_head": "0032",
+  "servicos": 8,
+  "decisoes": 24
+ },
+ "alertas": [
+  {
+   "tipo": "fluxo",
+   "titulo": "Processos sem diagrama .bpmn em /fluxo",
+   "detalhe": "P-01, P-05, P-06, P-07, P-10, P-10B, P-11, P-12, P-13, P-20, P-21, P-22",
+   "acao": "Modelar no gerador docs/processos/fonte/ (ciclo próprio, D128).",
+   "fonte": "docs/processos/CATALOGO.md"
+  },
+  {
+   "tipo": "fonte",
+   "titulo": "Processos fora do diagrama Mermaid do L0",
+   "detalhe": "P-10B",
+   "acao": "Acrescentar o nó e as setas no L0-CADEIA-DE-VALOR-CEO.md.",
+   "fonte": "docs/processos/L0-CADEIA-DE-VALOR-CEO.md"
+  },
+  {
+   "tipo": "regras",
+   "titulo": "DMN-C01..C08 sem tabela L2 dedicada",
+   "detalhe": "8 regras só no código (app/domain/comercial/regras_dmn.py) e na ficha P-10B.",
+   "acao": "Criar tabelas L2 DMN-C0x ou registrar a escolha em DECISIONS.",
+   "fonte": "app/domain/comercial/regras_dmn.py"
+  },
+  {
+   "tipo": "regras",
+   "titulo": "DMN-06 em backlog",
+   "detalhe": "Saúde da ficha no Raio-X da carteira (P-07)",
+   "acao": "Limiares a definir quando sair do backlog.",
+   "fonte": "docs/processos/L2/DMN-06-saude-ficha-raio-x.md"
+  },
+  {
+   "tipo": "implantacao",
+   "titulo": "Itens do catálogo comercial em habilitação",
+   "detalhe": "kit_fisico_politica, placa_e_divulgacao, ficha_a4, kit_fisico",
+   "acao": "O assistente comercial diz que ainda não está ativo para todos.",
+   "fonte": "app/domain/comercial/catalogo_comercial.yaml"
+  },
+  {
+   "tipo": "externo",
+   "titulo": "Pendência humana no catálogo comercial",
+   "detalhe": "sem valor_entrada_mensal, a pergunta de preço vira passagem imediata ao responsável (nunca um valor inventado). Ex.: valor_entrada_mensal: 19900",
+   "acao": "Decisão do CEO fora do repositório.",
+   "fonte": "app/domain/comercial/catalogo_comercial.yaml"
+  },
+  {
+   "tipo": "backlog",
+   "titulo": "P-04 · item futuro na ficha",
+   "detalhe": "[Alvo futuro] Portabilidade (exportar o catálogo e a trilha da imobiliária ao encerrar): não há rota de exportação dedicada hoje; o dossiê JSON cobre a governança, não os dados.",
+   "acao": "Marcado como futuro na ficha L1 (fora da trava do CI).",
+   "fonte": "docs/processos/L1/P-04-governanca-auditoria-dossie-lgpd.md"
+  },
+  {
+   "tipo": "backlog",
+   "titulo": "P-07 · item futuro na ficha",
+   "detalhe": "[Backlog] Tela, regra e testes.",
+   "acao": "Marcado como futuro na ficha L1 (fora da trava do CI).",
+   "fonte": "docs/processos/L1/P-07-raio-x-carteira.md"
+  },
+  {
+   "tipo": "backlog",
+   "titulo": "P-08 · item futuro na ficha",
+   "detalhe": "[Congelado] Vitrine regional opt-in: sem SPEC, sem código.",
+   "acao": "Marcado como futuro na ficha L1 (fora da trava do CI).",
+   "fonte": "docs/processos/L1/P-08-extensao-multicanal.md"
+  },
+  {
+   "tipo": "mining",
+   "titulo": "Process mining · lacuna 1",
+   "detalhe": "O livro não liga turnos da mesma conversa (correlation_id por turno).",
+   "acao": "Fechar com mudança de schema (ver seção (c)).",
+   "fonte": "docs/processos/PROCESS-MINING-READINESS.md"
+  },
+  {
+   "tipo": "mining",
+   "titulo": "Process mining · lacuna 2",
+   "detalhe": "Atividades humanas (assumir, devolver, desfecho) estão na trilha e na passagem, não no livro: não há uma visão única de eventos.",
+   "acao": "Fechar com mudança de schema (ver seção (c)).",
+   "fonte": "docs/processos/PROCESS-MINING-READINESS.md"
+  },
+  {
+   "tipo": "mining",
+   "titulo": "Process mining · lacuna 3",
+   "detalhe": "Sem actor_type explícito (sistema × humano) num mesmo lugar.",
+   "acao": "Fechar com mudança de schema (ver seção (c)).",
+   "fonte": "docs/processos/PROCESS-MINING-READINESS.md"
+  },
+  {
+   "tipo": "mining",
+   "titulo": "Process mining · lacuna 4",
+   "detalhe": "Sem canal nem origem no livro (WhatsApp, Telegram, chat do site; ?src= do Ciclo 2).",
+   "acao": "Fechar com mudança de schema (ver seção (c)).",
+   "fonte": "docs/processos/PROCESS-MINING-READINESS.md"
+  },
+  {
+   "tipo": "mining",
+   "titulo": "Process mining · lacuna 5",
+   "detalhe": "Vocabulário de activity sem versão própria: renomear uma Action quebra séries históricas.",
+   "acao": "Fechar com mudança de schema (ver seção (c)).",
+   "fonte": "docs/processos/PROCESS-MINING-READINESS.md"
+  },
+  {
+   "tipo": "implantacao",
+   "titulo": "Ficha Oficial A4 em implantação sem especificação",
+   "detalhe": "docs/especificacoes não existe.",
+   "acao": "Criar docs/especificacoes/ com a especificação da ficha antes de ativá-la.",
+   "fonte": "app/domain/comercial/catalogo_comercial.yaml"
+  },
+  {
+   "tipo": "fonte",
+   "titulo": "Ambiente da VPS (ENV) não declarado",
+   "detalhe": "O material-fonte não diz se a VPS roda com ENV=staging ou production; o .env.example aceita development | test | staging | production.",
+   "acao": "Registrar o ENV de cada instância no runbook de implantação.",
+   "fonte": "—"
+  },
+  {
+   "tipo": "fonte",
+   "titulo": "/fluxo parado no PR #42",
+   "detalhe": "O último commit em app/web/static/fluxo é o do PR #42 (1e97f83, D093–D095); os ciclos D129–D131 não têm desenho .bpmn.",
+   "acao": "Ciclo de modelagem pós-deploy no gerador docs/processos/fonte/.",
+   "fonte": "—"
+  }
+ ],
+ "cobertura": [
+  {
+   "id": "P-01",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": false,
+   "fluxo": false
+  },
+  {
+   "id": "P-02",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": true,
+   "fluxo": true
+  },
+  {
+   "id": "P-03",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": true,
+   "fluxo": true
+  },
+  {
+   "id": "P-04",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": true,
+   "fluxo": true
+  },
+  {
+   "id": "P-05",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": false,
+   "fluxo": false
+  },
+  {
+   "id": "P-06",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": false,
+   "fluxo": false
+  },
+  {
+   "id": "P-07",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": false,
+   "fluxo": false
+  },
+  {
+   "id": "P-08",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": true,
+   "fluxo": true
+  },
+  {
+   "id": "P-10",
+   "codigo": false,
+   "markdown": true,
+   "bpmn": false,
+   "fluxo": false
+  },
+  {
+   "id": "P-10B",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": false,
+   "fluxo": false
+  },
+  {
+   "id": "P-11",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": false,
+   "fluxo": false
+  },
+  {
+   "id": "P-12",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": false,
+   "fluxo": false
+  },
+  {
+   "id": "P-13",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": false,
+   "fluxo": false
+  },
+  {
+   "id": "P-20",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": false,
+   "fluxo": false
+  },
+  {
+   "id": "P-21",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": false,
+   "fluxo": false
+  },
+  {
+   "id": "P-22",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": false,
+   "fluxo": false
+  },
+  {
+   "id": "P-23",
+   "codigo": true,
+   "markdown": true,
+   "bpmn": true,
+   "fluxo": true
+  }
+ ],
+ "roteiro": {
+  "decisoes_chave": [
+   "D094",
+   "D095",
+   "D096",
+   "D097",
+   "D101",
+   "D123",
+   "D124",
+   "D126",
+   "D127",
+   "D128",
+   "D129",
+   "D130",
+   "D131",
+   "D132",
+   "D133"
+  ],
+  "servicos": {
+   "caddy": "Proxy local com TLS (portas 80/443); em produção a borda é o btv-nginx-prod.",
+   "app": "FastAPI: webhooks, painel, operador, API do app; /health consulta Postgres e Redis.",
+   "worker": "Fila e pipeline de resposta; parada limpa devolve o turno à fila.",
+   "scheduler": "Escalonamento a cada 60 s, limpeza diária, relatórios e sincronizações.",
+   "migrate": "Só sob demanda (make migrate): aplica as migrações Alembic.",
+   "postgres": "PostgreSQL 16 com RLS (FORCE) em toda tabela de negócio.",
+   "redis": "Redis 7: fila, debounce e limites por IP.",
+   "backup": "Backup cifrado; cópia externa S3 opcional (vazio = só local, com alerta)."
+  },
+  "niveis": [
+   {
+    "nivel": 1,
+    "titulo": "Macro · CEO",
+    "blocos": [
+     {
+      "titulo": "Cadeia de valor L0",
+      "resumo": "Da placa na rua ao fechamento pelo corretor: ecossistema → comercial → produção do serviço → estratégico, com assinatura mensal fixa por plano (C51, D132) e trilha auditável.",
+      "refs": [
+       "P-10",
+       "P-05",
+       "P-02",
+       "P-03",
+       "P-13",
+       "D132"
+      ],
+      "fontes": [
+       "docs/processos/L0-CADEIA-DE-VALOR-CEO.md"
+      ]
+     }
+    ]
+   },
+   {
+    "nivel": 2,
+    "titulo": "Estratégia",
+    "blocos": [
+     {
+      "titulo": "Negócio & Comercial",
+      "resumo": "P-01..P-08 (produção do serviço) e P-10..P-13 com o P-10B: o que a imobiliária e o interessado vivem.",
+      "refs": [
+       "P-01",
+       "P-02",
+       "P-05",
+       "P-06",
+       "P-10B",
+       "P-12"
+      ],
+      "fontes": [
+       "docs/processos/MAPA-PROCESSOS-BPMN-DMN.md"
+      ]
+     },
+     {
+      "titulo": "Infraestrutura, Engenharia & Conformidade",
+      "resumo": "P-20..P-23, modelos AC-xx, uma VPS com Docker atrás do btv-nginx-prod, FORCE RLS e LGPD (D097, D101).",
+      "refs": [
+       "P-20",
+       "P-21",
+       "P-22",
+       "P-23",
+       "AC-04",
+       "D097",
+       "D101"
+      ],
+      "fontes": [
+       "deploy/docker-compose.yml",
+       "docs/processos/ECOSSISTEMA-E-JORNADAS.md"
+      ]
+     }
+    ]
+   },
+   {
+    "nivel": 3,
+    "titulo": "Tática · Instância",
+    "blocos": [
+     {
+      "titulo": "Gatilhos e entradas",
+      "resumo": "QR/link /i/{slug}/{ref} ou adesivo /a/{slug}/{código}, webhook da Meta Cloud API e ações no painel.",
+      "refs": [
+       "P-05",
+       "P-02",
+       "AC-02.1"
+      ],
+      "fontes": [
+       "app/web/routes_share.py",
+       "app/web/routes_adesivo.py",
+       "app/api/webhook.py"
+      ]
+     },
+     {
+      "titulo": "Execução e gateways",
+      "resumo": "DMN-01..06 e DMN-C01..C08 decidem; Takeover pausa o bot (muted_until, 24 h no comercial); cobrança só por link oficial com webhook assinado.",
+      "refs": [
+       "DMN-02",
+       "DMN-04",
+       "DMN-C06",
+       "DMN-C08",
+       "P-10B"
+      ],
+      "fontes": [
+       "app/domain/comercial/regras_dmn.py",
+       "app/api/cobranca_webhook.py",
+       "app/workers/comercial.py"
+      ]
+     },
+     {
+      "titulo": "Evidências e saídas",
+      "resumo": "audit_log encadeado, decision_ledger sem dado pessoal, fila de propostas, expedição Correios e retenção/arquivamento (D097).",
+      "refs": [
+       "P-04",
+       "P-03",
+       "D123",
+       "D097"
+      ],
+      "fontes": [
+       "app/core/audit.py",
+       "app/domain/decision_ledger.py",
+       "app/workers/expedicao.py"
+      ]
+     }
+    ]
+   },
+   {
+    "nivel": 4,
+    "titulo": "Rastreabilidade & Governança",
+    "blocos": [
+     {
+      "titulo": "Evolução por ciclos",
+      "resumo": "AC-xx e /fluxo (D094/D095) → camada P-xx (D128) → Ciclos 2, 3 e 4 (D129–D131) → fechamento (D132) → marca A-Z (D133).",
+      "refs": [
+       "D095",
+       "D128",
+       "D129",
+       "D130",
+       "D131",
+       "D132",
+       "D133"
+      ],
+      "fontes": [
+       "docs/DECISIONS.md"
+      ]
+     },
+     {
+      "titulo": "Cobertura e alertas",
+      "resumo": "Matriz processo × código × Markdown × .bpmn × /fluxo, calculada a cada geração do Atlas.",
+      "refs": [
+       "D128"
+      ],
+      "fontes": [
+       "tests/unit/test_processos_bpm.py"
+      ]
+     },
+     {
+      "titulo": "Segurança e LGPD",
+      "resumo": "FORCE RLS por tenant, endereço privado (D101), arquivamento (D097), paleta e contraste (D096), livro sem dado pessoal (D123).",
+      "refs": [
+       "D096",
+       "D097",
+       "D101",
+       "D123",
+       "P-04",
+       "P-23"
+      ],
+      "fontes": [
+       "docs/seguranca.md"
+      ]
+     },
+     {
+      "titulo": "Dependências externas",
+      "resumo": "Preços por plano (decisão do CEO), provedor de cobrança, Meta Cloud API e gráfica/Correios.",
+      "refs": [
+       "P-20",
+       "P-10B",
+       "P-05"
+      ],
+      "fontes": [
+       "app/domain/comercial/catalogo_comercial.yaml",
+       "docs/runbooks/ATIVACAO-NUMERO-META-CLOUD-API.md",
+       "app/adapters/cobranca.py"
+      ]
+     }
+    ]
+   },
+   {
+    "nivel": 5,
+    "titulo": "Operacional · dia a dia",
+    "blocos": [
+     {
+      "titulo": "P-02 · Atendimento 24h + Lance",
+      "resumo": "Acompanhe passagens e propostas pendentes × retornadas.",
+      "refs": [
+       "P-02",
+       "DMN-02"
+      ],
+      "fontes": [
+       "app/web/routes_proposals.py"
+      ]
+     },
+     {
+      "titulo": "P-05/P-06 · Tela-Ponte + Kit Físico + Correios",
+      "resumo": "Origens ?src=, cotas do Kit e envelopes na fila de expedição.",
+      "refs": [
+       "P-05",
+       "P-06",
+       "DMN-04",
+       "DMN-05"
+      ],
+      "fontes": [
+       "app/web/routes_expedicao.py",
+       "app/web/routes_kit.py"
+      ]
+     },
+     {
+      "titulo": "P-10B · Tenant Zero + Cobrança",
+      "resumo": "Interessados, Takeovers e pagamentos confirmados (eventos anônimos).",
+      "refs": [
+       "P-10B",
+       "DMN-C02",
+       "DMN-C06"
+      ],
+      "fontes": [
+       "app/web/routes_comercial.py"
+      ]
+     },
+     {
+      "titulo": "DMN + caminhos de exceção",
+      "resumo": "O que nunca pode falhar: valor só por template, recusa sem eco, 404 igual para todos, assinatura inválida = 401.",
+      "refs": [
+       "DMN-02",
+       "DMN-04",
+       "DMN-C06"
+      ],
+      "fontes": [
+       "app/domain/validator.py"
+      ]
+     },
+     {
+      "titulo": "Operação VPS",
+      "resumo": "Backup cifrado, migração até o head e saúde dos containers (/status, Cockpit).",
+      "refs": [
+       "P-21"
+      ],
+      "fontes": [
+       "scripts/test-restore.sh",
+       "deploy/install.sh"
+      ]
+     }
+    ]
+   }
+  ],
+  "evolucao": [
+   {
+    "marco": "PR #42",
+    "ref": "D095",
+    "estado": "operando",
+    "titulo": "AC-xx em BPMN/DMN e a página /fluxo (D093–D095)",
+    "resumo": "Modelos técnicos em níveis 0 a 3; último commit que tocou app/web/static/fluxo (1e97f83).",
+    "fonte": "docs/DECISIONS.md"
+   },
+   {
+    "marco": "D128",
+    "ref": "D128",
+    "estado": "operando",
+    "titulo": "Camada de negócio P-xx (L0/L1/L2) com trava doc ↔ código no CI",
+    "resumo": "Fichas L1 e regras DMN-01..06 conferidas por tests/unit/test_processos_bpm.py.",
+    "fonte": "docs/DECISIONS.md"
+   },
+   {
+    "marco": "D129",
+    "ref": "D129",
+    "estado": "operando",
+    "titulo": "Ciclo 2: Tela-Ponte, kit de divulgação e captura de lance",
+    "resumo": "/i/{slug}/{ref}, DMN-04, DMN-05 e Ficha da Proposta (proposta-v1).",
+    "fonte": "docs/DECISIONS.md"
+   },
+   {
+    "marco": "D130 / D132",
+    "ref": "D130",
+    "estado": "operando",
+    "titulo": "Ciclo 3: Tenant Zero comercial (P-10B), Takeover e fechamento",
+    "resumo": "DMN-C01..C08, checkout por link oficial e webhook assinado; D132 fecha com a narrativa de balcão e a mensalidade fixa.",
+    "fonte": "docs/DECISIONS.md"
+   },
+   {
+    "marco": "D131",
+    "ref": "D131",
+    "estado": "implantacao",
+    "titulo": "Ciclo 4: Kit Físico em lote e expedição Correios",
+    "resumo": "Migração 0032; no catálogo comercial o Kit Físico ainda está em habilitação.",
+    "fonte": "app/domain/comercial/catalogo_comercial.yaml"
+   },
+   {
+    "marco": "D133",
+    "ref": "D133",
+    "estado": "operando",
+    "titulo": "Símbolo A-Z e vitrine na paleta Farol",
+    "resumo": "QR → balão → confere → pessoa: a leitura em Z que este Atlas usa no hero.",
+    "fonte": "docs/DECISIONS.md"
+   }
+  ],
+  "as_is_to_be": [
+   {
+    "tema": "Diagramas",
+    "hoje": "AC-00, AC-02.x e AC-04.x em /fluxo",
+    "depois": "P-02 lance, P-05 Kit Físico, P-10B e DMN-C01..C08 modelados no gerador",
+    "estado": "backlog",
+    "fonte": "docs/processos/CATALOGO.md"
+   },
+   {
+    "tema": "Regras comerciais",
+    "hoje": "DMN-C01..C08 no código e na ficha P-10B",
+    "depois": "Tabelas L2 dedicadas",
+    "estado": "backlog",
+    "fonte": "app/domain/comercial/regras_dmn.py"
+   },
+   {
+    "tema": "Preço no chat",
+    "hoje": "Sem valor de entrada nem tabela por plano: vai ao responsável",
+    "depois": "Valores definidos pelo CEO no catálogo comercial",
+    "estado": "externo",
+    "fonte": "app/domain/comercial/catalogo_comercial.yaml"
+   },
+   {
+    "tema": "Kit Físico e Ficha A4",
+    "hoje": "Em habilitação no catálogo comercial",
+    "depois": "Ativo para todas as imobiliárias",
+    "estado": "implantacao",
+    "fonte": "app/domain/comercial/catalogo_comercial.yaml"
+   },
+   {
+    "tema": "Process mining",
+    "hoje": "Livro por turno, sem case_key nem actor_type",
+    "depois": "View de eventos com case_key HMAC, sem dado pessoal",
+    "estado": "backlog",
+    "fonte": "docs/processos/PROCESS-MINING-READINESS.md"
+   },
+   {
+    "tema": "Raio-X da carteira",
+    "hoje": "Backlog (DMN-06 a definir)",
+    "depois": "Tela, regra e testes",
+    "estado": "backlog",
+    "fonte": "docs/processos/L1/P-07-raio-x-carteira.md"
+   }
+  ],
+  "cenarios": [
+   {
+    "id": "qr-domingo",
+    "titulo": "QR da placa lido domingo às 23h",
+    "processos": [
+     "P-05",
+     "P-02",
+     "P-03"
+    ],
+    "passos": [
+     {
+      "raia": "Interessado",
+      "etapa": "Escaneia o adesivo /a/{slug}/{código}",
+      "regra": "DMN-04",
+      "infra": "routes_adesivo → redirect para /i/{slug}/{ref}?src=placa",
+      "fail_closed": "Código não emitido, slug inexistente ou imobiliária fora de serviço: o mesmo 404 da Tela-Ponte.",
+      "evento": "Contador diário anônimo por origem (?src=placa).",
+      "arquivos": [
+       "app/web/routes_adesivo.py",
+       "app/web/routes_share.py"
+      ],
+      "evento_codigo": ""
+     },
+     {
+      "raia": "Assistente Certo",
+      "etapa": "Tela-Ponte decide o que mostrar",
+      "regra": "DMN-04",
+      "infra": "app/domain/sharing.py (decide_listing), limite 60/min por IP",
+      "fail_closed": "Imóvel retirado → até 3 semelhantes; limite estourado → 429; sem cookie, formulário nem script.",
+      "evento": "Nenhum dado pessoal: só a contagem.",
+      "arquivos": [
+       "app/domain/sharing.py",
+       "app/workers/sharing.py"
+      ],
+      "evento_codigo": ""
+     },
+     {
+      "raia": "Meta Cloud API",
+      "etapa": "WhatsApp abre com a REF e chega o webhook",
+      "regra": "",
+      "infra": "POST /webhooks/whatsapp: confere a assinatura e grava a mensagem 1 vez",
+      "fail_closed": "Assinatura inválida (x-hub-signature-256) → 401 antes de gravar.",
+      "evento": "Mensagem gravada (tenant_id, RLS).",
+      "arquivos": [
+       "app/api/webhook.py",
+       "app/workers/ingest.py"
+      ],
+      "evento_codigo": ""
+     },
+     {
+      "raia": "Assistente Certo",
+      "etapa": "Portões de silêncio",
+      "regra": "DMN-02.2",
+      "infra": "Fila com debounce no Redis; worker processor.py",
+      "fail_closed": "Imobiliária pausada, PARAR, equipe na conversa ou excesso: só grava.",
+      "evento": "Motivo do silêncio na trilha.",
+      "arquivos": [
+       "app/workers/processor.py",
+       "app/workers/queue.py"
+      ],
+      "evento_codigo": ""
+     },
+     {
+      "raia": "Assistente Certo",
+      "etapa": "Motor: IA só extrai a intenção; o código busca e cota",
+      "regra": "DMN-02.3",
+      "infra": "engine.py + render.py (valores só por template)",
+      "fail_closed": "Validador DMN-02 recusa dígito, dinheiro, data ou link; 2 recusas → frases fixas.",
+      "evento": "decision_ledger: 1 linha por turno (intent, rule_applied, validator_outcome).",
+      "arquivos": [
+       "app/workers/engine.py",
+       "app/domain/validator.py",
+       "app/domain/render.py"
+      ],
+      "evento_codigo": ""
+     },
+     {
+      "raia": "Assistente Certo",
+      "etapa": "Domingo 23h = fora do horário comercial",
+      "regra": "DMN-03",
+      "infra": "app/domain/activity.py (is_business_hours, America/Sao_Paulo)",
+      "fail_closed": "Passagem fora do plantão configurado: a contagem do aviso começa na abertura.",
+      "evento": "Atendimento contado como fora do horário em /painel/atividade.",
+      "arquivos": [
+       "app/domain/activity.py",
+       "app/workers/handoffs.py"
+      ],
+      "evento_codigo": ""
+     },
+     {
+      "raia": "Corretor / Imobiliária",
+      "etapa": "Segunda de manhã: assume a passagem",
+      "regra": "DMN-02.5",
+      "infra": "Scheduler a cada 60 s: aviso, rodízio, alerta ao gestor",
+      "fail_closed": "Sem resposta: escalonamento pelos prazos da tabela gerada.",
+      "evento": "audit_log: handoff_notified → handoff_assumed → handoff_outcome.",
+      "arquivos": [
+       "app/workers/handoffs.py",
+       "app/core/audit.py"
+      ],
+      "evento_codigo": ""
+     }
+    ]
+   },
+   {
+    "id": "lance",
+    "titulo": "Comprador envia lance/proposta no WhatsApp",
+    "processos": [
+     "P-02",
+     "P-03"
+    ],
+    "passos": [
+     {
+      "raia": "Interessado",
+      "etapa": "Escreve \"fecho por R$ X\" com o imóvel em foco",
+      "regra": "DMN-02",
+      "infra": "app/domain/proposal.py (detect_offer), sem IA",
+      "fail_closed": "Abaixo de R$ 100 não conta; verbo de orçamento só com imóvel em foco.",
+      "evento": "—",
+      "arquivos": [
+       "app/domain/proposal.py"
+      ],
+      "evento_codigo": ""
+     },
+     {
+      "raia": "Assistente Certo",
+      "etapa": "Responde com o template fixo proposta-v1",
+      "regra": "DMN-03",
+      "infra": "Template dentro/fora do horário (régua DMN-03 + plantão configurado)",
+      "fail_closed": "O valor citado nunca volta ao cliente; a IA não aceita, recusa nem comenta.",
+      "evento": "Evento anônimo proposta_recebida no livro de decisões.",
+      "arquivos": [
+       "app/domain/proposal.py",
+       "app/workers/engine.py"
+      ],
+      "evento_codigo": "proposta_recebida"
+     },
+     {
+      "raia": "Assistente Certo",
+      "etapa": "Abre passagem proposal + Ficha da Proposta",
+      "regra": "DMN-02",
+      "infra": "Tabela proposal (migração 0030, RLS), fila em /painel/propostas",
+      "fail_closed": "Trecho limitado a 280 caracteres; status retornado exige returned_at.",
+      "evento": "Linha em proposal (status pendente).",
+      "arquivos": [
+       "app/models/proposal.py",
+       "migrations/versions/20261221_0030_fila_de_propostas.py"
+      ],
+      "evento_codigo": ""
+     },
+     {
+      "raia": "Corretor / Imobiliária",
+      "etapa": "Corretor retorna e marca \"retornado\"",
+      "regra": "",
+      "infra": "POST /painel/propostas/{id}/retornado",
+      "fail_closed": "Só membro da imobiliária (RLS + CSRF).",
+      "evento": "Pendentes × retornadas em /painel/atividade.",
+      "arquivos": [
+       "app/web/routes_proposals.py",
+       "app/workers/proposals.py"
+      ],
+      "evento_codigo": ""
+     }
+    ]
+   },
+   {
+    "id": "tenant-zero",
+    "titulo": "Dono de imobiliária pergunta preço e tenta pagar (Tenant Zero)",
+    "processos": [
+     "P-10B",
+     "P-20"
+    ],
+    "passos": [
+     {
+      "raia": "Interessado",
+      "etapa": "Pergunta o preço no WhatsApp comercial",
+      "regra": "DMN-C07",
+      "infra": "Tenant com tenant_mode = comercial_saas; classificar() na ordem C07, C08, C06…",
+      "fail_closed": "Comprador final (não é imobiliária) sai sem ficha.",
+      "evento": "COMERCIAL_DUVIDA (anônimo).",
+      "arquivos": [
+       "app/domain/comercial/regras_dmn.py",
+       "app/workers/comercial.py"
+      ],
+      "evento_codigo": "COMERCIAL_DUVIDA"
+     },
+     {
+      "raia": "Assistente Certo",
+      "etapa": "Política de preço (qualificar_primeiro)",
+      "regra": "",
+      "infra": "catalogo_comercial.yaml (politica_preco)",
+      "fail_closed": "Sem valor_entrada_mensal configurado: vira passagem imediata ao responsável, nunca um valor inventado.",
+      "evento": "COMERCIAL_PASSAGEM (anônimo).",
+      "arquivos": [
+       "app/domain/comercial/catalogo_comercial.yaml"
+      ],
+      "evento_codigo": "COMERCIAL_PASSAGEM"
+     },
+     {
+      "raia": "Interessado",
+      "etapa": "\"Dá para pagar no cartão por aqui?\"",
+      "regra": "DMN-C06",
+      "infra": "Tema PAGAMENTO_CARTAO",
+      "fail_closed": "Resposta fixa: pagamento só pelo link oficial enviado na conversa (D132).",
+      "evento": "Categoria no livro, sem o texto.",
+      "arquivos": [
+       "app/domain/comercial/regras_dmn.py"
+      ],
+      "evento_codigo": ""
+     },
+     {
+      "raia": "Provedor de Cobrança",
+      "etapa": "Link oficial de cobrança gerado",
+      "regra": "",
+      "infra": "app/workers/checkout.py + adapter de cobrança",
+      "fail_closed": "Plano sem item em planos_tabela não gera cobrança pelo chat: vai ao responsável.",
+      "evento": "COMERCIAL_CHECKOUT_GERADO.",
+      "arquivos": [
+       "app/workers/checkout.py",
+       "app/adapters/cobranca.py"
+      ],
+      "evento_codigo": "COMERCIAL_CHECKOUT_GERADO"
+     },
+     {
+      "raia": "Provedor de Cobrança",
+      "etapa": "Webhook de pagamento chega",
+      "regra": "",
+      "infra": "POST /webhooks/cobranca (HMAC sha256 em x-cobranca-assinatura)",
+      "fail_closed": "Assinatura inválida ou fora da janela de tempo → 401, nada é aplicado.",
+      "evento": "COMERCIAL_PAGAMENTO_CONFIRMADO.",
+      "arquivos": [
+       "app/api/cobranca_webhook.py"
+      ],
+      "evento_codigo": "COMERCIAL_PAGAMENTO_CONFIRMADO"
+     },
+     {
+      "raia": "Operador / Dono",
+      "etapa": "Ativa o plano pelo CLI ativar-plano",
+      "regra": "",
+      "infra": "Papel de operações (a aplicação não tem GRANT na coluna plano_tier)",
+      "fail_closed": "Test-drive é recusado.",
+      "evento": "KIT_FISICO_PEDIDO_CRIADO quando o plano tem cota.",
+      "arquivos": [
+       "app/cli.py",
+       "app/workers/kit_fisico.py"
+      ],
+      "evento_codigo": "KIT_FISICO_PEDIDO_CRIADO"
+     }
+    ]
+   },
+   {
+    "id": "kit-fisico",
+    "titulo": "Imobiliária solicita Kit Físico e adesivo via Correios",
+    "processos": [
+     "P-05",
+     "P-06"
+    ],
+    "passos": [
+     {
+      "raia": "Corretor / Imobiliária",
+      "etapa": "Escolhe os imóveis em Meu Kit Físico",
+      "regra": "",
+      "infra": "/painel/kit (kit_fisico_orders, FORCE RLS, migração 0032)",
+      "fail_closed": "Débito atômico da cota; não passa da cota_total.",
+      "evento": "—",
+      "arquivos": [
+       "app/web/routes_kit.py",
+       "app/models/kit_fisico.py"
+      ],
+      "evento_codigo": ""
+     },
+     {
+      "raia": "Corretor / Imobiliária",
+      "etapa": "Informa a sede e confirma (trava)",
+      "regra": "",
+      "infra": "POST /painel/kit/{id}/confirmar",
+      "fail_closed": "Confirmado exige destino da sede gravado.",
+      "evento": "audit_log do pedido.",
+      "arquivos": [
+       "app/workers/kit_fisico.py"
+      ],
+      "evento_codigo": ""
+     },
+     {
+      "raia": "Operador / Dono",
+      "etapa": "Baixa o PDF vetorial do lote e o romaneio A4",
+      "regra": "DMN-05",
+      "infra": "Arquivo do lote sem rua, número ou CEP de imóvel (D101)",
+      "fail_closed": "Endereço de imóvel nunca vai ao material impresso.",
+      "evento": "KIT_FISICO_LOTE_GERADO.",
+      "arquivos": [
+       "app/workers/kit_fisico.py"
+      ],
+      "evento_codigo": "KIT_FISICO_LOTE_GERADO"
+     },
+     {
+      "raia": "Gráfica / Correios",
+      "etapa": "Envelope na fila Expedição Correios",
+      "regra": "",
+      "infra": "kit_expedicoes_correios: lote_pronto → postado_correios → entregue",
+      "fail_closed": "Postado exige código de rastreio e modalidade; prazo dos Correios nunca é prometido (DMN-C03).",
+      "evento": "COMERCIAL_CORREIOS_ATUALIZADO.",
+      "arquivos": [
+       "app/web/routes_expedicao.py",
+       "app/workers/expedicao.py"
+      ],
+      "evento_codigo": "COMERCIAL_CORREIOS_ATUALIZADO"
+     },
+     {
+      "raia": "Interessado",
+      "etapa": "Adesivo PREFIXO-NNN pareado leva à Tela-Ponte",
+      "regra": "DMN-04",
+      "infra": "/a/{slug}/{código} → /i/{slug}/{ref}?src=placa",
+      "fail_closed": "Sem par: página mínima com o WhatsApp do atendimento.",
+      "evento": "Contador por origem.",
+      "arquivos": [
+       "app/web/routes_adesivo.py"
+      ],
+      "evento_codigo": ""
+     }
+    ]
+   },
+   {
+    "id": "excecao",
+    "titulo": "Cartão digitado ou adesivo não emitido (caminho de exceção)",
+    "processos": [
+     "P-10B",
+     "P-05"
+    ],
+    "passos": [
+     {
+      "raia": "Interessado",
+      "etapa": "Digita um número de cartão no chat comercial",
+      "regra": "DMN-C06",
+      "infra": "classificar(): conferência 0, antes de qualquer outra regra",
+      "fail_closed": "Recusa fixa sem eco: o número não é repetido, não vai à IA nem ao log.",
+      "evento": "Só a categoria no livro.",
+      "arquivos": [
+       "app/domain/comercial/regras_dmn.py",
+       "app/domain/comercial/fechamento.py"
+      ],
+      "evento_codigo": ""
+     },
+     {
+      "raia": "Interessado",
+      "etapa": "Escaneia um código de adesivo não emitido",
+      "regra": "DMN-04",
+      "infra": "CODIGO = ^[A-Z0-9]{6}-\\d{3}$ e consulta do adesivo sob RLS",
+      "fail_closed": "Mesmo 404 da Tela-Ponte: não revela se o slug ou o código existem.",
+      "evento": "Nada é gravado sobre a pessoa.",
+      "arquivos": [
+       "app/web/routes_adesivo.py"
+      ],
+      "evento_codigo": ""
+     },
+     {
+      "raia": "Assistente Certo",
+      "etapa": "Imóvel citado não está mais no catálogo",
+      "regra": "DMN-04",
+      "infra": "decide_listing: retirado → semelhantes; rascunho/inexistente → 404",
+      "fail_closed": "Nenhum valor fora do catálogo aprovado em uso.",
+      "evento": "Visita de imóvel retirado contada à parte.",
+      "arquivos": [
+       "app/domain/sharing.py"
+      ],
+      "evento_codigo": ""
+     },
+     {
+      "raia": "Operador / Dono",
+      "etapa": "Titular pede exclusão dos dados (LGPD)",
+      "regra": "",
+      "infra": "AC-04.2: exclusão pelo painel; registro da eliminação",
+      "fail_closed": "Contato com passagem aberta não é anonimizado pela limpeza (DMN-04.1).",
+      "evento": "Registro da eliminação, sem o dado apagado.",
+      "arquivos": [
+       "app/workers/subject_rights.py",
+       "app/core/erasure_ledger.py"
+      ],
+      "evento_codigo": ""
+     }
+    ]
+   }
+  ],
+  "glossario": [
+   {
+    "termo": "Pool",
+    "definicao": "Participante de um diagrama BPMN (ex.: Assistente Certo, Imobiliária).",
+    "fonte": "app/web/static/fluxo/AC-02.5-passagem-e-escalonamento.bpmn"
+   },
+   {
+    "termo": "Raia",
+    "definicao": "Faixa dentro do pool com quem executa cada etapa (worker, scheduler, corretor).",
+    "fonte": "docs/processos/CATALOGO.md"
+   },
+   {
+    "termo": "Instância",
+    "definicao": "Uma execução real do processo (uma conversa, um pedido de kit); a definição é o desenho.",
+    "fonte": "docs/processos/PROCESS-MINING-READINESS.md"
+   },
+   {
+    "termo": "Gateway",
+    "definicao": "Losango de decisão; quando a decisão é uma regra, vira tarefa de regra ligada a uma DMN.",
+    "fonte": "docs/processos/CATALOGO.md"
+   },
+   {
+    "termo": "DMN",
+    "definicao": "Tabela de decisão: entradas, saídas e hit policy (FIRST, COLLECT).",
+    "fonte": "docs/processos/L2/DMN-01-elegibilidade-ficha.md"
+   },
+   {
+    "termo": "Takeover",
+    "definicao": "Humano assume a conversa e o bot fica em silêncio até muted_until (24 h no comercial).",
+    "fonte": "app/workers/comercial.py"
+   },
+   {
+    "termo": "Tela-Ponte",
+    "definicao": "Página pública /i/{slug}/{ref} sem formulário que leva ao WhatsApp com a REF.",
+    "fonte": "docs/processos/L1/P-05-plantao-na-placa-tela-ponte.md"
+   },
+   {
+    "termo": "Tenant Zero",
+    "definicao": "Tenant comercial (tenant_mode = comercial_saas) que vende o próprio produto (P-10B).",
+    "fonte": "docs/processos/L1/P-10-a-P-13-comercial-sucesso-cliente.md"
+   },
+   {
+    "termo": "FORCE RLS",
+    "definicao": "Row Level Security forçada: nem o dono da tabela escapa do filtro por tenant.",
+    "fonte": "migrations/versions/20261223_0032_kit_fisico.py"
+   },
+   {
+    "termo": "D096",
+    "definicao": "Paleta Farol: navy de estrutura, terracota de marca, estados separados.",
+    "fonte": "docs/DECISIONS.md"
+   },
+   {
+    "termo": "D097",
+    "definicao": "Arquivar imobiliária: fora de serviço, webhooks só gravam, dados intactos.",
+    "fonte": "docs/DECISIONS.md"
+   },
+   {
+    "termo": "D101",
+    "definicao": "Imagem sem EXIF e endereço do imóvel só para a equipe.",
+    "fonte": "docs/DECISIONS.md"
+   },
+   {
+    "termo": "Webhook assinado",
+    "definicao": "Aviso externo aceito só com assinatura HMAC válida e dentro da janela de tempo.",
+    "fonte": "app/api/cobranca_webhook.py"
+   },
+   {
+    "termo": "Livro de decisões",
+    "definicao": "decision_ledger: uma linha por turno, só categorias, sem texto nem contato (D123).",
+    "fonte": "app/domain/decision_ledger.py"
+   },
+   {
+    "termo": "Fail-closed",
+    "definicao": "Na dúvida, bloqueia: valor fora do template, endereço no kit, assinatura inválida.",
+    "fonte": "docs/processos/L1/P-06-kit-divulgacao-um-clique.md"
+   },
+   {
+    "termo": "Boundary event",
+    "definicao": "Evento preso à borda de uma tarefa (ex.: timer de prazo) que desvia o fluxo.",
+    "fonte": "app/web/static/fluxo/AC-02.8-conversa-parada.bpmn"
+   }
+  ],
+  "ceo": {
+   "rotina": [
+    {
+     "frequencia": "Semanal",
+     "acao": "Abrir o Cockpit (/operador/saude): semáforo, corrente da trilha e consumo.",
+     "ref": "P-13"
+    },
+    {
+     "frequencia": "Semanal",
+     "acao": "Conferir o Pulso deste Atlas: Takeovers ativos, propostas pendentes e envelopes parados.",
+     "ref": "P-03"
+    },
+    {
+     "frequencia": "Semanal",
+     "acao": "Revisar interessados do Tenant Zero e passagens comerciais.",
+     "ref": "P-10B"
+    },
+    {
+     "frequencia": "Mensal",
+     "acao": "Fechar margem e custo de IA por imobiliária (livro de decisões).",
+     "ref": "P-20"
+    },
+    {
+     "frequencia": "Mensal",
+     "acao": "Rodar a restauração isolada do backup e conferir RPO/RTO.",
+     "ref": "P-21"
+    },
+    {
+     "frequencia": "Mensal",
+     "acao": "Revisar os alertas de consistência e decidir o próximo ciclo.",
+     "ref": "D128"
+    }
+   ],
+   "perguntas": [
+    {
+     "pergunta": "Quem decide preço, data e disponibilidade?",
+     "resposta": "Só o banco e o código. A IA extrai intenção e escreve frases sem números (DMN-02)."
+    },
+    {
+     "pergunta": "O que acontece com um lance no WhatsApp?",
+     "resposta": "Vira Ficha da Proposta com template fixo; o valor nunca volta ao cliente e o corretor retorna (P-02)."
+    },
+    {
+     "pergunta": "Como o dinheiro entra?",
+     "resposta": "Mensalidade fixa por plano, cobrada só por link oficial com webhook assinado (P-10B, D132)."
+    },
+    {
+     "pergunta": "Onde está o risco de LGPD?",
+     "resposta": "Endereço e contato: endereço só para a equipe (D101), livro sem dado pessoal (D123), retenção diária (DMN-04.1)."
+    },
+    {
+     "pergunta": "O que ainda depende de mim?",
+     "resposta": "Preços por plano no catálogo comercial, provedor de cobrança, número na Meta e gráfica (ver Alertas)."
+    }
+   ],
+   "quiz": [
+    {
+     "pergunta": "Qual regra decide se o QR da placa mostra o imóvel, semelhantes ou 404?",
+     "opcoes": [
+      "DMN-01",
+      "DMN-04",
+      "DMN-C05"
+     ],
+     "correta": 1,
+     "explicacao": "DMN-04 (decide_listing) roteia o link da placa."
+    },
+    {
+     "pergunta": "Um número de cartão no chat comercial é…",
+     "opcoes": [
+      "repetido para confirmar",
+      "recusado sem eco (DMN-C06)",
+      "enviado ao provedor"
+     ],
+     "correta": 1,
+     "explicacao": "C06 é a primeira conferência e não repete o número."
+    },
+    {
+     "pergunta": "Quanto dura o Takeover comercial pedido pelo interessado?",
+     "opcoes": [
+      "30 min",
+      "24 h",
+      "7 dias"
+     ],
+     "correta": 1,
+     "explicacao": "PAUSA = 24 h em app/workers/comercial.py."
+    },
+    {
+     "pergunta": "O que o decision_ledger guarda?",
+     "opcoes": [
+      "o texto da conversa",
+      "só categorias por turno",
+      "nome e telefone"
+     ],
+     "correta": 1,
+     "explicacao": "D123: uma linha por turno, só categorias."
+    },
+    {
+     "pergunta": "Webhook de cobrança com assinatura inválida recebe…",
+     "opcoes": [
+      "200 e ignora",
+      "401",
+      "redirect"
+     ],
+     "correta": 1,
+     "explicacao": "cobranca_webhook responde 401 antes de aplicar."
+    }
+   ],
+   "cartoes": [
+    {
+     "titulo": "Leitura em Z",
+     "texto": "QR/placa → triagem 24h → regra DMN → corretor fecha."
+    },
+    {
+     "titulo": "Fatos",
+     "texto": "Banco e código decidem; IA só conversa."
+    },
+    {
+     "titulo": "Dinheiro",
+     "texto": "Mensalidade fixa; cobrança só por link oficial."
+    },
+    {
+     "titulo": "Exceção",
+     "texto": "Na dúvida, fail-closed: 404 igual, recusa sem eco, 401."
+    }
+   ]
+  },
+  "verificar_existencia": [
+   {
+    "caminho": "docs/especificacoes",
+    "titulo": "Ficha Oficial A4 em implantação sem especificação",
+    "acao": "Criar docs/especificacoes/ com a especificação da ficha antes de ativá-la.",
+    "fonte": "app/domain/comercial/catalogo_comercial.yaml"
+   }
+  ],
+  "lacunas_do_pedido": [
+   {
+    "titulo": "Ambiente da VPS (ENV) não declarado",
+    "detalhe": "O material-fonte não diz se a VPS roda com ENV=staging ou production; o .env.example aceita development | test | staging | production.",
+    "acao": "Registrar o ENV de cada instância no runbook de implantação."
+   },
+   {
+    "titulo": "/fluxo parado no PR #42",
+    "detalhe": "O último commit em app/web/static/fluxo é o do PR #42 (1e97f83, D093–D095); os ciclos D129–D131 não têm desenho .bpmn.",
+    "acao": "Ciclo de modelagem pós-deploy no gerador docs/processos/fonte/."
+   }
+  ]
+ }
+}

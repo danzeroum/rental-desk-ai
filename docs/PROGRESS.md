@@ -43,9 +43,26 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Ciclo 4 · Kit Físico em lote, cota por plano, PDF vetorial e pareamento (D131) | ✅ concluído (deploy da migração 0032 e ativação do plano pela operação) | danzeroum/rental-desk-ai#81 | entra na próxima versão |
 | Fechamento do Ciclo 3 · gitleaks pós-squash, contração "pelo" e narrativa de balcão (D132) | ✅ concluído (sem migração) | PR próprio | entra na próxima versão |
 | Símbolo A-Z e vitrine na paleta Farol (D133) | ✅ concluído (sem migração; publicar a vitrine com os ativos `-v3`) | PR próprio | entra na próxima versão |
+| Atlas BPM do operador em `/operador/bpm` (D134) | ✅ concluído (sem migração; 17 lacunas reais listadas no próprio Atlas) | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Atlas BPM do operador (D134) — 20/12/2026
+
+- **Rota restrita:** `/operador/bpm` com Pulso (`pulso.json`) e exportações JSON, Markdown e HTML
+  autocontido; anônimo → `/login`, gestor de imobiliária → 403; link só no menu do operador.
+- **Inventário gerado** por `make atlas` a partir das fichas L0/L1/L2, `CATALOGO.md`, `/fluxo`,
+  enums de regras, compose, migrações e catálogo comercial: 17 processos (13 de negócio, 4 de
+  infra), 6 DMN de negócio, 8 DMN-C, 4 regras geradas, 16 blocos AC (14 com `.bpmn`), head 0032.
+- **Página:** 10 seções (visão L0, evolução, negócio × infra com grafo, simulador de 5 cenários,
+  Pulso agregado, catálogo com mini-diagramas, central de regras, alertas e cobertura, glossário,
+  guia do CEO com quiz), lentes CEO/Infra/DPO, trilhas, tema claro/escuro, atalhos e impressão.
+- **Lacunas reais (calculadas):** 12 processos sem `.bpmn` em `/fluxo`; P-10B fora do Mermaid do
+  L0; DMN-C01..C08 sem tabela L2; DMN-06 em backlog; 4 itens do catálogo comercial em
+  habilitação; valor de entrada mensal pendente; itens futuros de P-04/P-07/P-08; 5 lacunas de
+  process mining; `docs/especificacoes` (Ficha A4) inexistente; ENV da VPS não declarado;
+  `/fluxo` parado no PR #42.
 
 ## Símbolo A-Z e vitrine na paleta Farol (D133) — 20/12/2026
 

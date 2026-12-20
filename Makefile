@@ -84,7 +84,7 @@ test-restore: ## Restauração isolada (D121): Postgres descartável, alembic, t
 	FILE="$(or $(FILE),latest)" bash scripts/test-restore.sh
 
 # --- Desenvolvimento ----------------------------------------------------------
-.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa golden golden-live shellcheck security load app-smoke pse-install pse-check marketing-media marketing-dossie marketing-fontes marketing-og marketing-simulacao divulgacao-og marketing-demo-presencial
+.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa atlas golden golden-live shellcheck security load app-smoke pse-install pse-check marketing-media marketing-dossie marketing-fontes marketing-og marketing-simulacao divulgacao-og marketing-demo-presencial
 dev: ## Instala as dependências locais (uv)
 	uv sync --frozen
 
@@ -151,6 +151,9 @@ verificar-rapido: ## Verificação sem banco: lint, mapa, unidade e conjunto de 
 
 mapa: ## Regenera docs/agentes/MAPA-GERADO.md a partir do código
 	$(UV) python -m scripts.mapa_do_repositorio
+
+atlas: ## Atlas BPM do operador (D134): inventário JSON e HTML offline a partir de docs/processos e do código
+	$(UV) python -m scripts.gerar_atlas_bpm
 
 test-deps-down:
 	$(TEST_COMPOSE) down -v
