@@ -149,6 +149,7 @@
 | `app/domain/search.py` | Busca e ranking de casas (SPEC, seção 6). Puro, sem I/O. |
 | `app/domain/season.py` | Política da temporada respondida com o catálogo (D080, bateria L5-L7). Puro, sem I/O. |
 | `app/domain/segment.py` | Vocabulário do segmento (D072): a casca do painel é neutra de setor e as palavras do ramo |
+| `app/domain/sharing.py` | Divulgação do imóvel: Tela-Ponte `/i/{slug}/{ref}` e redirect fechado (D128). Puro, sem I/O. |
 | `app/domain/simulation.py` | Simulador comercial do operador (`/operador/simulador`): regras puras, sem I/O. |
 | `app/domain/state.py` | Estado da conversa (`conversation.state_json`, SPEC seção 6) e mescla da extração. |
 | `app/domain/tenant_admin.py` | Gestão de imobiliárias pelo operador (D084): regras puras, sem I/O. |
@@ -195,6 +196,7 @@
 | `app/models/conversation.py` | Hóspedes, conversas, mensagens, extrações, buscas e passagens ao corretor. |
 | `app/models/demo.py` | Test-drive por link (D106): o link do operador e os visitantes de cada link. |
 | `app/models/enums.py` | Valores fechados guardados como texto com CHECK (ver DECISIONS, D012). |
+| `app/models/sharing.py` | Divulgação do imóvel (D128): contadores anônimos da Tela-Ponte `/i/{slug}/{ref}`. |
 | `app/models/tenant.py` | Imobiliária (tenant), identidade de usuários e roteamento de canais. |
 
 ### `app/`
@@ -246,6 +248,7 @@
 | `app/web/routes_results.py` | Painel de resultados (RF30): hoje, 7 dias e 30 dias, com a mesma conta do relatório. |
 | `app/web/routes_settings.py` | Configuração da imobiliária (RF24), membros e consentimento para avisos ativos. |
 | `app/web/routes_shadow.py` | Modo sombra no painel: conferir o que o assistente responderia e ativar (SPEC seção 11). |
+| `app/web/routes_share.py` | Tela-Ponte pública do imóvel e redirect fechado (D128). |
 | `app/web/routes_simulator.py` | Simulador comercial (área do operador): WhatsApp de um lado, o que o assistente anotou do outro. |
 | `app/web/routes_sync.py` | Calendários iCal (RF26) e planilha Google (RF27) no painel. Só gestor (ou suporte). |
 | `app/web/routes_tenant_admin.py` | Área do operador: cadastro e gestão das imobiliárias (D084). |
@@ -289,6 +292,7 @@
 | `app/workers/responder.py` | Envio de uma resposta ao hóspede: gateway → mensagem de saída → audit_log (regra 8). |
 | `app/workers/retention.py` | Retenção diária: nome e telefone saem das conversas paradas (SPEC, seção 9). |
 | `app/workers/runner.py` | Laço do worker: move o debounce vencido para a fila, consome e confirma trabalhos. |
+| `app/workers/sharing.py` | Leitura e contagem da Tela-Ponte `/i/{slug}/{ref}` (D128). |
 | `app/workers/sheets.py` | Planilha Google sincronizada (RF27). |
 | `app/workers/simulator.py` | Simulador do painel (RF28, passo 4): o gestor conversa com o assistente como se fosse um |
 | `app/workers/subject_rights.py` | Direitos do titular por telefone (RF21): consultar, exportar e apagar. |
@@ -319,6 +323,8 @@
 | GET | `/fluxo` | `app/web/routes_public.py:flow_page` |
 | GET | `/health` | `app/api/health.py:ready` |
 | GET | `/health/live` | `app/api/health.py:live` |
+| GET | `/i/{slug}/{ref}` | `app/web/routes_share.py:listing_page` |
+| GET | `/i/{slug}/{ref}/go/{destino}` | `app/web/routes_share.py:go` |
 | GET | `/login` | `app/web/routes_auth.py:login_page` |
 | POST | `/login` | `app/web/routes_auth.py:login` |
 | GET | `/login/totp` | `app/web/routes_auth.py:totp_page` |
@@ -484,6 +490,7 @@
 | `migrations/versions/20261216_0026_test_drive_por_link.py` | test-drive por link para imobiliária real (D106) |
 | `migrations/versions/20261218_0027_resumo_do_test_drive.py` | resumo executivo congelado do test-drive (D119) |
 | `migrations/versions/20261218_0028_decision_ledger.py` | livro de decisões por turno (D123) |
+| `migrations/versions/20261220_0029_divulgacao_do_imovel.py` | divulgação do imóvel: slug imutável e contadores anônimos da Tela-Ponte (D128) |
 
 ## Testes
 
@@ -594,6 +601,7 @@
 | `tests/unit/test_report.py` | — |
 | `tests/unit/test_retention.py` | — |
 | `tests/unit/test_security.py` | — |
+| `tests/unit/test_sharing.py` | Domínio da Tela-Ponte (D128): DMN-04, origem, tipo de visitante, destinos e vista pública. |
 | `tests/unit/test_simulacao_vitrine.py` | O micro-teste da vitrine (marketing/site/index.html) é o que o motor responde hoje (C45). |
 | `tests/unit/test_simulation.py` | Regras puras do simulador comercial do operador. |
 | `tests/unit/test_telegram_adapter.py` | Adaptador do Telegram (D061): leitura do update, segredo do webhook, chats do piloto, |
@@ -691,6 +699,7 @@
 | `tests/integration/test_sheet_sync.py` | Planilha Google (RF27): bloqueios entram direto; mudança de preço pede aprovação. |
 | `tests/integration/test_subject_rights.py` | Direitos do titular (RF21): PARAR/VOLTAR, exportar e apagar; aviso de privacidade público. |
 | `tests/integration/test_suite_validacao.py` | Suíte de validação na trilha FakeLLM (D078): o motor, o banco e a fila de verdade, sem IA. |
+| `tests/integration/test_tela_ponte.py` | Tela-Ponte `/i/{slug}/{ref}` e redirect fechado `/go/{destino}` (D128), contra o banco real. |
 | `tests/integration/test_telegram_channel.py` | Canal Telegram ponta a ponta (D061): painel de canais → webhook com segredo → mesmo worker, |
 | `tests/integration/test_tenant_isolation.py` | Isolamento entre imobiliárias (M1): RLS no banco + filtro na aplicação. |
 | `tests/integration/test_test_drive.py` | Test-drive por link (D106): operador cria o link para uma imobiliária real, cada visitante |
@@ -761,6 +770,7 @@
 | `make marketing-media` | Mídia da landing (vídeo e prints) do produto real com catálogo fictício, em ambiente descartável (OUT=marketing/site/assets/demo-AAAA-MM) |
 | `make marketing-fontes` | Fontes .woff2 da vitrine (OFL, versões pinadas) em marketing/site/assets/fonts/ |
 | `make marketing-og` | og-card.png (1200×630) e ícones da vitrine, renderizados de HTML local com as fontes do site (sem rede) |
+| `make divulgacao-og` | Imagem de reserva do Open Graph da Tela-Ponte /i/... (1200×630, neutra, fontes locais, sem rede; D128) |
 | `make marketing-simulacao` | Micro-teste da vitrine: respostas do motor real (FakeLLM, catálogo fictício) em index.html e simulacao.json |
 | `make marketing-dossie` | PDF do Dossiê LGPD de exemplo (seguranca.html) do produto real com imobiliária fictícia, em ambiente descartável |
 | `make test` | Testes de unidade e integração, com cobertura (precisa de make test-deps-up) |

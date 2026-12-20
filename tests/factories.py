@@ -36,6 +36,7 @@ from app.models import (
     Rate,
     Resource,
     SearchResult,
+    ShareCounter,
     SheetLink,
     Tenant,
     TenantChannel,
@@ -265,5 +266,9 @@ async def seed_tenant_data(
         # Livro de decisões (D123): só categorias e números, nada de pessoa.
         s.add(DecisionLedger(tenant_id=tenant_id, correlation_id=uuid.uuid4().hex,
                              validator_outcome="approved", property_codes=["CASA01"]))  # fmt: skip
+        # Divulgação (D128): contador anônimo da Tela-Ponte.
+        s.add(ShareCounter(tenant_id=tenant_id, day=now.date(), property_ref="CASA01",
+                           source="placa", visitor_bucket="visitante_humano", event_type="view",
+                           count=1))  # fmt: skip
         ids.update(resource_id=resource.id)
     return ids

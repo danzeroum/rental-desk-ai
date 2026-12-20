@@ -3835,3 +3835,67 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   arredondamento, agregação) e `tests/integration/test_panel_activity.py` (agregação exata,
   formato, estado vazio, isolamento, zero dado pessoal, acesso).
 
+
+## D128 · Divulgação do imóvel: Tela-Ponte `/i/{slug}/{ref}`, Open Graph por imóvel e redirect fechado
+
+- **Contexto (Ciclo 2, P-05):** a placa na rua, o post e o PDF precisam de um link curto que
+  mostre o imóvel aprovado e leve ao WhatsApp do atendimento, sem expor endereço, sem rastrear
+  pessoa e sem quebrar quando o imóvel sai do catálogo.
+- **Escolha:**
+  - **Rota pública `GET /i/{slug}/{ref}`** (sem login), renderizada no servidor, com Open Graph
+    próprio do imóvel (`og:title` "Tipo · Bairro — Cód. REF", `og:description` "valor aprovado ·
+    selo", `og:image` absoluta: a foto do cadastro quando o `link_fotos` é `https://` terminando
+    em imagem, senão a reserva editorial local `static/divulgacao/og-imovel.png`, gerada por
+    `make divulgacao-og`). Sempre `X-Robots-Tag: noindex, nofollow`. Sem cookie (não usa
+    `render`, que grava o CSRF), sem formulário, sem script (CSP `default-src 'none'`, só CSS
+    próprio e imagens `https:`) e sem HTTP externo na renderização.
+  - **DMN-04 (`app/domain/sharing.decide_listing`, puro):** imobiliária fora de serviço
+    (suspensa/arquivada, D097) → 404; imóvel no catálogo aprovado em uso → Tela-Ponte; código
+    presente num snapshot `approved`/`superseded` e ausente do ativo → fallback gentil ("Este
+    imóvel não consta mais neste plantão — veja opções semelhantes") com até 3 aprovados do
+    mesmo bairro ou da mesma faixa (±30%) e o botão do WhatsApp; rascunho nunca aprovado,
+    inexistente, slug desconhecido ou código malformado → **o mesmo 404** em texto puro. Não
+    precisou de `published_at`: o histórico de snapshots aprovados já responde.
+  - **Redirect fechado `GET /i/{slug}/{ref}/go/{destino}`:** só `whatsapp` (`wa.me` do número
+    da conta WhatsApp da imobiliária, com "Olá! Vi o imóvel cód. REF e quero saber mais.") e
+    `site` (o `link_fotos` aprovado, só `http(s)://host` sem usuário/senha, espaço, aspas ou
+    sinais de HTML; só imóvel ativo). Nenhum parâmetro da requisição entra no destino. Qualquer
+    outro destino é 404. O Botão 2 só aparece com link válido.
+  - **Telemetria anônima `share_counter`** (migração 0029, FORCE RLS): contagem diária por
+    imóvel, origem, tipo de visitante e evento; sem IP, User-Agent, cookie ou pessoa.
+    - Origem `?src=` em lista fechada (`placa`, `social`, `pdf`, `bio`, `portal`, `direto`); o
+      resto vira `direto`.
+    - Tipo de visitante classificado em memória pelo User-Agent (que não é guardado):
+      `preview_social` (WhatsApp, facebookexternalhit, Facebot, Twitterbot, TelegramBot,
+      LinkedInBot, Slackbot, Discordbot...), `outro` (robôs, `curl`, sem navegador) e
+      `visitante_humano`.
+    - `view` e `fallback_view` só contam visitante humano; prévia de link conta à parte
+      (`preview_social`); outros robôs não contam a abertura. Cliques contam o tipo de quem
+      clicou.
+    - `INSERT ... ON CONFLICT DO UPDATE count + 1`, fail-open (erro vira log e a página segue).
+  - **Limite discreto por IP:** janela fixa de 1 minuto no Redis, com a chave sendo o hash do IP
+    (`SHARE_RATE_PER_MINUTE`, padrão 60; 0 desliga); estourou → `429` com `Retry-After`,
+    aplicado antes de procurar o slug (não revela existência). Redis fora do ar não derruba a
+    placa.
+  - **Slug imutável:** gatilho `tenant_slug_immutable` (o papel da aplicação já não tinha UPDATE
+    na coluna; agora vale para todos), porque o link vai impresso.
+  - **D101:** a vista pública usa só título, tipo, bairro, região atendida, tipologia, valores e
+    atributos aprovados. Rua, número, CEP e observações livres nunca entram; se o título
+    repetir o endereço ou o CEP, vira "Tipo · Bairro" (`sharing.public_title`).
+- **Divergências do pedido (fidelidade a `marketing/CAPACIDADES.md`):**
+  - Selo "Valor e disponibilidade conferidos · Plantão 24h" virou **"Valor conferido na ficha
+    aprovada · Atendimento 24h"**: a disponibilidade é sujeita ao corretor e o calendário pode
+    estar vencido (C04, C07); o 24 h é do atendimento automático (C01), não de um plantão
+    humano. A Tela-Ponte mantém o aviso "Valores e disponibilidade sujeitos à confirmação do
+    corretor".
+  - Tipologia sem m²: o catálogo não tem área. Temporada mostra "diárias a partir de" a menor
+    diária aprovada de período ainda vigente, ou a frase sem número quando não há tarifa futura.
+  - Sem coluna nova de URL do site: o `link_fotos` já é "link público das fotos ou do anúncio".
+- **Alternativas descartadas:** guardar IP ou User-Agent para deduplicar (dado pessoal, fora
+  do escopo); contar no Redis e despejar no banco (dois lugares para a mesma verdade);
+  `HEAD` na foto para validar a `og:image` (HTTP externo síncrono na renderização); usar o
+  `render` do painel (gravaria o cookie de CSRF numa página pública).
+- **Testes:** `tests/unit/test_sharing.py` (DMN-04, origem, destino, classificador, links,
+  vista pública, D101, semelhantes) e `tests/integration/test_tela_ponte.py` (ativo + OG +
+  reserva da imagem, retirado, 404 iguais, suspensa/arquivada, isolamento, contagem por tipo
+  de visitante, redirect fechado, 429, zero `Set-Cookie`, Botão 2, slug imutável).

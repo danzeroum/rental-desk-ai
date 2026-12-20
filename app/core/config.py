@@ -207,6 +207,9 @@ class Settings(ImporterSettings):
     # 0 em APP_API_RATE_PER_MINUTE desliga.
     app_api_rate_burst: int = Field(default=20, ge=1, le=10_000)
     app_api_rate_per_minute: int = Field(default=120, ge=0, le=100_000)
+    # Tela-Ponte pública `/i/{slug}/{ref}` (D128): pedidos por minuto por IP (chave = hash do
+    # IP no Redis, nada em banco). 0 desliga.
+    share_rate_per_minute: int = Field(default=60, ge=0, le=10_000)
 
     # Retenção (SPEC seção 9; política de privacidade): nome e telefone saem das conversas
     # paradas há mais que isto, sem passagem ao corretor em aberto.
