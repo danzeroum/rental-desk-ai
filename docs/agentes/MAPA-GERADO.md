@@ -586,6 +586,7 @@
 | `tests/unit/test_phones.py` | — |
 | `tests/unit/test_piloto_app.py` | `make check-piloto`, camada do app móvel (D099): variáveis sem valor na saída, Caddyfile do |
 | `tests/unit/test_piloto_conferencia.py` | Conferência antes do piloto (D090), partes sem banco: marca antiga, ativos da marca v3, |
+| `tests/unit/test_processos_bpm.py` | A documentação de processos (`docs/processos/`) não pode apodrecer. |
 | `tests/unit/test_provisioning.py` | Funções puras do `provision-demo` (D119): perfil, detecção do catálogo, modalidades e |
 | `tests/unit/test_pse_gate.py` | Portão da pse-suite (scripts/pse_gate.py): achado novo e triagem velha reprovam. |
 | `tests/unit/test_pse_provas.py` | Provas objetivas da triagem da pse-suite (docs/pse/TRIAGEM-PSE.md). |
