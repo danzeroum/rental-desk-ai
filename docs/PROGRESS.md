@@ -38,9 +38,31 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Aviso de privacidade na conversa, prazos de guarda e aceites PSE ratificados (D105) | ✅ concluído (go-live bloqueado até os DPAs, revisão 2027-01-11) | danzeroum/rental-desk-ai#54 | entra na próxima versão |
 | Test-drive por link e bateria de conversas · Fase 0 (diagnóstico) | ✅ concluído | PR próprio | documentação |
 | Test-drive por link · Fases 1 a 6 | 🚧 em andamento | um PR por fase | entra na próxima versão |
+| Ciclo 2 · Plantão na placa, kit de divulgação e captura de lance (D129) | ✅ concluído (deploy das migrações 0029 e 0030) | danzeroum/rental-desk-ai#79 | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Ciclo 2: plantão na placa, kit de divulgação e captura de lance (D129) — 20/12/2026
+
+- **Tela-Ponte (P-05, DMN-04):** `GET /i/{slug}/{ref}` pública e leve, com Open Graph por imóvel,
+  `noindex`, sem cookie, formulário ou script; fallback com até 3 semelhantes para imóvel
+  retirado; 404 igual para rascunho, inexistente e imobiliária fora de serviço; redirect fechado
+  `/go/whatsapp|site`; contador diário anônimo por origem `?src=` (migração 0029, slug imutável);
+  limite de 60/min por IP.
+- **Kit "Divulgar este imóvel" (P-06, DMN-05):** `/painel/imoveis` com post completo, status
+  curto, chamada de portal no Modo Número, links por origem, placa A4 e ficha oficial A4 com QR
+  SVG local (`segno`, já pinado), tudo por modelo fixo, D101 fail-closed e aviso C04.
+- **Captura de lance (P-02, DMN-02):** detecção sem IA, template fixo `proposta-v1` dentro/fora do
+  horário, fila `/painel/propostas` (migração 0030, RLS, retenção D097) com "Marcar como
+  retornado" (CSRF, auditado); livro de decisões só com `proposta_recebida` e a flag de horário.
+- **Atividade:** propostas pendentes × retornadas e divulgação por origem, prévias de link à
+  parte, nota do Modo Número. Kit de demo presencial: `docs/processos/ROTEIRO-DEMO-PRESENCIAL.md`
+  e PDFs sintéticos em `marketing/demo/`.
+- **Fica de fora:** atribuição de contatos vindos de portais pelo número (sem origem
+  rastreável); modelos `.bpmn`/`.dmn` de P-05/P-06 (regenerados pelo `fonte/` depois do merge);
+  expurgo do contador agregado `share_counter` (dado anônimo, sem pessoa; avaliar no próximo
+  ciclo).
 
 ## Processos vivos: camada de negócio P-xx (L0/L1/L2) e trava doc ↔ código (D128) — 20/12/2026
 

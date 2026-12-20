@@ -2,28 +2,26 @@
 
 ## 1. Cabeçalho
 
-**Status real:** `planejado_ciclo_2` · **Departamento:** produto (painel) · **Gatilho:** o corretor
-pede o kit de um imóvel do catálogo aprovado · **Saída:** post completo, status curto, texto para
-portal em modo número e ficha A4, com preço e dados saídos só do catálogo.
-
-> Ficha de intenção: nada disto existe na `main`. Mesmo princípio do atendimento (regra 2 do
-> `CLAUDE.md`): valores, códigos e o aviso "sujeito à confirmação do corretor" só por template.
+**Status real:** `em_producao` · **Departamento:** produto (painel) · **Gatilho:** o corretor ou
+o gestor abre "Divulgar imóveis" num imóvel do catálogo aprovado · **Saída:** post completo,
+status curto, chamada de portal no Modo Número, links por origem, placa A4 e ficha oficial A4,
+com valores e códigos saídos só do catálogo.
 
 ## 2. Atores
 
-Corretor/gestor · Sistema (templates) · Externo (grupos, Status, portais).
+Corretor/gestor · Sistema (templates fixos, QR local) · Externo (grupos, Status, portais).
 
 ## 3. Fluxo
 
 ```mermaid
 flowchart LR
   subgraph C["Corretor"]
-    A(("Escolhe o imóvel")) --> K["[Humana]<br/>copia e publica"] --> F(("Divulgado"))
+    A(("Abre Divulgar<br/>imóveis")) --> K["[Humana]<br/>copia, imprime e publica"] --> F(("Divulgado"))
   end
   subgraph S["Sistema"]
     G["[Automática Síncrona]<br/>monta textos por template"] --> V{"[Regra DMN]<br/>DMN-05: conforme?"}
-    V -->|sim| OUT["4 formatos prontos"]
-    V -->|não| BL(("Bloqueia o formato<br/>e diz o motivo"))
+    V -->|sim| OUT["Formatos prontos<br/>+ QR em SVG"]
+    V -->|não| BL(("Imóvel fora do kit<br/>placa/ficha: 409"))
   end
   A --> G
   OUT --> K
@@ -31,21 +29,24 @@ flowchart LR
 
 ## 4. Orquestração e tolerância a falhas
 
-Geração síncrona, sem IA para valores; endereço exato nunca no kit (D101); link do kit leva à
-rota do P-05 com origem marcada.
+Geração síncrona, sem IA. Endereço exato nunca no kit (D101); a trava é fail-closed. Cada link
+leva à rota do P-05 com a origem marcada (`?src=placa`, `social`, `pdf`, `bio`, `portal`). O
+portal recebe só a chamada sem link ("informe o cód."), porque a regra de URL muda por portal;
+o painel não promete atribuição automática desses contatos. Imobiliária suspensa não gera
+material novo.
 
 ## 5. Regras acionadas
 
-[DMN-05](../L2/DMN-05-conformidade-kit-divulgacao.md) (a definir).
+[DMN-05](../L2/DMN-05-conformidade-kit-divulgacao.md) · D101 · C04.
 
 ## 6. KPIs
 
-Kits gerados por semana; conversas com origem de kit.
+Visitas e cliques por origem do kit em `/painel/atividade` (só origens rastreáveis por `?src=`).
 
 ## 7. Exceções e rastreabilidade
 
-- [Alvo Ciclo 2] Rota do kit no painel, templates dos 4 formatos e testes de conformidade.
-- Base existente: `app/domain/render.py` (`LEGAL_NOTICE` e cards por template),
-  `app/domain/listing.py`, `app/domain/validator.py`.
-- INCOMPLETE_PLAN: o que é "modo número" em cada portal e quando a URL é permitida; exigência de
-  CRECI no texto (fonte jurídica a citar no SPEC).
+- Código: `app/web/routes_divulgacao.py`, `app/workers/divulgacao.py`, `app/domain/divulgacao.py`,
+  `app/web/templates/panel/divulgar.html`, `app/web/templates/panel/placa_a4.html`,
+  `app/web/templates/panel/ficha_a4.html`, `app/core/security.py` (QR em SVG).
+- Testes: `tests/unit/test_divulgacao.py`, `tests/integration/test_divulgacao_painel.py`.
+- Decisão: D129.

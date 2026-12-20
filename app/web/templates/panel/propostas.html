@@ -1,0 +1,36 @@
+{% extends "panel/_layout.html" %}
+{% set atual = "propostas" %}
+{% from "_icones.html" import icone %}
+{% block title %}Propostas e lances{% endblock %}
+{% block content %}
+{#- Ficha da Proposta (D129): o valor citado é do cliente, nunca resposta do assistente. -#}
+<header class="cabecalho"><div><h1>Propostas / Lances pendentes</h1>
+  <p class="dica">Ofertas que clientes fizeram no WhatsApp. O assistente não negocia: anotou, respondeu com uma frase fixa e passou para a equipe.</p></div></header>
+{% if notice %}<p class="aviso" role="status">{{ notice }}</p>{% endif %}
+<p class="acoes">{% if pending %}<strong>Pendentes</strong> · <a href="/painel/propostas?mostrar=retornadas">Retornadas</a>
+  {% else %}<a href="/painel/propostas">Pendentes</a> · <strong>Retornadas</strong>{% endif %}</p>
+{% if not items %}
+<div class="vazio">{{ icone("vazio") }}<strong>{% if pending %}Nenhuma proposta pendente{% else %}Nenhuma proposta retornada ainda{% endif %}</strong>
+  <span class="dica">Quando um cliente oferecer valor, condição ou permuta, a ficha aparece aqui.</span></div>
+{% else %}
+<ul class="propostas">
+{% for it in items %}
+  <li class="cartao proposta">
+    <p class="proposta-topo"><span class="proposta-ref">{{ ("REF. " ~ it.property_ref) if it.property_ref else "Imóvel não identificado" }}</span>
+      <span class="selo">Intenção não vinculante</span>
+      {% if not it.in_business_hours %}<span class="selo alerta">Fora do horário</span>{% endif %}</p>
+    <p class="proposta-resumo"><strong>{{ it.summary }}</strong></p>
+    <blockquote class="proposta-trecho">“{{ it.excerpt }}”</blockquote>
+    <p class="dica">Recebida em {{ it.created_at|local }} (horário de Brasília)</p>
+    <p class="dica">Contato: {% if it.contact %}{{ it.contact }}{% if it.wa_link %} · <a href="{{ it.wa_link }}" rel="noopener noreferrer" target="_blank">abrir WhatsApp</a>{% endif %}
+      {% else %}visível ao gestor e a quem assumir a <a href="/painel/passagens">passagem</a>{% endif %}</p>
+    {% if it.status == "pendente" %}
+    <form method="post" action="/painel/propostas/{{ it.id }}/retornado">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button>Marcar como retornado</button>
+    </form>
+    {% else %}<p class="dica">Retornada em {{ it.returned_at|local }}{% if it.returned_by %} por {{ it.returned_by }}{% endif %}.</p>{% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

@@ -410,6 +410,8 @@ _YIELDS_TO_NEGOTIATION: Final = frozenset({
     IntentKind.CHOOSE,
 })  # fmt: skip
 """Pagamento, humano, reclamação, cancelamento e proposta já vão ao corretor: ficam como estão."""
+YIELDS_TO_NEGOTIATION: Final = _YIELDS_TO_NEGOTIATION
+"""Mesma lista para a captura de lance (D129, DMN-02) no motor."""
 
 
 def ground_negotiate(extraction: Extraction, text: str) -> Extraction:

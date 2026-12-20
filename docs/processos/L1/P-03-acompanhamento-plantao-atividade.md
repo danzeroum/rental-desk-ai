@@ -3,7 +3,7 @@
 ## 1. Cabeçalho
 
 **Status real:** `em_producao` · expansão (origens `?src=`, propostas pendentes × retornadas):
-**Status real:** `planejado_ciclo_2` · **Departamento:** produto (painel do gestor) · **Gatilho:**
+**Status real:** `em_producao` · **Departamento:** produto (painel do gestor) · **Gatilho:**
 o gestor abre `/painel/atividade` ou `/painel/resultados`; o corretor recebe a passagem
 · **Saída:** visão do atendimento fora do horário, passagens, imóveis mais citados e travas; a
 passagem assumida e com desfecho marcado.
@@ -54,4 +54,7 @@ Hipótese: imobiliária que vê "fora do horário" alto renova (P-13).
 - Testes: `tests/unit/test_activity.py`, `tests/integration/test_panel_activity.py`,
   `tests/integration/test_handoffs.py`.
 - Decisão: D127 em `docs/DECISIONS.md`.
-- [Alvo Ciclo 2] Origem `?src=` por turno e contagem de propostas pendentes × retornadas.
+- Expansão do Ciclo 2 (D129): Divulgação por origem `?src=` (contador diário anônimo da
+  tela-ponte, não por turno) e Propostas pendentes × retornadas na mesma página; fila do corretor
+  em `/painel/propostas`. Código: `app/workers/proposals.py` (`proposal_stats`, `share_stats`),
+  `app/web/routes_proposals.py`. Testes: `tests/integration/test_propostas.py`.

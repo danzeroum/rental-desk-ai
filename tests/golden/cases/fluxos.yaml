@@ -613,3 +613,45 @@
   turns:
     - guest: Quero agendar uma visita na CASA03
       expect: {action: handoff, handoff: visit, chosen: CASA03, slots_offered: 0}
+
+# --- D129 (DMN-02): lance/proposta com template fixo, conferido literalmente -----------------
+
+- id: F-LANCE-01
+  kind: fluxo
+  description: Lance com valor no imóvel citado, em horário comercial, vira template fixo
+  turns:
+    - guest: Ofereço R$ 1.500 de diária na CASA06
+      expect:
+        action: handoff
+        handoff: proposal
+        offer_kind: valor
+        ends_with: "Anotei sua proposta para o imóvel cód. CASA06. Eu não tenho autonomia para negociar nem alterar valores da ficha aprovada: encaminhei agora ao corretor de plantão, que retorna em breve."
+
+- id: F-LANCE-02
+  kind: fluxo
+  description: Lance fora do horário fica registrado; o valor citado nunca volta ao cliente
+  brokers_back: segunda-feira a partir das 9h
+  turns:
+    - guest: Ofereço R$ 1.500 de diária na CASA06
+      expect:
+        action: handoff
+        handoff: proposal
+        offer_kind: valor
+        ends_with: "Anotei sua proposta para o imóvel cód. CASA06. Eu não tenho autonomia para negociar nem alterar valores da ficha aprovada: ela ficou registrada e o corretor retorna assim que o expediente abrir."
+        not_contains: ["1.500", "aceito", "recuso"]
+
+- id: F-LANCE-03
+  kind: fluxo
+  description: Permuta é proposta não vinculante, sem a IA opinar
+  turns:
+    - guest: Casa para 4 de 10/12 a 15/12
+      expect: {action: search}
+    - guest: Aceita carro como parte do pagamento?
+      expect: {action: handoff, offer_kind: permuta, contains: ["Anotei sua proposta", "não tenho autonomia para negociar"]}
+
+- id: F-LANCE-04
+  kind: fluxo
+  description: Valor sem imóvel em foco é orçamento de busca, não lance
+  turns:
+    - guest: Pago até 1.500 a diária, casa para 4 de 10/12 a 15/12
+      expect: {action: search, not_contains: ["Anotei sua proposta"]}

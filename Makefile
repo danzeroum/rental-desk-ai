@@ -84,7 +84,7 @@ test-restore: ## Restauração isolada (D121): Postgres descartável, alembic, t
 	FILE="$(or $(FILE),latest)" bash scripts/test-restore.sh
 
 # --- Desenvolvimento ----------------------------------------------------------
-.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa golden golden-live shellcheck security load app-smoke pse-install pse-check marketing-media marketing-dossie marketing-fontes marketing-og marketing-simulacao
+.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa golden golden-live shellcheck security load app-smoke pse-install pse-check marketing-media marketing-dossie marketing-fontes marketing-og marketing-simulacao divulgacao-og marketing-demo-presencial
 dev: ## Instala as dependências locais (uv)
 	uv sync --frozen
 
@@ -110,8 +110,14 @@ marketing-fontes: ## Fontes .woff2 da vitrine (OFL, versões pinadas) em marketi
 marketing-og: ## og-card.png (1200×630) e ícones da vitrine, renderizados de HTML local com as fontes do site (sem rede)
 	node scripts/gerar_og_card.mjs
 
+divulgacao-og: ## Imagem de reserva do Open Graph da Tela-Ponte /i/... (1200×630, neutra, fontes locais, sem rede; D129)
+	node scripts/gerar_og_imovel.mjs
+
 marketing-simulacao: ## Micro-teste da vitrine: respostas do motor real (FakeLLM, catálogo fictício) em index.html e simulacao.json
 	$(UV) python -m scripts.gerar_simulacao_vitrine
+
+marketing-demo-presencial: ## PDFs A4 sintéticos do kit de demo presencial (placa e ficha da Maré Alta, MA-101), sem banco e sem rede
+	$(UV) python -m scripts.gerar_demo_presencial
 
 marketing-dossie: ## PDF do Dossiê LGPD de exemplo (seguranca.html) do produto real com imobiliária fictícia, em ambiente descartável
 	DECISION_LEDGER_ENABLED=true MM_DRIVER=scripts/gerar_dossie_exemplo.mjs MM_SEM_VIDEO=1 bash scripts/gerar_midia_marketing.sh marketing/site/assets/demo-2026-12

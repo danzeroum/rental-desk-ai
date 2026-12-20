@@ -13,6 +13,7 @@ from app.domain.render import br_date
 from app.web.common import render
 from app.web.context import ManagerCtx
 from app.workers.activity import load_activity
+from app.workers.proposals import proposal_stats, share_stats
 
 router = APIRouter(prefix="/painel")
 
@@ -26,11 +27,14 @@ async def activity(request: Request, ctx: ManagerCtx, dias: str | None = None) -
     end = datetime.combine(today + timedelta(days=1), datetime.min.time(), tzinfo=TIMEZONE)
     async with ctx.db() as session:
         data = await load_activity(session, ctx.tenant_id, (start, end))
+        proposals = await proposal_stats(session, ctx.tenant_id, (start, end))
+        sharing = await share_stats(session, ctx.tenant_id, first)
     return render(
         request, "panel/atividade.html",
         {
             "s": data.summary, "test_drive": data.test_drive_turns, "dias": days,
             "periods": PERIOD_DAYS, "range": f"{br_date(first)} a {br_date(today)}",
             "ledger_on": request.app.state.settings.decision_ledger_enabled,
+            "propostas": proposals, "divulgacao": sharing,
         },
     )  # fmt: skip

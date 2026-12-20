@@ -60,7 +60,7 @@
         "Me fala mais da Casa Maré Alta, quanto fica?"
       ],
       "cliente": "Faz um desconto se eu fechar hoje?",
-      "resposta": "Vou passar sua conversa para um corretor, que continua o atendimento por aqui. Já deixei anotado o que você pediu.",
+      "resposta": "Anotei sua proposta para o imóvel cód. MA-101. Eu não tenho autonomia para negociar nem alterar valores da ficha aprovada: encaminhei agora ao corretor de plantão, que retorna em breve.",
       "registro": {
         "intencao": "negotiate",
         "regra": "handoff",

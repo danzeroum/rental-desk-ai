@@ -3,7 +3,7 @@
 ## 1. Cabeçalho
 
 **Status real:** `em_producao` · subfluxo de lance/proposta estruturada: **Status real:**
-`planejado_ciclo_2` · **Departamento:** produto (motor) · **Gatilho:** mensagem do interessado
+`em_producao` · **Departamento:** produto (motor) · **Gatilho:** mensagem do interessado
 (WhatsApp oficial, Telegram ou chat do site) · **Saída:** resposta em segundos, com valores só por
 template, ou passagem ao corretor com resumo.
 
@@ -66,5 +66,9 @@ latência por turno. Hipótese: trava alta num imóvel aponta ficha incompleta (
   `tests/unit/test_adversarial_guardrails.py`, `tests/unit/domain/test_decision.py`,
   `tests/unit/domain/test_negociacao_por_texto.py`.
 - Modelos: `docs/processos/02-atender-o-hospede/AC-02-atendimento-ponta-a-ponta.bpmn` e AC-02.1 a AC-02.8.
-- [Alvo Ciclo 2] Lance/proposta estruturada (ficha da proposta no painel, retornada sim/não). Hoje
-  a proposta já vai ao corretor como passagem `proposal` (`HandoffReason.PROPOSAL`).
+- Lance/proposta estruturada (DMN-02, D129): detecção sem IA, template fixo `proposta-v1` dentro e
+  fora do horário, Ficha da Proposta na fila do painel com "Marcar como retornado"; no livro de
+  decisões só o evento anônimo `proposta_recebida`. Código: `app/domain/proposal.py`,
+  `app/models/proposal.py`, `app/workers/proposals.py`, `app/web/routes_proposals.py`,
+  `migrations/versions/20261221_0030_fila_de_propostas.py`. Testes: `tests/unit/test_proposal.py`,
+  `tests/integration/test_propostas.py`.

@@ -729,3 +729,25 @@ dialog.confirmar form label { display: flex; }
   .atividade-periodos :is(a, .atividade-sep) { display: none; }
   .atividade .cartao { box-shadow: none; break-inside: avoid; }
 }
+
+/* Divulgar imóveis (D129): lista com gaveta por imóvel e textos prontos para copiar. */
+.divulgar { display: grid; gap: var(--e-3, .75rem); }
+.divulgar-busca { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+.divulgar-busca label { flex-basis: 100%; }
+.divulgar-busca input { flex: 1 1 14rem; min-height: 44px; }
+.divulgar-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-3, .75rem); }
+.divulgar-item h2 { margin: .25rem 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.divulgar-cab { display: flex; flex-wrap: wrap; gap: .25rem .75rem; justify-content: space-between; margin: 0; }
+.divulgar-ref { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; }
+.divulgar-gaveta summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.divulgar-corpo { display: grid; gap: .75rem; padding-top: .5rem; }
+.divulgar-rotulo { margin: 0 0 .25rem; }
+.divulgar-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .95rem; padding: .6rem .75rem; border: 1px solid var(--borda, #ddd); border-radius: 4px; background: var(--fundo-suave, #faf8f3); }
+
+/* Propostas / lances (D129) */
+.propostas { list-style: none; padding: 0; display: grid; gap: var(--e-3); }
+.proposta-topo { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: center; }
+.proposta-ref { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
+.proposta .selo { font-size: .8rem; padding: .1rem .5rem; border-radius: 999px; border: 1px solid currentColor; }
+.proposta .selo.alerta { color: var(--alerta, #9e4224); }
+.proposta-trecho { margin: var(--e-2) 0; padding-left: var(--e-3); border-left: 3px solid var(--borda, #ccc); overflow-wrap: anywhere; }
