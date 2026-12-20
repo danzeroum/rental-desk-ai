@@ -38,6 +38,7 @@ from app.scheduler.runner import (
 from app.workers import agenda
 from app.workers.app_push import configure_app_events
 from app.workers.calendars import SYNC_EVERY_SECONDS, CalendarService
+from app.workers.comercial import AVISOS_EVERY_SECONDS, ComercialService
 from app.workers.decision_ledger import PURGE_EVERY_SECONDS as LEDGER_PURGE_SECONDS
 from app.workers.decision_ledger import purge_expired
 from app.workers.demo_purge import purge_demo_tenants
@@ -70,6 +71,15 @@ def ledger_purge_job(ops_engine: AsyncEngine, settings: Settings) -> Job:
         )  # fmt: skip
 
     return Job("expurgo_livro_decisoes", LEDGER_PURGE_SECONDS, purge)
+
+
+def comercial_job(ops_engine: AsyncEngine, service: ComercialService) -> Job:
+    """D130: avisos do Tenant Zero que ficaram para a abertura do expediente (DMN-03)."""
+
+    async def avisos() -> int:
+        return await service.enviar_avisos_pendentes(ops_engine)
+
+    return Job("avisos_comerciais", AVISOS_EVERY_SECONDS, avisos)
 
 
 async def send_daily_reminders(
@@ -229,6 +239,16 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
         Job("expurgo_midias", PURGE_EVERY_SECONDS, purge_media),
         ledger_purge_job(ops_engine, settings),
         Job("pre_agendamentos", HOLD_EXPIRY_EVERY_SECONDS, expire_holds),
+        comercial_job(
+            ops_engine,
+            ComercialService(
+                sessions=sessions,
+                gateway=gateway,
+                keyring=keyring,
+                mailer=mailer,
+                public_base_url=settings.public_base_url,
+            ),
+        ),
     ]
     scheduler = Scheduler(redis, jobs)
     try:

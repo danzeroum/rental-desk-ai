@@ -1,0 +1,95 @@
+{% extends "panel/_layout.html" %}
+{% set atual = "kit" %}
+{% from "_icones.html" import icone %}
+{% block title %}Meu Kit Físico{% endblock %}
+{% block content %}
+{# D131: cota do plano, seleção só do catálogo aprovado (P-01), sede, trava, linha do tempo do
+   envelope, lote avulso e pareamento de adesivos. Nada de rua, número ou CEP de imóvel aqui. #}
+<div class="kit">
+<header class="cabecalho"><div><h1>Meu Kit Físico</h1>
+  <p class="dica">Adesivos UV com QR para as placas dos imóveis aprovados. Cada QR abre a página do imóvel e leva ao WhatsApp do atendimento.</p></div></header>
+{% set p = t.pedido %}
+{% if not p and t.cota == 0 %}
+<div class="vazio">{{ icone("vazio") }}<strong>Kit Físico não incluído</strong><span class="dica">{{ sem_plano }}</span></div>
+{% else %}
+{% if p %}
+<section class="cartao" aria-labelledby="h-pedido">
+  <div class="cartao-cab"><h2 id="h-pedido">Lote do plano</h2><span class="selo info">{{ rotulos[p.status] }}</span></div>
+  <p class="kit-contador" aria-live="polite"><strong>{{ p.quantidade_selecionada }} / {{ p.cota_total }}</strong> selecionados</p>
+  <ol class="kit-linha" aria-label="Etapas do envelope">
+    {% set atual_i = etapa(p.status) %}
+    {% for s in linha %}<li class="{{ 'feito' if loop.index0 <= atual_i else '' }}"{% if loop.index0 == atual_i %} aria-current="step"{% endif %}>{{ rotulos[s] }}</li>{% endfor %}
+  </ol>
+  {% if t.expedicao %}<p>Envelope: <strong>{% if t.expedicao.status == 'pago_aguardando_selecao' and p.status != 'rascunho' %}Seleção confirmada · aguardando a gráfica{% else %}{{ envelope[t.expedicao.status] }}{% endif %}</strong>{% if t.expedicao.codigo_rastreio %} · rastreio <strong class="codigo">{{ t.expedicao.codigo_rastreio }}</strong> ({{ modalidades[t.expedicao.transportadora_modalidade] }}){% endif %}</p>{% endif %}
+  <p class="dica">{{ aviso_prazo }}</p>
+  {% if operacao and p.status != 'rascunho' %}
+  <p class="kit-arquivos">
+    <a class="botao secundario" href="/painel/kit/{{ p.id }}/arquivo/lote">Baixar lote para a gráfica (PDF)</a>
+    <a class="botao secundario" href="/painel/kit/{{ p.id }}/arquivo/romaneio">Baixar romaneio A4</a>
+    <a class="botao secundario" href="/painel/expedicao">Atualizar o envelope</a>
+  </p>
+  {% endif %}
+</section>
+{% if p.status == 'rascunho' %}
+<section class="cartao" aria-labelledby="h-imoveis">
+  <h2 id="h-imoveis">Imóveis aprovados</h2>
+  {% if not t.imoveis %}<p class="dica">Nenhum imóvel no catálogo aprovado em uso. Aprove a planilha para escolher.</p>{% endif %}
+  <ul class="kit-imoveis">
+  {% for i in t.imoveis %}{% set marcado = i.ref in p.refs_json %}
+    <li class="{{ 'marcado' if marcado else '' }}"><span><strong>{{ i.ref }}</strong> · {{ i.titulo }}{% if i.bairro %} · {{ i.bairro }}{% endif %}</span>
+    {% if gestor %}<form method="post" action="/painel/kit/{{ p.id }}/marcar"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="ref" value="{{ i.ref }}">
+      <input type="hidden" name="acao" value="{{ 'remover' if marcado else 'incluir' }}">
+      <button class="{{ 'secundario' if marcado else '' }}"{% if not marcado and p.quantidade_selecionada >= p.cota_total %} disabled{% endif %}>{{ "Tirar do lote" if marcado else "Incluir no lote" }}</button></form>{% endif %}</li>
+  {% endfor %}
+  </ul>
+</section>
+{% if gestor %}
+<section class="cartao" aria-labelledby="h-sede">
+  <h2 id="h-sede">Endereço da sede para o envelope</h2>
+  {% set s = p.destino_sede_json or t.sede_padrao or {} %}
+  <form method="post" action="/painel/kit/{{ p.id }}/sede" class="grade-2 kit-sede">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Destinatário<input name="destinatario" maxlength="80" value="{{ s.destinatario or '' }}" required></label>
+    <label>Rua ou avenida<input name="logradouro" maxlength="120" value="{{ s.logradouro or '' }}" required></label>
+    <label>Número<input name="numero" maxlength="12" value="{{ s.numero or '' }}" required></label>
+    <label>Complemento<input name="complemento" maxlength="60" value="{{ s.complemento or '' }}"></label>
+    <label>Bairro<input name="bairro" maxlength="80" value="{{ s.bairro or '' }}" required></label>
+    <label>Cidade<input name="cidade" maxlength="80" value="{{ s.cidade or '' }}" required></label>
+    <label>UF<input name="uf" maxlength="2" value="{{ s.uf or '' }}" required></label>
+    <label>CEP<input name="cep" maxlength="9" inputmode="numeric" value="{{ s.cep or '' }}" required></label>
+    <p><button class="secundario">Salvar endereço</button></p>
+  </form>
+  <form method="post" action="/painel/kit/{{ p.id }}/confirmar">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <p class="dica">Depois de confirmar, a seleção fica travada e o lote vai para a gráfica.</p>
+    <button{% if not p.quantidade_selecionada or not p.destino_sede_json %} disabled{% endif %}>Confirmar pedido do kit</button>
+  </form>
+</section>
+{% endif %}
+{% else %}
+<section class="cartao" aria-labelledby="h-lote"><h2 id="h-lote">Imóveis do lote</h2>
+  <p>{{ p.refs_json | join(" · ") }}</p></section>
+{% endif %}
+{% endif %}
+{% if t.cota > 0 %}
+<section class="cartao" aria-labelledby="h-avulso">
+  <h2 id="h-avulso">Lote avulso</h2>
+  <p class="dica">Adesivos numerados em branco, para vincular depois a um imóvel aprovado. Seguem para a gráfica depois da confirmação do pagamento.</p>
+  {% if gestor %}<form method="post" action="/painel/kit/avulso" class="kit-avulso"><input type="hidden" name="csrf" value="{{ csrf }}">
+    {% for q in lotes_avulsos %}<button name="quantidade" value="{{ q }}" class="secundario">Pedir +{{ q }} adesivos</button>{% endfor %}</form>{% endif %}
+  {% if t.avulsos %}<ul class="kit-avulsos">{% for a in t.avulsos %}<li>Lote {{ a.prefixo }} · {{ a.cota_total }} adesivos · {% if t.envelopes_avulsos.get(a.id) in ('aguardando_pagamento', 'endereco_incompleto', 'extraviado_devolvido') %}{{ envelope[t.envelopes_avulsos[a.id]] }}{% else %}{{ rotulos[a.status] }}{% endif %}{% if operacao %} · <a href="/painel/kit/{{ a.id }}/arquivo/lote">lote (PDF)</a> · <a href="/painel/kit/{{ a.id }}/arquivo/romaneio">romaneio A4</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% endif %}
+{% if t.para_parear %}
+<section class="cartao" aria-labelledby="h-parear">
+  <h2 id="h-parear">Adesivos para vincular</h2>
+  <p class="dica">Sem vínculo, o QR mostra a página da imobiliária no lugar do imóvel.</p>
+  {% if gestor %}<form method="post" action="/painel/kit/parear" class="kit-parear"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Código do adesivo<select name="codigo">{% for a in t.para_parear %}<option>{{ a.codigo }}</option>{% endfor %}</select></label>
+    <label>Imóvel<select name="ref">{% for i in t.imoveis %}<option value="{{ i.ref }}">{{ i.ref }} · {{ i.titulo }}</option>{% endfor %}</select></label>
+    <button>Vincular</button></form>{% endif %}
+</section>
+{% endif %}
+{% endif %}
+</div>
+{% endblock %}

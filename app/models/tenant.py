@@ -49,6 +49,11 @@ class Tenant(Timestamped, Base):
         CheckConstraint(
             "human_takeover_minutes IN (30, 60, 120, 240, 1440)", name="human_takeover_minutes"
         ),
+        CheckConstraint("tenant_mode IN ('imobiliaria', 'comercial_saas')", name="tenant_mode"),
+        CheckConstraint(
+            "plano_tier IS NULL OR plano_tier IN ('basico', 'carro_chefe', 'escala')",
+            name="plano_tier",
+        ),
     )
 
     id: Mapped[UuidPk]
@@ -63,6 +68,9 @@ class Tenant(Timestamped, Base):
     paused_at: Mapped[datetime | None]
     """RF19: botão "pausar assistente"; efeito imediato quando preenchido."""
     is_demo: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    plano_tier: Mapped[str | None] = mapped_column(String(12))
+    """D131: plano contratado (basico | carro_chefe | escala), gravado só pela operação
+    (`ativar-plano`, papel de operações); define a cota do Kit Físico."""
     assistant_name: Mapped[str] = mapped_column(String(60), server_default="Assistente virtual")
     tone: Mapped[str] = mapped_column(String(20), server_default=Tone.FORMAL.value)
     contact_phone: Mapped[str | None] = mapped_column(String(20))
@@ -85,6 +93,11 @@ class Tenant(Timestamped, Base):
     menu_config: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
     human_takeover_minutes: Mapped[int] = mapped_column(server_default=text("1440"))
     """D087: silêncio do assistente na conversa depois de resposta pelo app (eco)."""
+    tenant_mode: Mapped[str] = mapped_column(String(20), server_default="imobiliaria")
+    """D130: `comercial_saas` só no Tenant Zero (atendimento comercial do próprio produto), por
+    configuração explícita do operador (`set-commercial-mode`). Todo o resto: `imobiliaria`."""
+    responsavel_nome: Mapped[str | None] = mapped_column(String(80))
+    """D130: nome do responsável humano citado nos textos comerciais (nunca fixo no código)."""
     agenda_config: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
     """D085: duração da visita, passo, folga, antecedência, horizonte e validade do
     pré-agendamento (`agenda.Settings.from_json`); vazio = padrões."""

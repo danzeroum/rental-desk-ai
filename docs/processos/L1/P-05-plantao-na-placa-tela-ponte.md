@@ -6,6 +6,13 @@
 o QR da placa A4, da ficha PDF ou toca no link `/i/{slug}/{ref}` de um post · **Saída:** WhatsApp
 aberto já com a referência do imóvel; o atendimento segue em P-02.
 
+**Evolução (D131), Kit Físico em lote:** depois do pagamento do plano, a operação ativa a cota
+(CLI `ativar-plano`). O gestor escolhe em **Meu Kit Físico** os imóveis aprovados (P-01), com
+débito atômico da cota, informa a sede e confirma (trava). A operação baixa o PDF vetorial do lote
+e o romaneio A4, sem rua, número ou CEP de imóvel, e o envelope segue a fila "Expedição Correios".
+Cada adesivo `PREFIXO-NNN` aponta para `/a/{slug}/{código}`: pareado, vai à tela-ponte com
+`?src=placa`; sem par, mostra o WhatsApp do atendimento.
+
 ## 2. Atores
 
 Interessado (rua, grupo social) · Sistema (rota pública, tela-ponte, contador anônimo) · Gestor ou
@@ -53,4 +60,9 @@ bio, portal, direto), visitas de imóvel retirado e prévias de link à parte, e
   `app/models/sharing.py`, `app/web/templates/public/tela_ponte.html`,
   `migrations/versions/20261220_0029_divulgacao_do_imovel.py`, `scripts/gerar_og_imovel.mjs`.
 - Testes: `tests/unit/test_sharing.py`, `tests/integration/test_tela_ponte.py`.
-- Decisão: D129.
+- Kit Físico (D131): `app/domain/kit_fisico.py`, `app/domain/kit_pedido.py`,
+  `app/workers/kit_fisico.py`, `app/models/kit_fisico.py`, `app/web/routes_kit.py`,
+  `app/web/routes_adesivo.py`, `app/web/templates/panel/kit.html`,
+  `migrations/versions/20261223_0032_kit_fisico.py`; testes `tests/unit/test_kit_fisico.py`,
+  `tests/integration/test_kit_fisico.py`.
+- Decisões: D129, D131.

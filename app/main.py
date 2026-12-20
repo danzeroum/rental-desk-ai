@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import FastAPI
 from redis.asyncio import Redis
 
 from app import __version__
 from app.adapters.factory import (
+    build_cobranca,
     build_feed_fetcher,
     build_fetcher,
     build_gateway,
@@ -24,7 +25,7 @@ from app.adapters.factory import (
     build_sheet_source,
     build_telegram,
 )
-from app.api import health, telegram_webhook, webchat, webhook
+from app.api import cobranca_webhook, health, telegram_webhook, webchat, webhook
 from app.api.app import install_app_api
 from app.api.app.context import AppState
 from app.api.app.rate_limit import app_rate_limit
@@ -43,6 +44,9 @@ from app.web.panel import install_panel
 from app.workers.app_push import PushDispatcher
 from app.workers.calendar_sync import CalendarSync
 from app.workers.calendars import CalendarService
+from app.workers.checkout import CheckoutService
+from app.workers.comercial import ComercialService
+from app.workers.decision_ledger import DecisionLedgerWriter
 from app.workers.engine import ConversationEngine
 from app.workers.handoffs import HandoffService
 from app.workers.live_simulator import LiveSimulator
@@ -53,6 +57,20 @@ from app.workers.test_drive import TestDriveService
 from app.workers.visits import VisitService
 
 log = get_logger(__name__)
+
+
+def _comercial(app: FastAPI, settings: Settings) -> ComercialService:
+    """D130: atendimento comercial do Tenant Zero (webhook de cobrança e painel)."""
+    ledger = DecisionLedgerWriter(app.state.sessions) if settings.decision_ledger_enabled else None
+    return ComercialService(
+        sessions=app.state.sessions, gateway=app.state.gateway, keyring=app.state.keyring,
+        mailer=app.state.mailer, public_base_url=settings.public_base_url,
+        vitrine_url=settings.vitrine_public_url, telegram=app.state.telegram, ledger=ledger,
+        checkout_service=CheckoutService(
+            sessions=app.state.sessions, gateway=build_cobranca(settings),
+            validade=timedelta(hours=settings.cobranca_validade_horas),
+        ),
+    )  # fmt: skip
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -126,6 +144,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             sessions=app.state.sessions, queue=app.state.queue, storage=app.state.media,
             clock=clock,
         )  # fmt: skip
+        app.state.comercial = _comercial(app, settings)
         app.state.app_api = AppState(
             tokens=AppTokens(jwt_key(settings), issuer=settings.app_jwt_issuer, clock=clock),
             sessions=AppSessionService(app.state.sessions, clock), clock=clock,
@@ -151,10 +170,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None if settings.is_production_like else "/openapi.json",
     )
     app.add_middleware(TraceMiddleware)
-    app.include_router(health.router)
-    app.include_router(webhook.router)
-    app.include_router(telegram_webhook.router)
-    app.include_router(webchat.router)
+    for module in (health, webhook, cobranca_webhook, telegram_webhook, webchat):
+        app.include_router(module.router)
     install_panel(app)
     install_app_api(app)
     return app

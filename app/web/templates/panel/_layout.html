@@ -42,11 +42,14 @@
       {% if nav and not nav.implantacao_concluida %}{{ item("implantacao", "/painel/implantacao", "Implantação", tipo="alerta") }}{% endif %}
     {% endif %}
     <p class="grupo">Atendimento</p>
+    {% if nav and nav.comercial %}{{ item("interessados", "/painel/interessados", "Interessados", nav.interessados_pendentes) }}{% endif %}
     {{ item("passagens", "/painel/passagens", "Passagens", nav.passagens_abertas if nav else 0) }}
     {{ item("agenda", "/painel/agenda", "Agenda de visitas") }}
     {{ item("datas", "/painel/bloqueios", "Datas e calendários", tipo="alerta" if nav and nav.datas_alerta else "") }}
     {{ item("propostas", "/painel/propostas", "Propostas e lances") }}
     {{ item("divulgar", "/painel/imoveis", "Divulgar imóveis") }}
+    {% if nav and nav.kit %}{{ item("kit", "/painel/kit", "Meu Kit Físico") }}{% endif %}
+    {% if nav and nav.expedicao %}{{ item("expedicao", "/painel/expedicao", "Expedição Correios", nav.expedicoes_abertas) }}{% endif %}
     {% if gestor %}
       {{ item("simulador", "/painel/simulador", "Simulador") }}
       <p class="grupo">Catálogo</p>

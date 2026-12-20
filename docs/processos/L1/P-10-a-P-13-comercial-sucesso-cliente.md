@@ -7,6 +7,7 @@ Ficha de grupo (uma página para os quatro, para não gerar papelada morta).
 | Código | Processo | Status | Gatilho → saída |
 |---|---|---|---|
 | P-10 | Prospecção local e demo física em 60 s | **Status real:** `operacao_ceo` | Visita à imobiliária → demo com a placa A4 na mesa e test-drive oferecido |
+| P-10B | Assistente Certo Comercial (Tenant Zero) | **Status real:** `em_producao` | Interessado escreve no WhatsApp comercial → resposta pelo catálogo comercial, triagem, fechamento com link oficial de cobrança ou passagem ao responsável |
 | P-11 | Test-drive privado | **Status real:** `em_producao` | Operador cria o link → visitante conversa com o catálogo real; encerra com resumo executivo |
 | P-12 | Fechamento, onboarding e ativação | **Status real:** `operacao_ceo` | Contrato → carga do catálogo (P-01), número oficial na Meta, modo sombra, atendendo |
 | P-13 | Retenção, sucesso e expansão | **Status real:** `operacao_ceo` | Uso semanal → relatório, conversa de renovação ou upgrade |
@@ -49,7 +50,29 @@ test-drive nada vai ao WhatsApp oficial e ninguém da equipe é acionado (C21). 
 
 Elegibilidade do test-drive (`eligibility_problem`); DMN-01 na carga do catálogo.
 
+P-10B (D130) aplica as tabelas comerciais DMN-C01 a DMN-C08, nesta ordem: C07, C08, C06, C02, C03,
+C05, política de preço, C01 e C04.
+
+- **C07:** comprador final sai sem ficha.
+- **C08:** "você é robô?" admite, oferece pessoa e segue; pedido de humano vira Takeover,
+  respeitando a DMN-03.
+- **C06:** engenharia social, injeção, lista de clientes, custos internos e número de cartão são
+  recusados sem eco.
+- **C02:** contraproposta, desconto, SLA e multa vão ao responsável sem repetir o valor.
+- **C03:** garantias absolutas, frete grátis e prazo dos Correios nunca são prometidos.
+- **C05:** link de concorrente não é aberto.
+- **C01 e C04:** o que não existe responde como fora do escopo; a FAQ vem sincronizada com as
+  capacidades e a maturidade de cada uma.
+
+A trava de saída vale para todo texto: termo proibido, link fora da vitrine, URL interna de
+auditoria, percentual não auditado ou capacidade fora do catálogo viram texto fixo seguro e
+passagem.
+
 ## 6. KPIs
+
+P-10B: conversas comerciais por evento anônimo do livro de decisões (dúvida, contraproposta, fora
+do escopo, comprador final, Takeover, passagem, retomada, cobrança gerada, pagamento confirmado),
+sem texto nem contato.
 
 Demos por semana e test-drives por demo (planilha do CEO); test-drives com resumo gerado (sistema);
 dias de contrato até "atendendo"; imobiliárias com uso semanal (Cockpit). Hipótese: test-drive com
@@ -65,5 +88,13 @@ o catálogo real converte mais que demo genérica.
   `docs/lancamento.md`, `docs/verificacao-coexistencia.md`, `docs/carga.md`.
 - P-13: `app/domain/report.py`, `app/workers/reports.py`, `app/web/routes_results.py`,
   `app/domain/operator_health.py`, `app/web/routes_cockpit.py`, `tests/unit/test_report.py`.
+- P-10B: `app/domain/comercial/motor.py`, `app/domain/comercial/regras_dmn.py`,
+  `app/domain/comercial/catalogo_comercial.yaml`, `app/domain/comercial/fechamento.py`,
+  `app/workers/comercial.py`, `app/workers/checkout.py`, `app/adapters/cobranca.py`,
+  `app/api/cobranca_webhook.py`, `app/web/routes_comercial.py`, `app/domain/expedicao.py`,
+  `migrations/versions/20261222_0031_tenant_zero_comercial.py`; testes
+  `tests/unit/domain/comercial/test_regras_dmn.py`, `tests/integration/test_comercial.py`,
+  `tests/golden/comercial/casos.yaml`; ativação `docs/runbooks/ATIVACAO-NUMERO-META-CLOUD-API.md`;
+  decisão D130.
 - P-10: `marketing/playbooks/roteiro-abordagem-e-call.md`, `marketing/one-pager/assistente-certo-one-pager.html`.
 - [Alvo futuro] Follow-up automático pós-test-drive (Digital Worker da fase 3, `PAINEL-BPM-OPERACIONAL.md`).

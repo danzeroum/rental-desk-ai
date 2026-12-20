@@ -17,6 +17,7 @@
 
 | Arquivo | O que é (docstring) |
 |---|---|
+| `app/adapters/cobranca.py` | Cobrança oficial do Tenant Zero (D130): interface + implementação fake. |
 | `app/adapters/factory.py` | Monta os adaptadores a partir da configuração (provedor por variável de ambiente). |
 | `app/adapters/fake_llm.py` | LLM determinístico por regras, para o conjunto de ouro (`make golden`) e desenvolvimento. |
 | `app/adapters/feed_fetch.py` | Leitura do feed XML VRSync por URL (D118), com as travas de um link que vem do gestor. |
@@ -56,6 +57,7 @@
 
 | Arquivo | O que é (docstring) |
 |---|---|
+| `app/api/cobranca_webhook.py` | Webhook de pagamento da cobrança oficial do Tenant Zero (D130). |
 | `app/api/health.py` | Health checks: `/health/live` (processo de pé) e `/health` (dependências). |
 | `app/api/media_http.py` | HTTP das imagens do chat (D101), igual no app (Bearer) e no painel (cookie). |
 | `app/api/middleware.py` | Middleware de rastreio: um `trace_id` por requisição, propagado nos logs. |
@@ -110,11 +112,32 @@
 | `app/domain/callback.py` | Contato de retorno na passagem ao corretor (D083). Puro, sem I/O. |
 | `app/domain/catalog.py` | Catálogo aprovado da imobiliária: imóveis, tarifas e bloqueios. Puro, sem I/O. |
 | `app/domain/chat_format.py` | Formatação segura do texto da conversa (D107): *negrito*, _itálico_ e links https. |
+
+### `app/domain/comercial/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/domain/comercial/__init__.py` | Atendimento comercial do próprio Assistente Certo (Tenant Zero, processo P-10B, D130). |
+| `app/domain/comercial/capacidades.py` | Vínculo `catalogo_comercial.yaml ↔ marketing/CAPACIDADES.md` (D130, anti-vaporware). Puro. |
+| `app/domain/comercial/catalogo.py` | Catálogo Comercial (D130): schema estrito do `catalogo_comercial.yaml`. Puro, sem I/O. |
+| `app/domain/comercial/fechamento.py` | Fechamento pelo chat do Tenant Zero (D130). Puro: máquina de estados fora da IA. |
+| `app/domain/comercial/funil.py` | Janela de 24 h, prioridade da fila e funil enxuto da caixa de Interessados (D130). Puro. |
+| `app/domain/comercial/livro.py` | Registro anônimo do atendimento comercial no livro de decisões (D123 + D130). Puro. |
+| `app/domain/comercial/motor.py` | Motor de uma volta do atendimento comercial (D130). Puro: recebe o texto, o que a ficha já |
+| `app/domain/comercial/regras_dmn.py` | Regras determinísticas do atendimento comercial, `DMN-C01..C08` + `DMN-03` (D130). Puro. |
+| `app/domain/comercial/textos.py` | Textos fixos do atendimento comercial (D130). Versionados e imutáveis: mudar um texto é |
+| `app/domain/comercial/triagem.py` | Triagem suave do interessado (D130): no máximo 3 perguntas, só o que falta. Puro. |
+
+### `app/domain/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
 | `app/domain/cues.py` | Mensagens de conversa que não são pedido de imóvel (D080). Puro, sem I/O. |
 | `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
 | `app/domain/decision_ledger.py` | Livro de decisões (D123): uma linha por turno respondido, só com categorias e números. |
 | `app/domain/demo_summary.py` | Resumo executivo de um link de test-drive (D119). Puro: fatos estruturados entram, um |
 | `app/domain/divulgacao.py` | Central "Divulgar este imóvel" (DMN-05, D129): textos prontos e dados da placa e da ficha A4. |
+| `app/domain/expedicao.py` | Expedição do Kit Físico pelos Correios (D130/D131): máquina de estados pura. |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
 | `app/domain/filters.py` | Edição dos filtros dita pelo cliente (D080). Puro, sem I/O. |
 | `app/domain/guest_templates.py` | Modelos de mensagem ao cliente que a equipe envia pelo app (D098). |
@@ -124,6 +147,8 @@
 | `app/domain/hours.py` | Horário dos corretores e tempo comercial (RF12, RF24, RF29). Puro, sem I/O. |
 | `app/domain/ical.py` | Leitura de calendário iCal (RF26): Airbnb, Booking, Vrbo ou sistema próprio. Puro. |
 | `app/domain/institutional.py` | Perfil institucional da imobiliária (D058): endereço, horário, telefone, CRECI e região. |
+| `app/domain/kit_fisico.py` | Kit Físico (D131): PDF vetorial do lote de adesivos para a gráfica e romaneio A4. Puro. |
+| `app/domain/kit_pedido.py` | Pedido do Kit Físico (D131): cota por plano, seleção, trava e espelho da expedição. Puro. |
 | `app/domain/lgpd_dossier.py` | Dossiê LGPD & Governança por imobiliária (D120). Puro, sem I/O. |
 | `app/domain/lifecycle.py` | Ciclo da imobiliária: implantação → modo sombra → atendendo (SPEC seção 11). Puro. |
 | `app/domain/listing.py` | Busca de imóveis para venda e locação anual (D052). Puro, sem I/O. |
@@ -194,10 +219,12 @@
 | `app/models/app_session.py` | Sessões e aparelhos do app móvel da equipe (D098). |
 | `app/models/base.py` | Base declarativa, convenções de nomes e tipos comuns dos modelos. |
 | `app/models/catalog.py` | Dados aprovados pela imobiliária: snapshots, imóveis, tarifas e bloqueios. |
+| `app/models/comercial.py` | Fichas de interessados do atendimento comercial (Tenant Zero, D130). |
 | `app/models/compliance.py` | Auditoria, aviso de privacidade, consentimentos e relatórios semanais. |
 | `app/models/conversation.py` | Hóspedes, conversas, mensagens, extrações, buscas e passagens ao corretor. |
 | `app/models/demo.py` | Test-drive por link (D106): o link do operador e os visitantes de cada link. |
 | `app/models/enums.py` | Valores fechados guardados como texto com CHECK (ver DECISIONS, D012). |
+| `app/models/kit_fisico.py` | Pedido do Kit Físico e pareamento de adesivos (D131), no tenant da imobiliária dona do kit. |
 | `app/models/proposal.py` | Fila de propostas/lances (D129, P-02 subfluxo de lance, DMN-02). |
 | `app/models/sharing.py` | Divulgação do imóvel (D129): contadores anônimos da Tela-Ponte `/i/{slug}/{ref}`. |
 | `app/models/tenant.py` | Imobiliária (tenant), identidade de usuários e roteamento de canais. |
@@ -235,15 +262,19 @@
 | `app/web/nav.py` | Contagens e estado do menu lateral do painel (D072), calculados uma vez por requisição. |
 | `app/web/panel.py` | Instala o painel na aplicação: arquivos estáticos, rotas, erros e cabeçalhos. |
 | `app/web/routes_activity.py` | Atividade do Atendimento (D127): o que o assistente respondeu, lido do livro de decisões. |
+| `app/web/routes_adesivo.py` | Página pública do adesivo do Kit Físico: `GET /a/{slug}/{código}` (D131). |
 | `app/web/routes_agenda.py` | Agenda de visitas no painel (D085 etapa 4, D089). |
 | `app/web/routes_auth.py` | Rotas de acesso ao painel: login, TOTP, convite, nova senha e saída. |
 | `app/web/routes_channels.py` | Painel: canais de atendimento da imobiliária (D061) — WhatsApp, Telegram e chat do site (D082). |
 | `app/web/routes_cockpit.py` | Cockpit do operador (D122): `/operador/saude` (HTML) e `/operador/saude.json`. |
+| `app/web/routes_comercial.py` | Caixa de Interessados do Tenant Zero (D130): funil enxuto, Takeover e janela de 24 h. |
 | `app/web/routes_conversa.py` | Chat embutido do painel (D100): ler e responder o cliente pelo navegador, em tempo real. |
 | `app/web/routes_data.py` | Planilha (RF14, RF15) e datas das casas (RF13, RF16) no painel. |
 | `app/web/routes_demo.py` | Test-drive por link (D106): o visitante conversa com o assistente de uma imobiliária real. |
 | `app/web/routes_divulgacao.py` | Central "Divulgar este imóvel" no painel (D129, P-05/P-06): kit por imóvel aprovado, placa A4 |
 | `app/web/routes_dossier.py` | Dossiê LGPD & Governança (D120): HTML imprimível (A4) e JSON auditável. |
+| `app/web/routes_expedicao.py` | Fila "Expedição Correios" do painel (D130/D131). |
+| `app/web/routes_kit.py` | Tela "Meu Kit Físico" do painel (D131): cota do plano, seleção, sede, trava, avulso e pareamento. |
 | `app/web/routes_onboarding.py` | Assistente de implantação (RF28) e simulador de conversa no painel. |
 | `app/web/routes_operator.py` | Painel do operador (RF23): saúde de cada imobiliária. |
 | `app/web/routes_panel.py` | Painel do gestor: escolher imobiliária, início, pausa (RF19) e passagens (RF11, RF17). |
@@ -274,17 +305,21 @@
 | `app/workers/calendars.py` | Sincronização de calendários iCal (RF26). |
 | `app/workers/channel.py` | Credencial do número de WhatsApp de uma imobiliária (token cifrado no banco). |
 | `app/workers/channels.py` | Canais de atendimento por imobiliária (D061): WhatsApp, Telegram e chat do site (D082). |
+| `app/workers/checkout.py` | Cobrança oficial do fechamento pelo chat do Tenant Zero (D130). |
+| `app/workers/comercial.py` | Atendimento comercial do Tenant Zero com banco (P-10B, D130). |
 | `app/workers/conversation_desk.py` | Mesa de conversa da equipe (D098, D100): um só serviço para o app móvel e para o painel. |
 | `app/workers/decision_ledger.py` | Gravação e expurgo do livro de decisões (D123). |
 | `app/workers/demo_purge.py` | Limpeza diária das imobiliárias de demonstração (`is_demo`), sem tocar no test-drive. |
 | `app/workers/demo_summary.py` | Fatos do resumo executivo de um link de test-drive (D119), lidos numa sessão da imobiliária. |
 | `app/workers/divulgacao.py` | Leitura da Central "Divulgar este imóvel" no painel (D129, DMN-05). |
 | `app/workers/engine.py` | Motor de uma volta da conversa (SPEC, seção 3, passos 5 a 10), sem banco. |
+| `app/workers/expedicao.py` | Fila "Expedição Correios" (D130/D131): leitura e transições do envelope do Kit Físico. |
 | `app/workers/handoff_views.py` | Leituras de passagem usadas pelo painel e pelo app móvel (D098, D100), na mesma conta. |
 | `app/workers/handoffs.py` | Passagem ao corretor: aviso, assumir, escalonamento, pausa e desfecho (RF10-RF12, RF17, RF19). |
 | `app/workers/health.py` | Coleta da saúde de cada imobiliária (RF23), usada pelo painel do operador e pelos alertas. |
 | `app/workers/inbound_media.py` | Imagem recebida do cliente (D102): baixada pelo worker, limpa e guardada como a enviada. |
 | `app/workers/ingest.py` | Ingestão do webhook: grava as mensagens e agenda o processamento (SPEC, seção 3, passos 1-2). |
+| `app/workers/kit_fisico.py` | Kit Físico (D131): pedido, seleção com débito atômico, trava, lote avulso, pareamento e PDFs. |
 | `app/workers/lgpd_dossier.py` | Leitura dos fatos do Dossiê LGPD & Governança (D120) para `app/domain/lgpd_dossier.py`. |
 | `app/workers/live_events.py` | Tempo real da equipe (D098, D100): o laço SSE comum ao app (`/api/v1/app/stream`, Bearer) e |
 | `app/workers/live_simulator.py` | Simulador comercial do operador: conversa pelo pipeline real e leitura do "cérebro". |
@@ -314,6 +349,7 @@
 | Método | Caminho | Arquivo:função |
 |---|---|---|
 | GET | `/` | `app/web/routes_auth.py:root` |
+| GET | `/a/{slug}/{codigo}` | `app/web/routes_adesivo.py:adesivo` |
 | GET | `/ajuda` | `app/web/routes_public.py:help_index` |
 | GET | `/ajuda/{slug}` | `app/web/routes_public.py:help_page` |
 | GET | `/api/webchat/{key}/mensagens` | `app/api/webchat.py:list_messages` |
@@ -419,10 +455,25 @@
 | GET | `/painel/equipe` | `app/web/routes_settings.py:team_page` |
 | GET | `/painel/escolher` | `app/web/routes_panel.py:choose_page` |
 | POST | `/painel/escolher` | `app/web/routes_panel.py:choose` |
+| GET | `/painel/expedicao` | `app/web/routes_expedicao.py:fila` |
+| POST | `/painel/expedicao/{expedicao_id}` | `app/web/routes_expedicao.py:mudar` |
 | GET | `/painel/imoveis` | `app/web/routes_divulgacao.py:kit_list` |
 | GET | `/painel/imoveis/{ref}/ficha` | `app/web/routes_divulgacao.py:ficha` |
 | GET | `/painel/imoveis/{ref}/placa` | `app/web/routes_divulgacao.py:placa` |
 | GET | `/painel/implantacao` | `app/web/routes_onboarding.py:onboarding_page` |
+| GET | `/painel/interessados` | `app/web/routes_comercial.py:lista` |
+| GET | `/painel/interessados/{ficha_id}` | `app/web/routes_comercial.py:ficha` |
+| POST | `/painel/interessados/{ficha_id}/assumir` | `app/web/routes_comercial.py:assumir` |
+| POST | `/painel/interessados/{ficha_id}/devolver` | `app/web/routes_comercial.py:devolver` |
+| POST | `/painel/interessados/{ficha_id}/ficha` | `app/web/routes_comercial.py:editar` |
+| POST | `/painel/interessados/{ficha_id}/responder` | `app/web/routes_comercial.py:responder` |
+| GET | `/painel/kit` | `app/web/routes_kit.py:pagina` |
+| POST | `/painel/kit/avulso` | `app/web/routes_kit.py:avulso` |
+| POST | `/painel/kit/parear` | `app/web/routes_kit.py:parear` |
+| GET | `/painel/kit/{pedido_id}/arquivo/{tipo}` | `app/web/routes_kit.py:arquivo` |
+| POST | `/painel/kit/{pedido_id}/confirmar` | `app/web/routes_kit.py:confirmar` |
+| POST | `/painel/kit/{pedido_id}/marcar` | `app/web/routes_kit.py:marcar` |
+| POST | `/painel/kit/{pedido_id}/sede` | `app/web/routes_kit.py:sede` |
 | POST | `/painel/membros` | `app/web/routes_settings.py:invite_member` |
 | GET | `/painel/membros/{user_id}/plantao` | `app/web/routes_settings.py:duty_page` |
 | POST | `/painel/membros/{user_id}/plantao` | `app/web/routes_settings.py:save_duty` |
@@ -466,6 +517,7 @@
 | GET | `/termos` | `app/web/routes_public.py:product_page` |
 | GET | `/totp/cadastro` | `app/web/routes_auth.py:totp_setup_page` |
 | POST | `/totp/cadastro` | `app/web/routes_auth.py:totp_setup` |
+| POST | `/webhooks/cobranca` | `app/api/cobranca_webhook.py:receber` |
 | POST | `/webhooks/telegram/{channel_id}` | `app/api/telegram_webhook.py:receive` |
 | GET | `/webhooks/whatsapp` | `app/api/webhook.py:verify` |
 | POST | `/webhooks/whatsapp` | `app/api/webhook.py:receive` |
@@ -504,6 +556,8 @@
 | `migrations/versions/20261218_0028_decision_ledger.py` | livro de decisões por turno (D123) |
 | `migrations/versions/20261220_0029_divulgacao_do_imovel.py` | divulgação do imóvel: slug imutável e contadores anônimos da Tela-Ponte (D129) |
 | `migrations/versions/20261221_0030_fila_de_propostas.py` | fila de propostas/lances: intenção não vinculante, sem IA negociar (D129) |
+| `migrations/versions/20261222_0031_tenant_zero_comercial.py` | Tenant Zero comercial (P-10B, D130): modo do tenant, Takeover por conversa e fichas |
+| `migrations/versions/20261223_0032_kit_fisico.py` | Kit Físico em lote (P-05 evoluído, D131): plano, pedido do kit e pareamento de adesivos |
 
 ## Testes
 
@@ -512,6 +566,13 @@
 
 | Arquivo | Cobre |
 |---|---|
+| `tests/unit/domain/comercial/conftest.py` | Catálogos sintéticos para os testes do atendimento comercial (D130). |
+| `tests/unit/domain/comercial/test_catalogo.py` | Schema estrito do catálogo comercial (D130/D131). |
+| `tests/unit/domain/comercial/test_fechamento.py` | Fechamento pelo chat (D130): benefício → demo + Kit → plano → e-mail/CNPJ → link oficial |
+| `tests/unit/domain/comercial/test_funil_livro.py` | Janela de 24 h, prioridade e funil da caixa de Interessados; linha anônima do livro (D130). |
+| `tests/unit/domain/comercial/test_regras_dmn.py` | Regras `DMN-C01..C08`, política de preço e trava de saída (D130). |
+| `tests/unit/domain/comercial/test_triagem.py` | Triagem suave e origem (D130). |
+| `tests/unit/domain/comercial/test_vinculo_capacidades.py` | Portão anti-vaporware (D130): `catalogo_comercial.yaml ↔ marketing/CAPACIDADES.md`. |
 | `tests/unit/domain/test_agenda.py` | Agenda de visitas (D085): cálculo de horários livres, oferta e validade do pré-agendamento. |
 | `tests/unit/domain/test_audit_integrity.py` | Verificador puro da corrente do audit_log (D121) e máscara única de ator. |
 | `tests/unit/domain/test_calendar_sync.py` | Agenda externa (D089), parte pura: evento sem dado pessoal, limite de novas ofertas e o |
@@ -522,6 +583,7 @@
 | `tests/unit/domain/test_decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7, e seção 7, item 6). |
 | `tests/unit/domain/test_decision_ledger.py` | Livro de decisões (D123): saneamento puro, resultado do validador e detalhes elevados. |
 | `tests/unit/domain/test_demo_summary.py` | Agregação pura do resumo do test-drive (D119): mesma entrada, mesmo JSON. |
+| `tests/unit/domain/test_expedicao.py` | Máquina de estados do envelope do Kit Físico pelos Correios (D130/D131). |
 | `tests/unit/domain/test_extraction.py` | — |
 | `tests/unit/domain/test_f1_fixes.py` | D064 (F1): regressões fixadas — áudio sem transcrição, reação curta nunca abre |
 | `tests/unit/domain/test_ficha_com_estimativa.py` | D112: a ficha pedida de um imóvel já cotado repete a mesma estimativa (imob-c14). |
@@ -573,6 +635,7 @@
 | `tests/unit/test_capture_webhook.py` | — |
 | `tests/unit/test_charts.py` | — |
 | `tests/unit/test_chat_js_sem_html.py` | D107: o JavaScript da conversa (webchat do site e test-drive) só cria nós DOM. |
+| `tests/unit/test_cobranca_webhook.py` | Assinatura e corpo do webhook de cobrança; referência e fake do provedor (D130). |
 | `tests/unit/test_compose.py` | O docker-compose leva ao contêiner as variáveis de que a aplicação depende (D061/D062). |
 | `tests/unit/test_config.py` | — |
 | `tests/unit/test_crypto.py` | — |
@@ -586,6 +649,7 @@
 | `tests/unit/test_health.py` | — |
 | `tests/unit/test_http_fetch.py` | — |
 | `tests/unit/test_ical.py` | — |
+| `tests/unit/test_kit_fisico.py` | Kit Físico (D131): lote vetorial de adesivos com sangria, romaneio A4 e trava D101. |
 | `tests/unit/test_landing_seo.py` | SEO técnico da vitrine (`marketing/site/`): JSON-LD fiel ao FAQ, seguranca.html e sitemap. |
 | `tests/unit/test_lifecycle.py` | — |
 | `tests/unit/test_link_checker.py` | — |
@@ -658,6 +722,7 @@
 | `tests/integration/test_chat_midia_e_endereco.py` | D101: imagem no chat (app, painel e chat do site) e endereço privado do imóvel. |
 | `tests/integration/test_check_isolation.py` | Script de auditoria de isolamento (scripts/check_isolation.sh): roda com o papel da aplicação, |
 | `tests/integration/test_cli.py` | Comandos de administração: operador e redefinição do autenticador. |
+| `tests/integration/test_comercial.py` | Tenant Zero (D130) ponta a ponta, contra o banco real. |
 | `tests/integration/test_configuracoes_canais.py` | Fase 5 do redesenho (D074): Configurações em abas (um Salvar cada), Equipe e plantão em página |
 | `tests/integration/test_confirmacoes.py` | Fase 0 do redesenho: as ações perigosas pedem confirmação nomeando o alvo (painel.js lê os |
 | `tests/integration/test_convert_demo.py` | `convert-demo-listings` (D053): catálogo legado de temporada vira venda/locação anual numa |
@@ -672,6 +737,7 @@
 | `tests/integration/test_infra.py` | Integração com Postgres e Redis reais: health, papéis do banco e heartbeat. |
 | `tests/integration/test_inicio_para_resolver.py` | Fase 4 do redesenho (D073): Início do gestor como lista "Para resolver" + situação geral. |
 | `tests/integration/test_institutional_profile.py` | D058 ponta a ponta: perfil institucional no painel, na CLI e na resposta do simulador. |
+| `tests/integration/test_kit_fisico.py` | Kit Físico em lote (D131) ponta a ponta, contra o banco real. |
 | `tests/integration/test_landing.py` | Página inicial pública (D091, revista na D092): o que é o Assistente Certo para imobiliárias de |
 | `tests/integration/test_lgpd_dossier.py` | Dossiê LGPD & Governança (D120), portões 1 a 5 contra o banco real e as rotas. |
 | `tests/integration/test_live_simulator.py` | Simulador comercial do operador (`/operador/simulador`): acesso, pipeline real, saída |
@@ -741,6 +807,7 @@
 | Arquivo | Cobre |
 |---|---|
 | `tests/golden/bateria_imobiliaria.py` | Bateria de conversas da imobiliária (Fase 3): ~40 cenários de várias voltas. |
+| `tests/golden/comercial/test_golden_comercial.py` | Conjunto de ouro do Assistente Certo Comercial (Tenant Zero, D130). |
 | `tests/golden/compare.py` | Comparação de modelos no conjunto de ouro (`make golden-live`). |
 | `tests/golden/conferencias_imobiliaria.py` | Conferências com severidade da bateria e da massa de frases da imobiliária (Fases 3 e 4). |
 | `tests/golden/massa_imobiliaria.py` | Massa de frases da imobiliária: 165 frases em 15 blocos, uma resposta conferida por frase. |

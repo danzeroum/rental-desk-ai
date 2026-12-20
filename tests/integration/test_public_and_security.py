@@ -19,7 +19,7 @@ PUBLIC = {
     "/politica-de-privacidade", "/status", "/fluxo", "/health", "/health/live",
 }  # fmt: skip
 PUBLIC_PREFIXES = (
-    "/i/", "/convite/", "/senha/nova/", "/privacidade/", "/ajuda/", "/webhooks/", "/static",
+    "/i/", "/a/", "/convite/", "/senha/nova/", "/privacidade/", "/ajuda/", "/webhooks/", "/static",
 )  # fmt: skip
 WEBCHAT_API = "/api/webchat/"
 """API pública do chat do site (D082): sem login nem CSRF de painel por desenho; protegida por

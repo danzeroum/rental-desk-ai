@@ -1,0 +1,51 @@
+{% extends "panel/_layout.html" %}
+{% set atual = "expedicao" %}
+{% from "_icones.html" import icone %}
+{% from "panel/_abas.html" import abas %}
+{% block title %}Expedição Correios{% endblock %}
+{% block content %}
+{# Fila do envelope do Kit Físico (D130/D131). Sem endereço na lista: o destino fica no pedido
+   do kit, sob RLS. Só a operação, em modo suporte, muda a etapa; a equipe acompanha. #}
+<div class="expedicao">
+<header class="cabecalho"><div><h1>Expedição Correios</h1>
+  <p class="dica">Acompanhe o envelope do Kit Físico: impressão, postagem e entrega. {{ aviso_prazo }}</p></div></header>
+{{ abas([("abertos", "/painel/expedicao", "Em andamento"), ("todos", "/painel/expedicao?todos=1", "Todos")], "todos" if todos else "abertos", "Situação dos envelopes") }}
+{% if not linhas %}
+<div class="vazio">{{ icone("vazio") }}<strong>Nenhum envelope {{ "registrado" if todos else "em andamento" }}</strong>
+  <span class="dica">Quando o plano com Kit Físico for ativado, o envelope aparece aqui.</span></div>
+{% else %}
+<ul class="expedicao-lista">
+{% for l in linhas %}
+<li class="cartao envelope{% if l.status in ('endereco_incompleto', 'extraviado_devolvido') %} excecao{% endif %}">
+  <div class="cartao-cab">
+    <h2>Envelope {{ loop.index }}</h2>
+    <span class="selo {{ 'erro' if l.status in ('endereco_incompleto', 'extraviado_devolvido') else ('ok' if l.status == 'entregue' else 'info') }}">{{ l.rotulo }}</span>
+  </div>
+  <p class="dica">Atualizado em {{ l.atualizado_em | local }}</p>
+  {% if l.rastreio %}<p>Rastreio: <strong class="codigo">{{ l.rastreio }}</strong>{% if l.modalidade %} · {{ modalidades[l.modalidade] }}{% endif %}</p>{% endif %}
+  {% if l.motivo %}<p class="dica">Observação: {{ l.motivo }}</p>{% endif %}
+  {% if operacao and transicoes[l.status] %}
+  <form method="post" action="/painel/expedicao/{{ l.id }}" class="envelope-acao">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Próxima etapa
+      <select name="status" required>
+        {% for s in transicoes[l.status] | sort %}<option value="{{ s }}">{{ rotulos[s] }}</option>{% endfor %}
+      </select></label>
+    {% if 'postado_correios' in transicoes[l.status] %}
+    <label>Código de rastreio <input name="rastreio" maxlength="13" autocomplete="off" placeholder="duas letras, nove números e BR"></label>
+    <label>Modalidade
+      <select name="modalidade"><option value="">—</option>
+        {% for m, rotulo in modalidades.items() %}<option value="{{ m }}">{{ rotulo }}</option>{% endfor %}
+      </select></label>
+    {% endif %}
+    <label>Observação (opcional) <input name="motivo" maxlength="160"></label>
+    <button class="botao" type="submit">Atualizar envelope</button>
+  </form>
+  {% endif %}
+</li>
+{% endfor %}
+</ul>
+{% endif %}
+{% if not operacao %}<p class="dica">A etapa do envelope é atualizada pela equipe do Assistente Certo.</p>{% endif %}
+</div>
+{% endblock %}

@@ -39,11 +39,12 @@ flowchart LR
 | P-02 | Atendimento 24h no WhatsApp e passagem | Produto | `em_producao` (lance: `em_producao`) | DMN-02, DMN-03 | AC-02, AC-02.1 a AC-02.8 | Turnos com trava acionada (%) |
 | P-03 | Acompanhamento do plantão e retorno | Produto | `em_producao` (expansão: `em_producao`) | DMN-03 | AC-02.5, AC-02.7, AC-03 | Atendimentos fora do horário (%) |
 | P-04 | Trilha auditável, dossiê LGPD e encerramento | Produto | `em_producao` | — (livro de decisões) | AC-04, AC-04.1, AC-04.2 | Corrente da trilha íntegra (sim/não) |
-| P-05 | Plantão na placa | Produto | `em_producao` | DMN-04 | — | Visitas e cliques por origem de placa |
+| P-05 | Plantão na placa (com o Kit Físico em lote, D131) | Produto | `em_producao` | DMN-04 | — | Visitas e cliques por origem de placa |
 | P-06 | Kit de divulgação em 1 clique | Produto | `em_producao` | DMN-05 | — | Visitas e cliques por origem do kit |
 | P-07 | Raio-X da carteira | Produto | `backlog` | DMN-06 | — | Fichas com campo faltante |
 | P-08 | Extensão multicanal | Produto | `congelado` | — | AC-02.1 (canais) | — |
 | P-10 | Prospecção local e demo física | Comercial | `operacao_ceo` | — | — | Demos por semana |
+| P-10B | Assistente Certo Comercial no WhatsApp (Tenant Zero, D130) | Comercial | `em_producao` | DMN-C01 a DMN-C08, DMN-03 | — | Conversas com passagem ao responsável |
 | P-11 | Test-drive privado | Comercial | `em_producao` | — | — | Test-drives com resumo gerado |
 | P-12 | Fechamento, onboarding e ativação | Comercial | `operacao_ceo` | DMN-01 | AC-01 (sem desenho) | Dias até "atendendo" |
 | P-13 | Retenção, sucesso e expansão | Comercial | `operacao_ceo` | — | AC-03 (sem desenho) | Imobiliárias com uso semanal |

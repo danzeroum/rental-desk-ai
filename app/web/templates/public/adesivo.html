@@ -1,0 +1,22 @@
+{#- Adesivo do Kit Físico ainda sem imóvel vinculado (D131, fallback do DMN-04): server-side,
+    sem cookie, sem formulário, sem script. Mostra só a imobiliária e o WhatsApp do atendimento. -#}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{{ store.name }}</title>
+<meta name="theme-color" content="#2D4739">
+<link rel="stylesheet" href="{{ static_url('divulgacao/tela-ponte.css') }}">
+</head>
+<body>
+<main class="tp">
+  <p class="tp-loja">{{ store.name }}{% if store.creci %} · CRECI {{ store.creci }}{% endif %}</p>
+  <h1 class="tp-titulo">Este adesivo ainda não foi vinculado a um imóvel</h1>
+  <p>Fale com o atendimento desta imobiliária e informe o código <strong>{{ codigo }}</strong> para receber as informações do imóvel.</p>
+  {% if whatsapp %}<p><a class="tp-botao" href="{{ whatsapp }}" rel="noopener noreferrer">Falar no WhatsApp</a></p>{% endif %}
+  <p class="tp-aviso">{{ notice }}</p>
+</main>
+</body>
+</html>

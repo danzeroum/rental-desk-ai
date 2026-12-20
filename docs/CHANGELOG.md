@@ -6,6 +6,19 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Kit Físico em lote (D131): CLI `ativar-plano`, migração 0032 (`kit_fisico_orders`,
+  `kit_adesivos`, `tenant.plano_tier`) e **Painel → Meu Kit Físico**.
+  - Seleção só de imóveis aprovados, com débito atômico da cota e trava do rascunho na
+    confirmação; endereço da sede; lote avulso +10/+20; pareamento de adesivos.
+  - PDF vetorial do lote (150×200 mm + 3 mm de sangria, QR local) e romaneio A4, só para a
+    operação e sem rua, número ou CEP de imóvel.
+  - `GET /a/{slug}/{código}`: adesivo pareado vai à Tela-Ponte; sem par mostra o WhatsApp do
+    atendimento; o resto é 404.
+- Assistente Certo Comercial no Tenant Zero (D130): catálogo comercial com maturidade,
+  DMN-C01..C08, fechamento pelo chat com link oficial de cobrança e webhook HMAC idempotente
+  (migração 0031), Takeover na janela de 24 h, **Painel → Interessados** e fila
+  **Expedição Correios**.
+  - Conjunto de ouro comercial em `tests/golden/comercial/`.
 - Consumo no Cockpit (D124): bloco `consumo` em `/operador/saude` e no `.json`, só a partir do
   `decision_ledger`, em 30 dias e com real separado de test-drive.
   - Campos: turnos, elevados, taxa de fallback/recusa, passagem ao corretor, P95 e tokens por

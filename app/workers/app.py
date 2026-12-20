@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import socket
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from app.adapters.factory import (
+    build_cobranca,
     build_gateway,
     build_google_calendar,
     build_keyring,
@@ -25,6 +26,8 @@ from app.domain.messages import rate_limit_notice
 from app.main import build_queue
 from app.workers.app_push import configure_app_events
 from app.workers.calendar_sync import CalendarSync
+from app.workers.checkout import CheckoutService
+from app.workers.comercial import ComercialService, carregar_catalogo
 from app.workers.decision_ledger import DecisionLedgerWriter
 from app.workers.engine import ConversationEngine
 from app.workers.handoffs import HandoffService
@@ -62,9 +65,21 @@ async def run_worker(
         ),
         public_base_url=settings.public_base_url,
     )  # fmt: skip
+    mailer = build_mailer(settings)
     handoffs = HandoffService(
-        sessions=sessions, gateway=gateway, keyring=keyring, mailer=build_mailer(settings),
+        sessions=sessions, gateway=gateway, keyring=keyring, mailer=mailer,
         telegram=telegram, visits=visits,
+    )  # fmt: skip
+    ledger = DecisionLedgerWriter(sessions) if settings.decision_ledger_enabled else None
+    carregar_catalogo()  # D130: catálogo comercial inválido derruba a subida, não a conversa
+    comercial = ComercialService(
+        sessions=sessions, gateway=gateway, keyring=keyring, mailer=mailer,
+        public_base_url=settings.public_base_url, vitrine_url=settings.vitrine_public_url,
+        ledger=ledger, telegram=telegram,
+        checkout_service=CheckoutService(
+            sessions=sessions, gateway=build_cobranca(settings),
+            validade=timedelta(hours=settings.cobranca_validade_horas),
+        ),
     )  # fmt: skip
     processor = ConversationProcessor(
         sessions=sessions,
@@ -98,7 +113,8 @@ async def run_worker(
             storage=build_media_storage(settings), clock=utcnow, telegram=telegram,
             retention_days=settings.media_retention_days,
         ),
-        ledger=DecisionLedgerWriter(sessions) if settings.decision_ledger_enabled else None,
+        ledger=ledger,
+        comercial=comercial,
     )  # fmt: skip
 
     async def send_notice(job: Job) -> None:

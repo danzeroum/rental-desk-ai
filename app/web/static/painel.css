@@ -751,3 +751,42 @@ dialog.confirmar form label { display: flex; }
 .proposta .selo { font-size: .8rem; padding: .1rem .5rem; border-radius: 999px; border: 1px solid currentColor; }
 .proposta .selo.alerta { color: var(--alerta, #9e4224); }
 .proposta-trecho { margin: var(--e-2) 0; padding-left: var(--e-3); border-left: 3px solid var(--borda, #ccc); overflow-wrap: anywhere; }
+
+/* Caixa de Interessados (D130): menos de 2 h de janela de 24 h ganha a faixa terracota. */
+:root { --terracota: #9E4224; }
+@media (prefers-color-scheme: dark) { :root { --terracota: #f0a48a; } }
+.interessados-lista { list-style: none; padding: 0; margin: 0; }
+.interessado.urgente { border-left: 6px solid var(--terracota); }
+.terracota { color: var(--terracota); font-weight: 700; }
+.interessado-janela { font-variant-numeric: tabular-nums; margin: 0 0 var(--e-2); }
+.interessado-selos { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.interessado-conversa { list-style: none; padding: 0; margin: 0 0 var(--e-4); }
+.interessado-conversa li { padding: var(--e-2) 0; border-bottom: 1px solid var(--borda); }
+.interessado-conversa li p { margin: var(--e-1) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.interessado-conversa li.equipe p { color: var(--acento-texto); }
+.cartao-cab h2 a { color: inherit; }
+
+/* Fila "Expedição Correios" (D130/D131): exceção (endereço incompleto, extravio) em vermelho de
+   estado; botões e campos com alvo de toque de 44 px. */
+.expedicao-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--e-3); }
+.envelope.excecao { border-left: 6px solid var(--erro); }
+.envelope-acao { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: end; }
+.envelope-acao label { display: grid; gap: var(--e-1); }
+.envelope-acao select, .envelope-acao input, .envelope-acao button { min-height: 44px; }
+.codigo { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+
+/* Meu Kit Físico (D131): contador, linha do tempo do envelope e lista de imóveis do lote. */
+.kit-contador { font-variant-numeric: tabular-nums; font-size: 1.25rem; margin: 0 0 var(--e-3); }
+.kit-linha { list-style: none; display: flex; flex-wrap: wrap; gap: var(--e-2); padding: 0; margin: 0 0 var(--e-3); }
+.kit-linha li { padding: var(--e-1) var(--e-3); border: 1px solid var(--borda-forte); border-radius: 999px; }
+.kit-linha li.feito { background: var(--acento-suave); border-color: var(--acento); }
+.kit-linha li[aria-current="step"] { font-weight: 700; }
+.kit-imoveis { list-style: none; padding: 0; margin: 0; }
+.kit-imoveis li { display: flex; justify-content: space-between; align-items: center; gap: var(--e-2); padding: var(--e-2) 0; border-bottom: 1px solid var(--borda); }
+.kit-imoveis li.marcado { font-weight: 600; }
+.kit-imoveis button, .kit-sede input, .kit-avulso button, .kit-parear select, .kit-parear button, .kit-arquivos .botao { min-height: 44px; }
+.kit-avulso, .kit-parear, .kit-arquivos { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: end; }
+@media print {
+  body:has(.kit) .lateral, body:has(.kit) .barra-inferior, .kit form, .kit-arquivos { display: none !important; }
+  .kit .cartao { break-inside: avoid; box-shadow: none; }
+}

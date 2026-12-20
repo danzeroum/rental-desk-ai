@@ -39,9 +39,33 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Test-drive por link e bateria de conversas · Fase 0 (diagnóstico) | ✅ concluído | PR próprio | documentação |
 | Test-drive por link · Fases 1 a 6 | 🚧 em andamento | um PR por fase | entra na próxima versão |
 | Ciclo 2 · Plantão na placa, kit de divulgação e captura de lance (D129) | ✅ concluído (deploy das migrações 0029 e 0030) | danzeroum/rental-desk-ai#79 | entra na próxima versão |
+| Ciclo 3 · Assistente Certo Comercial no Tenant Zero (D130) | ✅ concluído (deploy da migração 0031; preço, cobrança e número na Meta dependem de humano) | danzeroum/rental-desk-ai#81 | entra na próxima versão |
+| Ciclo 4 · Kit Físico em lote, cota por plano, PDF vetorial e pareamento (D131) | ✅ concluído (deploy da migração 0032 e ativação do plano pela operação) | danzeroum/rental-desk-ai#81 | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Ciclos 3 e 4: Assistente Certo Comercial (D130) e Kit Físico em lote (D131) — 20/12/2026
+
+- **Tenant Zero (P-10B, D130):** modo `comercial_saas` só pelo CLI da operação; catálogo
+  comercial em YAML com maturidade (`ativo_agora` | `em_habilitacao` | `futuro`) amarrada a
+  `marketing/CAPACIDADES.md`; motor puro com DMN-C01..C08 e trava de saída; fechamento pelo chat
+  com link oficial de cobrança (adaptador + fake, webhook HMAC idempotente, migração 0031);
+  Takeover com silêncio absoluto e retomada depois da janela de 24 h; **Painel → Interessados**;
+  fila **Expedição Correios** com a máquina de estados do envelope.
+- **Kit Físico (P-05 evoluído, D131):** CLI `ativar-plano`; `kit_fisico_orders` e `kit_adesivos`
+  (migração 0032, FORCE RLS); **Painel → Meu Kit Físico** com débito atômico da cota, trava do
+  rascunho, sede, avulso +10/+20 e pareamento; `/a/{slug}/{código}` com fallback; PDF vetorial
+  150×200 mm + sangria e romaneio A4 só para a operação, sem dado D101; espelho do envelope na
+  etapa do pedido; retenção da sede.
+- **Conjunto de ouro comercial:** `tests/golden/comercial/` (51 casos), que achou e fechou três
+  lacunas de classificação (C02 "consigo por N", preço "condição de fundador", C08 "quem está
+  respondendo?").
+- **Runbook:** `docs/runbooks/ATIVACAO-NUMERO-META-CLOUD-API.md` (Meta Cloud API, Tenant Zero,
+  plano, Kit e checklist postal).
+- **Depende de humano:** valores dos planos e da entrada no catálogo (sem eles, preço vai ao
+  responsável), provedor de cobrança e segredo do webhook, número e templates na Meta, gráfica
+  e postagem.
 
 ## Ciclo 2: plantão na placa, kit de divulgação e captura de lance (D129) — 20/12/2026
 

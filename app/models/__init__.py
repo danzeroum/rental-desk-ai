@@ -4,6 +4,7 @@ from app.models.agenda import AvailabilityRule, Booking, CalendarConnection, Res
 from app.models.app_session import AppDevice, AppSession
 from app.models.base import Base
 from app.models.catalog import Block, CalendarFeed, DataSnapshot, Property, Rate, SheetLink
+from app.models.comercial import CheckoutOrder, ComercialInteressado, KitExpedicao
 from app.models.compliance import (
     AuditLog,
     Consent,
@@ -21,6 +22,7 @@ from app.models.conversation import (
     SearchResult,
 )
 from app.models.demo import DemoLink, DemoVisitor
+from app.models.kit_fisico import KitAdesivo, KitFisicoOrder
 from app.models.proposal import Proposal
 from app.models.sharing import ShareCounter
 from app.models.tenant import (
@@ -48,6 +50,8 @@ __all__ = [
     "Booking",
     "CalendarConnection",
     "CalendarFeed",
+    "CheckoutOrder",
+    "ComercialInteressado",
     "Consent",
     "Contact",
     "Conversation",
@@ -58,6 +62,9 @@ __all__ = [
     "DemoVisitor",
     "Handoff",
     "Intent",
+    "KitAdesivo",
+    "KitExpedicao",
+    "KitFisicoOrder",
     "Message",
     "PrivacyNotice",
     "Property",
