@@ -12,11 +12,21 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.expedicao import ABERTOS
 from app.domain.notices import summary_text
 from app.domain.onboarding import current, steps
 from app.domain.para_resolver import Falha, Pendencias, montar_fila
 from app.domain.segment import Rotulos, rotulos
-from app.models import CalendarFeed, DataSnapshot, Handoff, SheetLink, Tenant, TenantChannel
+from app.models import (
+    CalendarFeed,
+    DataSnapshot,
+    Handoff,
+    KitExpedicao,
+    SheetLink,
+    Tenant,
+    TenantChannel,
+)
+from app.models.comercial import ComercialInteressado, InteressadoStatus, TenantMode
 from app.models.enums import HandoffStatus, SnapshotStatus, TenantStatus
 from app.workers.calendars import ALERT_AFTER_FAILURES as FEED_ALERT
 from app.workers.sheets import ALERT_AFTER_FAILURES as SHEET_ALERT
@@ -35,6 +45,12 @@ class Nav:
     rotulo: Rotulos
     para_resolver: int = 0
     """Itens da lista "Para resolver" (tipos de pendência, não a soma das passagens)."""
+    comercial: bool = False
+    """Tenant Zero (`tenant_mode = comercial_saas`, D130): mostra a caixa de Interessados."""
+    interessados_pendentes: int = 0
+    expedicao: bool = False
+    """A imobiliária tem envelope do Kit Físico (D131): mostra a fila "Expedição Correios"."""
+    expedicoes_abertas: int = 0
 
 
 async def _count(session: AsyncSession, query: object) -> int:
@@ -103,10 +119,26 @@ async def load_pendencias(session: AsyncSession, tenant: Tenant, now: datetime) 
 async def load_nav(session: AsyncSession, tenant: Tenant, now: datetime) -> Nav:
     p = await load_pendencias(session, tenant, now)
     fila = montar_fila(p, now)
+    comercial = tenant.tenant_mode == TenantMode.COMERCIAL_SAAS
+    pendentes = 0
+    if comercial:
+        pendente = ComercialInteressado.status == InteressadoStatus.PENDENTE
+        pendentes = await _count(
+            session, select(func.count()).select_from(ComercialInteressado).where(pendente)
+        )
+    envelopes = await _count(session, select(func.count()).select_from(KitExpedicao))
+    abertas = 0
+    if envelopes:
+        aberto = KitExpedicao.status.in_([s.value for s in ABERTOS])
+        abertas = await _count(
+            session, select(func.count()).select_from(KitExpedicao).where(aberto)
+        )
     return Nav(
         passagens_abertas=p.passagens_abertas, planilha_pendentes=len(p.rascunhos),
         datas_alerta=any(item.acao_href in DATAS_HREFS for item in fila),
         canais_erro=p.telegram_parado,
         implantacao_concluida=tenant.status == TenantStatus.ACTIVE,
         pausado=tenant.paused_at is not None, rotulo=rotulos(), para_resolver=len(fila),
+        comercial=comercial, interessados_pendentes=pendentes,
+        expedicao=envelopes > 0, expedicoes_abertas=abertas,
     )  # fmt: skip

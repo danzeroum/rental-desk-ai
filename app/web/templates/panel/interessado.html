@@ -1,0 +1,66 @@
+{% extends "panel/_layout.html" %}
+{% set atual = "interessados" %}
+{% block title %}Ficha do interessado{% endblock %}
+{% block content %}
+{# Ficha (D130): Takeover (Assumir / Devolver), resposta humana só com a janela de 24 h aberta,
+   origem e situação editáveis. Sem dados além dos que o próprio interessado escreveu. #}
+<div class="interessados">
+<p><a href="/painel/interessados">← Interessados</a></p>
+<header class="cabecalho"><div><h1>{{ c.contato }}</h1>
+  <p class="interessado-janela{% if c.urgente %} terracota{% endif %}">{{ c.janela.rotulo }}</p></div></header>
+<div class="grade-2">
+<section class="cartao{% if c.urgente %} interessado urgente{% endif %}" aria-labelledby="h-resumo">
+  <h2 id="h-resumo">Resumo da triagem</h2>
+  <dl class="pares">
+    <dt>Situação</dt><dd>{{ r.status[c.status] }}</dd>
+    <dt>Origem</dt><dd>{{ r.origem[c.origem] }}</dd>
+    <dt>Perfil</dt><dd>{{ r.perfil[c.perfil] }}</dd>
+    <dt>Cidade ou região</dt><dd>{{ c.cidade or "Não informada" }}</dd>
+    <dt>Porte da carteira</dt><dd>{{ r.porte[c.porte] if c.porte else "Não informado" }}</dd>
+    <dt>Principal dificuldade</dt><dd>{{ r.dor[c.dor] if c.dor else "Não informada" }}</dd>
+    <dt>Test-drive</dt><dd>{{ "Pediu" if c.test_drive else "Não pediu" }}</dd>
+    {% if f.cobranca %}<dt>Assinatura</dt><dd>{{ planos.get(f.cobranca[0], f.cobranca[0]) }} · {{ r.cobranca[f.cobranca[1]] }}</dd>{% endif %}
+    {% if f.contraproposta_trecho %}<dt>Pedido de condição</dt><dd>“{{ f.contraproposta_trecho }}”</dd>{% endif %}
+  </dl>
+  {% if c.fora_horario %}<p class="selo alerta sem-ponto">Fora do horário</p>{% endif %}
+</section>
+<section class="cartao" aria-labelledby="h-atendimento">
+  <h2 id="h-atendimento">Atendimento</h2>
+  {% if c.pausado_ate %}
+  <p>O assistente está em silêncio nesta conversa: a equipe está atendendo.</p>
+  <form method="post" action="/painel/interessados/{{ c.id }}/devolver"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="secundario">Devolver ao assistente</button></form>
+  {% else %}
+  <p>O assistente está respondendo esta conversa.</p>
+  <form method="post" action="/painel/interessados/{{ c.id }}/assumir"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <button>Assumir conversa (24 h)</button></form>
+  {% endif %}
+  <form method="post" action="/painel/interessados/{{ c.id }}/ficha" class="grade-2">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Origem<select name="origem">{% for o in origens %}<option value="{{ o }}"{% if o == c.origem %} selected{% endif %}>{{ r.origem[o] }}</option>{% endfor %}</select></label>
+    <label>Situação<select name="status">{% for s in status_opcoes %}<option value="{{ s }}"{% if s == c.status %} selected{% endif %}>{{ r.status[s] }}</option>{% endfor %}</select></label>
+    <p><button class="secundario">Salvar ficha</button></p>
+  </form>
+</section>
+</div>
+<section class="cartao" aria-labelledby="h-conversa">
+  <h2 id="h-conversa">Conversa</h2>
+  {% if f.mensagens %}
+  <ol class="interessado-conversa">{% for lado, texto, quando in f.mensagens %}
+    <li class="{{ 'cliente' if lado == 'in' else 'equipe' }}"><span class="dica">{{ "Interessado" if lado == "in" else "Atendimento" }} · {{ quando|local }}</span><p>{{ texto }}</p></li>
+  {% endfor %}</ol>
+  {% else %}<p class="dica">Sem mensagens.</p>{% endif %}
+  {% if f.pode_responder %}
+  <form method="post" action="/painel/interessados/{{ c.id }}/responder">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="texto">Responder pelo WhatsApp</label>
+    <textarea id="texto" name="texto" rows="4" maxlength="4096" required></textarea>
+    <p class="dica">Ao enviar, o assistente fica em silêncio por 24 h nesta conversa.</p>
+    <button>Enviar resposta</button>
+  </form>
+  {% else %}
+  <p class="aviso alerta" role="status"><span>A resposta por aqui só fica disponível com a janela de 24 h do WhatsApp aberta e o contato apto a receber mensagens.</span></p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

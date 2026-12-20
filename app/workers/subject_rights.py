@@ -30,6 +30,7 @@ from app.core.rls import tenant_session
 from app.domain import webchat
 from app.models import (
     AuditLog,
+    CheckoutOrder,
     Contact,
     Conversation,
     Handoff,
@@ -157,6 +158,11 @@ async def export(session: AsyncSession, phone_e164: str) -> dict[str, Any] | Non
                 select(Proposal).where(Proposal.conversation_id == conversation.id)
             )
         ).scalars()
+        cobrancas = (
+            await session.execute(
+                select(CheckoutOrder).where(CheckoutOrder.conversation_id == conversation.id)
+            )
+        ).scalars()
         events = (
             await session.execute(
                 select(AuditLog.event_type, AuditLog.created_at)
@@ -201,6 +207,17 @@ async def export(session: AsyncSession, phone_e164: str) -> dict[str, Any] | Non
                     }
                     for p in proposals
                 ],
+                "cobrancas_de_assinatura": [
+                    {
+                        "quando": _iso(c.created_at),
+                        "plano": c.plano_tier,
+                        "valor_centavos": c.valor_centavos,
+                        "email": c.email,
+                        "cnpj": c.cnpj,
+                        "situacao": c.status,
+                    }
+                    for c in cobrancas
+                ],
                 "extracoes_do_pedido": [i.payload for i in intents],
                 "registro_de_auditoria": [
                     {"evento": e.event_type, "quando": _iso(e.created_at)} for e in events
@@ -240,6 +257,15 @@ async def erase(
 
 async def _erase_contact(session: AsyncSession, contact_id: uuid.UUID, phone: str | None) -> int:
     """Contato e tudo dele em cascata; o telefone sai também do texto de outras mensagens."""
+    await session.execute(  # D130: a cobrança fica sem conversa (SET NULL); o e-mail sai antes
+        update(CheckoutOrder)
+        .where(
+            CheckoutOrder.conversation_id.in_(
+                select(Conversation.id).where(Conversation.contact_id == contact_id)
+            )
+        )
+        .values(email=None)
+    )
     await session.execute(delete(Contact).where(Contact.id == contact_id))
     if not phone:
         return 0

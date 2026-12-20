@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.adapters.cobranca import CobrancaGateway, FakeCobrancaGateway
 from app.adapters.fake_llm import FakeLLM
 from app.adapters.feed_fetch import FakeFeedFetcher, FeedFetcher, HttpFeedFetcher
 from app.adapters.google_calendar import FakeGoogleCalendar, GoogleCalendarApi, HttpGoogleCalendar
@@ -23,6 +24,7 @@ from app.adapters.telegram import BotApiGateway, FakeTelegramGateway, TelegramGa
 from app.adapters.transcriber import FakeTranscriber, OpenAICompatibleTranscriber, Transcriber
 from app.adapters.whatsapp import CloudApiGateway, FakeWhatsAppGateway, WhatsAppGateway
 from app.core.config import (
+    CobrancaProvider,
     Environment,
     LLMProvider,
     PushProvider,
@@ -48,6 +50,13 @@ def build_gateway(settings: Settings) -> WhatsAppGateway:
             auth_scheme=settings.whatsapp_auth_scheme,
         )
     return real
+
+
+def build_cobranca(settings: Settings) -> CobrancaGateway | None:
+    """D130: `None` com o provedor desligado (a cobrança vai ao responsável)."""
+    if settings.cobranca_provider is CobrancaProvider.FAKE:
+        return FakeCobrancaGateway()
+    return None
 
 
 def build_telegram(settings: Settings) -> TelegramGateway:

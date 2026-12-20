@@ -30,6 +30,11 @@ class TelegramProvider(StrEnum):
     FAKE = "fake"
 
 
+class CobrancaProvider(StrEnum):
+    DESLIGADO = "desligado"  # D130: a cobrança oficial é enviada pelo responsável
+    FAKE = "fake"
+
+
 class WhatsAppProvider(StrEnum):
     CLOUD_API = "cloud_api"  # Cloud API da Meta, direta ou via parceiro oficial (BSP)
     FAKE = "fake"
@@ -227,6 +232,15 @@ class Settings(ImporterSettings):
     """D123: dias até o expurgo das linhas do livro de decisões (a partir de `created_at`)."""
     decision_ledger_purge_batch_size: int = Field(default=500, ge=1, le=5000)
     """D123: linhas apagadas por transação no expurgo em lotes."""
+    vitrine_public_url: str = Field(default="", max_length=200, pattern=r"^(https://\S+)?$")
+    """D130: endereço público da vitrine (site estático), usado pelo atendimento comercial do
+    Tenant Zero para mandar `seguranca.html`. Vazio: a resposta sai sem o link."""
+    cobranca_provider: CobrancaProvider = CobrancaProvider.DESLIGADO
+    """D130: provedor da cobrança oficial do Tenant Zero. `desligado`: o chat anota plano e dados
+    e o responsável envia a cobrança. `fake` só fora de produção."""
+    cobranca_webhook_secret: SecretStr | None = None
+    """D130: segredo do HMAC-SHA256 do webhook de pagamento. Vazio: o webhook recusa tudo."""
+    cobranca_validade_horas: int = Field(default=72, ge=1, le=720)
 
     @property
     def is_production_like(self) -> bool:
@@ -285,6 +299,8 @@ class Settings(ImporterSettings):
             raise ValueError("TRANSCRIBER_PROVIDER=fake não é permitido em produção")
         if self.llm_provider is LLMProvider.FAKE:
             raise ValueError("LLM_PROVIDER=fake não é permitido em produção")
+        if self.cobranca_provider is CobrancaProvider.FAKE:
+            raise ValueError("COBRANCA_PROVIDER=fake não é permitido em produção")
         if not self.llm_model:
             raise ValueError("obrigatório em produção: LLM_MODEL")
         if self.llm_provider is LLMProvider.OPENAI_COMPATIBLE and not self.llm_base_url:

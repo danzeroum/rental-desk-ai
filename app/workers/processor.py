@@ -38,6 +38,7 @@ from app.models import Contact, Conversation, Message, Tenant
 from app.models.enums import ConversationStatus, Direction, MessageKind
 from app.workers.channel import ChannelMissingError, channel_for
 from app.workers.channels import contact_channel_enabled
+from app.workers.comercial import ComercialService, is_comercial
 from app.workers.decision_ledger import DecisionLedgerWriter
 from app.workers.inbound_media import InboundMediaReceiver
 from app.workers.queue import WorkQueue, conversation_key
@@ -69,6 +70,7 @@ class SkipReason(StrEnum):
     CHANNEL_DISABLED = "channel_disabled"  # canal desligado no painel (D061): só registra
     SUPERSEDED = "superseded"  # mensagem nova chegou no meio: responde tudo junto (D062)
     RESET = "reset"  # /reset reiniciou a conversa (D065): nada mais sai neste lote
+    COMERCIAL_INDISPONIVEL = "comercial_indisponivel"  # Tenant Zero sem o serviço montado (D130)
 
 
 @dataclass(frozen=True)
@@ -145,6 +147,8 @@ class _Pending:
     messages: list[Message]
     contact_phone: str | None = None
     held: int = 0  # mensagens pendentes já reservadas por outro worker (reentrega, D057)
+    comercial: bool = False  # Tenant Zero (D130): outro motor, mesmo processador
+    recebida_em: datetime | None = None  # última mensagem do cliente (janela de 24 h)
 
 
 class ConversationProcessor:
@@ -163,8 +167,11 @@ class ConversationProcessor:
         admin_chat_ids: frozenset[str] = frozenset(),
         media: InboundMediaReceiver | None = None,
         ledger: DecisionLedgerWriter | None = None,
+        comercial: ComercialService | None = None,
     ) -> None:
         self.members, self.telegram, self.media = members, telegram, media
+        self.comercial = comercial
+        """Atendimento comercial do Tenant Zero (D130); só age em `tenant_mode=comercial_saas`."""
         self.ledger = ledger
         """Livro de decisões (D123): `None` com `DECISION_LEDGER_ENABLED=false`."""
         self.admin_chat_ids = admin_chat_ids
@@ -216,6 +223,8 @@ class ConversationProcessor:
             return ProcessOutcome(handled=True, skipped=SkipReason.MEMBER_COMMAND)
         if await self._reset_gate(tenant_id, conversation_id, pending):
             return ProcessOutcome(handled=True, skipped=SkipReason.RESET)
+        if pending.comercial:
+            await self._comercial_gate(tenant_id, conversation_id, pending)
         if pending.skip is None and await self.queue.is_silenced(tenant_id, pending.contact_id):
             pending.skip = SkipReason.SILENCED
         if pending.skip is not None:
@@ -229,7 +238,7 @@ class ConversationProcessor:
         batch = InboundBatch(tenant_id, conversation_id, pending.contact_id, tuple(batch_messages))
         started = time.perf_counter()
         try:
-            decision = await self.handler.handle(batch)
+            decision = await self._handle(batch, pending)
         except TurnSupersededError:
             # Nada saiu: libera as mensagens e reagenda; a próxima volta (já com a mensagem
             # nova) responde as duas de uma vez, sem duas listas seguidas no chat.
@@ -246,6 +255,31 @@ class ConversationProcessor:
         # D123: só depois do commit do turno, em transação própria e sem derrubar nada.
         await self._record_decision(tenant_id, decision, started)
         return ProcessOutcome(handled=True, messages=len(batch_messages))
+
+    async def _comercial_gate(
+        self, tenant_id: uuid.UUID, conversation_id: uuid.UUID, pending: _Pending
+    ) -> None:
+        """D130: retomada automática pós-24 h, `last_inbound_at` e silêncio do Takeover, antes
+        de qualquer resposta. Sem o serviço montado, o Tenant Zero não responde (nunca cai no
+        motor da imobiliária)."""
+        if self.comercial is None:
+            log.error("comercial_sem_servico")
+            if pending.skip is None:
+                pending.skip = SkipReason.COMERCIAL_INDISPONIVEL
+            return
+        portao = await self.comercial.portao(tenant_id, conversation_id, pending.recebida_em)
+        if pending.skip == SkipReason.MUTED and not portao.pausado:
+            pending.skip = None
+        elif pending.skip is None and portao.pausado:
+            pending.skip = SkipReason.MUTED
+
+    async def _handle(self, batch: InboundBatch, pending: _Pending) -> DecisionRecord | None:
+        if pending.comercial and self.comercial is not None:
+            return await self.comercial.handle(
+                batch.tenant_id, batch.conversation_id, batch.combined_text,
+                [str(m.id) for m in batch.messages],
+            )  # fmt: skip
+        return await self.handler.handle(batch)
 
     async def _record_decision(
         self, tenant_id: uuid.UUID, decision: DecisionRecord | None, started: float
@@ -296,9 +330,11 @@ class ConversationProcessor:
         elif not channel_open:
             skip = SkipReason.CHANNEL_DISABLED
         phone = contact.phone_e164 if contact else None
+        received = [m.external_timestamp or m.created_at for m in pending]
         return _Pending(
-            conversation.contact_id, skip, messages, phone, len(pending) - len(messages)
-        )
+            conversation.contact_id, skip, messages, phone, len(pending) - len(messages),
+            comercial=is_comercial(tenant), recebida_em=max(received, default=None),
+        )  # fmt: skip
 
     async def _claim(self, tenant_id: uuid.UUID, messages: list[Message]) -> list[Message]:
         """Reserva atômica (D057): só quem marcar `processing_started_at` responde. Uma reentrega

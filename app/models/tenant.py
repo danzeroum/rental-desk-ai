@@ -49,6 +49,7 @@ class Tenant(Timestamped, Base):
         CheckConstraint(
             "human_takeover_minutes IN (30, 60, 120, 240, 1440)", name="human_takeover_minutes"
         ),
+        CheckConstraint("tenant_mode IN ('imobiliaria', 'comercial_saas')", name="tenant_mode"),
     )
 
     id: Mapped[UuidPk]
@@ -85,6 +86,11 @@ class Tenant(Timestamped, Base):
     menu_config: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
     human_takeover_minutes: Mapped[int] = mapped_column(server_default=text("1440"))
     """D087: silêncio do assistente na conversa depois de resposta pelo app (eco)."""
+    tenant_mode: Mapped[str] = mapped_column(String(20), server_default="imobiliaria")
+    """D130: `comercial_saas` só no Tenant Zero (atendimento comercial do próprio produto), por
+    configuração explícita do operador (`set-commercial-mode`). Todo o resto: `imobiliaria`."""
+    responsavel_nome: Mapped[str | None] = mapped_column(String(80))
+    """D130: nome do responsável humano citado nos textos comerciais (nunca fixo no código)."""
     agenda_config: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'"))
     """D085: duração da visita, passo, folga, antecedência, horizonte e validade do
     pré-agendamento (`agenda.Settings.from_json`); vazio = padrões."""

@@ -20,6 +20,8 @@ from app.models import (
     Booking,
     CalendarConnection,
     CalendarFeed,
+    CheckoutOrder,
+    ComercialInteressado,
     Consent,
     Contact,
     Conversation,
@@ -30,6 +32,7 @@ from app.models import (
     DemoVisitor,
     Handoff,
     Intent,
+    KitExpedicao,
     Message,
     PrivacyNotice,
     Property,
@@ -276,5 +279,12 @@ async def seed_tenant_data(
                        property_ref="CASA01", kind="valor", amount_cents=150_000,
                        conditions=["a_vista"], excerpt="Ofereço 1.500 à vista",
                        in_business_hours=True, template_version="proposta-v1"))  # fmt: skip
+        # Tenant Zero (D130): ficha do interessado, cobrança de assinatura e envelope do kit.
+        s.add(ComercialInteressado(tenant_id=tenant_id, conversation_id=conversation.id,
+                                   origem="landing", triagem_perguntas=[]))  # fmt: skip
+        s.add(CheckoutOrder(tenant_id=tenant_id, conversation_id=conversation.id,
+                            plano_tier="escala", valor_centavos=100, status="pendente",
+                            chave_idempotencia=uuid.uuid4().hex))  # fmt: skip
+        s.add(KitExpedicao(tenant_id=tenant_id, status="aguardando_pagamento"))
         ids.update(resource_id=resource.id)
     return ids

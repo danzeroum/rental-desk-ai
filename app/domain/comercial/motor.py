@@ -23,6 +23,7 @@ from app.domain.comercial.fechamento import (
     lista_planos,
     pagou,
     plano_citado,
+    plano_tem_kit,
     quer_assinar,
 )
 from app.domain.comercial.regras_dmn import (
@@ -455,3 +456,20 @@ def com_link(resposta: Resposta, link: str, ctx: Contexto) -> Resposta:
     só aquele link liberado."""
     texto = resposta.texto.replace(LINK_PAGAMENTO, link)
     return travar(replace(resposta, texto=texto), ctx, links=(link,))
+
+
+def cobranca_indisponivel(resposta: Resposta, ctx: Contexto) -> Resposta:
+    """O provedor de cobrança falhou: nada de link; a cobrança vai ao responsável."""
+    saida = _sem_cobranca(resposta.fechamento)
+    plano = saida.plano if saida else None
+    nome = ctx.catalogo.kit_fisico_politica.nome(plano) if plano else ""
+    texto = _preencher(textos.FECHAMENTO_SEM_COBRANCA.replace("{plano}", nome), ctx)
+    return replace(resposta, texto=texto, evento=Evento.PASSAGEM, passagem=True, fechamento=saida)
+
+
+def texto_pago(ctx: Contexto, tier: str | None) -> str:
+    """Mensagem do pós-pagamento (dentro da janela de 24 h): Kit só se o plano tem cota e o
+    catálogo não o marca como `futuro`."""
+    plano = Tier(tier) if tier is not None and tier in Tier._value2member_map_ else None
+    kit = plano_tem_kit(ctx.catalogo, plano)
+    return _preencher(textos.FECHAMENTO_PAGO_KIT if kit else textos.FECHAMENTO_PAGO, ctx)

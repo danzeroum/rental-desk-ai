@@ -751,3 +751,26 @@ dialog.confirmar form label { display: flex; }
 .proposta .selo { font-size: .8rem; padding: .1rem .5rem; border-radius: 999px; border: 1px solid currentColor; }
 .proposta .selo.alerta { color: var(--alerta, #9e4224); }
 .proposta-trecho { margin: var(--e-2) 0; padding-left: var(--e-3); border-left: 3px solid var(--borda, #ccc); overflow-wrap: anywhere; }
+
+/* Caixa de Interessados (D130): menos de 2 h de janela de 24 h ganha a faixa terracota. */
+:root { --terracota: #9E4224; }
+@media (prefers-color-scheme: dark) { :root { --terracota: #f0a48a; } }
+.interessados-lista { list-style: none; padding: 0; margin: 0; }
+.interessado.urgente { border-left: 6px solid var(--terracota); }
+.terracota { color: var(--terracota); font-weight: 700; }
+.interessado-janela { font-variant-numeric: tabular-nums; margin: 0 0 var(--e-2); }
+.interessado-selos { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.interessado-conversa { list-style: none; padding: 0; margin: 0 0 var(--e-4); }
+.interessado-conversa li { padding: var(--e-2) 0; border-bottom: 1px solid var(--borda); }
+.interessado-conversa li p { margin: var(--e-1) 0 0; white-space: pre-wrap; }
+.interessado-conversa li.equipe p { color: var(--acento-texto); }
+.cartao-cab h2 a { color: inherit; }
+
+/* Fila "Expedição Correios" (D130/D131): exceção (endereço incompleto, extravio) em vermelho de
+   estado; botões e campos com alvo de toque de 44 px. */
+.expedicao-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--e-3); }
+.envelope.excecao { border-left: 6px solid var(--erro); }
+.envelope-acao { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: end; }
+.envelope-acao label { display: grid; gap: var(--e-1); }
+.envelope-acao select, .envelope-acao input, .envelope-acao button { min-height: 44px; }
+.codigo { font-variant-numeric: tabular-nums; letter-spacing: .04em; }

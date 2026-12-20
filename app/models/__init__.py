@@ -4,6 +4,7 @@ from app.models.agenda import AvailabilityRule, Booking, CalendarConnection, Res
 from app.models.app_session import AppDevice, AppSession
 from app.models.base import Base
 from app.models.catalog import Block, CalendarFeed, DataSnapshot, Property, Rate, SheetLink
+from app.models.comercial import CheckoutOrder, ComercialInteressado, KitExpedicao
 from app.models.compliance import (
     AuditLog,
     Consent,
@@ -48,6 +49,8 @@ __all__ = [
     "Booking",
     "CalendarConnection",
     "CalendarFeed",
+    "CheckoutOrder",
+    "ComercialInteressado",
     "Consent",
     "Contact",
     "Conversation",
@@ -58,6 +61,7 @@ __all__ = [
     "DemoVisitor",
     "Handoff",
     "Intent",
+    "KitExpedicao",
     "Message",
     "PrivacyNotice",
     "Property",

@@ -21,7 +21,7 @@ from datetime import datetime
 from typing import Final
 
 from redis.asyncio import Redis
-from sqlalchemy import func, select, text, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.audit import append_audit
@@ -30,7 +30,15 @@ from app.core.logging import get_logger
 from app.core.masking import mask_pii
 from app.core.rls import tenant_session
 from app.domain.retention import ANONYMIZED_MARK, RetentionResult, cutoff, scrub
-from app.models import Contact, Conversation, Handoff, Message, Proposal
+from app.models import (
+    CheckoutOrder,
+    ComercialInteressado,
+    Contact,
+    Conversation,
+    Handoff,
+    Message,
+    Proposal,
+)
 from app.models.enums import HandoffStatus
 
 log = get_logger(__name__)
@@ -135,6 +143,22 @@ async def _anonymize(session: AsyncSession, contact: Contact, now: datetime) -> 
             .where(Message.body.contains(phone))
             .values(body=func.replace(Message.body, phone, ANONYMIZED_MARK))
         )
+    await session.execute(  # D130: a ficha comercial (resumo e trecho) sai com o contato
+        delete(ComercialInteressado).where(
+            ComercialInteressado.conversation_id.in_(
+                select(Conversation.id).where(Conversation.contact_id == contact.id)
+            )
+        )
+    )
+    await session.execute(  # D130: a cobrança fica (registro financeiro), o e-mail sai
+        update(CheckoutOrder)
+        .where(
+            CheckoutOrder.conversation_id.in_(
+                select(Conversation.id).where(Conversation.contact_id == contact.id)
+            )
+        )
+        .values(email=None)
+    )
     contact.profile_name = None
     contact.external_user_id = None  # Telegram: o id do chat também é dado pessoal (D061)
     contact.anonymized_at = now

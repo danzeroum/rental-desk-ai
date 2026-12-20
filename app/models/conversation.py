@@ -86,7 +86,15 @@ class Conversation(TenantScoped, Timestamped, Base):
     status: Mapped[str] = mapped_column(String(20), server_default=ConversationStatus.ASSISTANT)
     state_json: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=INITIAL_STATE_SQL)
     muted_until: Mapped[datetime | None]
-    """RF11: corretor assumiu; assistente mudo até este instante."""
+    """RF11: corretor assumiu; assistente mudo até este instante. No modo comercial (D130) é o
+    `bot_paused_until` do Takeover humano."""
+    paused_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("app_user.id", ondelete="SET NULL")
+    )
+    """D130: quem pausou o bot nesta conversa (`None` = o próprio atendimento, ao passar)."""
+    last_inbound_at: Mapped[datetime | None]
+    """D130: última mensagem do cliente (janela de 24 h da Cloud API), gravada pelo processador
+    do modo comercial antes da retomada automática."""
     privacy_notice_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("privacy_notice.id", ondelete="RESTRICT")
     )

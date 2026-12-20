@@ -1,0 +1,52 @@
+{% extends "panel/_layout.html" %}
+{% set atual = "interessados" %}
+{% from "_icones.html" import icone %}
+{% from "panel/_abas.html" import abas %}
+{% block title %}Interessados{% endblock %}
+{% macro tile(label, value, hint="") %}
+<div class="cartao"><p class="dica">{{ label }}</p><p class="numero">{{ value }}</p>{% if hint %}<p class="dica">{{ hint }}</p>{% endif %}</div>
+{% endmacro %}
+{% block content %}
+{# Caixa de Interessados do Tenant Zero (D130): funil dos últimos 30 dias, fila por situação,
+   janela de 24 h de cada conversa. Menos de 2 h de janela: destaque terracota e topo da fila. #}
+<div class="interessados">
+<header class="cabecalho"><div><h1>Interessados</h1>
+  <p class="dica">Quem conversou com o atendimento comercial. Assuma a conversa para responder você mesmo: o assistente fica em silêncio por 24 h nela.</p></div></header>
+<div class="grade numeros" aria-label="Funil dos últimos 30 dias">
+  {{ tile("Conversas novas", funil.conversas_novas, "fichas abertas nos últimos 30 dias") }}
+  {{ tile("Triagem completa", funil.triagem_percentual ~ "%", "cidade, porte e perfil respondidos") }}
+  {{ tile("Pedidos de test-drive", funil.test_drives) }}
+  {{ tile("Fechamentos", funil.fechamentos) }}
+</div>
+{% set itens = [] %}
+{% for f in filtros %}{% set _ = itens.append((f, "/painel/interessados?filtro=" ~ f, r.filtros[f] ~ " (" ~ contagens[f] ~ ")")) %}{% endfor %}
+{{ abas(itens, filtro, "Situação dos interessados") }}
+{% if not cards %}
+<div class="vazio">{{ icone("vazio") }}<strong>Nada em “{{ r.filtros[filtro] }}”</strong>
+  <span class="dica">Quando alguém escrever para o número comercial, a ficha aparece aqui.</span></div>
+{% else %}
+<ul class="interessados-lista">
+{% for c in cards %}
+<li class="cartao interessado{% if c.urgente %} urgente{% endif %}">
+  <div class="cartao-cab">
+    <h2><a href="/painel/interessados/{{ c.id }}">{{ c.contato }}</a></h2>
+    <span class="selo {{ 'alerta' if c.status == 'pendente' else 'info' }}">{{ r.status[c.status] }}</span>
+  </div>
+  <p class="interessado-janela{% if c.urgente %} terracota{% endif %}">{{ c.janela.rotulo }}{% if c.urgente %} · responda primeiro{% endif %}</p>
+  <p class="interessado-selos">
+    <span class="selo sem-ponto">{{ r.origem[c.origem] }}</span>
+    <span class="selo sem-ponto">{{ r.perfil[c.perfil] }}</span>
+    {% if c.dor %}<span class="selo sem-ponto">{{ r.dor[c.dor] }}</span>{% endif %}
+    {% if c.fora_horario %}<span class="selo alerta sem-ponto">Fora do horário</span>{% endif %}
+    {% if c.test_drive %}<span class="selo info sem-ponto">Pediu test-drive</span>{% endif %}
+    {% if c.contraproposta %}<span class="selo alerta sem-ponto">Pediu condição especial</span>{% endif %}
+    {% if c.pausado_ate %}<span class="selo ok sem-ponto">Com a equipe</span>{% endif %}
+  </p>
+  <p><a class="botao secundario" href="/painel/interessados/{{ c.id }}">Abrir ficha</a></p>
+</li>
+{% endfor %}
+</ul>
+{% endif %}
+<p class="dica">Horário comercial (Brasília): segunda a sexta das 9h às 18h e sábado das 9h às 13h. Fora dele o aviso para a equipe espera a próxima abertura.</p>
+</div>
+{% endblock %}
