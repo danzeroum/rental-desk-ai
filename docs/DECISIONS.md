@@ -4148,3 +4148,53 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   vínculo com `CAPACIDADES.md`); criar um tema fixo para a ficha (descartada: a maturidade mora no
   catálogo); reescrever o histórico para sumir com o falso positivo (proibido).
 
+
+## D133 · Símbolo A-Z e vitrine na paleta Farol
+
+- **Contexto:** pedido do produto (20/12/2026), depois de um estudo visual com quatro caminhos de
+  símbolo e três de paleta. O símbolo da D088 (balão, confere e pessoa encostados) não tinha a
+  porta de entrada do produto, que é o QR da placa (D129, D131), e a vitrine (`marketing/site/`,
+  `marketing/DESIGN.md`) e a Tela-Ponte usavam outra identidade (verde-oliva `#2D4739`, terracota
+  `#9E4224`, tinta carvão), diferente da Farol do produto (D096).
+- **Escolha:**
+  - **Símbolo A-Z:** grade 2 × 2, lida em Z, do código ao corretor. Q1 (em cima à esquerda) são
+    módulos de QR em navy: a entrada pela placa, pelo anúncio ou pelo link. Q2 é o balão com
+    reticências em navy: o assistente responde na hora. Q3 é o confere em verde: ficha conferida e
+    triagem aprovada. Q4 é a pessoa em terracota com uma ponta de balão contida no quadrante: o
+    corretor assume e fecha. O símbolo é quadrado (viewBox 21 × 21) e a macro `marca()` passou a
+    usar largura igual à altura.
+  - **Duas versões:** a completa, com a ponta, para 32 px ou mais (a macro troca de versão em
+    28 px, como antes); e a de 16 px desenhada na grade de pixels (quadrantes de 7 px, calha de
+    2 px, `shape-rendering="crispEdges"`), que fica nítida em 16 e 32 px. Reduzida por escala, a
+    versão completa transforma os módulos do Q1 num borrão em 16 px.
+  - **Ativos:** os 15 SVG de `app/web/static/marca/` saem de `scripts/gerar_marca_az.py`, com os
+    mesmos nomes de arquivo e de forma idempotente; PNG, `favicon.ico`, ícones de app e
+    `og-image.png` foram renderizados de novo. No escuro, os quadrantes navy viram o creme do
+    texto (`#eeebe5`) sobre `#121a29`.
+  - **Vitrine, Tela-Ponte e impressos na Farol:** os tokens da vitrine mantêm os nomes
+    (`--paper`, `--ink`, `--accent`, `--stamp`...) e recebem os valores da Farol: creme
+    `#F6F4EF`, tinta `#161D2B`, navy `#22304A`, terracota de texto `#B3470F`. A tipografia
+    editorial (Newsreader, DM Sans e IBM Plex Mono) e o layout do PR #78 não mudaram. Os ativos da
+    vitrine ganharam o sufixo `-v3` (`og-card-v3.png`, `favicon-v3.svg`, `favicon-32-v3.png`,
+    `apple-touch-icon-v3.png`, `logo-simbolo-v3.svg`) por causa do cache `immutable` de
+    `/assets/*`; os `-v2` e os sem sufixo ficam pelo one-pager. `tela-ponte.css`,
+    `impressos.css`, o `theme-color` da Tela-Ponte e do adesivo e a `og-imovel.png` de reserva
+    seguem a mesma troca.
+  - **Terracota:** `#bd4e1c` é a cor de marca do símbolo, decorativa. Em texto, carimbo e botão
+    com texto branco vale `#b3470f`, mais escuro: 5,49:1 com branco, 4,99:1 sobre o creme e
+    4,61:1 sobre o creme alternado. Uma vez por peça, no destaque principal.
+  - **Navy confirmado:** `#22304a` (o `#22384a` que circulou no estudo era erro de digitação).
+  - **Domínio:** `assistentecerto.com`, como na D086; nenhuma peça usa `.com.br`.
+  - **Placa da imobiliária:** continua sem a marca do Assistente Certo (D096). O QR leva à
+    Tela-Ponte (`/i/{slug}/{ref}?src=placa`) ou ao adesivo pareado (`/a/{slug}/{código}`, D131).
+- **Contraste:** a vitrine sai de 9,15:1 para 12,02:1 no botão primário e de 6,46:1 para 6,22:1 no
+  texto de apoio (meta ≥ 5,0:1). O carimbo fica em 4,99:1 / 4,61:1, acima de 4,5:1, mas com menos
+  folga que antes (5,82:1 / 5,38:1).
+- **Alternativas descartadas:** balão com QR dentro (borra em 32 e 16 px); três olhos de QR com
+  dados reais (ruído e risco de parecer um QR que lê); o símbolo antigo redesenhado em módulos
+  (pixel art); amarelo de placa (encosta no âmbar de alerta no tema escuro); verde e dourado (o
+  verde de marca ficaria a ΔE 7,9 do verde de "resolvido"); manter a vitrine com identidade
+  própria (duas marcas para o mesmo produto).
+- **Testes:** `tests/integration/test_marca_v3.py` (macro quadrada), `test_landing_seo.py` e
+  `test_publicar_landing.py` (`og-card-v3.png`). O desenho dos QR das peças físicas fica no
+  gerador do Kit (D131), que não mudou.

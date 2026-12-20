@@ -1,6 +1,6 @@
 /* Placa A4 e Ficha Oficial A4 (D129): uma folha A4 cada, preto sobre branco na impressão.
    Tokens de marketing/DESIGN.md; sem fonte externa (pilha do sistema). */
-:root{--paper:#F6F3EC;--paper-alt:#EFEAE0;--ink:#1B1A17;--muted:#59584F;--rule:#DFD8C8;--accent:#2D4739;--stamp:#9E4224;
+:root{--paper:#F6F4EF;--paper-alt:#EEEBE4;--ink:#161D2B;--muted:#545B68;--rule:#DEDAD1;--accent:#22304A;--stamp:#B3470F;
 --serif:Georgia,"Iowan Old Style","Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
 @page{size:A4 portrait;margin:0}
 *{box-sizing:border-box}

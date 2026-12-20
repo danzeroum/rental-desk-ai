@@ -39,7 +39,7 @@
 	@produto path /painel /painel/* /operador /operador/* /demo /demo/* /privacidade /privacidade/* /login /api/*
 	respond @produto 404
 
-	# /assets/og-card-v2.png sai direto com 200 OK pelo file_server: neste bloco não há redir,
+	# /assets/og-card-v3.png sai direto com 200 OK pelo file_server: neste bloco não há redir,
 	# basic_auth, forward_auth nem reverse_proxy (o robô do WhatsApp não segue login nem
 	# aceita redirecionamento para a imagem da prévia).
 	file_server

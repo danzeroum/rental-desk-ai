@@ -249,6 +249,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   modelos (nível 0 e subprocessos com entradas e saídas) e as imagens.
 
 ### Alterado
+- D133: símbolo A-Z (módulos de QR, balão, confere e pessoa, lido em Z) em todos os ativos de
+  `app/web/static/marca/`, com versão de 16 px desenhada no pixel; vitrine, Tela-Ponte, impressos
+  e cartões de prévia (`og-card-v3.png`, `og-imovel.png`, `og-image.png`) na paleta Farol.
 - D100: regras de passagem e conversa do painel iguais às do app.
   - Assumir silencia o assistente pelo tempo escolhido pela imobiliária, não mais 24 h fixas.
   - O corretor vê só as passagens abertas e as dele, inclusive nas contagens.
