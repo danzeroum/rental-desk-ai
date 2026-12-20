@@ -177,10 +177,14 @@
   </main>
 
   <footer class="rodape">
-    <div class="linha rodape-linha">
-      <span>Assistente Certo Imóveis · um produto BuildToValue · <span data-ano>2026</span></span>
-      <span>Valores estimados e disponibilidade sempre sujeitos à confirmação do corretor.</span>
-      <a href="index.html">Página inicial</a>
+    <div class="linha">
+      <p class="rodape-aviso">Valores estimados e disponibilidade sempre sujeitos à confirmação do corretor.</p>
+      <div class="rodape-institucional">
+        <p class="rodape-categoria"><span>Assistente Certo Imóveis · Tecnologia de atendimento para imobiliárias</span> <a href="index.html">Página inicial</a> <span>Um produto BuildToValue · <span data-ano>2026</span></span></p>
+        <!-- INSTITUCIONAL_START · preenchido por scripts/publicar_landing.sh (RAZAO_SOCIAL, CNPJ, REGIAO_ATUACAO); sem as variáveis, a linha sai do pacote -->
+        <p class="rodape-empresa" hidden><span data-institucional="RAZAO_SOCIAL">{{RAZAO_SOCIAL}}</span><span data-institucional="CNPJ" class="rodape-cnpj">CNPJ {{CNPJ}}</span><span data-institucional="REGIAO_ATUACAO">{{REGIAO_ATUACAO}}</span></p>
+        <!-- INSTITUCIONAL_END -->
+      </div>
     </div>
   </footer>
 </body>

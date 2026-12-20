@@ -19,6 +19,9 @@
 #   --sync              ALLOW_SYNC=true: espelha o destino, apagando o que não está no pacote
 #                       (rsync --delete). Sem isso, destino não vazio é recusado.
 #   --dry-run           monta e confere tudo, mostra o que faria e não grava no destino
+#   --razao-social TXT  RAZAO_SOCIAL   (opcionais: linha de identificação no rodapé; cada uma
+#   --cnpj NÚMERO       CNPJ            vazia some com o próprio trecho e, se todas faltarem,
+#   --regiao TXT        REGIAO_ATUACAO  a linha inteira sai do pacote; o texto é escapado em HTML)
 #
 # Saída: 0 ok · 2 entrada inválida · 3 destino recusado · 4 sobrou marcador no pacote.
 # Lembrete: com ALLOW_INDEX=true, tire também o X-Robots-Tag do caddy-snippet.Caddyfile.
@@ -35,6 +38,9 @@ ALLOW_INDEX="${ALLOW_INDEX:-false}"
 DEST_DIR="${DEST_DIR:-}"
 ALLOW_SYNC="${ALLOW_SYNC:-false}"
 DRY_RUN=false
+RAZAO_SOCIAL="${RAZAO_SOCIAL:-}"
+CNPJ="${CNPJ:-}"
+REGIAO_ATUACAO="${REGIAO_ATUACAO:-}"
 
 fail() { local code="$1"; shift; echo "ERRO: $*" >&2; exit "${code}"; }
 
@@ -46,7 +52,10 @@ while [[ $# -gt 0 ]]; do
     --destino) DEST_DIR="${2:-}"; shift 2 ;;
     --sync) ALLOW_SYNC=true; shift ;;
     --dry-run) DRY_RUN=true; shift ;;
-    -h|--help) sed -n '2,24p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    --razao-social) RAZAO_SOCIAL="${2:-}"; shift 2 ;;
+    --cnpj) CNPJ="${2:-}"; shift 2 ;;
+    --regiao) REGIAO_ATUACAO="${2:-}"; shift 2 ;;
+    -h|--help) sed -n '2,27p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) fail 2 "opção desconhecida: $1 (veja --help)" ;;
   esac
 done
@@ -69,6 +78,17 @@ SITE_ORIGIN="$(normalize_origin "${SITE_ORIGIN}")"
 [[ "${ALLOW_SYNC}" == true || "${ALLOW_SYNC}" == false ]] \
   || fail 2 "ALLOW_SYNC precisa ser true ou false"
 [[ -f "${SRC}/index.html" ]] || fail 2 "landing não encontrada em ${SRC}"
+check_text() {  # nome, valor, tamanho máximo: uma linha, sem controle e sem chaves de marcador
+  local name="$1" value="$2" max="$3"
+  [[ -z "${value}" ]] && return 0
+  [[ "${value}" != *[[:cntrl:]]* && "${value}" != *"{{"* && "${value}" != *"}}"* ]] \
+    || fail 2 "${name} precisa ser uma linha de texto, sem caracteres de controle nem {{ }}"
+  [[ "${#value}" -le "${max}" ]] || fail 2 "${name} passa de ${max} caracteres"
+}
+check_text RAZAO_SOCIAL "${RAZAO_SOCIAL}" 120
+check_text REGIAO_ATUACAO "${REGIAO_ATUACAO}" 80
+[[ -z "${CNPJ}" || "${CNPJ}" =~ ^[0-9]{2}\.?[0-9]{3}\.?[0-9]{3}/?[0-9]{4}-?[0-9]{2}$ ]] \
+  || fail 2 "CNPJ precisa ter 14 dígitos (com ou sem pontuação: 00.000.000/0000-00)"
 
 # --- Destino ----------------------------------------------------------------------------
 [[ -n "${DEST_DIR}" ]] || fail 3 "DEST_DIR vazio: diga a pasta servida pelo Caddy"
@@ -109,6 +129,27 @@ pages=("${BUNDLE}"/*.html)
 shopt -u nullglob
 for file in "${pages[@]}" "${BUNDLE}/config.js" "${BUNDLE}/sitemap.xml"; do replace_in "${file}"; done
 
+# Rodapé institucional: cada <span data-institucional="VAR"> recebe o valor escapado em HTML ou
+# some inteiro (o separador " · " vem do CSS, então não sobra ponto solto); sem nenhuma das três
+# variáveis, o bloco entre INSTITUCIONAL_START e INSTITUCIONAL_END sai da página.
+for page in "${pages[@]}"; do
+  RS="${RAZAO_SOCIAL}" CN="${CNPJ}" RG="${REGIAO_ATUACAO}" perl -0pi -e '
+    sub esc { my $s = shift; $s =~ s/&/&amp;/g; $s =~ s/</&lt;/g; $s =~ s/>/&gt;/g;
+              $s =~ s/"/&quot;/g; $s =~ s/\x27/&#39;/g; return $s }
+    my %v = (RAZAO_SOCIAL => $ENV{RS}, CNPJ => $ENV{CN}, REGIAO_ATUACAO => $ENV{RG});
+    if (!grep { length } values %v) {
+      s/[ \t]*<!-- INSTITUCIONAL_START.*?<!-- INSTITUCIONAL_END -->\n?//sg;
+    } else {
+      s{<span data-institucional="(\w+)"([^>]*)>(.*?)</span>}{
+        my ($k, $attrs, $body) = ($1, $2, $3);
+        if (length($v{$k} // "")) { my $e = esc($v{$k}); $body =~ s/\{\{\Q$k\E\}\}/$e/g; "<span$attrs>$body</span>" }
+        else { "" }
+      }sge;
+      s/(<p class="rodape-empresa") hidden>/$1>/g;
+      s/[ \t]*<!-- INSTITUCIONAL_(?:START|END)[^\n]*-->\n?//g;
+    }' "${page}"
+done
+
 if [[ "${ALLOW_INDEX}" == true ]]; then
   # Tira a meta robots noindex e o comentário que a marca, em cada página.
   for page in "${pages[@]}"; do
@@ -122,7 +163,7 @@ fi
 chmod -R a+rX "${BUNDLE}"
 
 # --- Portão anti-marcador (antes de qualquer cópia) ----------------------------------------
-patterns=(-e "SEU-SUBDOMINIO" -e "example\.com" -e "${MARKER_PHONE}")
+patterns=(-e "SEU-SUBDOMINIO" -e "example\.com" -e "${MARKER_PHONE}" -e "{{[A-Z_]*}}")
 [[ "${ALLOW_INDEX}" == true ]] && patterns+=(-e "noindex")
 # Binários não levam marcador de texto (e um PDF pode ter bytes que lembrem um): fora da conferência.
 binaries=()

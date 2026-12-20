@@ -67,6 +67,27 @@ domingo", "seu corretor recebe a ficha pronta"). Sem jargão de SaaS ("solução
 robusta", "potencialize"), sem superlativo, sem garantia absoluta, sem estatística de terceiro sem
 fonte primária. Lista do que é proibido: `CAPACIDADES.md`, "Termos proibidos".
 
+### Léxico de balcão (contrato editorial)
+
+Vale para texto visível, títulos, legendas, `aria-label`, `alt`, `description` e `og:description` de
+`index.html` e `seguranca.html`, e para o `og-card`. O portão é o `grep` do README (zero ocorrência
+do lado esquerdo em `site/*.html`).
+
+| Em vez de (jargão de TI/SaaS) | Escreva (balcão de imobiliária) |
+|---|---|
+| qualificação de leads, qualificar leads | triagem de interessados, fazer a triagem |
+| guardrails, motor determinístico | regras travadas na ficha aprovada |
+| handoff, transferência para humano | passagem pronta para o corretor de plantão |
+| dashboard, métricas | acompanhamento do plantão |
+| base de conhecimento, ingestão | carteira de imóveis, carga pelo XML dos portais |
+| compliance, privacy by design | proteção dos dados e relatório LGPD |
+| robô, agente inteligente, chatbot (posicionamento) | atendimento automático da imobiliária |
+
+Exceções conscientes: a citação do fundador fica literal ("passa para um humano", "lead"), porque
+é a fala assinada do fundador; e o FAQ só muda junto com o `FAQPage` do JSON-LD, palavra por palavra
+(`tests/unit/test_landing_seo.py`). Os códigos crus do livro de decisões (`handoff`, `quote`…)
+ficam em `simulacao.json`; na página, o registro sai com rótulos de balcão do gerador.
+
 ## Temperamento de cada página
 
 - **`index.html` · Editorial Arquitetônico + autoria.** Hero assimétrico (título serifado à esquerda,
@@ -86,6 +107,12 @@ fonte primária. Lista do que é proibido: `CAPACIDADES.md`, "Termos proibidos".
   gerador de novo.
 - Abas acessíveis (`role="tablist"`, `aria-selected`, setas do teclado); sem JavaScript, os três
   cenários aparecem um abaixo do outro.
+- À esquerda, a **ficha do imóvel** `REF. MA-101` montada do catálogo fictício (valor da diária e
+  condição, tipologia, bairro e região, comodidades cadastradas; nunca rua, número nem CEP). À
+  direita, o balão "Atendimento automático · Imobiliária Maré Alta". O campo da ficha que sustentou
+  a resposta ganha filete `--stamp` e a marca "Sustentou a resposta"; o balão é o texto literal do
+  motor e a linha "Campo da ficha" diz de onde ele saiu.
+- Abas, CTAs e botões com área de toque de pelo menos 44×44 px (conferido pelo auditor).
 
 ## Foto do fundador (drop-in)
 

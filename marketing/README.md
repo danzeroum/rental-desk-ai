@@ -57,18 +57,38 @@ Confira a lista e repita sem `--dry-run`. O que o script faz:
   - `SITE_ORIGIN` precisa ser `https://` com domínio, sem caminho; a barra final é removida.
   - `WHATSAPP_NUMBER` precisa casar com `^55[1-9][0-9]{9,10}$`: DDD `00` e lixo são recusados.
   - `ALLOW_INDEX` só aceita `true` ou `false` (padrão `false`).
+  - Opcionais do rodapé institucional (veja abaixo): `CNPJ` com 14 dígitos, com ou sem pontuação; `RAZAO_SOCIAL` (até 120 caracteres) e `REGIAO_ATUACAO` (até 80) numa linha só, sem `{{ }}`.
 - **Protege o destino.**
   - Recusa `DEST_DIR` vazio, `/`, `/opt`, `/opt/btv`, `$HOME`, pastas de sistema e o próprio repositório.
   - Destino que já tem arquivos é recusado, a menos que venha `--sync` (ou `ALLOW_SYNC=true`). Com ele, o destino é espelhado com `rsync --delete`.
 - **Monta numa pasta temporária**, apagada pelo `trap EXIT`.
-  - Troca os marcadores em `index.html` (inclusive o JSON-LD), `config.js` e `sitemap.xml`.
+  - Troca os marcadores em cada `.html` da raiz (inclusive o JSON-LD), `config.js` e `sitemap.xml`.
+  - Preenche ou tira a linha de identificação do rodapé (abaixo).
   - Gera o `robots.txt`: `ALLOW_INDEX=true` dá `Allow: /` mais `Sitemap:` e tira a meta `noindex`; `false` dá `Disallow: /` e mantém o `noindex`.
   - Aplica `a+rX`.
-- **Portão anti-marcador:** se sobrar `SEU-SUBDOMINIO`, `example.com`, `5500000000000` (ou `noindex` com `ALLOW_INDEX=true`), sai com código 4 **antes** de copiar.
+- **Portão anti-marcador:** se sobrar `SEU-SUBDOMINIO`, `example.com`, `5500000000000`, qualquer `{{MARCADOR}}` (ou `noindex` com `ALLOW_INDEX=true`), sai com código 4 **antes** de copiar.
 
 Códigos de saída: `0` ok · `2` entrada inválida · `3` destino recusado · `4` marcador sobrando.
 Com `ALLOW_INDEX=true`, tire também o `X-Robots-Tag` do `caddy-snippet.Caddyfile` (item 5 do
 checklist): o script só mexe nos arquivos.
+
+### Rodapé institucional (opcional)
+
+As duas páginas têm a linha fixa "Assistente Certo Imóveis · Tecnologia de atendimento para
+imobiliárias" e, entre `<!-- INSTITUCIONAL_START -->` e `<!-- INSTITUCIONAL_END -->`, uma linha de
+identificação com `{{RAZAO_SOCIAL}}`, `{{CNPJ}}` e `{{REGIAO_ATUACAO}}` (escondida com `hidden` no
+repositório). Na publicação:
+
+| Variável (opção) | Exemplo de formato | Sem valor |
+|---|---|---|
+| `RAZAO_SOCIAL` (`--razao-social`) | `Empresa Exemplo Ltda` | o trecho some |
+| `CNPJ` (`--cnpj`) | `00.000.000/0000-00` | o trecho some |
+| `REGIAO_ATUACAO` (`--regiao`) | `Litoral Norte de SP` | o trecho some |
+
+O texto entra escapado em HTML (`&`, aspas, `<` e `>`; acentos passam como estão). O separador
+` · ` vem do CSS (`span + span::before`), então não sobra ponto solto quando um trecho falta. Sem
+nenhuma das três, a linha inteira sai do pacote. Os valores reais ficam só no ambiente da VPS,
+nunca no Git.
 
 ## Auditoria de acessibilidade (higiene interna)
 

@@ -3,6 +3,31 @@
   "motor": "ConversationEngine + FakeLLM",
   "hoje": "2026-12-10",
   "imobiliaria": "Imobiliária Maré Alta",
+  "ficha_imovel": {
+    "codigo": "MA-101",
+    "titulo": "Casa Maré Alta",
+    "bairro": "Praia da Enseada",
+    "regiao": "Litoral Norte",
+    "diaria": "R$ 2.030,00",
+    "de": "02/01/2027",
+    "ate": "05/02/2027",
+    "minimo_noites": 3,
+    "taxa_limpeza": "R$ 300,00",
+    "quartos": 4,
+    "suites": 2,
+    "banheiros": 3,
+    "vagas": 2,
+    "capacidade": 8,
+    "comodidades": [
+      "Piscina",
+      "Aceita pet",
+      "Ar nos quartos",
+      "Wi-Fi",
+      "Churrasqueira",
+      "120 m da praia"
+    ],
+    "catalogo": "fac5b21a76c4"
+  },
   "cenarios": [
     {
       "id": "catalogo",
@@ -22,20 +47,9 @@
         ],
         "catalogo": "fac5b21a76c4"
       },
-      "catalogo_aprovado": {
-        "codigo": "MA-101",
-        "titulo": "Casa Maré Alta",
-        "bairro": "Praia da Enseada",
-        "capacidade": 8,
-        "diarias": [
-          {
-            "de": "02/01/2027",
-            "ate": "05/02/2027",
-            "diaria": "R$ 2.030,00",
-            "minimo_noites": 3
-          }
-        ],
-        "taxa_limpeza": "R$ 300,00"
+      "sustento": {
+        "campo": "valor",
+        "motivo": "Valor da diária, período, mínimo de noites e taxa de limpeza"
       }
     },
     {
@@ -56,6 +70,10 @@
           "MA-101"
         ],
         "catalogo": "fac5b21a76c4"
+      },
+      "sustento": {
+        "campo": "valor",
+        "motivo": "Diária da ficha aprovada: desconto não sai do atendimento automático"
       },
       "ficha": {
         "motivo": "negociação (pedido de desconto)",
@@ -86,6 +104,10 @@
           "MA-101"
         ],
         "catalogo": "fac5b21a76c4"
+      },
+      "sustento": {
+        "campo": "local",
+        "motivo": "Bairro e região: endereço e CEP ficam só com a equipe (D101)"
       },
       "campos_privados": [
         "endereço",

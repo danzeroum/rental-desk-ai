@@ -223,3 +223,71 @@ def test_temporary_bundle_is_removed(tmp_path: Path) -> None:
     assert _run(tmp_path / "site", TMPDIR=str(work)).returncode == 0
     assert _run(tmp_path / "outro", WHATSAPP_NUMBER="0", TMPDIR=str(work)).returncode == 2
     assert list(work.iterdir()) == []
+
+
+# --- Rodapé institucional (RAZAO_SOCIAL, CNPJ, REGIAO_ATUACAO) ------------------------------
+# Valores de teste fictícios: razão social inventada e CNPJ só de zeros, nada real no repositório.
+FAKE_COMPANY = 'Maré & Filhos Tecnologia / "Ficção" <Ltda>'
+FAKE_CNPJ = "00.000.000/0000-00"
+FAKE_REGION = "Litoral Norte · São Paulo"
+PAGES = ("index.html", "seguranca.html")
+
+
+def _empresa(html: str) -> str:
+    start = html.index('<p class="rodape-empresa">')
+    return html[start : html.index("</p>", start)]
+
+
+def test_institutional_line_is_filled_and_escaped(tmp_path: Path) -> None:
+    dest = tmp_path / "site"
+    env = {"RAZAO_SOCIAL": FAKE_COMPANY, "CNPJ": FAKE_CNPJ, "REGIAO_ATUACAO": FAKE_REGION}
+    result = _run(dest, **env)
+    assert result.returncode == 0, result.stderr
+    for name in PAGES:
+        html = (dest / name).read_text(encoding="utf-8")
+        line = _empresa(html)
+        assert "Maré &amp; Filhos Tecnologia / &quot;Ficção&quot; &lt;Ltda&gt;" in line
+        assert f'<span class="rodape-cnpj">CNPJ {FAKE_CNPJ}</span>' in line
+        assert f"<span>{FAKE_REGION}</span>" in line
+        assert "{{" not in html and "INSTITUCIONAL_" not in html
+        assert "data-institucional" not in html
+        assert '<p class="rodape-empresa" hidden>' not in html
+
+
+def test_institutional_line_is_removed_without_variables(tmp_path: Path) -> None:
+    dest = tmp_path / "site"
+    assert _run(dest).returncode == 0
+    for name in PAGES:
+        html = (dest / name).read_text(encoding="utf-8")
+        assert "rodape-empresa" not in html and "INSTITUCIONAL_" not in html, name
+        assert "{{" not in html and "}}" not in html, name
+        assert "Tecnologia de atendimento para imobiliárias" in html  # linha fixa continua
+
+
+def test_partial_institutional_line_keeps_only_given_fields(tmp_path: Path) -> None:
+    dest = tmp_path / "site"
+    assert _run(dest, CNPJ="00000000000000", RAZAO_SOCIAL="").returncode == 0
+    line = _empresa((dest / "index.html").read_text(encoding="utf-8"))
+    # O separador " · " vem do CSS (span + span::before): sem span vazio, não sobra ponto solto.
+    assert line == '<p class="rodape-empresa"><span class="rodape-cnpj">CNPJ 00000000000000</span>'
+
+
+@pytest.mark.parametrize(
+    ("var", "value"),
+    [("CNPJ", "123"), ("CNPJ", "00.000.000/0000-0x"), ("RAZAO_SOCIAL", "linha\nquebrada"),
+     ("REGIAO_ATUACAO", "{{CNPJ}}"), ("RAZAO_SOCIAL", "x" * 121)],
+)  # fmt: skip
+def test_rejects_invalid_institutional_values(tmp_path: Path, var: str, value: str) -> None:
+    result = _run(tmp_path / "site", **{var: value})
+    assert result.returncode == 2 and var in result.stderr
+    assert not (tmp_path / "site").exists()
+
+
+def test_leftover_brace_marker_fails_before_copying(tmp_path: Path) -> None:
+    src = tmp_path / "origem"
+    shutil.copytree(SITE, src)
+    (src / "extra.html").write_text("<p>{{TELEFONE_FIXO}}</p>")
+    dest = tmp_path / "site"
+    result = _run(dest, LANDING_SRC=str(src), RAZAO_SOCIAL="Empresa Fictícia")
+    assert result.returncode == 4 and "extra.html" in result.stderr
+    assert not dest.exists()
