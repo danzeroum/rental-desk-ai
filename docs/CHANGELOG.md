@@ -6,6 +6,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Atlas BPM do operador (D134): `/operador/bpm`, só para o dono da plataforma, com o inventário
+  de processos, regras DMN, blocos AC e infraestrutura gerado das fontes (`make atlas`), Pulso
+  agregado sem dado pessoal e exportação em HTML autocontido, JSON e Markdown.
 - Narrativa de balcão no atendimento comercial (D132): "substitui o corretor?", "funciona 24
   horas?", "a mensalidade é fixa?" (C51), "a ficha A4 já está pronta?" (em implantação), "o
   dossiê vem impresso ou é digital?" e "pode cobrar no cartão por aqui?" (só o link oficial).

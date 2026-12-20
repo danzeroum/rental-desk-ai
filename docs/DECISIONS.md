@@ -4198,3 +4198,44 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Testes:** `tests/integration/test_marca_v3.py` (macro quadrada), `test_landing_seo.py` e
   `test_publicar_landing.py` (`og-card-v3.png`). O desenho dos QR das peças físicas fica no
   gerador do Kit (D131), que não mudou.
+
+## D134 · Atlas BPM do operador: inventário gerado das fontes, cockpit restrito e HTML offline
+
+- **Contexto:** a camada de processos (D093–D095, D128–D131) está espalhada por fichas L0/L1/L2,
+  `CATALOGO.md`, `.bpmn`/`.svg` em `/fluxo`, enums de regras no código, `docker-compose`,
+  migrações e catálogo comercial. O dono da plataforma precisava de uma leitura única, executiva
+  e técnica, sem abrir dezenas de arquivos e sem que nada dela vazasse para imobiliárias.
+- **Escolha:**
+  - **Rota só do operador:** `/operador/bpm` (página), `pulso.json`, `atlas.json`, `atlas.md` e
+    `atlas-bpm-assistente-certo.html`, todas atrás da dependência `Operator`: anônimo → 303
+    `/login`, gestor de imobiliária → 403 (o mesmo padrão de `/operador/saude`). O link existe
+    só no menu do `operator/_layout.html`; o `/painel` não o mostra. Respostas com `no-store` e
+    `X-Robots-Tag: noindex`.
+  - **Inventário gerado, nunca escrito à mão:** `app/domain/atlas_bpm.py` (puro, sem I/O) lê os
+    textos das fontes e monta processos, regras (DMN-0x, DMN-C0x, geradas), blocos AC-xx,
+    sincronismo (código, Markdown, `.bpmn`, implantação, dependência externa), dependências do
+    L0, infraestrutura (compose, rede, head e FORCE RLS das migrações) e **alertas calculados**.
+    `scripts/gerar_atlas_bpm.py` (`make atlas`) grava `app/web/content/atlas_bpm.json` (vai na
+    imagem; `docs/` não vai) e `docs/processos/atlas-operador/atlas-bpm-assistente-certo.html`.
+    `tests/unit/test_atlas_bpm.py` falha se qualquer um dos dois estiver fora de dia, se algum
+    código, caminho, evento ou decisão citado não existir, ou se a contagem não bater.
+  - **Roteiro editorial separado:** `app/domain/atlas_bpm_roteiro.py` guarda o que não é dado
+    (níveis, cenários do simulador, glossário, guia do CEO, quiz). Cada passo cita regra,
+    arquivo e evento reais, conferidos pelo teste. Lacuna vira o selo "⚠️ Lacuna no
+    material-fonte", nunca um número inventado.
+  - **Pulso Zero-PII:** `app/workers/atlas_pulso.py` só soma contagens (imobiliárias por estado
+    e modo, propostas, pedidos e expedição do Kit, interessados comerciais por estado, takeovers
+    ativos, passagens abertas, tabelas com FORCE RLS), via `global_session`/`tenant_session` com
+    RLS; nenhum id, nome, telefone, e-mail, CNPJ, endereço ou hash sai na resposta.
+  - **CSP intacta:** página própria (não estende `base.html`), CSS e JS same-origin
+    (`atlas-bpm.css`, `atlas-bpm.js`), dados num `<script type="application/json">`, eventos só
+    por `addEventListener` com delegação, nenhum `style=`/`on*=`/CDN/fonte remota. O HTML
+    offline embute CSS, JS e marca (data URI) e mantém os links de `/fluxo` como links.
+  - `docs/processos/fonte/` e `app/web/static/fluxo/` **não** foram alterados: o Atlas só lê.
+- **Alternativas descartadas:** página escrita à mão com números fixos (desatualiza no primeiro
+  PR e permite inventar); SPA com biblioteca de diagramas (dependência pesada, CSP e regra "sem
+  SPA" do CLAUDE.md); ler `docs/` em tempo de requisição (a pasta não vai na imagem Docker);
+  mostrar no Pulso a lista por imobiliária (vazaria nome do cliente para quem exporta o HTML).
+- **Testes:** `tests/unit/test_atlas_bpm.py` (sincronia, integridade, CSP, offline, Zero-PII,
+  parsers) e `tests/integration/test_atlas_bpm.py` (RBAC anônimo/gestor/operador em todas as
+  rotas, menu, CSP, Pulso agregado sem PII). `tests/unit/test_processos_bpm.py` segue intacto.

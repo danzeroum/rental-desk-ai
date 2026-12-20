@@ -1,0 +1,596 @@
+<!doctype html>
+{#- Atlas BPM · Operador (D134). Página própria (não estende base.html): o arquivo offline usa o
+    mesmo template, com CSS/JS embutidos por app/web/atlas.pagina_offline. CSP do painel: nenhum
+    estilo, script ou evento inline aqui; os dados para o JS vão em data-json (tojson, aspas simples). -#}
+{%- macro status(p) -%}<span class="selo selo-{{ p.status }}">{{ p.status_rotulo }}</span>{%- endmacro -%}
+{%- macro lacuna(texto) -%}<span class="lacuna" title="{{ texto }}"><span aria-hidden="true">⚠️</span> Lacuna no material-fonte</span> <span class="lacuna-texto">{{ texto }}</span>{%- endmacro -%}
+{%- macro frase(texto, gancho) -%}
+<p class="em-uma-frase"><strong>💡 Em uma frase:</strong> {{ texto }} <span class="gancho">Gancho de memória: {{ gancho }}</span></p>
+{%- endmacro -%}
+{%- macro termo(nome, rotulo=None) -%}<button type="button" class="termo" data-termo="{{ nome }}" aria-haspopup="dialog">{{ rotulo or nome }}</button>{%- endmacro -%}
+{%- macro lente(ceo, infra, dpo) -%}
+<div class="leitura-lente">
+  <p class="so-ceo"><span class="lente-tag">📊 CEO</span> {{ ceo }}</p>
+  <p class="so-infra"><span class="lente-tag">⚙️ Infra</span> {{ infra }}</p>
+  <p class="so-dpo"><span class="lente-tag">🔐 DPO</span> {{ dpo }}</p>
+</div>
+{%- endmacro -%}
+{%- macro fluxo_url(path) -%}{{ base }}{{ path }}{%- endmacro -%}
+{%- macro mini(lay, titulo) -%}
+{%- if lay -%}
+<figure class="mini-diagrama">
+  <div class="rolagem" tabindex="0" role="region" aria-label="Mini-diagrama: {{ titulo }}">
+  <svg viewBox="0 0 {{ lay.largura }} {{ lay.altura }}" width="{{ lay.largura }}" height="{{ lay.altura }}" role="img" aria-label="Raias e etapas de {{ titulo }}">
+    <defs><marker id="seta-{{ titulo }}" class="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+    {%- for f in lay.faixas %}
+    <g class="raia"><rect x="0" y="{{ f.y }}" width="{{ lay.largura }}" height="{{ f.h }}"/><text x="8" y="{{ f.y + 20 }}">{{ f.nome[:16] }}</text></g>
+    {%- endfor %}
+    {%- for a in lay.arestas %}
+    <line class="aresta{% if a.pontilhada %} pontilhada{% endif %}" x1="{{ a.x1 }}" y1="{{ a.y1 }}" x2="{{ a.x2 }}" y2="{{ a.y2 }}" marker-end="url(#seta-{{ titulo }})"/>
+    {%- if a.rotulo %}<text class="aresta-rotulo" x="{{ (a.x1 + a.x2) // 2 }}" y="{{ (a.y1 + a.y2) // 2 - 4 }}">{{ a.rotulo[:14] }}</text>{% endif %}
+    {%- endfor %}
+    {%- for n in lay.nos %}
+    <g class="no no-{{ n.tipo }}{% if n.papel %} no-{{ n.papel }}{% endif %}{% if n.categoria %} cat-{{ n.categoria|lower|replace(' ', '-')|replace('á','a')|replace('í','i') }}{% endif %}">
+      <title>{{ n.categoria ~ ': ' if n.categoria }}{{ n.rotulo }}</title>
+      {%- if n.tipo == "gateway" %}
+      <rect x="{{ n.x }}" y="{{ n.y }}" width="{{ n.w }}" height="{{ n.h }}" rx="2" class="forma losango"/>
+      {%- elif n.tipo == "evento" %}
+      <rect x="{{ n.x }}" y="{{ n.y }}" width="{{ n.w }}" height="{{ n.h }}" rx="22" class="forma"/>
+      {%- else %}
+      <rect x="{{ n.x }}" y="{{ n.y }}" width="{{ n.w }}" height="{{ n.h }}" rx="7" class="forma"/>
+      {%- endif %}
+      {%- for l in n.linhas %}<text x="{{ n.x + n.w // 2 }}" y="{{ n.y + (18 if n.linhas|length > 1 else 26) + loop.index0 * 14 }}" text-anchor="middle">{{ l }}</text>{% endfor %}
+    </g>
+    {%- endfor %}
+  </svg>
+  </div>
+  <figcaption>Derivado do fluxo Mermaid da ficha L1 (não é o .bpmn). Formas: pílula = evento · losango-retângulo = gateway/regra · retângulo = tarefa.</figcaption>
+</figure>
+{%- endif -%}
+{%- endmacro -%}
+{%- set c = d.contagens -%}
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light dark">
+  <title>Atlas BPM · Operador · Assistente Certo</title>
+  <link rel="icon" href="{{ static_url('marca/favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ static_url('atlas-bpm.css') }}">
+  <script src="{{ static_url('atlas-bpm.js') }}" defer></script>
+</head>
+<body data-lente="ceo" data-trilha="todas" data-modo="{{ 'offline' if offline else 'vivo' }}">
+<div class="barra-leitura" aria-hidden="true"><div id="barra-leitura-fill"></div></div>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="topo" role="banner">
+  <a class="marca" href="{{ '#topo' if offline else '/operador/bpm' }}" id="topo">
+    <img class="simbolo so-claro" src="{{ static_url('marca/simbolo-claro.svg') }}" width="34" height="34" alt="">
+    <img class="simbolo so-escuro" src="{{ static_url('marca/simbolo-escuro.svg') }}" width="34" height="34" alt="">
+    <span>Atlas BPM <span class="sep">·</span> Operador</span>
+  </a>
+  <div class="acoes-topo">
+    <div class="lentes" role="radiogroup" aria-label="Lente de leitura">
+      {%- for chave, rotulo in lentes.items() %}
+      <button type="button" class="lente" role="radio" data-lente="{{ chave }}" aria-checked="{{ 'true' if chave == 'ceo' else 'false' }}">{{ rotulo }}</button>
+      {%- endfor %}
+    </div>
+    <button type="button" class="botao-icone" id="tema-botao" aria-label="Alternar tema claro/escuro"><span id="tema-icone" aria-hidden="true">🌙</span><span class="oculto-mobile" id="tema-rotulo">Escuro</span></button>
+    <details class="exportar">
+      <summary class="botao">Exportar</summary>
+      <ul class="menu-exportar">
+        {%- if offline %}
+        <li><button type="button" class="link-menu" data-exportar="json">JSON (inventário)</button></li>
+        <li><span class="nota">HTML e MD: baixe pela rota /operador/bpm da instância.</span></li>
+        {%- else %}
+        <li><a class="link-menu" href="/operador/bpm/atlas-bpm-assistente-certo.html" download data-avisar="HTML offline baixado.">HTML Offline</a></li>
+        <li><a class="link-menu" href="/operador/bpm/atlas.json" download data-avisar="JSON exportado.">JSON</a></li>
+        <li><a class="link-menu" href="/operador/bpm/atlas.md" download data-avisar="Markdown exportado.">MD</a></li>
+        {%- endif %}
+      </ul>
+    </details>
+    {%- if not offline %}<a class="voltar" href="/operador/saude">Voltar ao cockpit</a>{% endif %}
+  </div>
+</header>
+
+<section class="hero" aria-labelledby="hero-titulo">
+  <div class="hero-texto">
+    <p class="eyebrow">Acesso restrito · Administrador</p>
+    <h1 id="hero-titulo">Todo o Assistente Certo em um mapa: do QR da placa ao corretor que fecha.</h1>
+    <p class="subtitulo">Processos, regras e infraestrutura lidos do repositório — o que opera hoje, o que falta e onde cada instância deixa rastro, sem dado pessoal.</p>
+    <div class="ctas">
+      <a class="botao primario" href="#simulador">Simular uma instância</a>
+      <a class="botao" href="#catalogo">Explorar catálogo</a>
+    </div>
+    <ul class="estatisticas" aria-label="Números do repositório">
+      <li><strong>{{ c.processos }}</strong><span>processos P-xx</span></li>
+      <li><strong>{{ c.dmn_negocio }}</strong><span>regras DMN-0x</span></li>
+      <li><strong>{{ c.dmn_comercial }}</strong><span>regras DMN-C0x</span></li>
+      <li><strong>{{ c.ac_total }}</strong><span>blocos AC-xx ({{ c.ac_com_modelo }} com .bpmn)</span></li>
+      <li><strong>{{ c.migracao_head }}</strong><span>migração (head)</span></li>
+    </ul>
+  </div>
+  <nav class="widget-z" aria-label="Leitura em Z: atalhos para as seções">
+    <a class="q q1" href="#simulador" data-cenario="qr-domingo"><span class="q-num">1</span><span class="q-icone" aria-hidden="true">▦</span><strong>QR / Placa</strong><small>P-05 · DMN-04</small></a>
+    <a class="q q2" href="#catalogo" data-abrir="P-02"><span class="q-num">2</span><span class="q-icone" aria-hidden="true">💬</span><strong>Triagem 24h</strong><small>P-02 · DMN-02</small></a>
+    <a class="q q3" href="#regras"><span class="q-num">3</span><span class="q-icone" aria-hidden="true">✓</span><strong>Regra DMN</strong><small>{{ c.dmn_negocio + c.dmn_comercial }} regras</small></a>
+    <a class="q q4" href="#simulador" data-cenario="lance"><span class="q-num">4</span><span class="q-icone" aria-hidden="true">👤</span><strong>Corretor / Fechamento</strong><small>passagem · proposta</small></a>
+    <svg class="z-linha" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d="M18 22 H82 L18 78 H82"/></svg>
+  </nav>
+</section>
+
+<div class="layout">
+<aside class="lateral" aria-label="Navegação do Atlas">
+  <div class="cartao-lateral">
+    <h2 class="lateral-titulo" id="trilhas-titulo">Trilha de estudo</h2>
+    <div class="trilhas" role="radiogroup" aria-labelledby="trilhas-titulo">
+      {%- for chave, rotulo in trilhas.items() %}
+      <button type="button" class="trilha" role="radio" data-trilha="{{ chave }}" aria-checked="{{ 'true' if chave == 'todas' else 'false' }}">{{ rotulo }}</button>
+      {%- endfor %}
+    </div>
+  </div>
+  <nav class="cartao-lateral" aria-label="Sumário">
+    <h2 class="lateral-titulo">Sumário</h2>
+    <ol id="sumario">
+      {%- for id, titulo, tr in secoes %}
+      <li data-trilhas="{{ tr }}"><a href="#{{ id }}"><span class="num">{{ '%02d' % loop.index }}</span> {{ titulo }}</a></li>
+      {%- endfor %}
+    </ol>
+  </nav>
+  <div class="cartao-lateral">
+    <h2 class="lateral-titulo">Progresso <span id="progresso-texto">0/{{ secoes|length }}</span></h2>
+    <ul class="progresso" id="progresso">
+      {%- for id, titulo, tr in secoes %}
+      <li><label><input type="checkbox" data-secao="{{ id }}"> {{ '%02d' % loop.index }} · {{ titulo.split(' ')[0] }}{% if titulo.split(' ')|length > 1 %} {{ titulo.split(' ')[1] }}{% endif %}</label></li>
+      {%- endfor %}
+    </ul>
+  </div>
+  <div class="cartao-lateral atalhos">
+    <h2 class="lateral-titulo">Atalhos</h2>
+    <dl>
+      <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>navega no sumário</dd>
+      <dt><kbd>Enter</kbd></dt><dd>abre a seção ou o cartão</dd>
+      <dt><kbd>Esc</kbd></dt><dd>fecha popovers e cartões</dd>
+      <dt><kbd>C</kbd></dt><dd>copia o link da seção</dd>
+    </dl>
+  </div>
+  <div class="cartao-lateral meta">
+    <h2 class="lateral-titulo">Metadados</h2>
+    <dl>
+      <dt>Commit base</dt><dd><code>{{ versao_app or ('arquivo offline' if offline else 'não informado') }}</code></dd>
+      <dt>Fontes</dt><dd><code>{{ d.impressao_digital }}</code></dd>
+      <dt>Cobertura</dt><dd>{{ r.cobertura_pct }}%</dd>
+      <dt>Lacunas</dt><dd>{{ r.lacunas }}</dd>
+    </dl>
+  </div>
+</aside>
+
+<main id="conteudo" tabindex="-1">
+{%- if offline %}
+<p class="aviso-offline" id="aviso-offline">Arquivo offline: os links para os diagramas de /fluxo abrem na instância{% if base %} ({{ base }}){% endif %}; a telemetria é a do momento da exportação.</p>
+{%- endif %}
+
+{# ------------------------------------------------------------------ 01 #}
+<section class="secao" id="visao" data-trilhas="panorama estudo" aria-labelledby="visao-t">
+  <p class="numero">01 / Visão do Todo</p>
+  <h2 id="visao-t">Visão do Todo (L0) &amp; Metáfora-Âncora</h2>
+  {{ lente("Receita recorrente nasce na placa e no WhatsApp e só fecha com o corretor: o produto encurta o caminho, não substitui a pessoa.",
+           "Cada etapa tem código, teste e trilha; a IA só extrai intenção e escreve frases sem números.",
+           "Dado pessoal fica no tenant (FORCE RLS); o livro de decisões guarda só categorias (D123).") }}
+  <div class="escada">
+    <article><h3>Intuição</h3><p>Um farol na rua: a placa chama, o assistente acende 24 h, a regra confere e o corretor atraca o negócio. É a leitura em Z do símbolo A-Z (D133).</p></article>
+    <article><h3>Definição</h3><p>A cadeia L0 liga {{ c.processos_negocio }} processos de negócio e comercial a {{ c.processos_infra }} processos de plataforma, sob mensalidade fixa por plano ({{ termo("D132", "D132") }}) e governança auditável.</p></article>
+    <article><h3>Exemplo real</h3><p>QR da placa (P-05, DMN-04) → atendimento 24h (P-02) → lance vira Ficha da Proposta (DMN-02) → retorno do plantão (P-03) → dados para renovação (P-13).</p></article>
+    <article><h3>Armadilha</h3><p>Achar que a IA "negocia": valor, data e disponibilidade saem só do banco; desconto e lance vão ao corretor sem repetir o valor.</p></article>
+  </div>
+  <h3>Cadeia de valor (tabela mestre L0)</h3>
+  <div class="cadeia">
+    {%- for titulo, codigos in [("Comercial e sucesso", ["P-10","P-10B","P-11","P-12","P-13"]), ("Produção do serviço", ["P-01","P-02","P-03","P-04","P-05","P-06","P-07","P-08"]), ("Estratégico e plataforma", ["P-20","P-21","P-22","P-23"])] %}
+    <div class="elo">
+      <h4>{{ titulo }}</h4>
+      <ul>
+        {%- for p in d.processos if p.id in codigos %}
+        <li><a href="#proc-{{ p.id }}" data-abrir="{{ p.id }}"><code>{{ p.id }}</code> {{ p.nome }}</a> {{ status(p) }}</li>
+        {%- endfor %}
+      </ul>
+    </div>
+    {%- endfor %}
+  </div>
+  <h3>Decomposição em 5 níveis</h3>
+  <ol class="niveis">
+    {%- for n in d.roteiro.niveis %}
+    <li class="nivel nivel-{{ n.nivel }}">
+      <p class="nivel-nome">Nível {{ n.nivel }} · {{ n.titulo }} <span class="nota">({{ n.blocos|length }} bloco{{ 's' if n.blocos|length > 1 }})</span></p>
+      <div class="blocos">
+        {%- for b in n.blocos %}
+        <article class="bloco">
+          <h4>{{ b.titulo }}</h4>
+          <p>{{ b.resumo }}</p>
+          <p class="refs">{% for ref in b.refs %}<code>{{ ref }}</code> {% endfor %}</p>
+        </article>
+        {%- endfor %}
+      </div>
+    </li>
+    {%- endfor %}
+  </ol>
+  {{ frase("Placa chama, assistente responde, regra confere, corretor fecha — e tudo deixa rastro sem dado pessoal.", "leia o símbolo A-Z em Z.") }}
+</section>
+
+{# ------------------------------------------------------------------ 02 #}
+<section class="secao" id="evolucao" data-trilhas="panorama estudo" aria-labelledby="evolucao-t">
+  <p class="numero">02 / Evolução</p>
+  <h2 id="evolucao-t">Evolução dos Processos (Linha do Tempo &amp; As-Is × To-Be)</h2>
+  {{ lente("Cada ciclo abriu uma frente de receita: placa (Ciclo 2), venda própria (Ciclo 3) e kit físico (Ciclo 4).",
+           "Cada marco tem decisão registrada; o /fluxo técnico ficou no PR #42 e não acompanhou os ciclos.",
+           "Cada ciclo repetiu as travas: sem endereço no material (D101), livro anônimo (D123), RLS na tabela nova.") }}
+  <ol class="linha-tempo" role="list">
+    {%- for m in d.roteiro.evolucao %}
+    <li class="marco marco-{{ m.estado }}">
+      <button type="button" class="marco-botao" aria-expanded="{{ 'true' if loop.first else 'false' }}" aria-controls="marco-{{ loop.index }}">
+        <span class="marco-ref">{{ m.marco }}</span><span class="marco-titulo">{{ m.titulo }}</span>
+      </button>
+      <div class="marco-detalhe" id="marco-{{ loop.index }}"{% if not loop.first %} hidden{% endif %}>
+        <p>{{ m.resumo }}</p>
+        <p class="fonte">Fonte: <code>{{ m.fonte }}</code> · {{ m.ref }}: {{ (d.decisoes|selectattr('id', 'equalto', m.ref)|map(attribute='titulo')|first) or '' }}</p>
+      </div>
+    </li>
+    {%- endfor %}
+  </ol>
+  <h3>Antes × Depois (As-Is × To-Be)</h3>
+  <div class="comparador" role="group" aria-label="Filtro do comparador">
+    <button type="button" class="filtro-estado" data-estado="todos" aria-pressed="true">Todos</button>
+    <button type="button" class="filtro-estado" data-estado="implantacao" aria-pressed="false">Em implantação</button>
+    <button type="button" class="filtro-estado" data-estado="backlog" aria-pressed="false">Backlog</button>
+    <button type="button" class="filtro-estado" data-estado="externo" aria-pressed="false">Dependência externa</button>
+  </div>
+  <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Comparador As-Is × To-Be">
+  <table class="tabela as-is">
+    <thead><tr><th scope="col">Tema</th><th scope="col">Hoje (As-Is)</th><th scope="col">Depois (To-Be)</th><th scope="col">Estado</th></tr></thead>
+    <tbody>
+      {%- for x in d.roteiro.as_is_to_be %}
+      <tr data-estado="{{ x.estado }}"><th scope="row">{{ x.tema }}</th><td>{{ x.hoje }}</td><td>{{ x.depois }}</td><td><span class="selo selo-{{ x.estado }}">{{ {'implantacao': 'Em implantação', 'backlog': 'Backlog', 'externo': 'Dependência externa', 'operando': 'Operando'}[x.estado] }}</span><br><code class="fonte">{{ x.fonte }}</code></td></tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+  </div>
+  <h3>Escada de maturidade BPM</h3>
+  <ol class="maturidade">
+    {%- for f in d.maturidade %}<li><strong>Fase {{ f[0] }}:</strong> {{ f[1]|replace('`', '')|replace('*', '') }} — <em>{{ f[2] }}</em></li>{% endfor %}
+  </ol>
+  {{ frase("AC-xx desenhou o atendimento; P-xx deu a visão de negócio; os ciclos 2–4 abriram placa, venda e kit; o desenho técnico ainda não os alcançou.", "#42 desenhou, D128 explicou, D129–D131 cresceram.") }}
+</section>
+
+{# ------------------------------------------------------------------ 03 #}
+<section class="secao" id="negocio-infra" data-trilhas="panorama estudo" aria-labelledby="ni-t">
+  <p class="numero">03 / Negócio × Infra</p>
+  <h2 id="ni-t">Negócio vs. Infraestrutura &amp; Mapa de Dependências</h2>
+  {{ lente("Do lado esquerdo o que gera receita; do direito o que a sustenta. Gargalo de negócio aparece no grafo como nó com muitas setas chegando.",
+           "Uma VPS, " ~ c.servicos ~ " serviços no compose, rede externa " ~ (d.infra.rede_externa or '—') ~ " atrás do btv-nginx-prod, migração " ~ c.migracao_head ~ " (head).",
+           d.infra.migracoes.com_force_rls ~ " migrações aplicam FORCE ROW LEVEL SECURITY; nenhuma rota de requisição usa papel com BYPASSRLS.") }}
+  <div class="duas-colunas">
+    <article class="coluna-negocio">
+      <h3>Processos de negócio &amp; comercial</h3>
+      <ul class="lista-chips">{% for p in d.processos if p.dominio == "negocio" %}<li><a href="#proc-{{ p.id }}" data-abrir="{{ p.id }}" class="chip"><code>{{ p.id }}</code> {{ p.nome }}</a></li>{% endfor %}</ul>
+    </article>
+    <article class="coluna-infra">
+      <h3>Plataforma técnica</h3>
+      <ul class="lista-chips">{% for p in d.processos if p.dominio == "infra" %}<li><a href="#proc-{{ p.id }}" data-abrir="{{ p.id }}" class="chip"><code>{{ p.id }}</code> {{ p.nome }}</a></li>{% endfor %}</ul>
+      <h4>Serviços do <code>deploy/docker-compose.yml</code></h4>
+      <dl class="servicos">
+        {%- for s in d.infra.servicos %}<dt><code>{{ s.nome }}</code></dt><dd>{{ s.papel or '—' }}</dd>{% endfor %}
+        <dt><code>{{ d.infra.rede_externa or '—' }}</code></dt><dd>Rede externa compartilhada com o proxy de produção (btv-nginx-prod).</dd>
+      </dl>
+      <p class="nota">Migrações: {{ d.infra.migracoes.total }} arquivos, head <code>{{ d.infra.migracoes.head }}</code>; últimas: {% for m in d.infra.migracoes.ultimas %}<code>{{ m }}</code>{{ ', ' if not loop.last }}{% endfor %}.</p>
+    </article>
+  </div>
+  <h3>Grafo de pré-requisitos e dependências</h3>
+  <p class="nota">Clique (ou Enter) num processo: destaca quem o alimenta (entrada) e o que ele dispara (saída). Setas do diagrama Mermaid do L0 e das fichas individuais.</p>
+  <figure class="grafo">
+    <div class="rolagem" tabindex="0" role="region" aria-label="Grafo de dependências">
+    <svg id="grafo" viewBox="0 0 {{ grafo.largura }} {{ grafo.altura }}" width="{{ grafo.largura }}" height="{{ grafo.altura }}" role="group" aria-label="Dependências entre processos">
+      <defs><marker id="seta-grafo" class="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      {%- for b in grafo.bandas %}<g class="banda"><rect x="0" y="{{ b.y }}" width="{{ grafo.largura }}" height="{{ b.h }}" rx="8"/><text x="12" y="{{ b.y + 20 }}">{{ b.titulo }}</text></g>{% endfor %}
+      {%- for a in grafo.arestas %}<path class="aresta{% if a.pontilhada %} pontilhada{% endif %}" data-de="{{ a.de }}" data-para="{{ a.para }}" d="{{ a.d }}" marker-end="url(#seta-grafo)"/>{% endfor %}
+      {%- for n in grafo.nos %}
+      <g class="no-grafo dominio-{{ n.dominio }} st-{{ n.status }}" data-proc="{{ n.id }}" tabindex="0" role="button" aria-pressed="false" aria-label="{{ n.id }} {{ n.nome }}">
+        <title>{{ n.id }} · {{ n.nome }}</title>
+        <rect x="{{ n.x }}" y="{{ n.y }}" width="{{ grafo.w }}" height="{{ grafo.h }}" rx="8"/>
+        <text x="{{ n.x + 10 }}" y="{{ n.y + 18 }}" class="g-id">{{ n.id }}</text>
+        <text x="{{ n.x + 10 }}" y="{{ n.y + 34 }}" class="g-nome">{{ n.nome[:19] }}{{ '…' if n.nome|length > 19 }}</text>
+      </g>
+      {%- endfor %}
+    </svg>
+    </div>
+    <figcaption id="grafo-legenda" aria-live="polite">Nenhum processo selecionado.{% if d.dependencias.fora_do_l0 %} Sem seta no L0: {{ d.dependencias.fora_do_l0|join(', ') }}.{% endif %}</figcaption>
+  </figure>
+  {{ frase("Negócio à esquerda, plataforma à direita, e as setas mostram quem alimenta quem.", "P-01 alimenta P-02; P-02 alimenta P-03; P-03 alimenta P-13.") }}
+</section>
+
+{# ------------------------------------------------------------------ 04 #}
+<section class="secao" id="simulador" data-trilhas="estudo" aria-labelledby="sim-t">
+  <p class="numero">04 / Simulador</p>
+  <h2 id="sim-t">Simulador Vivo de Instância (Painel Duplo)</h2>
+  {{ lente("Veja onde cada cenário gera valor ou risco comercial e onde o corretor entra.",
+           "Cada passo mostra o componente, a rota ou a tabela que executa.",
+           "Cada passo mostra o comportamento fail-closed e o que fica gravado — sempre sem dado pessoal.") }}
+  <p class="nota">Narrativa de estudo montada com as fichas e o código citados em cada passo; não executa nada no sistema.</p>
+  <div class="simulador">
+    <div class="sim-esquerda">
+      <fieldset class="cenarios">
+        <legend>Escolha um cenário real</legend>
+        {%- for s in d.roteiro.cenarios %}
+        <label class="cenario"><input type="radio" name="cenario" value="{{ s.id }}"{% if loop.first %} checked{% endif %}> <span>{{ loop.index }}. {{ s.titulo }}</span> <small>{{ s.processos|join(' · ') }}</small></label>
+        {%- endfor %}
+      </fieldset>
+      <div class="sim-controles">
+        <button type="button" class="botao" id="sim-anterior">← Anterior</button>
+        <button type="button" class="botao primario" id="sim-proximo">Próximo passo →</button>
+        <button type="button" class="botao" id="sim-reiniciar">Reiniciar</button>
+      </div>
+      <ol class="sim-passos" id="sim-passos" aria-live="polite"></ol>
+    </div>
+    <div class="sim-direita" aria-live="polite">
+      <h3 class="sim-titulo" id="sim-titulo">Escolha um cenário e avance</h3>
+      <dl class="sim-painel">
+        <dt>Raia ativa</dt><dd id="sim-raia">—</dd>
+        <dt>Etapa BPMN</dt><dd id="sim-etapa">—</dd>
+        <dt>Regra DMN acionada</dt><dd id="sim-regra">—</dd>
+        <dt>Componente de infra / tabela</dt><dd id="sim-infra">—</dd>
+        <dt>Comportamento fail-closed</dt><dd id="sim-fail">—</dd>
+        <dt>Evento Zero-PII gravado</dt><dd id="sim-evento">—</dd>
+        <dt>Arquivos</dt><dd id="sim-arquivos">—</dd>
+      </dl>
+    </div>
+  </div>
+  <noscript><p class="nota">O simulador precisa de JavaScript; os passos estão no inventário JSON.</p></noscript>
+  {{ frase("Cada instância percorre raias, cruza regras e deixa um evento anônimo — nunca o texto da conversa.", "raia → etapa → regra → infra → trava → evento.") }}
+</section>
+
+{# ------------------------------------------------------------------ 05 #}
+<section class="secao" id="pulso" data-trilhas="consulta" aria-labelledby="pulso-t">
+  <p class="numero">05 / Pulso</p>
+  <h2 id="pulso-t">Pulso Operacional Vivo (Telemetria Agregada Zero-PII)</h2>
+  {{ lente("Quantas instâncias reais estão vivas agora: Takeovers, propostas, kits e interessados.",
+           "Lido sob RLS, imobiliária por imobiliária, e somado; serviços sondados com timeout.",
+           "Só contagens por estado: nenhum nome, telefone, e-mail, slug, endereço ou hash.") }}
+  <p class="definicao-instancia"><strong>Definição de processo</strong> é o desenho (seções 01–07). <strong>Instância real</strong> é cada conversa, proposta ou envelope contado aqui.</p>
+  <div id="pulso-corpo">
+  {%- if not pulso %}
+    <div class="vazio"><p><strong>Sem telemetria neste arquivo.</strong> O Pulso é lido ao vivo em /operador/bpm (ou no momento da exportação HTML pela instância).</p></div>
+  {%- elif not pulso.disponivel %}
+    <div class="vazio alerta"><p><strong>Banco indisponível agora.</strong> Os serviços abaixo mostram a falha; os números voltam quando o Postgres responder.</p></div>
+  {%- elif pulso.imobiliarias.total == 0 %}
+    <div class="vazio"><p><strong>Ambiente sem volume ainda.</strong> Nenhuma imobiliária cadastrada: as definições estão prontas, as instâncias aparecem aqui quando o primeiro atendimento acontecer.</p></div>
+  {%- endif %}
+  {%- if pulso %}
+    <div class="pulso-grade">
+      <article class="metrica"><h3>Serviços</h3>
+        <ul>{% for nome, s in pulso.servicos.items() %}<li><span class="ponto {{ 'ok' if s.ok else 'erro' }}" aria-hidden="true"></span>{{ nome }}: {{ 'ok' if s.ok else 'falhou' }}{% if s.latencia_ms is not none %} ({{ s.latencia_ms }} ms){% endif %}</li>{% endfor %}</ul>
+        <p class="nota">App {{ pulso.versao_app or '—' }} · gerado {{ pulso.gerado_em }}</p>
+      </article>
+      {%- if pulso.disponivel %}
+      <article class="metrica"><h3>Imobiliárias</h3><p class="grande">{{ pulso.imobiliarias.total }}</p>
+        <ul>{% for k, v in pulso.imobiliarias.por_status.items() %}<li>{{ k }}: {{ v }}</li>{% endfor %}{% for k, v in pulso.imobiliarias.por_modo.items() %}<li>modo {{ k }}: {{ v }}</li>{% endfor %}</ul></article>
+      <article class="metrica"><h3>Conversas e passagens</h3>
+        <ul><li>Takeover ativo (muted_until &gt; agora): {{ pulso.conversas.takeover_ativo or 0 }}</li><li>Passagens abertas: {{ pulso.passagens.abertas or 0 }}</li></ul></article>
+      {%- for chave, titulo in [("propostas", "Propostas (P-02)"), ("kit_pedidos", "Pedidos do Kit Físico"), ("expedicoes", "Expedições Correios"), ("interessados", "Interessados (Tenant Zero)")] %}
+      <article class="metrica"><h3>{{ titulo }}</h3>
+        {%- if pulso[chave] %}<ul>{% for k, v in pulso[chave].items() %}<li>{{ k }}: {{ v }}</li>{% endfor %}</ul>{% else %}<p class="nota">Nenhuma instância ainda.</p>{% endif %}</article>
+      {%- endfor %}
+      <article class="metrica"><h3>Banco</h3><ul><li>Tabelas com FORCE RLS: {{ pulso.tabelas_force_rls if pulso.tabelas_force_rls is not none else '—' }}</li><li>Migração esperada pelo código: {{ c.migracao_head }} (head)</li></ul>
+        <p class="nota">A versão aplicada no banco (<code>alembic_version</code>) só é lida pelo papel dono: <code>make check-piloto</code>.</p></article>
+      {%- endif %}
+    </div>
+  {%- endif %}
+  </div>
+  {%- if not offline %}<button type="button" class="botao" id="pulso-atualizar">Atualizar o Pulso</button>{% endif %}
+  {{ frase("O Atlas mostra o desenho; o Pulso mostra quantas instâncias vivem nele agora — só números.", "definição × instância.") }}
+</section>
+
+{# ------------------------------------------------------------------ 06 #}
+<section class="secao" id="catalogo" data-trilhas="estudo consulta" aria-labelledby="cat-t">
+  <p class="numero">06 / Catálogo</p>
+  <h2 id="cat-t">Catálogo Completo de Processos (P-01..P-23 e AC-xx)</h2>
+  {{ lente("Status, KPI principal e pendências de cada processo.",
+           "Rotas, workers, tabelas e testes citados na rastreabilidade de cada ficha.",
+           "Exceções, decisões de LGPD e o que é fail-closed em cada processo.") }}
+  <form class="filtros" id="filtros" role="search" aria-label="Filtrar catálogo">
+    <label>Domínio <select id="f-dominio"><option value="">Todos</option><option value="negocio">Negócio &amp; Comercial</option><option value="infra">Infra &amp; Conformidade</option></select></label>
+    <label>Camada <select id="f-camada"><option value="">Todas</option>{% for cam in d.processos|map(attribute='camada')|unique %}<option value="{{ cam }}">{{ cam }}</option>{% endfor %}</select></label>
+    <label>Sincronismo <select id="f-sinc"><option value="">Todos</option>{% for k, v in d.sinc_rotulo.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+    <label class="busca">Busca <input type="search" id="f-busca" placeholder="código, nome, regra, arquivo…" autocomplete="off"></label>
+    <output id="f-contagem" aria-live="polite">{{ d.processos|length }} processos</output>
+  </form>
+  <div class="catalogo" id="lista-processos">
+    {%- for p in d.processos %}
+    <details class="card-processo" id="proc-{{ p.id }}" data-dominio="{{ p.dominio }}" data-camada="{{ p.camada }}" data-sinc="{{ p.sincronismo|join(' ') }}" data-busca="{{ (p.id ~ ' ' ~ p.nome ~ ' ' ~ p.regras|join(' ') ~ ' ' ~ p.codigo|join(' ') ~ ' ' ~ p.modelos|join(' '))|lower }}">
+      <summary>
+        <span class="card-id"><code>{{ p.id }}</code></span>
+        <span class="card-nome">{{ p.nome }}</span>
+        {{ status(p) }}
+        <span class="sincs">{% for s in p.sincronismo %}<span class="sinc sinc-{{ s }}">{{ d.sinc_rotulo[s] }}</span>{% endfor %}</span>
+      </summary>
+      <div class="card-corpo">
+        <p class="campo so-destaque-ceo"><strong>Gatilho:</strong> {{ p.gatilho or '—' }} <strong>· Saída:</strong> {{ p.saida or '—' }}</p>
+        <dl class="anatomia">
+          <dt>Pools &amp; raias (atores)</dt><dd>{{ p.atores|join(' · ') or '—' }}{% if p.fluxo.raias %}<br><span class="nota">Raias do fluxo: {{ p.fluxo.raias|join(' · ') }}</span>{% endif %}</dd>
+          <dt>Eventos</dt><dd>
+            <span class="ev ev-inicio">Início:</span> {{ p.eventos.inicio|join(' · ') or '—' }}<br>
+            <span class="ev ev-meio">Intermediários:</span> {{ p.eventos.intermediario|join(' · ') or '—' }}<br>
+            <span class="ev ev-fim">Fim:</span> {{ p.eventos.fim|join(' · ') or '—' }}</dd>
+          <dt>Gateways &amp; regras DMN</dt><dd>{{ p.gateways|join(' · ') or '—' }}{% if p.regras %}<br>{% for rid in p.regras %}<a href="#regra-{{ rid }}" class="chip">{{ rid }}</a> {% endfor %}{% endif %}</dd>
+          <dt class="so-destaque-dpo">Caminhos de exceção / fail-closed</dt><dd class="so-destaque-dpo">{% if p.excecoes or p.orquestracao %}<ul>{% for e in p.excecoes %}<li>{{ e }}</li>{% endfor %}{% for o in p.orquestracao %}<li>{{ o }}</li>{% endfor %}</ul>{% else %}—{% endif %}</dd>
+          <dt class="so-destaque-infra">Artefatos &amp; infraestrutura</dt><dd class="so-destaque-infra">{% if p.codigo %}<ul class="caminhos">{% for f in p.codigo %}<li><code>{{ f }}</code></li>{% endfor %}</ul>{% else %}—{% endif %}{% if p.testes %}<p class="nota">Testes: {% for t in p.testes %}<code>{{ t }}</code>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}</dd>
+          <dt class="so-destaque-ceo">KPIs &amp; process mining</dt><dd class="so-destaque-ceo"><strong>{{ p.kpi_principal }}</strong>{% if p.kpis %}<br>{{ p.kpis }}{% endif %}</dd>
+          <dt>Decisões</dt><dd>{{ p.decisoes|join(' · ') or '—' }}</dd>
+          <dt>Modelos técnicos</dt><dd>{{ p.modelos_txt or '—' }}</dd>
+          {%- if p.pendencias %}<dt>Pendências</dt><dd><ul>{% for x in p.pendencias %}<li>{{ x }}</li>{% endfor %}</ul></dd>{% endif %}
+        </dl>
+        {%- for l in p.lacunas %}<p class="linha-lacuna">{{ lacuna(l) }}</p>{% endfor %}
+        {{ mini(layouts[p.id], p.id) }}
+        {%- if p.fluxo_links %}
+        <p class="links-fluxo">Diagramas em /fluxo: {% for f in p.fluxo_links %}<a href="{{ fluxo_url(f.svg) }}" target="_blank" rel="noopener">{{ f.id }} (SVG)</a> <a href="{{ fluxo_url(f.bpmn) }}" download>.bpmn</a>{{ ' · ' if not loop.last }}{% endfor %}</p>
+        {%- endif %}
+        <p class="fonte">Fonte: <code>{{ p.fonte }}</code>{% if p.grupo %} (ficha de grupo){% endif %}</p>
+      </div>
+    </details>
+    {%- endfor %}
+  </div>
+  <h3>Modelos técnicos AC-xx (BPMN em /fluxo)</h3>
+  <div class="catalogo">
+    {%- for a in d.modelos_tecnicos %}
+    <details class="card-processo card-ac" id="ac-{{ a.id }}">
+      <summary><span class="card-id"><code>{{ a.id }}</code></span><span class="card-nome">{{ a.nome }}</span><span class="selo">Nível {{ a.nivel }}</span>{% if a.bpmn_url %}<span class="sinc sinc-diagrama_fluxo">Diagrama .bpmn em /fluxo</span>{% endif %}</summary>
+      <div class="card-corpo">
+        <dl class="anatomia">
+          <dt>Gatilho</dt><dd>{{ a.gatilho }}</dd>
+          <dt>Entradas → saídas</dt><dd>{{ a.entradas|join('; ') }} → {{ a.saidas|join('; ') }}</dd>
+          <dt>Quem executa</dt><dd>{{ a.executor }}</dd>
+          <dt>Pools / raias</dt><dd>{{ (a.anatomia.pools or [])|join(' · ') or '—' }} / {{ (a.anatomia.raias or [])|join(' · ') or '—' }}</dd>
+          <dt>Eventos</dt><dd>Início: {{ (a.anatomia.inicio or [])|join(' · ') or '—' }}<br>Intermediários: {{ (a.anatomia.intermediarios or [])|join(' · ') or '—' }}<br>Timer: {{ (a.anatomia.timers or [])|join(' · ') or '—' }}<br>Borda: {{ (a.anatomia.limite or [])|join(' · ') or '—' }}<br>Fim: {{ (a.anatomia.fim or [])|join(' · ') or '—' }}</dd>
+          <dt>Gateways / regras</dt><dd>{{ (a.anatomia.gateways or [])|select|join(' · ') or '—' }}{% if a.anatomia.regras %}<br>{{ a.anatomia.regras|join(' · ') }}{% endif %}</dd>
+        </dl>
+        {%- if a.svg_url %}<p class="links-fluxo"><a href="{{ fluxo_url(a.svg_url) }}" target="_blank" rel="noopener">Abrir o diagrama (SVG)</a> · <a href="{{ fluxo_url(a.bpmn_url) }}" download>.bpmn</a>{% if not offline %} · <a href="/fluxo">Página /fluxo</a>{% endif %}</p>{% endif %}
+      </div>
+    </details>
+    {%- endfor %}
+    {%- for ac in d.ac_sem_modelo %}<p class="linha-lacuna"><code>{{ ac }}</code> {{ lacuna("Bloco do catálogo AC-xx sem modelo nesta versão.") }}</p>{% endfor %}
+  </div>
+  {{ frase("Cada processo tem atores, eventos, regras, exceções e evidência no código — e o card diz quando o diagrama ainda falta.", "filtre por Sincronismo para ver o que está só no Markdown.") }}
+</section>
+
+{# ------------------------------------------------------------------ 07 #}
+<section class="secao" id="regras" data-trilhas="estudo" aria-labelledby="reg-t">
+  <p class="numero">07 / Regras</p>
+  <h2 id="reg-t">Central de Regras (DMN-01..06 &amp; DMN-C01..C08) e Caminhos de Exceção</h2>
+  {{ lente("Onde a regra protege dinheiro e reputação: preço, desconto, promessa.",
+           "Hit policy, linhas da tabela e o arquivo que executa cada regra.",
+           "Quais regras protegem dado pessoal e quais são fail-closed.") }}
+  <p class="nota">Matriz derivada por palavras-chave do texto-fonte de cada regra (não é uma classificação oficial). Passe o mouse ou foque numa célula; clique para filtrar o detalhe.</p>
+  <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Matriz de regras por risco">
+  <table class="tabela matriz" id="matriz-regras">
+    <thead><tr><th scope="col">Regra</th>{% for k, v in d.risco_rotulo.items() %}<th scope="col">{{ v }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {%- for rg in d.regras %}
+      <tr data-regra="{{ rg.id }}"><th scope="row"><a href="#regra-{{ rg.id }}">{{ rg.id }}</a></th>
+        {%- for k, v in d.risco_rotulo.items() %}
+        <td>{% if k in rg.riscos %}<button type="button" class="celula ativa" data-regra="{{ rg.id }}" data-risco="{{ k }}" aria-label="{{ rg.id }} protege {{ v }}">●</button>{% else %}<span class="celula vazia" aria-label="não">·</span>{% endif %}</td>
+        {%- endfor %}
+      </tr>
+      {%- endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div role="tooltip" id="tooltip" class="tooltip" hidden></div>
+  <p class="filtro-regras" id="filtro-regras" aria-live="polite">Mostrando todas as regras. <button type="button" class="link" id="limpar-regras" hidden>Limpar filtro</button></p>
+  <div class="regras" id="lista-regras">
+    {%- for rg in d.regras %}
+    <article class="card-regra tipo-{{ rg.tipo }}" id="regra-{{ rg.id }}" data-riscos="{{ rg.riscos|join(' ') }}">
+      <h3><code>{{ rg.id }}</code> {{ rg.nome }}</h3>
+      <p class="meta-regra"><span class="selo">{{ {'negocio': 'L2 negócio', 'comercial': 'Motor comercial', 'gerada': 'Tabela gerada (AC)'}[rg.tipo] }}</span> <span class="selo selo-{{ rg.status }}">{{ d.status_rotulo.get(rg.status, rg.status) }}</span> Hit policy: <strong>{{ rg.hit_policy or '—' }}</strong>{% if rg.linhas %} · {{ rg.linhas }} linhas{% endif %}{% if rg.ordem %} · ordem de avaliação {{ rg.ordem }}{% endif %}</p>
+      {%- if rg.tipo == "comercial" %}<p>{{ rg.pergunta }}</p>{% endif %}
+      {%- if rg.entradas %}<p class="nota"><strong>Entradas:</strong> {{ rg.entradas|join(' · ') }} <strong>→ Saídas:</strong> {{ rg.saidas|join(' · ') }}</p>{% endif %}
+      {%- if rg.tabela %}
+      <details class="tabela-dmn"><summary>Ver as {{ rg.tabela|length }} linhas da tabela</summary>
+        <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Tabela {{ rg.id }}"><table class="tabela"><tbody>{% for linha in rg.tabela %}<tr>{% for cel in linha %}<td>{{ cel }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+      </details>
+      {%- endif %}
+      <p class="nota">Processos: {{ rg.processos|join(' · ') or '—' }} · Código: {% for f in rg.codigo %}<code>{{ f }}</code>{{ ', ' if not loop.last }}{% endfor %}{% if rg.dmn_url %} · <a href="{{ fluxo_url(rg.dmn_url) }}" download>.dmn</a>{% endif %}</p>
+      {%- for l in rg.lacunas or [] %}<p class="linha-lacuna">{{ lacuna(l) }}</p>{% endfor %}
+      {%- for x in rg.pendencias or [] %}<p class="linha-lacuna">{{ lacuna(x) }}</p>{% endfor %}
+    </article>
+    {%- endfor %}
+  </div>
+  <h3>Boundary events &amp; exceções — o que nunca pode falhar</h3>
+  <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Caminhos de exceção">
+  <table class="tabela excecoes">
+    <thead><tr><th scope="col">Origem</th><th scope="col">Tipo</th><th scope="col">Comportamento</th><th scope="col">Fonte</th></tr></thead>
+    <tbody>{% for e in r.excecoes %}<tr><th scope="row"><code>{{ e.origem }}</code></th><td>{{ e.tipo }}</td><td>{{ e.texto }}</td><td><code>{{ e.fonte }}</code></td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {{ frase("Regras decidem; exceções travam: na dúvida, 404 igual, recusa sem eco, passagem ao humano.", "C06 vem primeiro — cartão nunca ecoa.") }}
+</section>
+
+{# ------------------------------------------------------------------ 08 #}
+<section class="secao" id="alertas" data-trilhas="panorama" aria-labelledby="al-t">
+  <p class="numero">08 / Alertas</p>
+  <h2 id="al-t">Alertas de Consistência, Cobertura &amp; Pendências Externas</h2>
+  {{ lente("O que depende de você: preços, provedor de cobrança, número na Meta, gráfica.",
+           "Onde o desenho técnico está atrás do código (/fluxo) e onde falta tabela L2.",
+           "Lacunas de process mining e itens que exigem decisão antes de virar código.") }}
+  <h3>Matriz de cobertura</h3>
+  <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Matriz de cobertura">
+  <table class="tabela cobertura">
+    <thead><tr><th scope="col">Processo</th><th scope="col">Código</th><th scope="col">Markdown</th><th scope="col">.bpmn</th><th scope="col">/fluxo</th></tr></thead>
+    <tbody>{% for linha in d.cobertura %}<tr><th scope="row"><a href="#proc-{{ linha.id }}" data-abrir="{{ linha.id }}">{{ linha.id }}</a></th>{% for k in ["codigo", "markdown", "bpmn", "fluxo"] %}<td class="{{ 'sim' if linha[k] else 'nao' }}">{{ '✔ sim' if linha[k] else '✘ não' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  <p class="nota">Cobertura geral: <strong>{{ r.cobertura_pct }}%</strong> das células · {{ d.alertas|length }} alertas calculados das fontes.</p>
+  <h3>Alertas de consistência</h3>
+  <ul class="alertas">
+    {%- for a in d.alertas %}
+    <li class="alerta-item tipo-{{ a.tipo }}"><span class="lacuna"><span aria-hidden="true">⚠️</span> {{ {'fluxo': 'Diagrama', 'regras': 'Regra', 'implantacao': 'Em implantação', 'externo': 'Dependência externa', 'backlog': 'Backlog', 'mining': 'Process mining', 'fonte': 'Lacuna no material-fonte'}[a.tipo] }}</span>
+      <strong>{{ a.titulo }}</strong> — {{ a.detalhe }}<br><span class="nota">Para fechar: {{ a.acao }} · Fonte: <code>{{ a.fonte }}</code></span></li>
+    {%- endfor %}
+  </ul>
+  {{ frase("O Atlas não esconde buraco: cada alerta é calculado das fontes e diz o que falta para fechar.", "verde no código, âmbar no desenho.") }}
+</section>
+
+{# ------------------------------------------------------------------ 09 #}
+<section class="secao" id="glossario" data-trilhas="consulta" aria-labelledby="gl-t">
+  <p class="numero">09 / Glossário</p>
+  <h2 id="gl-t">Glossário Vivo &amp; Popovers</h2>
+  <p class="nota">Termos com {{ termo("Takeover", "sublinhado pontilhado") }} ao longo da página abrem a definição sem sair do lugar.</p>
+  <dl class="glossario">
+    {%- for g in d.roteiro.glossario %}
+    <div class="termo-item" id="termo-{{ loop.index }}"><dt>{{ g.termo }}</dt><dd>{{ g.definicao }} <span class="fonte"><code>{{ g.fonte }}</code></span></dd></div>
+    {%- endfor %}
+  </dl>
+  {{ frase("Pool é quem participa, raia é quem executa, instância é um caso real.", "pool → raia → instância.") }}
+</section>
+
+{# ------------------------------------------------------------------ 10 #}
+<section class="secao" id="guia-ceo" data-trilhas="panorama consulta" aria-labelledby="ceo-t">
+  <p class="numero">10 / Guia do CEO</p>
+  <h2 id="ceo-t">Guia de Gestão do CEO, Quiz de Retenção &amp; Kit de Memorização</h2>
+  <h3>Rotina executável</h3>
+  <ul class="rotina" id="rotina">
+    {%- for item in d.roteiro.ceo.rotina %}
+    <li><label><input type="checkbox" data-rotina="{{ loop.index }}"> <span class="selo">{{ item.frequencia }}</span> {{ item.acao }} <code>{{ item.ref }}</code></label></li>
+    {%- endfor %}
+  </ul>
+  <h3>É disso que o CEO precisa lembrar</h3>
+  {%- for q in d.roteiro.ceo.perguntas %}
+  <details class="pergunta"><summary>{{ q.pergunta }}</summary><p>{{ q.resposta }}</p></details>
+  {%- endfor %}
+  <h3>Quiz rápido de retenção</h3>
+  <form class="quiz" id="quiz">
+    {%- for q in d.roteiro.ceo.quiz %}
+    {%- set qi = loop.index0 %}
+    <fieldset class="questao" data-questao="{{ qi }}">
+      <legend>{{ loop.index }}. {{ q.pergunta }}</legend>
+      {%- for o in q.opcoes %}<label><input type="radio" name="q{{ qi }}" value="{{ loop.index0 }}"> {{ o }}</label>{% endfor %}
+      <p class="explicacao" hidden>{{ q.explicacao }}</p>
+    </fieldset>
+    {%- endfor %}
+    <div class="quiz-acoes"><button type="submit" class="botao primario">Conferir respostas</button> <button type="button" class="botao" id="quiz-limpar">Recomeçar</button> <output id="quiz-placar" aria-live="polite"></output></div>
+  </form>
+  <h3>Cartões de memorização</h3>
+  <ul class="cartoes">{% for cc in d.roteiro.ceo.cartoes %}<li><strong>{{ cc.titulo }}</strong><span>{{ cc.texto }}</span></li>{% endfor %}</ul>
+  {{ frase("Toda semana: Cockpit, Pulso e interessados; todo mês: margem, restauração e alertas.", "semana olha instância, mês olha desenho.") }}
+</section>
+</main>
+</div>
+
+<footer class="rodape">
+  <p>Atlas BPM · gerado de <code>docs/processos/</code>, <code>app/domain/comercial/</code> e <code>deploy/</code> (formato {{ d.formato }}, fontes {{ d.impressao_digital }}). Acesso restrito ao operador da plataforma (D134).</p>
+</footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="popover" class="popover" role="dialog" aria-modal="false" hidden><p id="popover-texto"></p><button type="button" class="link" id="popover-fechar">Fechar</button></div>
+<div id="atlas-dados" hidden data-json='{{ dados_js|tojson }}'></div>
+{%- if offline %}
+<div id="atlas-inventario" hidden data-json='{{ d|tojson }}'></div>
+{%- endif %}
+</body>
+</html>

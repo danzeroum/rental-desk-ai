@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {#- Casca da área do operador (D076): topo escuro com Saúde · Cockpit (D122) · Rastreio · Demonstração ao Vivo ·
-    Test-drive por link, busca "Rastrear telefone…" e Sair. Cada página define {% set atual = "..." %}.
+    Test-drive por link · Atlas BPM (D134), busca "Rastrear telefone…" e Sair. Cada página define {% set atual = "..." %}.
     A busca vai por POST (com CSRF): telefone nunca na URL (revisão LGPD, Risco-002). -#}
 {% from "_icones.html" import icone, marca %}
 {% block topo %}
@@ -12,6 +12,7 @@
     <a href="/operador/rastreio"{% if atual == "rastreio" %} aria-current="page"{% endif %}>Rastreio</a>
     <a href="/operador/simulador"{% if atual == "demo" %} aria-current="page"{% endif %}>Demonstração ao Vivo</a>
     <a href="/operador/demo"{% if atual == "links" %} aria-current="page"{% endif %}>Test-drive por link</a>
+    <a href="/operador/bpm">Atlas BPM</a>
   </nav>
   <form class="busca-operador" method="post" action="/operador/rastreio" role="search">
     <input type="hidden" name="csrf" value="{{ csrf }}">
