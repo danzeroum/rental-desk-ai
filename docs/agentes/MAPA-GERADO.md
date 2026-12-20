@@ -594,6 +594,7 @@
 | `tests/unit/test_report.py` | — |
 | `tests/unit/test_retention.py` | — |
 | `tests/unit/test_security.py` | — |
+| `tests/unit/test_simulacao_vitrine.py` | O micro-teste da vitrine (marketing/site/index.html) é o que o motor responde hoje (C45). |
 | `tests/unit/test_simulation.py` | Regras puras do simulador comercial do operador. |
 | `tests/unit/test_telegram_adapter.py` | Adaptador do Telegram (D061): leitura do update, segredo do webhook, chats do piloto, |
 | `tests/unit/test_test_restore_script.py` | scripts/test-restore.sh (D121) com um `docker` falso: isolamento e limpeza no trap EXIT. |
@@ -758,6 +759,9 @@
 | `make lint` | ruff + mypy + shellcheck |
 | `make shellcheck` | — |
 | `make marketing-media` | Mídia da landing (vídeo e prints) do produto real com catálogo fictício, em ambiente descartável (OUT=marketing/site/assets/demo-AAAA-MM) |
+| `make marketing-fontes` | Fontes .woff2 da vitrine (OFL, versões pinadas) em marketing/site/assets/fonts/ |
+| `make marketing-og` | og-card.png (1200×630) e ícones da vitrine, renderizados de HTML local com as fontes do site (sem rede) |
+| `make marketing-simulacao` | Micro-teste da vitrine: respostas do motor real (FakeLLM, catálogo fictício) em index.html e simulacao.json |
 | `make marketing-dossie` | PDF do Dossiê LGPD de exemplo (seguranca.html) do produto real com imobiliária fictícia, em ambiente descartável |
 | `make test` | Testes de unidade e integração, com cobertura (precisa de make test-deps-up) |
 | `make coverage-core` | — |

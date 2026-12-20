@@ -7,7 +7,9 @@
 //   - headings: exatamente um <h1> e nenhum salto de nível;
 //   - index.html: os 3 prints com alt significativo; o <video> com controls, poster, rótulo
 //     acessível e fallback textual com link;
-//   - seguranca.html: carimbo "Exemplo real — imobiliária fictícia" e link para o PDF;
+//   - área de toque ≥ 44 px, 0 requisição externa e, na index, os 3 cenários do micro-teste;
+//   - seguranca.html: carimbo "Exemplo real · Imobiliária Maré Alta", a frase literal "Exemplo real —
+//     imobiliária fictícia (Imobiliária Maré Alta)" no texto e link para o PDF;
 //   - 0 erro de console e 0 resposta 404 (página e todos os recursos que ela pede);
 //   - 0 estouro lateral (scrollWidth ≤ largura da janela), conferido em todas as larguras;
 //   - Tab alcança todos os links, CTAs, perguntas e o vídeo, sempre com foco visível
@@ -27,7 +29,8 @@ const { chromium } = require("playwright");
 const ROOT = resolve(new URL("..", import.meta.url).pathname, "marketing/site");
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript",
   ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4",
-  ".xml": "application/xml", ".txt": "text/plain", ".ico": "image/x-icon" };
+  ".xml": "application/xml", ".txt": "text/plain", ".ico": "image/x-icon", ".woff2": "font/woff2",
+  ".json": "application/json", ".pdf": "application/pdf" };
 const PAGES = ["index.html", "seguranca.html"];
 const VIEWPORTS = [{ width: 1280, height: 800 }, { width: 320, height: 568 }, { width: 390, height: 844 }];
 const MIN_NORMAL = 4.5;
@@ -124,14 +127,18 @@ function inspectPage({ minNormal, minLarge }) {
   const carimbo = [...document.querySelectorAll(".carimbo")].map((c) => c.textContent.trim());
   const pdfLinks = [...document.querySelectorAll('a[href$=".pdf"]')].map((a) => a.getAttribute("href"));
   const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-  return { headings, jumps, prints, video, contrast: checked, carimbo, pdfLinks, overflow };
+  const ficticia = document.body.innerText.replace(/\s+/g, " ").includes("Exemplo real — imobiliária fictícia (Imobiliária Maré Alta)");
+  return { headings, jumps, prints, video, contrast: checked, carimbo, ficticia, pdfLinks, overflow };
 }
 
 async function tabWalk(page) {
-  // Alvos esperados: tudo que é focável e visível (links, CTAs, perguntas, vídeo).
+  // Alvos esperados: tudo que é focável e visível (links, CTAs, perguntas, vídeo). Fica de fora
+  // só o que tem tabindex="-1" de propósito: as abas inativas do micro-teste (tabindex móvel do
+  // padrão WAI-ARIA de abas), alcançadas pelas setas e conferidas em simulador().
   const expected = await page.evaluate(() => {
     const visible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
     return [...document.querySelectorAll("a[href], summary, video[controls], button")]
+      .filter((el) => el.getAttribute("tabindex") !== "-1")
       .filter(visible).map((el, i) => { el.dataset.auditoria = String(i); return i; });
   });
   const reached = new Map();
@@ -171,8 +178,9 @@ function findings(pagina, vp, data, tabs) {
     const v = data.video;
     add("vídeo com controls, poster, rótulo e fallback com link", Boolean(v && v.controls && v.poster && v.label.length >= 20 && v.fallback && v.fallbackLink), "completar atributos do <video>", v && `controls=${v.controls} poster=${Boolean(v.poster)} rótulo=${v.label.length} car. fallback=${Boolean(v.fallback)} link=${v.fallbackLink} playsinline=${v.playsinline} preload=${v.preload}`);
   } else {
-    const stamp = "Exemplo real — imobiliária fictícia (Imobiliária Maré Alta)";
+    const stamp = "Exemplo real · Imobiliária Maré Alta";
     add("carimbo do dossiê de exemplo", data.carimbo.includes(stamp), "manter o carimbo literal", data.carimbo.join("; "));
+    add("aviso literal de imobiliária fictícia no texto", data.ficticia, "manter \"Exemplo real — imobiliária fictícia (Imobiliária Maré Alta)\"");
     const pdf = "assets/demo-2026-12/dossie-lgpd-exemplo.pdf";
     add("link para o PDF do dossiê de exemplo", data.pdfLinks.includes(pdf), "linkar o PDF gerado por make marketing-dossie", data.pdfLinks.join("; "));
   }
@@ -191,6 +199,45 @@ function findings(pagina, vp, data, tabs) {
   return { pagina, viewport: `${vp.width}x${vp.height}`, achados: out };
 }
 
+// Área de toque: abas do micro-teste e botões (CTAs) com pelo menos 44×44 px.
+const MIN_TAP = 44;
+async function tapTargets(page) {
+  return page.evaluate((min) => [...document.querySelectorAll('.sim-abas [role="tab"], .botao')]
+    .filter((el) => el.getClientRects().length > 0)
+    .map((el) => { const r = el.getBoundingClientRect(); return { text: el.textContent.trim().slice(0, 32), w: Math.round(r.width), h: Math.round(r.height) }; })
+    .map((t) => ({ ...t, ok: t.w >= min && t.h >= min })), MIN_TAP);
+}
+
+// Micro-teste: cada aba mostra só o seu painel, com a resposta do motor e o campo da ficha certo.
+const CENARIOS = [
+  { aba: 1, campo: "valor", deve: ["R$ 6.390,00", "sujeitos à confirmação do corretor", "REF. MA-101"] },
+  { aba: 2, campo: "valor", deve: ["Vou passar sua conversa para um corretor", "Passagem pronta para o corretor de plantão"] },
+  { aba: 3, campo: "local", deve: ["O endereço completo do imóvel eu não passo por aqui"], nunca: /\b\d{5}-?\d{3}\b/ },
+];
+async function simulador(page) {
+  const falhas = [];
+  for (const c of CENARIOS) {
+    await page.click(`#sim-aba-${c.aba}`);
+    const st = await page.evaluate((n) => {
+      const visiveis = [...document.querySelectorAll(".sim-painel")].filter((p) => p.getClientRects().length > 0).map((p) => p.id);
+      const painel = document.getElementById(`sim-painel-${n}`);
+      return { visiveis, selecionada: document.getElementById(`sim-aba-${n}`).getAttribute("aria-selected"),
+        texto: painel.innerText.replace(/\s+/g, " "), destaque: [...painel.querySelectorAll(".sim-destaque")].map((d) => d.dataset.campo) };
+    }, c.aba);
+    if (st.selecionada !== "true") falhas.push(`aba ${c.aba} sem aria-selected=true`);
+    if (st.visiveis.join() !== `sim-painel-${c.aba}`) falhas.push(`aba ${c.aba}: painéis visíveis ${st.visiveis.join(",")}`);
+    for (const t of c.deve) if (!st.texto.toLowerCase().includes(t.toLowerCase())) falhas.push(`aba ${c.aba} sem "${t}"`);
+    if (c.nunca && c.nunca.test(st.texto)) falhas.push(`aba ${c.aba} mostra um CEP`);
+    if (st.destaque.join() !== c.campo) falhas.push(`aba ${c.aba}: campo em destaque ${st.destaque.join(",") || "nenhum"} (esperado ${c.campo})`);
+  }
+  await page.focus("#sim-aba-3");
+  await page.keyboard.press("ArrowRight");
+  const foco = await page.evaluate(() => [document.activeElement.id, document.activeElement.getAttribute("aria-selected")].join(":"));
+  if (foco !== "sim-aba-1:true") falhas.push(`seta → na última aba deveria voltar à primeira (foi ${foco})`);
+  await page.click("#sim-aba-1");
+  return falhas;
+}
+
 async function main() {
   const server = await serve();
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -205,14 +252,23 @@ async function main() {
         const missing = [];
         page.on("pageerror", (e) => errors.push(String(e)));
         page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+        const externas = [];
         page.on("response", (r) => { if (r.status() === 404) missing.push(new URL(r.url()).pathname); });
+        page.on("request", (r) => {
+          const u = new URL(r.url());
+          if (!["data:", "blob:"].includes(u.protocol) && !["127.0.0.1", "localhost"].includes(u.hostname)) externas.push(r.url());
+        });
         await page.goto(`${base}/${pagina}`, { waitUntil: "networkidle" });
         const data = await page.evaluate(inspectPage, { minNormal: MIN_NORMAL, minLarge: MIN_LARGE });
         const tabs = await tabWalk(page);
         const result = findings(pagina, vp, data, tabs);
-        const add = (achado, items, correcao) => result.achados.push({ achado, status: items.length ? "falha" : "ok", correcao: items.length ? correcao : "—", ...(items.length ? { detalhe: items.join("; ") } : {}) });
+        const add = (achado, items, correcao, okDetalhe) => result.achados.push({ achado, status: items.length ? "falha" : "ok", correcao: items.length ? correcao : "—", ...(items.length ? { detalhe: items.join("; ") } : okDetalhe ? { detalhe: okDetalhe } : {}) });
+        const taps = await tapTargets(page);
+        add(`área de toque ≥ ${MIN_TAP}×${MIN_TAP} px (abas do micro-teste e botões)`, taps.filter((t) => !t.ok).map((t) => `"${t.text}" ${t.w}×${t.h}`), "aumentar min-height/padding", `${taps.length} alvos; menor ${Math.min(...taps.map((t) => t.w))}×${Math.min(...taps.map((t) => t.h))} px`);
+        if (pagina === "index.html") add("micro-teste: 3 cenários, painel único, campo da ficha e teclado", await simulador(page), "conferir simulador.js e o bloco gerado", "3/3 cenários");
         add("0 erro de console", errors, "corrigir");
         add("0 resposta 404", [...new Set(missing)], "corrigir o caminho do recurso");
+        add("0 requisição externa (só 127.0.0.1/localhost)", [...new Set(externas)], "hospedar o recurso em marketing/site/");
         report.push(result);
         await ctx.close();
       }
