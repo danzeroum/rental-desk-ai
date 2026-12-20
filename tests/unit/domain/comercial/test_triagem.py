@@ -1,4 +1,4 @@
-"""Triagem suave e origem (D128)."""
+"""Triagem suave e origem (D130)."""
 
 from __future__ import annotations
 

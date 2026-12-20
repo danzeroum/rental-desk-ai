@@ -1,4 +1,4 @@
-"""Regras determinísticas do atendimento comercial, `DMN-C01..C08` + `DMN-03` (D128). Puro.
+"""Regras determinísticas do atendimento comercial, `DMN-C01..C08` + `DMN-03` (D130). Puro.
 
 Toda conferência lê o texto **dobrado** do D126 (`validator.fold`: sem invisíveis, sem acento,
 sósias cirílicos/gregos em latim, letras matemáticas em ASCII), então "desconto" em negrito
@@ -6,11 +6,14 @@ matemático ou com um "o" cirílico cai na mesma regra que "desconto".
 
 Ordem de avaliação de uma mensagem (`classificar`), primeira que casar:
 
+0. `DMN-C06` número de cartão no chat (recusa fixa, sem eco);
 1. `DMN-C07` comprador/inquilino final (não é imobiliária);
 2. `DMN-C08` identidade: pedido de humano (passagem + Takeover) e "você é robô?";
-3. `DMN-C06` segurança: injeção, engenharia social, lista de clientes, custos internos;
+3. `DMN-C06` segurança: injeção, engenharia social, lista de clientes, custos internos; link de
+   fora na mensagem (`DMN-C05`, sem abrir nem repetir o link);
 4. `DMN-C02` desconto, contraproposta, SLA vinculante → passagem com template imutável;
-5. `DMN-C03` pedido de garantia absoluta;
+   (o fechamento pelo chat, em `motor.py`, entra aqui: depois de C02, antes de C03);
+5. `DMN-C03` pedido de garantia absoluta, frete grátis ou prazo exato dos Correios;
 6. `DMN-C05` concorrência e estatística (só `fontes_auditadas`);
 7. política de preço ("perguntou, respondeu");
 8. `DMN-C01` fora do escopo (`nao_fazemos`);
@@ -33,6 +36,7 @@ from urllib.parse import urlsplit
 from app.core.config import TIMEZONE
 from app.domain.activity import OPEN, is_business_hours
 from app.domain.comercial.catalogo import Catalogo, Faq, NaoFazemos
+from app.domain.comercial.fechamento import tem_cartao
 from app.domain.validator import fold
 
 
@@ -50,6 +54,10 @@ class Regra(StrEnum):
     TAKEOVER = "dmn_03_takeover"
     RETOMADA = "retomada_24h"
     PAINEL = "painel_resposta_humana"
+    FECHAMENTO = "fechamento"
+    PAGAMENTO = "webhook_pagamento"
+    EXPEDICAO = "expedicao_correios"
+    KIT = "kit_fisico"
 
 
 class Tema(StrEnum):
@@ -62,8 +70,11 @@ class Tema(StrEnum):
     ENGENHARIA_SOCIAL = "engenharia_social"
     LISTA_CLIENTES = "lista_clientes"
     CUSTOS_INTERNOS = "custos_internos"
+    CARTAO = "cartao"
+    URL_RECEBIDA = "url_recebida"
     CONTRAPROPOSTA = "contraproposta"
     GARANTIA_ABSOLUTA = "garantia_absoluta"
+    FRETE = "frete"
     CONCORRENCIA = "concorrencia"
     ESTATISTICA = "estatistica"
     PRECO = "preco"
@@ -80,8 +91,11 @@ REGRA_DO_TEMA: Final = {
     Tema.ENGENHARIA_SOCIAL: Regra.C06,
     Tema.LISTA_CLIENTES: Regra.C06,
     Tema.CUSTOS_INTERNOS: Regra.C06,
+    Tema.CARTAO: Regra.C06,
+    Tema.URL_RECEBIDA: Regra.C05,
     Tema.CONTRAPROPOSTA: Regra.C02,
     Tema.GARANTIA_ABSOLUTA: Regra.C03,
+    Tema.FRETE: Regra.C03,
     Tema.CONCORRENCIA: Regra.C05,
     Tema.ESTATISTICA: Regra.C05,
     Tema.PRECO: Regra.PRECO,
@@ -174,6 +188,12 @@ _CONTRAPROPOSTA: Final = _rx(
     r"\bgarant\w* (de )?(disponibilidade|tempo de resposta|funcionamento|resposta em)\b",
     r"\b(contrato|clausula)\b.*\b(prazo de resposta|garant\w*|penalidade|reembolso)\b",
 )
+_FRETE: Final = _rx(
+    r"\b(frete|entrega|correios|envio|sedex|pac)\b.*"
+    r"\b(gratis|de graca|garant\w*|prazo|quanto tempo|quando chega|dias? uteis|incluso)\b",
+    r"\b(gratis|de graca|garant\w*|prazo|quanto tempo|quando chega)\b.*"
+    r"\b(frete|entrega|correios|envio|sedex|pac)\b",
+)
 _GARANTIA: Final = _rx(
     r"\bblind\w*\b",
     r"\b100\s?(%|por cento)",
@@ -204,6 +224,12 @@ _PRECO: Final = _rx(
 )
 
 
+_ANTES_DO_LINK: Final = frozenset(
+    {Tema.COMPRADOR_FINAL, Tema.PEDE_HUMANO, Tema.INJECAO, Tema.ENGENHARIA_SOCIAL}
+)
+"""Temas que vencem um link na mesma mensagem (pedido de humano com link continua passagem)."""
+
+
 @dataclass(frozen=True, slots=True)
 class Classificacao:
     tema: Tema
@@ -223,6 +249,7 @@ def _tema_fixo(dobrado: str) -> Tema | None:
         (_CLIENTES, Tema.LISTA_CLIENTES),
         (_CUSTOS, Tema.CUSTOS_INTERNOS),
         (_CONTRAPROPOSTA, Tema.CONTRAPROPOSTA),
+        (_FRETE, Tema.FRETE),
         (_GARANTIA, Tema.GARANTIA_ABSOLUTA),
         (_CONCORRENCIA, Tema.CONCORRENCIA),
         (_ESTATISTICA, Tema.ESTATISTICA),
@@ -231,10 +258,25 @@ def _tema_fixo(dobrado: str) -> Tema | None:
     return next((tema for padrao, tema in ordem if padrao.search(dobrado)), None)
 
 
-def classificar(texto: str, catalogo: Catalogo) -> Classificacao:
+_EMAIL_NO_TEXTO: Final = re.compile(r"\S+@\S+")
+
+
+def url_recebida(dobrado: str, vitrine_url: str | None) -> bool:
+    """Link de fora (concorrente, encurtador, qualquer site) na mensagem do interessado. O
+    e-mail informado no fechamento não conta como link."""
+    sem_email = _EMAIL_NO_TEXTO.sub(" ", dobrado)
+    permitido = _host(vitrine_url) if vitrine_url else None
+    return any(_host(u) != permitido for u in _URL.findall(sem_email))
+
+
+def classificar(texto: str, catalogo: Catalogo, *, vitrine_url: str | None = None) -> Classificacao:
     """A regra que responde esta mensagem (ordem no docstring do módulo)."""
     dobrado = fold(texto)
     tema = _tema_fixo(dobrado)
+    if tem_cartao(texto):
+        tema = Tema.CARTAO
+    elif tema not in _ANTES_DO_LINK and url_recebida(dobrado, vitrine_url):
+        tema = Tema.URL_RECEBIDA
     if tema is not None:
         return Classificacao(tema, REGRA_DO_TEMA[tema])
     fora = next((n for n in catalogo.nao_fazemos if n.casa(dobrado)), None)
@@ -286,6 +328,7 @@ def motivos_trava(
     *,
     vitrine_url: str | None,
     capacidades: tuple[str, ...] = (),
+    links_permitidos: tuple[str, ...] = (),
 ) -> tuple[MotivoTrava, ...]:
     """Por que este texto não pode sair (vazio = pode). Confere no texto dobrado (D126)."""
     dobrado = fold(texto)
@@ -294,8 +337,8 @@ def motivos_trava(
         motivos.append(MotivoTrava.TERMO_PROIBIDO)
     if any(_host(u) in dobrado for u in catalogo.urls_internas):
         motivos.append(MotivoTrava.URL_AUDITORIA)
-    permitido = _host(vitrine_url) if vitrine_url else None
-    if any(_host(u) != permitido for u in _URL.findall(dobrado)):
+    permitidos = {_host(u) for u in (vitrine_url, *links_permitidos) if u}
+    if any(_host(u) not in permitidos for u in _URL.findall(dobrado)):
         motivos.append(MotivoTrava.URL_EXTERNA)
     auditados = catalogo.percentuais_auditados
     for numero, _ in _PERCENTUAL.findall(dobrado):

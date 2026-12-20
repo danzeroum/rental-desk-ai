@@ -1,0 +1,168 @@
+# Catálogo Comercial do Assistente Certo — Tenant Zero (processo P-10B, D130).
+#
+# Fonte única do que o atendimento comercial automático pode afirmar. Revisado por humano a cada
+# mudança (PR). O CI confere (tests/unit/domain/comercial/test_vinculo_capacidades.py):
+#   - todo `capacidade_ids` existe em marketing/CAPACIDADES.md;
+#   - a `maturidade` bate com o status da matriz: `ativo_agora` só com "Disponível agora" (ou
+#     "Compromisso comercial"); `em_habilitacao` com algo "Disponível…"; `futuro` com qualquer ID
+#     existente, e o assistente diz que ainda não está disponível;
+#   - nenhum texto tem termo de `termos_proibidos_saida`, do "Portão 3" ou de tom proibido;
+#   - `url_auditoria_interna` nunca sai numa resposta.
+# Marcadores trocados pelo código: {responsavel} (nome configurado no tenant) e {vitrine}
+# (VITRINE_PUBLIC_URL do ambiente). Nada de nome pessoal, telefone, domínio real, CNPJ ou nome de
+# imobiliária aqui. Valores em centavos (inteiro).
+
+versao: "2026-12-22.1"
+
+politica_preco:
+  # qualificar_primeiro (padrão): "perguntou, respondeu" com o valor de entrada + 1 pergunta
+  # sobre o porte da carteira. tabela_aberta: responde com `planos_tabela`.
+  politica: qualificar_primeiro
+  # PENDÊNCIA HUMANA: sem `valor_entrada_mensal`, a pergunta de preço vira passagem imediata ao
+  # responsável (nunca um valor inventado). Ex.: valor_entrada_mensal: 19900
+  condicao_fundador_ativa: false
+  condicao_fundador_texto: "condição de fundador, válida enquanto esta oferta estiver aberta"
+  # Preço por plano (usado na tabela aberta e na cobrança oficial). PENDÊNCIA HUMANA: plano sem
+  # item aqui não gera cobrança pelo chat; vai ao responsável. Formato:
+  #   - {tier: carro_chefe, nome: "Carro-Chefe", valor_mensal: 0, resumo: "..."}
+  planos_tabela: []
+
+kit_fisico_politica:
+  maturidade: futuro
+  capacidade_ids: [C50]
+  liberacao: pos_pagamento
+  planos:
+    - {tier: basico, nome: "Básico", adesivos_uv: 0}
+    - {tier: carro_chefe, nome: "Carro-Chefe", adesivos_uv: 10}
+    - {tier: escala, nome: "Escala", adesivos_uv: 25}
+  lotes_avulsos: [10, 20]
+  frete: a_calcular_por_cep
+  aviso_frete: "Frete e prazo dos Correios variam conforme o CEP e a modalidade de envio e não são prazo do software."
+
+triagem:
+  # Porte da carteira por número de imóveis: até `pequena_ate` → pequena; até `media_ate` →
+  # média; acima → grande. Parâmetro comercial revisável (D130).
+  pequena_ate: 50
+  media_ate: 300
+
+capacidades_ativas:
+  - chave: como_funciona
+    maturidade: ativo_agora
+    capacidade_ids: [C01, C02, C03, C08]
+    resumo: "O assistente responde no WhatsApp da imobiliária em segundos, 24 h, usando só o catálogo aprovado por vocês. Preço e disponibilidade saem da base de dados, nunca da IA, e o cliente qualificado vai para o corretor de plantão com um resumo do pedido."
+  - chave: catalogo
+    maturidade: ativo_agora
+    capacidade_ids: [C14, C15, C17, C19]
+    resumo: "O catálogo entra pela planilha modelo ou pelo arquivo ou link do feed XML (VRSync/CanalPro) que o seu sistema já publica para os portais. Tudo vira rascunho e só vai ao ar depois da sua aprovação."
+  - chave: controle
+    maturidade: ativo_agora
+    capacidade_ids: [C09, C10, C11]
+    resumo: "Negociação, pagamento, reclamação e pedido de humano vão sempre ao corretor; fechar e cobrar continuam com a equipe, e dá para pausar o atendimento em 1 clique."
+  - chave: seguranca
+    maturidade: ativo_agora
+    capacidade_ids: [C25, C26, C39, C40, C41]
+    resumo: "Cada imobiliária só enxerga os próprios dados, a IA não recebe nome nem telefone, cada resposta enviada fica numa trilha de auditoria e o livro de decisões guarda só categorias, sem o texto da conversa."
+    evidencia: "{vitrine}/seguranca.html"
+  - chave: placa_e_divulgacao
+    maturidade: em_habilitacao
+    capacidade_ids: [C46, C47]
+    resumo: "Cada imóvel aprovado ganha um link curto com QR para placa, post e ficha, sem endereço e sempre com o aviso de que valor e disponibilidade estão sujeitos à confirmação do corretor."
+
+nao_fazemos:
+  - chave: integracao_crm
+    maturidade: ativo_agora
+    gatilhos: ['\bcrm\b', '\bintegra\w*\b(?!.*\b(whatsapp|meta)\b)', '\b(sistema|software) de gestao\b', '\bapi (do|de|da) (crm|sistema|software)\b']
+    resposta: "Não temos integração nativa com CRM ou sistema de gestão. O catálogo entra pela planilha modelo ou pelo arquivo ou link do feed XML (VRSync/CanalPro) que o seu sistema já publica para os portais."
+    capacidade_ids: [C14, C15, C19]
+  - chave: agenda_automatica
+    maturidade: ativo_agora
+    gatilhos: ['\bgoogle (agenda|calendar)\b', '\bcalendar\b', '\bagend\w*\b.*\b(automatic\w*|sozinh\w*)\b', '\b(automatic\w*|sozinh\w*)\b.*\bagend\w*\b']
+    resposta: "Agendamento automático na agenda do Google não faz parte do que oferecemos hoje. Quando o cliente quer visitar, o assistente passa o pedido ao corretor com um resumo."
+    capacidade_ids: [C08]
+  - chave: follow_up_ativo
+    maturidade: ativo_agora
+    gatilhos: ['\bfollow\s?-?\s?up\b', '\bremarketing\b', '\bdispar\w*\b', '\b(mensagens?|campanhas?) (ativas?|em massa|automaticas?)\b', '\b(recontat\w*|reativ\w*) (os )?(clientes|leads|contatos)\b']
+    resposta: "Não fazemos follow-up ativo nem disparo de mensagens. O assistente responde quem escreve para a imobiliária, e mensagem ativa só sai para quem tem consentimento registrado."
+    capacidade_ids: [C01]
+  - chave: app_nativo
+    maturidade: ativo_agora
+    gatilhos: ['\b(app|aplicativo)\b.*\b(nativo|proprio|android|iphone|ios|play store|app store|baixar)\b', '\b(nativo|proprio)\b.*\b(app|aplicativo)\b']
+    resposta: "Não temos aplicativo próprio para baixar nas lojas. A equipe acompanha pelo painel no navegador e continua atendendo pelo app do WhatsApp Business quando assume a conversa."
+    capacidade_ids: [C11, C34]
+  - chave: fechar_e_cobrar
+    maturidade: ativo_agora
+    gatilhos: ['\b(cobra|cobrar|cobranca)\b.*\b(cliente|hospede|inquilino|aluguel|sinal|reserva|diaria)\b', '\b(cobr\w*|receb\w*)\b.*\b(boleto|pix)\b.*\b(cliente|hospede|inquilino)\b', '\bfecha\w* (a |o )?(reserva|negocio|venda|locacao)\b', '\breceb\w* (o )?(sinal|pagamento) (do|de|dos) (cliente|hospede|inquilino)\w*\b']
+    resposta: "O assistente não fecha reserva, não cobra e não negocia: fechar e cobrar continuam com a equipe, e negociação e pagamento vão sempre ao corretor."
+    capacidade_ids: [C09, C10]
+  - chave: outros_idiomas
+    maturidade: ativo_agora
+    gatilhos: ['\b(ingles|espanhol|english|spanish|outros idiomas|outras linguas)\b']
+    resposta: "Atendimento completo em inglês e espanhol ainda não está disponível. Pedidos assim vão para o corretor."
+    capacidade_ids: [C09]
+  - chave: outras_redes
+    maturidade: ativo_agora
+    gatilhos: ['\b(instagram|facebook|messenger|direct|tiktok)\b']
+    resposta: "O atendimento automático é pelo WhatsApp da imobiliária. Instagram, Facebook e outras redes não fazem parte do que oferecemos hoje."
+    capacidade_ids: [C01]
+
+faq_sincronizado:
+  - chave: test_drive
+    maturidade: ativo_agora
+    gatilhos: ['\btest\s?-?\s?drive\b', '\b(testar|teste|demonstracao|demo)\b']
+    resposta: "O test-drive roda num link privado de demonstração, no celular, com os imóveis reais da sua imobiliária, sem mexer no WhatsApp atual: nada vai ao WhatsApp oficial e ninguém da equipe é acionado. Depois, a ativação é pela API oficial da Meta, com acompanhamento direto. Já avisei {responsavel} para preparar o seu link."
+    capacidade_ids: [C20, C21, C28, C44]
+    pede_test_drive: true
+  - chave: whatsapp
+    maturidade: ativo_agora
+    gatilhos: ['\b(whatsapp|whats|zap|chip|coexistencia|cloud api)\b', '\b(meu|nosso|mesmo|outro) numero\b']
+    resposta: "Usamos o número de WhatsApp que a imobiliária já tem, pela API oficial da Meta (sem WhatsApp Web nem QR code), com acompanhamento direto na ativação. Antes, dá para fazer o test-drive num link privado, sem mexer no WhatsApp atual."
+    capacidade_ids: [C20, C21, C28, C44]
+  - chave: seguranca
+    maturidade: ativo_agora
+    gatilhos: ['\b(lgpd|anpd|seguranca|seguro|privacidade|dados pessoais|vazamento|vaza\w*)\b']
+    resposta: "Cada imobiliária só enxerga os próprios dados (isolamento no banco), a IA não recebe nome nem telefone e cada resposta enviada fica numa trilha de auditoria. A imobiliária recebe um dossiê LGPD & Governança, que não é parecer jurídico."
+    capacidade_ids: [C25, C26, C39, C41]
+    evidencia: "{vitrine}/seguranca.html"
+  - chave: kit_fisico
+    maturidade: futuro
+    gatilhos: ['\bkit\b', '\b(adesivo|adesivos|placa|placas|impress\w*|grafica|correios|envelope)\b']
+    resposta: "O Kit Físico traz adesivos UV numerados com QR para as placas dos imóveis aprovados, liberados depois do pagamento do plano. Frete e prazo dos Correios variam conforme o CEP e a modalidade de envio e não são prazo do software."
+    capacidade_ids: [C50]
+  - chave: como_funciona
+    maturidade: ativo_agora
+    gatilhos: ['\bcomo (funciona|e que funciona)\b', '\bo que (voces fazem|e o assistente|ele faz)\b']
+    resposta: "O assistente responde no WhatsApp da imobiliária em segundos, 24 h, usando só o catálogo aprovado por vocês. Preço e disponibilidade saem da base de dados, nunca da IA, e o cliente qualificado vai para o corretor de plantão com um resumo do pedido."
+    capacidade_ids: [C01, C02, C03, C08]
+
+fontes_auditadas:
+  - chave: fora_do_horario
+    percentual: 54
+    frase: "54% dos atendimentos chegam fora do horário comercial"
+    url_auditoria_interna: "https://fonte-auditada.invalid/benchmark-atendimento-imobiliario-2026"
+  - chave: visitas_fora_do_horario
+    percentual: 52
+    frase: "52% das visitas agendadas nascem de conversas fora do horário comercial"
+    url_auditoria_interna: "https://fonte-auditada.invalid/benchmark-atendimento-imobiliario-2026"
+
+fontes_contexto:
+  # Como as duas frases auditadas são apresentadas (sem URL nem nome de empresa).
+  abertura: "Um levantamento de mercado do atendimento imobiliário de 2026, com mais de 2,2 milhões de conversas, apontou que"
+
+termos:
+  termos_proibidos_saida:
+    - "garantia 100%"
+    - "blindagem"
+    - "imune"
+    - "zero risco"
+    - "à prova de falhas"
+    - "parceiro oficial da meta"
+    - "garantido"
+    - "sem erro"
+    - "100% automático"
+    - "ia revolucionária"
+    - "1,3%"
+    - "69s"
+    - "69 segundos"
+    - "entrega grátis garantida"
+    - "frete grátis garantido"
+    - "prazo garantido"

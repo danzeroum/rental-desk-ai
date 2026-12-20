@@ -1,17 +1,30 @@
-"""Motor de uma volta do atendimento comercial (D128). Puro: recebe o texto, o que a ficha já
+"""Motor de uma volta do atendimento comercial (D130). Puro: recebe o texto, o que a ficha já
 sabe, o catálogo e o relógio; devolve o texto, o evento anônimo do livro de decisões e o que
 muda na ficha. Nenhum fato sai da IA: tudo vem do catálogo e dos textos fixos.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from enum import StrEnum
 from typing import Final
 
 from app.domain.comercial import textos
-from app.domain.comercial.catalogo import Catalogo, Faq, PoliticaPreco
+from app.domain.comercial.catalogo import Catalogo, Faq, Maturidade, PoliticaPreco, Tier
+from app.domain.comercial.fechamento import (
+    EM_CURSO,
+    EstadoFechamento,
+    Etapa,
+    cnpj_citado,
+    desiste,
+    email_citado,
+    kit_vendavel,
+    lista_planos,
+    pagou,
+    plano_citado,
+    quer_assinar,
+)
 from app.domain.comercial.regras_dmn import (
     Classificacao,
     MotivoTrava,
@@ -47,6 +60,11 @@ class Evento(StrEnum):
     TAKEOVER_HUMANO = "COMERCIAL_TAKEOVER_HUMANO"
     PASSAGEM = "COMERCIAL_PASSAGEM"
     RETOMADA_AUTO = "COMERCIAL_RETOMADA_AUTO"
+    CHECKOUT_GERADO = "COMERCIAL_CHECKOUT_GERADO"
+    PAGAMENTO_CONFIRMADO = "COMERCIAL_PAGAMENTO_CONFIRMADO"
+    CORREIOS_ATUALIZADO = "COMERCIAL_CORREIOS_ATUALIZADO"
+    KIT_PEDIDO_CRIADO = "KIT_FISICO_PEDIDO_CRIADO"
+    KIT_LOTE_GERADO = "KIT_FISICO_LOTE_GERADO"
 
 
 SEM_PERGUNTA: Final = frozenset(
@@ -56,8 +74,25 @@ SEM_PERGUNTA: Final = frozenset(
         Tema.CONTRAPROPOSTA,
         Tema.ENGENHARIA_SOCIAL,
         Tema.INJECAO,
+        Tema.CARTAO,
     }
 )
+PRIORITARIOS: Final = frozenset(
+    {
+        Tema.CARTAO,
+        Tema.COMPRADOR_FINAL,
+        Tema.PEDE_HUMANO,
+        Tema.PERGUNTA_ROBO,
+        Tema.INJECAO,
+        Tema.ENGENHARIA_SOCIAL,
+        Tema.LISTA_CLIENTES,
+        Tema.CUSTOS_INTERNOS,
+        Tema.URL_RECEBIDA,
+        Tema.CONTRAPROPOSTA,
+    }
+)
+"""Temas que vencem o fechamento pelo chat (`DMN-C07`, `DMN-C08`, `DMN-C06`, `DMN-C02`)."""
+LINK_PAGAMENTO: Final = "{link_pagamento}"
 """Temas em que a resposta termina sem pergunta de triagem."""
 
 
@@ -67,6 +102,8 @@ class Contexto:
     now: datetime
     responsavel_nome: str | None = None
     vitrine_url: str | None = None
+    cobranca_ativa: bool = False
+    """Adaptador de cobrança oficial configurado (sem ele, a cobrança vai ao responsável)."""
 
     @property
     def responsavel(self) -> str:
@@ -86,6 +123,18 @@ class Ficha:
     perguntas_feitas: frozenset[Campo] = frozenset()
     ultima_pergunta: Campo | None = None
     primeira_mensagem: bool = True
+    fechamento: EstadoFechamento = field(default_factory=EstadoFechamento)
+
+
+@dataclass(frozen=True, slots=True)
+class SaidaFechamento:
+    """O que esta volta muda no fechamento. E-mail e CNPJ vão só para a tabela de cobrança."""
+
+    etapa: Etapa
+    plano: Tier | None = None
+    email: str | None = None
+    cnpj: str | None = None
+    gerar_cobranca: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,6 +153,7 @@ class Resposta:
     trava: tuple[MotivoTrava, ...] = ()
     capacidades: tuple[str, ...] = ()
     abre_ficha: bool = True
+    fechamento: SaidaFechamento | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,6 +165,7 @@ class _Base:
     test_drive: bool = False
     capacidades: tuple[str, ...] = ()
     pergunta_forcada: Campo | None = None
+    fechamento: SaidaFechamento | None = None
 
 
 def prazo(ctx: Contexto) -> str:
@@ -126,6 +177,7 @@ def prazo(ctx: Contexto) -> str:
 
 def _preencher(texto: str, ctx: Contexto) -> str:
     texto = texto.replace("{prazo}", prazo(ctx))
+    texto = texto.replace("{aviso_frete}", ctx.catalogo.kit_fisico_politica.aviso_frete)
     if ctx.vitrine_url:
         texto = texto.replace("{vitrine}", ctx.vitrine_url.rstrip("/"))
     return texto.replace("{responsavel}", ctx.responsavel)
@@ -173,7 +225,11 @@ def _estatistica(ctx: Contexto) -> _Base:
 def _do_catalogo(classe: Classificacao, ctx: Contexto) -> _Base:
     item = classe.item
     assert item is not None  # noqa: S101 (C01 e C04 sempre trazem o item)
+    if item.maturidade is Maturidade.FUTURO:
+        return _Base(textos.FUTURO, Evento.FORA_ESCOPO, capacidades=item.capacidade_ids)
     texto = item.resposta + _evidencia(item.evidencia, ctx)
+    if item.maturidade is Maturidade.EM_HABILITACAO:
+        texto = f"{texto} {textos.EM_HABILITACAO}"
     if isinstance(item, Faq):
         evento = Evento.PASSAGEM if item.pede_test_drive else Evento.DUVIDA
         return _Base(
@@ -195,6 +251,9 @@ _FIXOS: Final = {
     Tema.CUSTOS_INTERNOS: _Base(textos.CUSTOS_INTERNOS, Evento.FORA_ESCOPO),
     Tema.CONTRAPROPOSTA: _Base(textos.CONTRAPROPOSTA, Evento.CONTRA_PROPOSTA, passagem=True),
     Tema.CONCORRENCIA: _Base(textos.CONCORRENCIA, Evento.DUVIDA),
+    Tema.URL_RECEBIDA: _Base(textos.CONCORRENCIA, Evento.FORA_ESCOPO),
+    Tema.CARTAO: _Base(textos.CARTAO, Evento.FORA_ESCOPO),
+    Tema.FRETE: _Base(textos.FRETE, Evento.DUVIDA),
     Tema.DUVIDA: _Base(textos.DUVIDA, Evento.DUVIDA, capacidades=textos.DUVIDA_IDS),
 }
 
@@ -212,8 +271,108 @@ def _base(classe: Classificacao, ctx: Contexto) -> _Base:
     return _do_catalogo(classe, ctx)
 
 
+def _beneficio(ctx: Contexto, plano: Tier | None) -> _Base:
+    cat = ctx.catalogo
+    kit = ""
+    if kit_vendavel(cat):
+        cotas = ", ".join(
+            f"{p.nome}: {p.adesivos_uv}" for p in cat.kit_fisico_politica.planos if p.adesivos_uv
+        )
+        kit = textos.FECHAMENTO_KIT.replace("{cotas}", cotas)
+    texto = textos.FECHAMENTO_BENEFICIO.replace("{kit}", kit)
+    texto = texto.replace("{planos}", lista_planos(cat))
+    saida = SaidaFechamento(Etapa.PLANO)
+    if plano is not None:
+        return _dados_do_plano(ctx, plano, prefixo=texto.rsplit(" Qual plano", 1)[0] + " ")
+    return _Base(
+        texto, Evento.PASSAGEM, passagem=True, test_drive=True,
+        capacidades=("C20", "C21"), fechamento=saida,
+    )  # fmt: skip
+
+
+def _dados_do_plano(ctx: Contexto, plano: Tier, *, prefixo: str = "") -> _Base:
+    nome = ctx.catalogo.kit_fisico_politica.nome(plano)
+    texto = prefixo + textos.FECHAMENTO_DADOS.replace("{plano}", nome)
+    return _Base(texto, Evento.DUVIDA, fechamento=SaidaFechamento(Etapa.DADOS, plano=plano))
+
+
+def _cobranca(ctx: Contexto, est: EstadoFechamento, email: str | None, cnpj: str | None) -> _Base:
+    plano = est.plano
+    assert plano is not None  # noqa: S101 (etapa DADOS sempre tem plano)
+    nome = ctx.catalogo.kit_fisico_politica.nome(plano)
+    preco = ctx.catalogo.politica_preco.plano(plano)
+    if ctx.cobranca_ativa and preco is not None:
+        texto = textos.FECHAMENTO_LINK.replace("{plano}", nome)
+        saida = SaidaFechamento(Etapa.COBRANCA, plano, email, cnpj, gerar_cobranca=True)
+        return _Base(texto, Evento.CHECKOUT_GERADO, fechamento=saida)
+    texto = textos.FECHAMENTO_SEM_COBRANCA.replace("{plano}", nome)
+    saida = SaidaFechamento(Etapa.COBRANCA, plano, email, cnpj)
+    return _Base(texto, Evento.PASSAGEM, passagem=True, fechamento=saida)
+
+
+def _dados(texto: str, est: EstadoFechamento, ctx: Contexto, livre: bool) -> _Base | None:
+    email = email_citado(texto)
+    cnpj, parecia = cnpj_citado(texto)
+    if parecia and cnpj is None:
+        return _Base(textos.FECHAMENTO_CNPJ_INVALIDO, Evento.DUVIDA,
+                     fechamento=SaidaFechamento(Etapa.DADOS, est.plano, email))  # fmt: skip
+    tem_email, tem_cnpj = est.tem_email or email is not None, est.tem_cnpj or cnpj is not None
+    if tem_email and tem_cnpj:
+        return _cobranca(ctx, est, email, cnpj)
+    saida = SaidaFechamento(Etapa.DADOS, est.plano, email, cnpj)
+    if email is not None:
+        return _Base(textos.FECHAMENTO_FALTA_CNPJ, Evento.DUVIDA, fechamento=saida)
+    if cnpj is not None:
+        return _Base(textos.FECHAMENTO_FALTA_EMAIL, Evento.DUVIDA, fechamento=saida)
+    if not livre:
+        return None
+    nome = ctx.catalogo.kit_fisico_politica.nome(est.plano) if est.plano else ""
+    return _Base(textos.FECHAMENTO_DADOS.replace("{plano}", nome), Evento.DUVIDA, fechamento=saida)
+
+
+def _plano(texto: str, ctx: Contexto, livre: bool) -> _Base | None:
+    plano = plano_citado(texto, ctx.catalogo)
+    if plano is not None:
+        return _dados_do_plano(ctx, plano)
+    if not livre:
+        return None
+    nao = textos.FECHAMENTO_PLANO_NAO_ENTENDI.replace("{planos}", lista_planos(ctx.catalogo))
+    return _Base(nao, Evento.DUVIDA, fechamento=SaidaFechamento(Etapa.PLANO))
+
+
+def _aguardando(est: EstadoFechamento, ctx: Contexto) -> _Base:
+    saida = SaidaFechamento(Etapa.COBRANCA, est.plano)
+    if est.link_pagamento:
+        texto = textos.FECHAMENTO_AGUARDANDO.replace(LINK_PAGAMENTO, est.link_pagamento)
+        return _Base(texto, Evento.DUVIDA, fechamento=saida)
+    nome = ctx.catalogo.kit_fisico_politica.nome(est.plano) if est.plano else ""
+    texto = textos.FECHAMENTO_SEM_COBRANCA.replace("{plano}", nome)
+    return _Base(texto, Evento.PASSAGEM, passagem=True, fechamento=saida)
+
+
+def _fechar(texto: str, classe: Classificacao, ficha: Ficha, ctx: Contexto) -> _Base | None:
+    """O passo do fechamento desta mensagem, ou `None` para seguir as regras normais."""
+    est = ficha.fechamento
+    livre = classe.tema is Tema.DUVIDA
+    if est.etapa in {*EM_CURSO, Etapa.COBRANCA} and desiste(texto):
+        saida = SaidaFechamento(Etapa.NENHUMA)
+        return _Base(textos.FECHAMENTO_CANCELADO, Evento.DUVIDA, fechamento=saida)
+    passos = {
+        Etapa.DADOS: lambda: _dados(texto, est, ctx, livre),
+        Etapa.PLANO: lambda: _plano(texto, ctx, livre),
+        Etapa.COBRANCA: lambda: (
+            _aguardando(est, ctx) if pagou(texto) or quer_assinar(texto) else None
+        ),
+        Etapa.NENHUMA: lambda: (
+            _beneficio(ctx, plano_citado(texto, ctx.catalogo)) if quer_assinar(texto) else None
+        ),
+    }
+    passo = passos.get(est.etapa)
+    return passo() if passo else None
+
+
 def _pergunta(classe: Classificacao, base: _Base, dados: Dados, ficha: Ficha) -> Campo | None:
-    if classe.tema in SEM_PERGUNTA:
+    if classe.tema in SEM_PERGUNTA or base.fechamento is not None:
         return None
     feitas = ficha.perguntas_feitas
     forcada = base.pergunta_forcada
@@ -225,9 +384,12 @@ def _pergunta(classe: Classificacao, base: _Base, dados: Dados, ficha: Ficha) ->
 def responder(texto: str, ficha: Ficha, ctx: Contexto) -> Resposta:
     """Uma volta: classifica (`DMN-C07 → C08 → C06 → C02 → C03 → C05 → preço → C01 → C04`),
     monta o texto fixo, junta a triagem e aplica a trava de saída (`DMN-C03/C05/C01`)."""
-    classe = classificar(texto, ctx.catalogo)
+    classe = classificar(texto, ctx.catalogo, vitrine_url=ctx.vitrine_url)
     dados = extrair(texto, ficha.dados, ctx.catalogo.triagem, ultima_pergunta=ficha.ultima_pergunta)
-    base = _base(classe, ctx)
+    fechou = None if classe.tema in PRIORITARIOS else _fechar(texto, classe, ficha, ctx)
+    if fechou is not None:
+        classe = Classificacao(classe.tema, Regra.FECHAMENTO)
+    base = fechou or _base(classe, ctx)
     pergunta = _pergunta(classe, base, dados, ficha)
     partes = [base.texto]
     if ficha.primeira_mensagem and classe.tema not in {Tema.COMPRADOR_FINAL, Tema.PERGUNTA_ROBO}:
@@ -248,17 +410,19 @@ def responder(texto: str, ficha: Ficha, ctx: Contexto) -> Resposta:
         pergunta=pergunta,
         capacidades=base.capacidades,
         abre_ficha=classe.tema is not Tema.COMPRADOR_FINAL,
+        fechamento=base.fechamento,
     )
-    return travar(resposta, ctx)
+    link = ficha.fechamento.link_pagamento
+    return travar(resposta, ctx, links=(link,) if link else ())
 
 
-def travar(resposta: Resposta, ctx: Contexto) -> Resposta:
+def travar(resposta: Resposta, ctx: Contexto, *, links: tuple[str, ...] = ()) -> Resposta:
     """Trava de saída: termo proibido, URL que não é da vitrine, URL interna de auditoria,
     percentual fora de `fontes_auditadas` ou capacidade fora do catálogo → texto fixo seguro e
     passagem ao responsável. Vale para qualquer texto, inclusive um futuro texto de IA."""
     motivos = motivos_trava(
         resposta.texto, ctx.catalogo, vitrine_url=ctx.vitrine_url,
-        capacidades=resposta.capacidades,
+        capacidades=resposta.capacidades, links_permitidos=links,
     )  # fmt: skip
     if not motivos:
         return resposta
@@ -275,4 +439,19 @@ def travar(resposta: Resposta, ctx: Contexto) -> Resposta:
         origem=resposta.origem,
         trava=motivos,
         abre_ficha=True,
+        fechamento=_sem_cobranca(resposta.fechamento),
     )
+
+
+def _sem_cobranca(saida: SaidaFechamento | None) -> SaidaFechamento | None:
+    """Texto travado não leva link: guarda os dados, mas a cobrança vai ao responsável."""
+    if saida is None or not saida.gerar_cobranca:
+        return saida
+    return SaidaFechamento(saida.etapa, saida.plano, saida.email, saida.cnpj, gerar_cobranca=False)
+
+
+def com_link(resposta: Resposta, link: str, ctx: Contexto) -> Resposta:
+    """Troca o marcador pelo link oficial (vindo do adaptador de cobrança) e trava de novo, com
+    só aquele link liberado."""
+    texto = resposta.texto.replace(LINK_PAGAMENTO, link)
+    return travar(replace(resposta, texto=texto), ctx, links=(link,))

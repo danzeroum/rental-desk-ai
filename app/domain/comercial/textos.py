@@ -1,4 +1,4 @@
-"""Textos fixos do atendimento comercial (D128). Versionados e imutáveis: mudar um texto é
+"""Textos fixos do atendimento comercial (D130). Versionados e imutáveis: mudar um texto é
 criar uma versão nova (`VERSAO`), com revisão humana no PR. Puro.
 
 Marcadores trocados pelo motor: `{responsavel}` (nome configurado no tenant, nunca fixo aqui),
@@ -93,4 +93,77 @@ EVIDENCIA: Final = "Os detalhes estão em {link}."
 TRAVA_FALLBACK: Final = (
     "Para não te passar uma informação imprecisa, vou deixar {responsavel} te responder sobre "
     "isso. {prazo}"
+)
+
+# --- Maturidade (D130): nada de ciclo futuro vendido como pronto ---------------------------------
+
+EM_HABILITACAO: Final = (
+    "Isto está em habilitação: já existe no produto e entra no ar em etapas, combinadas na "
+    "ativação."
+)
+FUTURO: Final = (
+    "Isso ainda não está disponível: está no planejamento e não entra na contratação de hoje. "
+    "Se for importante para você, {responsavel} conversa sobre o assunto."
+)
+
+# --- Frete e Correios (DMN-C03): sem promessa de frete grátis nem de prazo exato ----------------
+
+FRETE: Final = "Não prometemos frete grátis nem prazo exato de entrega. {aviso_frete}"
+
+# --- Cartão no chat (DMN-C06): o pagamento é só pelo link oficial --------------------------------
+
+CARTAO: Final = (
+    "Por segurança, não envie número de cartão por aqui, e este atendimento nunca vai pedir. "
+    "O pagamento é feito só pelo link oficial de cobrança."
+)
+
+# --- Fechamento pelo chat (D130), orquestrado fora da IA ----------------------------------------
+
+FECHAMENTO_VERSAO: Final = "fechamento-v1"
+FECHAMENTO_BENEFICIO: Final = (
+    "Que bom! Com o Assistente Certo, a sua imobiliária responde no WhatsApp em segundos, 24 h, "
+    "só com o catálogo aprovado por vocês, e o corretor recebe o cliente já com o resumo do "
+    "pedido. Antes de assinar, dá para ver tudo num link privado de demonstração com os seus "
+    "imóveis: já pedi para {responsavel} preparar o seu.{kit} Qual plano você quer: {planos}?"
+)
+FECHAMENTO_KIT: Final = (
+    " Os planos com Kit Físico trazem adesivos UV com QR para as placas ({cotas}), liberados "
+    "depois do pagamento. {aviso_frete}"
+)
+FECHAMENTO_PLANO_NAO_ENTENDI: Final = "Me diz qual plano você quer: {planos}."
+FECHAMENTO_DADOS: Final = (
+    "Ótimo, plano {plano}. Para emitir a cobrança oficial, preciso do e-mail e do CNPJ da "
+    "imobiliária responsável pela assinatura."
+)
+FECHAMENTO_FALTA_EMAIL: Final = "Recebi o CNPJ. Agora me passa o e-mail do responsável."
+FECHAMENTO_FALTA_CNPJ: Final = (
+    "Recebi o e-mail. Agora me passa o CNPJ da imobiliária (só os 14 números já servem)."
+)
+FECHAMENTO_CNPJ_INVALIDO: Final = (
+    "Esse CNPJ não confere. Pode conferir e mandar de novo? Só os 14 números já servem."
+)
+FECHAMENTO_LINK: Final = (
+    "Pronto: este é o link oficial de pagamento do plano {plano}: {link_pagamento} . Não envie "
+    "número de cartão por aqui; o pagamento é só pelo link. Assim que ele for confirmado, eu "
+    "aviso por aqui o próximo passo."
+)
+FECHAMENTO_SEM_COBRANCA: Final = (
+    "Anotei o plano {plano} e os dados para a cobrança. A cobrança oficial é enviada por "
+    "{responsavel}. {prazo}"
+)
+FECHAMENTO_AGUARDANDO: Final = (
+    "O pagamento ainda não foi confirmado pelo sistema de cobrança. Assim que for, eu aviso por "
+    "aqui. Se quiser, o link oficial continua o mesmo: {link_pagamento} ."
+)
+FECHAMENTO_PAGO_KIT: Final = (
+    "Pagamento confirmado, obrigado! Próximo passo: depois da ativação, no painel, em "
+    '"Meu Kit Físico", escolha os imóveis aprovados que vão ganhar adesivo e confirme o '
+    "endereço da sede. {aviso_frete}"
+)
+FECHAMENTO_PAGO: Final = (
+    "Pagamento confirmado, obrigado! {responsavel} segue com você a ativação do número pela API "
+    "oficial da Meta."
+)
+FECHAMENTO_CANCELADO: Final = (
+    "Tudo bem, deixei a assinatura de lado. Se quiser retomar, é só me chamar por aqui."
 )

@@ -1,4 +1,4 @@
-"""Triagem suave do interessado (D128): no máximo 3 perguntas, só o que falta. Puro.
+"""Triagem suave do interessado (D130): no máximo 3 perguntas, só o que falta. Puro.
 
 Extrai do diálogo natural `cidade_regiao`, `porte_carteira` e `perfil_operacao`; na primeira
 mensagem, a `origem` (lista fechada, fallback `outro`). Quando a última pergunta foi sobre um

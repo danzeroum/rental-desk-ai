@@ -1,4 +1,4 @@
-"""Regras `DMN-C01..C08`, política de preço e trava de saída (D128)."""
+"""Regras `DMN-C01..C08`, política de preço e trava de saída (D130)."""
 
 from __future__ import annotations
 
@@ -190,7 +190,7 @@ def test_preco_nao_dribla_mesmo_com_porte_conhecido(contexto: Callable[..., Cont
 @pytest.mark.parametrize("fundador", [True, False])
 def test_preco_tabela_aberta(contexto: Callable[..., Contexto], fundador: bool) -> None:
     r = _r(contexto(com_preco("tabela_aberta", valor=None, fundador=fundador)), "quais os planos?")
-    assert "Essencial: R$ 497,00 por mês" in r.texto and "Plus: R$ 897,00 por mês" in r.texto
+    assert "Básico: R$ 497,00 por mês" in r.texto and "Carro-Chefe: R$ 897,00 por mês" in r.texto
     assert ("condição de fundador" in r.texto) is fundador
     assert "Condições especiais são tratadas com" in r.texto
 
