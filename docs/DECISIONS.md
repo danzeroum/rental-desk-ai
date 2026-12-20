@@ -3984,3 +3984,130 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Testes do Ciclo 2:** `tests/unit/test_divulgacao.py`, `tests/unit/test_proposal.py`,
   `tests/unit/domain/test_decision_ledger.py`, `tests/golden/cases/fluxos.yaml` (`F-LANCE-*`),
   `tests/integration/test_divulgacao_painel.py`, `tests/integration/test_propostas.py`.
+
+## D130 · Ciclo 3: Assistente Certo Comercial no Tenant Zero (P-10B), fechamento pelo chat e Takeover
+
+- **Contexto (Ciclo 3, P-10B):** o produto também precisa vender a si mesmo pelo WhatsApp, num
+  tenant próprio ("Tenant Zero"), sem virar exceção de segurança: as mesmas regras de "a IA não
+  decide fatos", RLS, livro de decisões anônimo e API oficial valem para o atendimento comercial.
+- **Escolha:**
+  - **Modo do tenant por configuração explícita:** `tenant.tenant_mode` (`imobiliaria` padrão |
+    `comercial_saas`), gravado só pelo CLI `set-commercial-mode` com o papel de operações (a
+    aplicação não tem GRANT na coluna). `responsavel_nome` vem do tenant (GRANT só nessa
+    coluna); sem nome, "o responsável comercial". Nada de nome, telefone, CNPJ ou domínio
+    real no código ou no catálogo.
+  - **Catálogo versionado `app/domain/comercial/catalogo_comercial.yaml`** (Pydantic estrito):
+    política de preço (`qualificar_primeiro` | `tabela_aberta`, `valor_entrada_mensal`,
+    `condicao_fundador_ativa`, `planos_tabela`), FAQ sincronizada, capacidades, fontes
+    auditadas e termos proibidos. **Todo item declara maturidade** `ativo_agora` |
+    `em_habilitacao` | `futuro`, amarrada ao status do ID em `marketing/CAPACIDADES.md`
+    (`tests/unit/domain/comercial/test_vinculo_capacidades.py` quebra com ID inválido,
+    capacidade inativa vendida como ativa ou termo proibido). Sem valor configurado, pergunta
+    de preço vira passagem ao responsável (pendência humana), nunca um número inventado. A
+    regra "não dizer preço" é da vitrine estática, não destes campos parametrizados.
+  - **Motor puro `app/domain/comercial/motor.py`** com tabelas DMN-C01..C08 em
+    `regras_dmn.py`, na ordem `C07 → C08 → C06 → C02 → C03 → C05 → preço → C01 → C04`:
+    comprador final (C07) sai sem ficha; "você é robô?" admite, oferece pessoa e segue
+    ajudando; "quero falar com humano" vira Takeover (C08, respeitando a DMN-03); engenharia
+    social, injeção, lista de clientes, custos internos e número de cartão (C06) são recusados
+    sem eco; contraproposta, desconto, SLA e multa (C02) vão ao responsável sem repetir o valor;
+    garantias absolutas, frete grátis e prazo dos Correios (C03) nunca são prometidos; link de
+    concorrente (C05) não é aberto nem repetido. Trava de saída em todo texto (termo proibido,
+    URL fora da vitrine, URL interna de auditoria, percentual fora de `fontes_auditadas`,
+    capacidade fora do catálogo) → texto fixo seguro e passagem.
+  - **Fechamento fluido pelo chat:** benefício → demonstração privada + Kit (se vendável) →
+    plano → e-mail e CNPJ (dígitos verificadores) → link oficial de cobrança. O marcador
+    `{link_pagamento}` só é trocado pelo adaptador `CobrancaGateway` e a trava libera só aquele
+    link. Cartão nunca é pedido. Sem cobrança configurada (`COBRANCA_PROVIDER=desligado`, padrão;
+    o fake é recusado em produção) ou sem preço do plano, o fechamento vai ao responsável.
+  - **Cobrança idempotente:** `checkout_orders` (migração 0031, FORCE RLS), um pedido pendente
+    por conversa, chave de idempotência; `POST /webhooks/cobranca` com HMAC-SHA256 de
+    `timestamp.corpo` e tolerância de 5 min; pagamento repetido = `ja_processado`; divergência
+    de valor ou de id = 409; só o Tenant Zero aceita.
+  - **Takeover na janela de 24 h:** com a pausa viva, silêncio absoluto (a mensagem silenciada
+    também atualiza `last_inbound_at`); retomada automática (`COMERCIAL_RETOMADA_AUTO`) só
+    quando a janela de 24 h anterior fecha.
+  - **Funil enxuto** (`/painel/interessados`, só no Tenant Zero): ficha com triagem (cidade,
+    porte, perfil, dor), situação da cobrança e passagens; sem termos "lead", "handoff" ou
+    "parceiro" na interface.
+  - **Base postal:** `kit_expedicoes_correios` (FORCE RLS) com a máquina de estados do envelope
+    (`aguardando_pagamento → pago_aguardando_selecao → lote_pronto → postado_correios →
+    entregue`, exceções `endereco_incompleto`/`extraviado_devolvido`), rastreio S10 validado; só a
+    operação em modo suporte muda a etapa, com CSRF e auditoria.
+  - **Livro de decisões (D123) só com eventos anônimos:** `COMERCIAL_DUVIDA`,
+    `COMERCIAL_CONTRA_PROPOSTA`, `COMERCIAL_FORA_ESCOPO`, `COMERCIAL_COMPRADOR_FINAL`,
+    `COMERCIAL_TAKEOVER_HUMANO`, `COMERCIAL_PASSAGEM`, `COMERCIAL_RETOMADA_AUTO`,
+    `COMERCIAL_CHECKOUT_GERADO`, `COMERCIAL_PAGAMENTO_CONFIRMADO`,
+    `COMERCIAL_CORREIOS_ATUALIZADO` (e os dois do Kit, D131). Nenhum texto, e-mail, CNPJ ou
+    rastreio. Retenção e direitos do titular apagam o e-mail da cobrança (D097).
+- **Conjunto de ouro comercial** (`tests/golden/comercial/`, 51 casos + 3 conferências): o
+  executor passa a ficha de uma volta para a outra como o worker e confere, em toda resposta,
+  termos proibidos, links fora da vitrine, URL de auditoria, "R$" sem valor configurado, prazo
+  prometido, cartão pedido ou repetido. Achou três lacunas, corrigidas e travadas em
+  `test_regras_dmn.py`: "consigo/rola por N" e "baixar pra N" não eram contraproposta (C02);
+  "condição de fundador" não caía na política de preço; "é uma pessoa respondendo?" e "quem
+  está respondendo?" não caíam no C08.
+- **Alternativas descartadas:** deixar o LLM escrever a resposta comercial (fatos de preço e
+  maturidade viriam da IA); BSP pago ou BPMS para o funil; pedir cartão no chat; tenant
+  comercial por variável de ambiente (vazaria o modo para todas as imobiliárias do processo).
+- **Testes:** `tests/unit/domain/comercial/`, `tests/unit/domain/test_expedicao.py`,
+  `tests/unit/test_cobranca_webhook.py`, `tests/integration/test_comercial.py`,
+  `tests/golden/comercial/`.
+
+## D131 · Ciclo 4: Kit Físico em lote (P-05 evoluído), cota por plano, PDF vetorial e pareamento
+
+- **Contexto (Ciclo 4):** o plano pago inclui adesivos UV com QR para as placas dos imóveis
+  aprovados. A imobiliária escolhe os imóveis, a operação manda o lote para a gráfica e o
+  envelope segue pelos Correios. Nada disso pode vazar entre imobiliárias, nem imprimir
+  endereço de imóvel (D101).
+- **Escolha:**
+  - **Plano pela operação:** `tenant.plano_tier` (`basico` | `carro_chefe` | `escala`, CHECK),
+    gravado só pelo CLI `ativar-plano` com o papel de operações (sem GRANT para a aplicação).
+    Test-drive é recusado. A cota vem de `kit_fisico_politica.planos[].adesivos_uv` (hoje 0, 10
+    e 25) e fica congelada no pedido; o ledger só ganha `KIT_FISICO_PEDIDO_CRIADO` com
+    `DECISION_LEDGER_ENABLED`.
+  - **`kit_fisico_orders`** (migração 0032, FORCE RLS): `origem` (`plano` | `avulso`),
+    `cota_total`, `quantidade_selecionada`, `status` (`rascunho | confirmado | na_grafica |
+    enviado | entregue | cancelado`), `prefixo` de 6 caracteres, `destino_sede_json`,
+    `refs_json`, `confirmed_at/by`. CHECKs: contador dentro da cota, confirmado só com a sede,
+    formato do prefixo. Índice único parcial: um só `rascunho` por imobiliária.
+  - **Débito atômico:** marcar é um único `UPDATE ... WHERE status='rascunho' AND
+    quantidade_selecionada < cota_total AND NOT refs_json ? :ref`; desmarcar, o inverso. Dois
+    cliques simultâneos não passam da cota nem contam a mesma REF duas vezes; o CHECK do banco
+    é a última barreira. Só imóvel do catálogo aprovado em uso (P-01) entra.
+  - **Trava:** confirmar é outro `UPDATE` condicional (`rascunho → confirmado`, com seleção e
+    sede); o segundo clique recebe "já confirmado". Na confirmação nascem os adesivos numerados
+    `PREFIXO-NNN` já pareados e o envelope entra na fila "Expedição Correios".
+  - **Espelho do envelope:** `lote_pronto → na_grafica`, `postado_correios → enviado`,
+    `entregue → entregue`, na mesma transação de `expedicao.atualizar`.
+  - **Lote avulso +10/+20:** só para plano com kit e sede conhecida; adesivos em branco,
+    numerados; envelope começa em `aguardando_pagamento`.
+  - **Pareamento `kit_adesivos`** (FORCE RLS): `codigo → property_ref`. `GET /a/{slug}/{código}`:
+    pareado → 303 para a Tela-Ponte (`/i/{slug}/{ref}?src=placa`, DMN-04 completo); sem par →
+    página mínima com o WhatsApp do atendimento (fallback); código malformado ou que a
+    imobiliária não emitiu, slug inexistente ou imobiliária fora de serviço → o mesmo 404. Mesmo
+    limite por IP e `noindex`.
+  - **Gerador puro `app/domain/kit_fisico.py`:** PDF 1.4 escrito à mão (Helvetica base-14,
+    larguras AFM, FlateDecode, bytes determinísticos), QR local e vetorial com `segno`
+    (desenhado em retângulos, sem imagem nem CDN), página 150×200 mm + 3 mm de sangria, alto
+    contraste, sem foto, rodapé discreto. Romaneio A4 (Nº, código, REF, bairro, tipologia,
+    coluna "Conferido", 30 linhas por página) sem dado D101. Trava final: algum texto repete
+    rua, número ou CEP de imóvel do lote → `PrivateLeakError`, nada é gerado.
+  - **Tela "Meu Kit Físico"** (`/painel/kit`): cota, contador "X / N selecionados", linha do
+    tempo do envelope com rastreio e o aviso de prazo dos Correios, seleção, sede, confirmação,
+    avulso e pareamento só para o gestor (ou a operação em modo suporte), com CSRF. Os arquivos
+    da gráfica só para a operação, auditados (`kit_lote_gerado`) e com `KIT_FISICO_LOTE_GERADO`
+    anônimo no ledger. Menu só com plano ativo (fora do test-drive) ou envelope aberto.
+  - **Retenção (D097):** o endereço da sede sai do pedido entregue há mais que a retenção.
+- **Maturidade:** C50 passa de "Planejado" a "Disponível no código; depende do deploy da
+  migração 0032 e da ativação do plano pela operação"; no catálogo comercial,
+  `em_habilitacao` (a resposta traz a ressalva "Isto está em habilitação"). Nunca
+  `ativo_agora` antes do deploy, e o CI quebra se isso acontecer.
+- **Alternativas descartadas:** ReportLab ou WeasyPrint (dependência pesada para duas páginas
+  fixas); QR como PNG (não é vetorial na gráfica); `SELECT ... FOR UPDATE` + contagem em
+  Python (duas idas ao banco e mais chance de erro que o `UPDATE` condicional); cota na
+  aplicação sem CHECK no banco.
+- **Testes:** `tests/unit/test_kit_fisico.py` (PDF, QR, D101, romaneio, pedido puro) e
+  `tests/integration/test_kit_fisico.py` (CLI, débito atômico sob concorrência, trava, RLS,
+  avulso, pareamento e `/a/`, arquivos só para a operação e sem endereço, espelho, retenção,
+  menu).

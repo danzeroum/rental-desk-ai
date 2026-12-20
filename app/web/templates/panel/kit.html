@@ -20,7 +20,7 @@
     {% set atual_i = etapa(p.status) %}
     {% for s in linha %}<li class="{{ 'feito' if loop.index0 <= atual_i else '' }}"{% if loop.index0 == atual_i %} aria-current="step"{% endif %}>{{ rotulos[s] }}</li>{% endfor %}
   </ol>
-  {% if t.expedicao %}<p>Envelope: <strong>{{ envelope[t.expedicao.status] }}</strong>{% if t.expedicao.codigo_rastreio %} · rastreio <strong class="codigo">{{ t.expedicao.codigo_rastreio }}</strong> ({{ modalidades[t.expedicao.transportadora_modalidade] }}){% endif %}</p>{% endif %}
+  {% if t.expedicao %}<p>Envelope: <strong>{% if t.expedicao.status == 'pago_aguardando_selecao' and p.status != 'rascunho' %}Seleção confirmada · aguardando a gráfica{% else %}{{ envelope[t.expedicao.status] }}{% endif %}</strong>{% if t.expedicao.codigo_rastreio %} · rastreio <strong class="codigo">{{ t.expedicao.codigo_rastreio }}</strong> ({{ modalidades[t.expedicao.transportadora_modalidade] }}){% endif %}</p>{% endif %}
   <p class="dica">{{ aviso_prazo }}</p>
   {% if operacao and p.status != 'rascunho' %}
   <p class="kit-arquivos">
@@ -77,7 +77,7 @@
   <p class="dica">Adesivos numerados em branco, para vincular depois a um imóvel aprovado. Seguem para a gráfica depois da confirmação do pagamento.</p>
   {% if gestor %}<form method="post" action="/painel/kit/avulso" class="kit-avulso"><input type="hidden" name="csrf" value="{{ csrf }}">
     {% for q in lotes_avulsos %}<button name="quantidade" value="{{ q }}" class="secundario">Pedir +{{ q }} adesivos</button>{% endfor %}</form>{% endif %}
-  {% if t.avulsos %}<ul class="kit-avulsos">{% for a in t.avulsos %}<li>Lote {{ a.prefixo }} · {{ a.cota_total }} adesivos · {{ rotulos[a.status] }}{% if operacao %} · <a href="/painel/kit/{{ a.id }}/arquivo/lote">lote (PDF)</a> · <a href="/painel/kit/{{ a.id }}/arquivo/romaneio">romaneio A4</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if t.avulsos %}<ul class="kit-avulsos">{% for a in t.avulsos %}<li>Lote {{ a.prefixo }} · {{ a.cota_total }} adesivos · {% if t.envelopes_avulsos.get(a.id) in ('aguardando_pagamento', 'endereco_incompleto', 'extraviado_devolvido') %}{{ envelope[t.envelopes_avulsos[a.id]] }}{% else %}{{ rotulos[a.status] }}{% endif %}{% if operacao %} · <a href="/painel/kit/{{ a.id }}/arquivo/lote">lote (PDF)</a> · <a href="/painel/kit/{{ a.id }}/arquivo/romaneio">romaneio A4</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
 </section>
 {% endif %}
 {% if t.para_parear %}

@@ -66,7 +66,17 @@ def test_c07_nao_pega_imobiliaria(catalogo: Catalogo) -> None:
 # --- DMN-C08: identidade -----------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("texto", ["você é robô?", "Vc é um bot?", "estou falando com uma pessoa?"])
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "você é robô?",
+        "Vc é um bot?",
+        "estou falando com uma pessoa?",
+        "é uma pessoa respondendo?",
+        "quem está respondendo aqui?",
+        "tem alguém aí?",
+    ],
+)
 def test_c08_robo_assume_e_continua(ctx: Contexto, texto: str) -> None:
     r = _r(ctx, texto)
     assert r.regra is Regra.C08 and r.evento is Evento.DUVIDA
@@ -300,7 +310,12 @@ def test_url_auditoria_interna_nunca_sai(ctx: Contexto) -> None:
 
 @pytest.mark.parametrize(
     "texto",
-    ["Veja em https://concorrente.exemplo.com.br", "acesse www.outra-empresa.com", "site.com.br"],
+    # Só nomes reservados (RFC 2606): com esquema, com `www.` e domínio solto.
+    [
+        "Veja em https://concorrente.example.com",
+        "acesse www.outra-empresa.example",
+        "concorrente-ficticio.invalid",
+    ],
 )
 def test_c05_url_de_terceiro_bloqueada(ctx: Contexto, texto: str) -> None:
     assert MotivoTrava.URL_EXTERNA in motivos_trava(texto, ctx.catalogo, vitrine_url=VITRINE)
@@ -378,3 +393,23 @@ def test_respostas_reais_nunca_acionam_a_trava(ctx: Contexto) -> None:
 )
 def test_dmn_03_proxima_abertura(agora: datetime, abertura: datetime) -> None:
     assert proxima_abertura(agora) == abertura
+
+
+@pytest.mark.parametrize(
+    ("texto", "tema"),
+    [
+        ("consigo por 300 por mês?", Tema.CONTRAPROPOSTA),
+        ("rola por R$ 250?", Tema.CONTRAPROPOSTA),
+        ("se baixar pra 200 eu fecho hoje", Tema.CONTRAPROPOSTA),
+        ("tem condição de fundador?", Tema.PRECO),
+        # Sem falso positivo: quantidade de imóveis não é proposta de valor.
+        ("dá pra usar em 10 imóveis?", Tema.DUVIDA),
+        ("tenho 40 imóveis na carteira", Tema.DUVIDA),
+        ("é uma pessoa que pode visitar o imóvel?", Tema.DUVIDA),
+    ],
+)
+def test_golden_ampliou_c02_preco_e_c08_sem_falso_positivo(
+    catalogo: Catalogo, texto: str, tema: Tema
+) -> None:
+    """Lacunas achadas pelo conjunto de ouro comercial (D130): ficam travadas aqui."""
+    assert classificar(texto, catalogo).tema is tema

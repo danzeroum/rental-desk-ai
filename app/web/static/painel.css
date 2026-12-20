@@ -762,7 +762,7 @@ dialog.confirmar form label { display: flex; }
 .interessado-selos { display: flex; flex-wrap: wrap; gap: var(--e-2); }
 .interessado-conversa { list-style: none; padding: 0; margin: 0 0 var(--e-4); }
 .interessado-conversa li { padding: var(--e-2) 0; border-bottom: 1px solid var(--borda); }
-.interessado-conversa li p { margin: var(--e-1) 0 0; white-space: pre-wrap; }
+.interessado-conversa li p { margin: var(--e-1) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .interessado-conversa li.equipe p { color: var(--acento-texto); }
 .cartao-cab h2 a { color: inherit; }
 
@@ -786,3 +786,7 @@ dialog.confirmar form label { display: flex; }
 .kit-imoveis li.marcado { font-weight: 600; }
 .kit-imoveis button, .kit-sede input, .kit-avulso button, .kit-parear select, .kit-parear button, .kit-arquivos .botao { min-height: 44px; }
 .kit-avulso, .kit-parear, .kit-arquivos { display: flex; flex-wrap: wrap; gap: var(--e-2); align-items: end; }
+@media print {
+  body:has(.kit) .lateral, body:has(.kit) .barra-inferior, .kit form, .kit-arquivos { display: none !important; }
+  .kit .cartao { break-inside: avoid; box-shadow: none; }
+}

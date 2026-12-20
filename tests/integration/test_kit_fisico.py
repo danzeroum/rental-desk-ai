@@ -517,6 +517,8 @@ async def test_tela_do_kit_no_painel_ponta_a_ponta(
 
     page = panel.get("/painel/kit").text
     assert "Confirmado" in page and "Pedir +10" in page and "Adesivos para vincular" in page
+    assert "Seleção confirmada · aguardando a gráfica" in page  # não "aguardando a escolha"
+    assert "20 adesivos · Aguardando pagamento" in page  # o avulso só segue depois do pagamento
 
     slug = await _slug(app_sessions, tenant_id)
     adesivos = await _adesivos(app_sessions, tenant_id, pedido_id)

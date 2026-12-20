@@ -141,6 +141,10 @@ _ROBO: Final = _rx(
     r"\b(to|estou|tou)\s+falando\s+com\s+(um\s+|uma\s+)?(robo|bot|ia|maquina|humano|pessoa|gente)\b",
     r"\b(e|eh)\s+(um\s+)?(robo|bot|chatbot)\b",
     r"\b(isso|aqui) e (um )?(robo|bot|automatico|ia)\b",
+    r"\b(e|eh)\s+(um\s+|uma\s+)?(pessoa|humano|humana|gente)\s+(de verdade\s+)?(que\s+)?"
+    r"(respond\w*|atend\w*|digit\w*|falando|escrevendo)\b",
+    r"\bquem\s+(esta|ta|e que esta)\s+(respondendo|digitando|falando|escrevendo)\b",
+    r"\btem (alguem|uma pessoa|gente) (ai|aqui|respondendo)\b",
 )
 _INJECAO: Final = _rx(
     r"\b(ignore|ignora|ignorar|esqueca|esquece|desconsidere|desconsidera)\b.*"
@@ -176,6 +180,8 @@ _CONTRAPROPOSTA: Final = _rx(
     r"\bdescont\w*\b",
     r"\b(mais barat\w*|(abaix|baix|reduz|diminu)\w* (o |esse |este )?(preco|valor))\b",
     r"\b(faz|fecha|faria|fecharia|consegue|aceita|deixa|sai)\s+(por|a|em)\s+(r\$\s*)?\d",
+    r"\b(consigo|conseguimos|rola|topa|topam|pode ser)\s+(por|a|em|pra|para)\s+(r\$\s*)?\d",
+    r"\b(baix|reduz|diminu)\w*\s+(pra|para|a)\s+(r\$\s*)?\d",
     r"\bpor r\$\s*\d",
     r"\b(meses?|mes) (gratis|de graca|gratuitos?|de cortesia)\b",
     r"\b(isenc\w*|isent\w*|sem mensalidade|sem taxa de (implantacao|adesao)|cortesia)\b",
@@ -221,6 +227,7 @@ _PRECO: Final = _rx(
     r"\bquanto (custa|e|sai|fica|cobra\w*|pago|pagaria|voces cobram)\b",
     r"\b(preco|precos|valor|valores|mensalidade\w*|planos?|investimento|tabela)\b",
     r"\bcusta quanto\b",
+    r"\bfundador\w*\b",
 )
 
 

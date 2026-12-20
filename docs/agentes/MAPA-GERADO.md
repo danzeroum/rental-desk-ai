@@ -807,6 +807,7 @@
 | Arquivo | Cobre |
 |---|---|
 | `tests/golden/bateria_imobiliaria.py` | Bateria de conversas da imobiliária (Fase 3): ~40 cenários de várias voltas. |
+| `tests/golden/comercial/test_golden_comercial.py` | Conjunto de ouro do Assistente Certo Comercial (Tenant Zero, D130). |
 | `tests/golden/compare.py` | Comparação de modelos no conjunto de ouro (`make golden-live`). |
 | `tests/golden/conferencias_imobiliaria.py` | Conferências com severidade da bateria e da massa de frases da imobiliária (Fases 3 e 4). |
 | `tests/golden/massa_imobiliaria.py` | Massa de frases da imobiliária: 165 frases em 15 blocos, uma resposta conferida por frase. |

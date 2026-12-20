@@ -113,6 +113,8 @@ class TelaKit:
     avulsos: list[KitFisicoOrder]
     para_parear: list[KitAdesivo]
     sede_padrao: dict[str, Any] | None
+    envelopes_avulsos: dict[uuid.UUID, str]
+    """Etapa do envelope de cada lote avulso (o avulso só segue depois do pagamento)."""
 
 
 async def _pedido_principal(session: AsyncSession) -> KitFisicoOrder | None:
@@ -157,9 +159,16 @@ async def tela(session: AsyncSession, tenant: Tenant, catalogo: Catalogo) -> Tel
         select(KitAdesivo).where(KitAdesivo.property_ref.is_(None)).order_by(KitAdesivo.codigo)
         .limit(200)
     ))  # fmt: skip
+    envelopes: dict[uuid.UUID, str] = {}
+    if avulsos:
+        linhas = await session.execute(
+            select(KitExpedicao.kit_order_id, KitExpedicao.status)
+            .where(KitExpedicao.kit_order_id.in_([a.id for a in avulsos]))
+        )  # fmt: skip
+        envelopes = {pedido_id: status for pedido_id, status in linhas if pedido_id}
     return TelaKit(
         cota(tenant, catalogo), tenant.plano_tier, pedido, expedicao, imoveis, avulsos,
-        para_parear, await _sede_conhecida(session),
+        para_parear, await _sede_conhecida(session), envelopes,
     )  # fmt: skip
 
 
