@@ -1,9 +1,12 @@
-// Gera os cartões e ícones da vitrine a partir de HTML local, com as mesmas fontes e tokens do site:
-//   marketing/site/assets/og-card-v3.png          1200×630 (prévia em WhatsApp, LinkedIn e afins)
+// Gera o cartão de prévia da vitrine a partir de HTML local, com as mesmas fontes e tokens do site:
+//   marketing/site/assets/og-card-v4.jpg          1200×630 JPEG < 300 KB, sem EXIF (prévia do WhatsApp; D140)
+// Com --icones, refaz também os ícones -v3 (só quando a arte do símbolo mudar; o cache de
+// /assets/* é immutable, então arte nova pede nome novo):
 //   marketing/site/assets/favicon-32-v3.png       32×32, a partir de assets/favicon-v3.svg
 //   marketing/site/assets/apple-touch-icon-v3.png 180×180, a partir de assets/logo-simbolo-v3.svg, sobre o papel
+// O og-card-v3.png fica intacto no repositório (links antigos e cache de 30 dias).
 //
-// Uso: node scripts/gerar_og_card.mjs   (ou make marketing-og)
+// Uso: node scripts/gerar_og_card.mjs [--icones]   (ou make marketing-og)
 //
 // Sem rede: toda requisição que não seja file:// é abortada e faz o script falhar, para que o
 // cartão nunca dependa de fonte ou imagem de fora. Sem foto de banco nem imagem gerada por IA:
@@ -20,7 +23,8 @@ const { chromium } = require("playwright");
 const SITE = resolve(new URL("..", import.meta.url).pathname, "marketing/site");
 const ASSETS = join(SITE, "assets");
 const FONTS = pathToFileURL(join(ASSETS, "fonts")).href;
-const MAX_OG_BYTES = 150 * 1024;
+const MAX_OG_BYTES = 300 * 1024;
+const OG_NOME = "og-card-v4.jpg";
 
 const TOKENS = `
   @font-face { font-family: "Newsreader"; src: url("${FONTS}/newsreader-latin-600-normal.woff2") format("woff2"); font-weight: 500 600; }
@@ -46,9 +50,9 @@ function ogHtml(simbolo) {
   .selo .sub { color: var(--muted); font-size: 18px; }
   </style></head><body><div class="folha">
     <span class="canto c1">+</span><span class="canto c2">+</span><span class="canto c3">+</span><span class="canto c4">+</span>
-    <p class="topo"><img src="${simbolo}" alt="">ASSISTENTE CERTO IMÓVEIS</p>
-    <h1>Atendimento no WhatsApp travado no catálogo aprovado.</h1>
-    <p class="selo"><span class="carimbo">Test-drive com os seus imóveis · Prova LGPD em 2 páginas</span></p>
+    <p class="topo"><img src="${simbolo}" alt="">ASSISTENTE CERTO</p>
+    <h1>Atendimento oficial na placa e no quarto, com a sua marca.</h1>
+    <p class="selo"><span class="carimbo">Sem inventar diária · Passagem limpa para a equipe</span><span class="sub">Bertioga · SP</span></p>
   </div></body></html>`;
 }
 
@@ -60,7 +64,7 @@ function iconHtml(svg, size, pad, background) {
   </style></head><body><img src="${svg}" alt=""></body></html>`;
 }
 
-async function render(browser, dir, name, html, viewport, out, transparent = false) {
+async function render(browser, dir, name, html, viewport, out, transparent = false, jpeg = false) {
   const file = join(dir, `${name}.html`);
   await writeFile(file, html);
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
@@ -73,7 +77,8 @@ async function render(browser, dir, name, html, viewport, out, transparent = fal
   await page.goto(pathToFileURL(file).href, { waitUntil: "load" });
   await page.evaluate(() => document.fonts.ready);
   const faltando = await page.evaluate(() => [...document.fonts].filter((f) => f.status === "error").map((f) => f.family));
-  await page.screenshot({ path: out, omitBackground: transparent, clip: { x: 0, y: 0, ...viewport } });
+  const formato = jpeg ? { type: "jpeg", quality: 86 } : { omitBackground: transparent };
+  await page.screenshot({ path: out, ...formato, clip: { x: 0, y: 0, ...viewport } });
   await page.close();
   if (externas.length) throw new Error(`requisição externa bloqueada em ${name}: ${externas.join(", ")}`);
   if (faltando.length) throw new Error(`fonte local não carregou em ${name}: ${faltando.join(", ")}`);
@@ -87,12 +92,14 @@ async function main() {
   try {
     const simbolo = pathToFileURL(join(ASSETS, "logo-simbolo-v3.svg")).href;
     const favicon = pathToFileURL(join(ASSETS, "favicon-v3.svg")).href;
-    const og = join(ASSETS, "og-card-v3.png");
-    await render(browser, dir, "og", ogHtml(simbolo), { width: 1200, height: 630 }, og);
+    const og = join(ASSETS, OG_NOME);
+    await render(browser, dir, "og", ogHtml(simbolo), { width: 1200, height: 630 }, og, false, true);
     const bytes = (await stat(og)).size;
-    if (bytes > MAX_OG_BYTES) throw new Error(`og-card-v3.png com ${bytes} bytes passa do limite de ${MAX_OG_BYTES}`);
-    await render(browser, dir, "favicon", iconHtml(favicon, 32, 0, "transparent"), { width: 32, height: 32 }, join(ASSETS, "favicon-32-v3.png"), true);
-    await render(browser, dir, "apple", iconHtml(simbolo, 180, 22, "#F6F4EF"), { width: 180, height: 180 }, join(ASSETS, "apple-touch-icon-v3.png"));
+    if (bytes > MAX_OG_BYTES) throw new Error(`${OG_NOME} com ${bytes} bytes passa do limite de ${MAX_OG_BYTES}`);
+    if (process.argv.includes("--icones")) {
+      await render(browser, dir, "favicon", iconHtml(favicon, 32, 0, "transparent"), { width: 32, height: 32 }, join(ASSETS, "favicon-32-v3.png"), true);
+      await render(browser, dir, "apple", iconHtml(simbolo, 180, 22, "#F6F4EF"), { width: 180, height: 180 }, join(ASSETS, "apple-touch-icon-v3.png"));
+    }
   } finally {
     await browser.close();
     await rm(dir, { recursive: true, force: true });

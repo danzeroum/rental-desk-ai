@@ -8,13 +8,15 @@
 # copia para o destino.
 #
 # Uso (variáveis de ambiente e/ou opções; a opção vence a variável):
-#   SITE_ORIGIN=https://<seu-subdominio> WHATSAPP_NUMBER=55DDNNNNNNNNN \
+#   SITE_ORIGIN=https://<seu-subdominio> APP_ORIGIN=https://<dominio-do-app> WHATSAPP_NUMBER=55DDNNNNNNNNN \
 #   ALLOW_INDEX=false DEST_DIR=/srv/marketing/site bash scripts/publicar_landing.sh [opções]
 #
 #   --origem URL        SITE_ORIGIN: https:// obrigatório; a barra final é removida
+#   --app URL           APP_ORIGIN: domínio do produto (links de Termos e Política), mesmas regras
 #   --whatsapp NÚMERO   WHATSAPP_NUMBER: só dígitos, 55 + DDD (sem 0) + número (12 ou 13 dígitos)
-#   --indexar true|false  ALLOW_INDEX: true tira o noindex de cada .html e libera o robots.txt
-#                       (padrão: false)
+#   --indexar true|false  ALLOW_INDEX: true tira o noindex marcado com "REMOVER NO LANÇAMENTO"
+#                       e libera o robots.txt (padrão: false). Página com "NOINDEX FIXO"
+#                       (exemplo.html, demonstração) mantém o noindex sempre.
 #   --destino DIR       DEST_DIR: pasta servida (recusa /, /opt, /opt/btv, $HOME e afins)
 #   --sync              ALLOW_SYNC=true: espelha o destino, apagando o que não está no pacote
 #                       (rsync --delete). Sem isso, destino não vazio é recusado.
@@ -30,9 +32,11 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SRC="${LANDING_SRC:-${ROOT}/marketing/site}"
 MARKER_ORIGIN="https://SEU-SUBDOMINIO.example.com"
+MARKER_APP="https://SEU-APP.example.com"
 MARKER_PHONE="5500000000000"
 
 SITE_ORIGIN="${SITE_ORIGIN:-}"
+APP_ORIGIN="${APP_ORIGIN:-}"
 WHATSAPP_NUMBER="${WHATSAPP_NUMBER:-}"
 ALLOW_INDEX="${ALLOW_INDEX:-false}"
 DEST_DIR="${DEST_DIR:-}"
@@ -47,6 +51,7 @@ fail() { local code="$1"; shift; echo "ERRO: $*" >&2; exit "${code}"; }
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --origem) SITE_ORIGIN="${2:-}"; shift 2 ;;
+    --app) APP_ORIGIN="${2:-}"; shift 2 ;;
     --whatsapp) WHATSAPP_NUMBER="${2:-}"; shift 2 ;;
     --indexar) ALLOW_INDEX="${2:-}"; shift 2 ;;
     --destino) DEST_DIR="${2:-}"; shift 2 ;;
@@ -55,7 +60,7 @@ while [[ $# -gt 0 ]]; do
     --razao-social) RAZAO_SOCIAL="${2:-}"; shift 2 ;;
     --cnpj) CNPJ="${2:-}"; shift 2 ;;
     --regiao) REGIAO_ATUACAO="${2:-}"; shift 2 ;;
-    -h|--help) sed -n '2,27p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help) sed -n '2,29p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) fail 2 "opção desconhecida: $1 (veja --help)" ;;
   esac
 done
@@ -66,11 +71,18 @@ normalize_origin() {
   while [[ "${origin}" == */ ]]; do origin="${origin%/}"; done
   printf '%s' "${origin}"
 }
+ORIGIN_RE='^https://[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+(:[0-9]{1,5})?$'
+check_origin() {  # nome, valor: https://dominio, sem caminho e sem marcador do repositório
+  local name="$1" value="$2"
+  [[ "${value}" =~ ${ORIGIN_RE} ]] \
+    || fail 2 "${name} precisa ser https://dominio (sem caminho), recebido: '${value}'"
+  [[ "${value,,}" != *seu-subdominio* && "${value,,}" != *seu-app* && "${value,,}" != *example.* ]] \
+    || fail 2 "${name} ainda é o marcador do repositório"
+}
 SITE_ORIGIN="$(normalize_origin "${SITE_ORIGIN}")"
-[[ "${SITE_ORIGIN}" =~ ^https://[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+(:[0-9]{1,5})?$ ]] \
-  || fail 2 "SITE_ORIGIN precisa ser https://dominio (sem caminho), recebido: '${SITE_ORIGIN}'"
-[[ "${SITE_ORIGIN,,}" != *seu-subdominio* && "${SITE_ORIGIN,,}" != *example.* ]] \
-  || fail 2 "SITE_ORIGIN ainda é o marcador do repositório"
+check_origin SITE_ORIGIN "${SITE_ORIGIN}"
+APP_ORIGIN="$(normalize_origin "${APP_ORIGIN}")"
+check_origin APP_ORIGIN "${APP_ORIGIN}"
 [[ "${WHATSAPP_NUMBER}" =~ ^55[1-9][0-9]{9,10}$ ]] \
   || fail 2 "WHATSAPP_NUMBER precisa ser só dígitos: 55 + DDD (sem 0) + número, 12 ou 13 dígitos"
 [[ "${ALLOW_INDEX}" == true || "${ALLOW_INDEX}" == false ]] \
@@ -120,8 +132,10 @@ replace_in() {
   local file="$1"
   [[ -f "${file}" ]] || return 0
   local tmp="${file}.novo"
-  ORIGIN="${SITE_ORIGIN}" PHONE="${WHATSAPP_NUMBER}" MO="${MARKER_ORIGIN}" MP="${MARKER_PHONE}" \
-    perl -pe 's/\Q$ENV{MO}\E/$ENV{ORIGIN}/g; s/\Q$ENV{MP}\E/$ENV{PHONE}/g' "${file}" > "${tmp}"
+  ORIGIN="${SITE_ORIGIN}" APP="${APP_ORIGIN}" PHONE="${WHATSAPP_NUMBER}" MO="${MARKER_ORIGIN}" \
+    MA="${MARKER_APP}" MP="${MARKER_PHONE}" \
+    perl -pe 's/\Q$ENV{MO}\E/$ENV{ORIGIN}/g; s/\Q$ENV{MA}\E/$ENV{APP}/g; s/\Q$ENV{MP}\E/$ENV{PHONE}/g' \
+    "${file}" > "${tmp}"
   mv -- "${tmp}" "${file}"
 }
 shopt -s nullglob
@@ -151,9 +165,10 @@ for page in "${pages[@]}"; do
 done
 
 if [[ "${ALLOW_INDEX}" == true ]]; then
-  # Tira a meta robots noindex e o comentário que a marca, em cada página.
+  # Tira só a meta robots marcada com "REMOVER NO LANÇAMENTO PÚBLICO" (e o comentário). A página
+  # com "NOINDEX FIXO" (exemplo.html, demonstração) não tem essa marca e continua noindex.
   for page in "${pages[@]}"; do
-    perl -0pi -e 's/[ \t]*<!-- REMOVER NO LANÇAMENTO PÚBLICO[^\n]*-->\n//g; s/[ \t]*<meta name="robots"[^>]*noindex[^>]*>\n?//g' \
+    perl -0pi -e 's/[ \t]*<!-- REMOVER NO LANÇAMENTO PÚBLICO[^\n]*-->\n[ \t]*<meta name="robots"[^>]*noindex[^>]*>\n?//g' \
       "${page}"
   done
   printf 'User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n' "${SITE_ORIGIN}" > "${BUNDLE}/robots.txt"
@@ -163,14 +178,22 @@ fi
 chmod -R a+rX "${BUNDLE}"
 
 # --- Portão anti-marcador (antes de qualquer cópia) ----------------------------------------
-patterns=(-e "SEU-SUBDOMINIO" -e "example\.com" -e "${MARKER_PHONE}" -e "{{[A-Z_]*}}")
-[[ "${ALLOW_INDEX}" == true ]] && patterns+=(-e "noindex")
+patterns=(-e "SEU-SUBDOMINIO" -e "SEU-APP" -e "example\.com" -e "${MARKER_PHONE}" -e "{{[A-Z_]*}}")
 # Binários não levam marcador de texto (e um PDF pode ter bytes que lembrem um): fora da conferência.
 binaries=()
 for ext in pdf mp4 webm webp png jpg jpeg gif ico woff woff2; do binaries+=("--exclude=*.${ext}"); done
 if leftovers="$(grep -rIn -i "${binaries[@]}" "${patterns[@]}" "${BUNDLE}")"; then
   echo "${leftovers//${BUNDLE}\//}" >&2
   fail 4 "sobrou marcador no pacote (acima); nada foi copiado para ${DEST}"
+fi
+if [[ "${ALLOW_INDEX}" == true ]]; then
+  # Com indexação liberada, noindex só pode sobrar na página marcada "NOINDEX FIXO".
+  for file in "${pages[@]}"; do
+    if grep -qi "noindex" "${file}" && ! grep -q "NOINDEX FIXO" "${file}"; then
+      echo "${file#"${BUNDLE}"/}: noindex com ALLOW_INDEX=true" >&2
+      fail 4 "sobrou noindex no pacote (acima); nada foi copiado para ${DEST}"
+    fi
+  done
 fi
 
 files="$(find "${BUNDLE}" -type f | wc -l)"

@@ -21,25 +21,34 @@
 		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# CSP estrita (D140): só arquivos deste host; um único JS (config.js), nada inline (nem
+		# <script> executável nem style=); o JSON-LD é dado, não script. form-action só para o
+		# wa.me (formulário de piloto sem JS). Conferida pelo scripts/auditar_landing.mjs, que
+		# serve a página com este mesmo cabeçalho e falha com qualquer violação no console.
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src 'none'; manifest-src 'self'; form-action https://wa.me; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests"
 		# REMOVER NO LANÇAMENTO PÚBLICO (junto com o <meta name="robots"> do index.html).
 		X-Robots-Tag "noindex, nofollow"
 		-Server
 	}
 
 	# Cache: HTML (e o CSS/JS sem hash no nome) revalida sempre, para mudanças aparecerem na hora.
-	@pagina path / /index.html *.html /styles.css /config.js /simulador.js /simulacao.json /robots.txt /sitemap.xml
+	@pagina path / /index.html *.html /styles.css /config.js /simulacao.json /robots.txt /sitemap.xml
 	header @pagina Cache-Control "no-cache"
 
 	# Assets com 30 dias e immutable. Ao trocar uma imagem, troque também o NOME do arquivo
-	# (ex.: og-card-v3.png) e a referência nos .html.
+	# (ex.: og-card-v4.jpg) e a referência nos .html.
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=2592000, immutable"
+
+	# /exemplo.html é demonstração (D140): noindex sempre, também depois do lançamento público.
+	@exemplo path /exemplo.html
+	header @exemplo X-Robots-Tag "noindex, nofollow"
 
 	# Rotas do produto não existem neste host: 404 seco, nunca redirect nem proxy para o app.
 	@produto path /painel /painel/* /operador /operador/* /demo /demo/* /privacidade /privacidade/* /login /api/*
 	respond @produto 404
 
-	# /assets/og-card-v3.png sai direto com 200 OK pelo file_server: neste bloco não há redir,
+	# /assets/og-card-v4.jpg (e o antigo og-card-v3.png) sai direto com 200 OK pelo file_server: neste bloco não há redir,
 	# basic_auth, forward_auth nem reverse_proxy (o robô do WhatsApp não segue login nem
 	# aceita redirecionamento para a imagem da prévia).
 	file_server

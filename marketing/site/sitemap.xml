@@ -6,4 +6,10 @@
   <url>
     <loc>https://SEU-SUBDOMINIO.example.com/seguranca.html</loc>
   </url>
+  <url>
+    <loc>https://SEU-SUBDOMINIO.example.com/guia.html</loc>
+  </url>
+  <url>
+    <loc>https://SEU-SUBDOMINIO.example.com/dados-do-site.html</loc>
+  </url>
 </urlset>
