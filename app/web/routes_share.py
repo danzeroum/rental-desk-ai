@@ -6,7 +6,13 @@
 - `GET /i/{slug}/{ref}/go/{destino}`: só `whatsapp` e `site`. O endereço de destino vem do
   cadastro aprovado; nada da requisição entra nele (sem redirect aberto).
 - Limite por IP em janela fixa de 1 minuto no Redis, com o IP só como hash. Estourou: 429 com
-  `Retry-After`, igual para qualquer slug ou código (não revela se existem).
+  `Retry-After`, igual para qualquer slug ou código (não revela se existem). Robôs de prévia de
+  link e fotos têm balde próprio, mais largo (D137): IP compartilhado não derruba a prévia.
+- `GET /m/{slug}/{ref}/{hash}.{webp|jpg}` (D137): foto da Ficha Web, endereçada pelo conteúdo,
+  com `Cache-Control: public, max-age=31536000, immutable`. Só sai se a imobiliária está em
+  serviço, o modo tem galeria, o imóvel está no catálogo ativo aprovado e o hash é daquele
+  imóvel; o resto é o mesmo 404. A página `/i/...` segue `no-store`: trocar capa ou ordem
+  aparece na hora.
 """
 
 from __future__ import annotations
@@ -19,15 +25,16 @@ from fastapi import APIRouter, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from redis.exceptions import RedisError
 
+from app.adapters.media_storage import MediaStorageError
 from app.core.logging import get_logger
-from app.domain import sharing
+from app.domain import ficha_midia, sharing
 from app.web.common import static_url, templates
-from app.workers.sharing import ListingPage, count_event, load_listing_page
+from app.workers.sharing import ListingPage, count_event, foto_publica, load_listing_page
 
 log = get_logger(__name__)
 router = APIRouter()
 
-RATE_KEY: Final = "rd:share_rl:{ip}:{window}"
+RATE_KEY: Final = "rd:share_rl:{kind}:{ip}:{window}"
 WINDOW_SECONDS: Final = 60
 NOT_FOUND_TEXT: Final = "Página não encontrada."
 FALLBACK_IMAGE: Final = "divulgacao/og-imovel.png"
@@ -42,19 +49,39 @@ PUBLIC_HEADERS: Final = {
 }
 
 
+PHOTO_HEADERS: Final = {
+    "Cache-Control": "public, max-age=31536000, immutable",
+    "X-Content-Type-Options": "nosniff",
+    "X-Robots-Tag": "noindex",
+    "Cross-Origin-Resource-Policy": "cross-origin",
+    "Content-Disposition": "inline",
+}
+
+
 def _ip_hash(request: Request) -> str:
     ip = request.client.host if request.client else "desconhecido"
     return hashlib.sha256(f"share:{ip}".encode()).hexdigest()[:16]
 
 
-async def _rate_limited(request: Request) -> Response | None:
+def _kind(request: Request, media: bool) -> tuple[str, int]:
+    """Qual balde: foto, robô de prévia ou gente (o limite humano fica igual ao da D129)."""
+    settings = request.app.state.settings
+    if media:
+        return "media", int(settings.share_media_rate_per_minute)
+    bucket = sharing.classify_visitor(request.headers.get("user-agent"))
+    if bucket is sharing.VisitorBucket.PREVIEW:
+        return "preview", int(settings.share_preview_rate_per_minute)
+    return "page", int(settings.share_rate_per_minute)
+
+
+async def _rate_limited(request: Request, *, media: bool = False) -> Response | None:
     """Janela fixa por IP (INCR + EXPIRE). Redis fora do ar não derruba a placa (fail-open)."""
-    limit: int = request.app.state.settings.share_rate_per_minute
+    kind, limit = _kind(request, media)
     if limit == 0:
         return None
     now = int(datetime.now(UTC).timestamp())
     window, elapsed = divmod(now, WINDOW_SECONDS)
-    key = RATE_KEY.format(ip=_ip_hash(request), window=window)
+    key = RATE_KEY.format(kind=kind, ip=_ip_hash(request), window=window)
     try:
         redis = request.app.state.redis
         count = int(await redis.incr(key))
@@ -108,7 +135,12 @@ def _context(
 ) -> dict[str, Any]:
     listing = page.listing
     base_path = f"/i/{page.store.slug}/{code}"
-    image = (listing.image if listing else None) or _absolute(request, static_url(FALLBACK_IMAGE))
+    own = _absolute(request, page.ficha.og_path) if page.ficha and page.ficha.og_path else None
+    image = (
+        own
+        or (listing.image if listing else None)
+        or _absolute(request, static_url(FALLBACK_IMAGE))
+    )
     return {
         "page": page, "listing": listing, "store": page.store, "code": code,
         "withdrawn": page.availability is sharing.Availability.WITHDRAWN,
@@ -120,7 +152,7 @@ def _context(
         ),
         "og_image": image, "og_url": _absolute(request, base_path), "seal": sharing.PUBLIC_SEAL,
         "notice": sharing.SUBJECT_NOTICE, "headline": sharing.WITHDRAWN_HEADLINE,
-        "source": source.value,
+        "source": source.value, "ficha": page.ficha,
     }  # fmt: skip
 
 
@@ -171,3 +203,25 @@ def _target(page: ListingPage, code: str, destination: sharing.Destination) -> s
     if destination is sharing.Destination.WHATSAPP:
         return sharing.whatsapp_url(page.store.whatsapp, code) if page.store.whatsapp else None
     return page.listing.site if page.listing else None
+
+
+@router.get("/m/{slug}/{ref}/{nome}")
+async def ficha_photo(request: Request, slug: str, ref: str, nome: str) -> Response:
+    """Foto da Ficha Web (D137); qualquer falha é o mesmo 404 sem corpo revelador."""
+    parsed = ficha_midia.nome_valido(nome)
+    code = sharing.parse_ref(ref)
+    if parsed is None or code is None or len(slug) > 60:  # noqa: PLR2004 - `tenant.slug`
+        return _not_found()
+    if (limited := await _rate_limited(request, media=True)) is not None:
+        return limited
+    hash_, ext = parsed
+    found = await foto_publica(request.app.state.sessions, slug, code, hash_, ext)
+    if found is None:
+        return _not_found()
+    tenant_id, key = found
+    try:
+        content = await request.app.state.ficha_fotos.load(tenant_id, key)
+    except MediaStorageError as exc:
+        log.warning("ficha_foto_indisponivel", error_type=type(exc).__name__)
+        return _not_found()
+    return Response(content, media_type=ficha_midia.MIME[ext], headers=PHOTO_HEADERS)

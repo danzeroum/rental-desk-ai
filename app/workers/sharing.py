@@ -20,17 +20,29 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.adapters.ficha_storage import foto_key
 from app.core.config import TIMEZONE
 from app.core.logging import get_logger
 from app.core.rls import global_session, tenant_session
+from app.domain import ficha_web as ficha_dominio
 from app.domain import sharing
 from app.domain.catalog import PropertyData
 from app.domain.lifecycle import OUT_OF_SERVICE
 from app.domain.modality import Modality
-from app.models import DataSnapshot, Property, Rate, ShareCounter, Tenant, TenantRoute
+from app.models import (
+    DataSnapshot,
+    Property,
+    PropertyPhoto,
+    Rate,
+    ShareCounter,
+    Tenant,
+    TenantRoute,
+)
 from app.models.enums import SnapshotStatus
 from app.models.tenant import WhatsAppAccount
 from app.onboarding import SLUG_CHANNEL
+from app.workers import ficha_web
+from app.workers.ficha_web import FichaExtra, extras_da_ficha
 
 log = get_logger(__name__)
 
@@ -56,6 +68,8 @@ class ListingPage:
     availability: sharing.Availability
     listing: sharing.PublicListing | None = None
     similar: tuple[sharing.PublicListing, ...] = ()
+    ficha: FichaExtra | None = None
+    """D137: galeria, agenda por anúncio e `og:image` próprio; `None` com o modo `off`."""
 
 
 async def tenant_by_slug(sessions: async_sessionmaker[AsyncSession], slug: str) -> uuid.UUID | None:
@@ -182,10 +196,38 @@ async def load_listing_page(
         store = await storefront(session, tenant)
         if current is not None:
             listing = await public_view(session, tenant, store, current, today)
-            return ListingPage(store, availability, listing)
+            ficha = await extras_da_ficha(session, tenant, current, now)
+            return ListingPage(store, availability, listing, ficha=ficha)
         others = sharing.similar(withdrawn, await active_properties(session, tenant))
         views = tuple([await public_view(session, tenant, store, p, today) for p in others])
         return ListingPage(store, availability, similar=views)
+
+
+def _hash_confere(row: PropertyPhoto, hash_: str, extensao: str) -> bool:
+    if extensao == "webp":
+        return row.webp_hash == hash_
+    return hash_ in {row.jpg_hash, row.og_hash}
+
+
+async def foto_publica(
+    sessions: async_sessionmaker[AsyncSession], slug: str, code: str, hash_: str, extensao: str
+) -> tuple[uuid.UUID, str] | None:
+    """(imobiliária, chave no disco) se a foto pode ir a público; senão `None` (404)."""
+    tenant_id = await tenant_by_slug(sessions, slug)
+    if tenant_id is None:
+        return None
+    async with tenant_session(sessions, tenant_id) as session:
+        tenant = await session.scalar(select(Tenant).where(Tenant.id == tenant_id))
+        if tenant is None or tenant.status in OUT_OF_SERVICE:
+            return None
+        if not ficha_dominio.com_galeria(ficha_dominio.parse(tenant.ficha_web)):
+            return None
+        if await active_property(session, tenant, code) is None:
+            return None
+        rows = await ficha_web.fotos_do_imovel(session, tenant_id, code)
+    if not any(_hash_confere(r, hash_, extensao) for r in rows):
+        return None
+    return tenant_id, foto_key(tenant_id, hash_, extensao)
 
 
 async def count_event(

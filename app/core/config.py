@@ -227,6 +227,11 @@ class Settings(ImporterSettings):
     # Tela-Ponte pública `/i/{slug}/{ref}` (D129): pedidos por minuto por IP (chave = hash do
     # IP no Redis, nada em banco). 0 desliga.
     share_rate_per_minute: int = Field(default=60, ge=0, le=10_000)
+    # D137: robôs de prévia de link (WhatsApp, Facebook, Telegram...) saem de IPs compartilhados;
+    # têm balde próprio, mais largo, para a prévia não falhar. As fotos da Ficha Web (`/m/...`)
+    # também: uma página puxa até 8. 0 desliga.
+    share_preview_rate_per_minute: int = Field(default=600, ge=0, le=100_000)
+    share_media_rate_per_minute: int = Field(default=600, ge=0, le=100_000)
 
     # Retenção (SPEC seção 9; política de privacidade): nome e telefone saem das conversas
     # paradas há mais que isto, sem passagem ao corretor em aberto.

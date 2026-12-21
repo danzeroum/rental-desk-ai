@@ -1,5 +1,5 @@
 /* Tela-Ponte (D129): papel, tinta e um acento (marketing/DESIGN.md). Sem fonte externa. */
-:root{--paper:#F6F4EF;--paper-alt:#EEEBE4;--ink:#161D2B;--muted:#545B68;--rule:#DEDAD1;--accent:#22304A;--accent-hover:#131B2C;--stamp:#B3470F;
+:root{--paper:#F6F4EF;--paper-alt:#EEEBE4;--ink:#161D2B;--muted:#545B68;--rule:#DEDAD1;--accent:#22304A;--accent-hover:#131B2C;--stamp:#B3470F;--ok:#2C6A4A;
 --serif:Georgia,"Iowan Old Style","Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -39,4 +39,13 @@ h1{margin:0 0 10px;font:600 clamp(1.4rem,5.4vw,1.9rem)/1.2 var(--serif);overflow
 .tp-secundario:hover{background:var(--paper-alt)}
 a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .tp-rodape{margin:22px 0 0;font-size:.8125rem;color:var(--muted);text-align:center}
+.tp-galeria{margin:0 0 16px}
+.tp-trilho{display:flex;gap:8px;margin:0;padding:0;list-style:none;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:thin}
+.tp-slide{flex:0 0 100%;scroll-snap-align:start}
+.tp-galeria .tp-foto{margin:0}
+.tp-legenda{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;background:rgba(22,29,43,.72);color:var(--paper);font-size:.8125rem}
+.tp-contagem{margin:6px 0 0;font:500 .75rem/1.3 var(--mono);letter-spacing:.04em;color:var(--muted)}
+.tp-agenda{margin:10px 0 0;font:600 .875rem/1.35 var(--sans)}
+.tp-agenda-ok{color:var(--ok)}
+.tp-agenda-consulta{color:var(--stamp)}
 @media (min-width:900px){.tp{padding-top:40px}}

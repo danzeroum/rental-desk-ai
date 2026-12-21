@@ -790,3 +790,8 @@ dialog.confirmar form label { display: flex; }
   body:has(.kit) .lateral, body:has(.kit) .barra-inferior, .kit form, .kit-arquivos { display: none !important; }
   .kit .cartao { break-inside: avoid; box-shadow: none; }
 }
+
+/* D137: fotos da Ficha Web no painel. */
+.ficha-fotos-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-4); grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+.ficha-foto-item { border: 1px solid var(--borda); border-radius: var(--r-md); padding: var(--e-3); }
+.ficha-foto-item .anexo-previa { width: 100%; max-width: none; aspect-ratio: 3 / 2; object-fit: cover; }

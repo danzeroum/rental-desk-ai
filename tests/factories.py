@@ -41,6 +41,7 @@ from app.models import (
     PartnerCuratedLink,
     PrivacyNotice,
     Property,
+    PropertyPhoto,
     Proposal,
     QrTelemetryEvent,
     Rate,
@@ -327,5 +328,9 @@ async def seed_tenant_data(
                                event_id=uuid.uuid4().hex, event_type="partner_claimed",
                                unidade_id=unidade.id, trace_id=uuid.uuid4().hex,
                                rule_version="atribuicao-turismo-v1"))  # fmt: skip
+        # Ficha Web (D137): foto do imóvel, isolada por FORCE RLS.
+        s.add(PropertyPhoto(tenant_id=tenant_id, property_code="CASA-01", position=1,
+                            webp_hash="0" * 16, jpg_hash="1" * 16, og_hash="2" * 16,
+                            width=1600, height=1067))  # fmt: skip
         ids.update(resource_id=resource.id)
     return ids

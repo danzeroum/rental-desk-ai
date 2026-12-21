@@ -14,6 +14,7 @@
         [--demo-limit 200] [--dry-run] [--json]
     python -m app.cli verify-audit-chain [--tenant-id UUID] [--json]   # saída 0 íntegra, 1 quebrada
     python -m app.cli definir-teto-custo --slug demo-rodrigues --teto 150.00   # "" remove o teto
+    python -m app.cli definir-ficha-web --slug demo-rodrigues --modo galeria   # off | galeria_chat
 
 `create-tenant` e `seed-demo` precisam de `DATABASE_OPS_URL` (só no contêiner do scheduler):
 inserir imobiliária é tarefa global do operador, fora do caminho de requisição.
@@ -69,6 +70,7 @@ from app.demo import (
 )
 from app.domain import test_drive as td
 from app.domain.audit_integrity import ChainReport
+from app.domain.ficha_web import ModoFicha
 from app.domain.institutional import (
     INFO_TOPICS,
     MAX_FIELD,
@@ -227,6 +229,13 @@ def _commercial_parser(commands: Any) -> None:
     )
     teto.add_argument("--slug", required=True)
     teto.add_argument("--teto", required=True)
+    ficha = commands.add_parser(
+        "definir-ficha-web",
+        help="D137: modo da Ficha Web (off, galeria, galeria_chat); roda com DATABASE_OPS_URL "
+        "(a aplicação não tem GRANT na coluna)",
+    )
+    ficha.add_argument("--slug", required=True)
+    ficha.add_argument("--modo", required=True, choices=[m.value for m in ModoFicha])
 
 
 def _provision_parser(commands: Any) -> None:
@@ -369,6 +378,31 @@ async def definir_teto_custo(service: AuthService, ops_url: str, slug: str, raw:
     if teto is None:
         return f"Teto de custo de {slug}: removido (sem limite)."
     return f"Teto de custo de {slug}: R$ {teto} por mês."
+
+
+async def definir_ficha_web(service: AuthService, ops_url: str, slug: str, raw: str) -> str:
+    """D137: o modo da Ficha Web só muda aqui, com o papel de operações, e vai à trilha."""
+    try:
+        modo = ModoFicha(raw.strip().lower())
+    except ValueError as exc:
+        raise CliError(f"modo inválido: {raw!r} (use off, galeria ou galeria_chat)") from exc
+    tenant_id = await existing_tenant(service.db, slug.strip().lower())
+    if tenant_id is None:
+        raise CliError(f"imobiliária {slug!r} não encontrada")
+    engine = create_async_engine(async_url(ops_url), poolclass=NullPool)
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(
+                update(Tenant).where(Tenant.id == tenant_id).values(ficha_web=modo.value)
+            )
+    finally:
+        await engine.dispose()
+    async with tenant_session(service.db, tenant_id) as session:
+        await append_audit(
+            session, tenant_id=tenant_id, event_type="settings_changed",
+            payload={"ficha_web": modo.value, "via": "cli"},
+        )  # fmt: skip
+    return f"Ficha Web de {slug}: {modo.value}."
 
 
 async def ativar_plano(
@@ -573,6 +607,8 @@ async def _ops(service: AuthService, args: argparse.Namespace) -> str:
         return await set_commercial_mode(service, ops_url, args.slug, args.mode, args.responsavel)
     if args.command == "definir-teto-custo":
         return await definir_teto_custo(service, ops_url, args.slug, args.teto)
+    if args.command == "definir-ficha-web":
+        return await definir_ficha_web(service, ops_url, args.slug, args.modo)
     return await ativar_plano(
         service, ops_url, args.slug, args.plano, args.checkout,
         livro=settings.decision_ledger_enabled,
@@ -580,7 +616,12 @@ async def _ops(service: AuthService, args: argparse.Namespace) -> str:
 
 
 async def _admin(service: AuthService, args: argparse.Namespace) -> str:
-    if args.command in {"set-commercial-mode", "ativar-plano", "definir-teto-custo"}:
+    if args.command in {
+        "set-commercial-mode",
+        "ativar-plano",
+        "definir-teto-custo",
+        "definir-ficha-web",
+    }:
         return await _ops(service, args)
     if args.command == "convert-demo-listings":
         return await convert_listings(service, args.slug, args.mode, dry_run=args.dry_run)

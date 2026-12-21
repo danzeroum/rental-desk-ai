@@ -22,6 +22,7 @@ from app.models.conversation import (
     SearchResult,
 )
 from app.models.demo import DemoLink, DemoVisitor
+from app.models.ficha import PropertyPhoto
 from app.models.kit_fisico import KitAdesivo, KitFisicoOrder
 from app.models.proposal import Proposal
 from app.models.sharing import ShareCounter
@@ -78,6 +79,7 @@ __all__ = [
     "PartnerCuratedLink",
     "PrivacyNotice",
     "Property",
+    "PropertyPhoto",
     "Proposal",
     "QrTelemetryEvent",
     "Rate",

@@ -6,6 +6,14 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Ficha Web com fotos (D137, PR-C1):
+  - até 8 fotos por imóvel no painel (sem EXIF/GPS, WebP + JPEG até ~200 KB, cache
+    `immutable`);
+  - galeria e prévia de link próprias no link curto `/i/{slug}/{ref}`;
+  - selo de agenda por anúncio ("Sob consulta — confirmar com a equipe" com a agenda vencida);
+  - limite próprio para robôs de prévia;
+  - liga por imobiliária só pela CLI `definir-ficha-web`;
+  - migração 0035.
 - Frescor do parceiro e atribuição do turismo (D136): feed iCal e comandos `OK HOJE` /
   `AGENDA OK <n>` no WhatsApp (sem LLM), webhook HMAC `POST /api/webhooks/atribuicao-turismo`
   idempotente com pausa automática por SLA, modos de passagem `whatsapp_externo` e
