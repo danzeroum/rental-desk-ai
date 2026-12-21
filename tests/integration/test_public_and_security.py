@@ -24,6 +24,9 @@ PUBLIC_PREFIXES = (
 WEBCHAT_API = "/api/webchat/"
 """API pública do chat do site (D082): sem login nem CSRF de painel por desenho; protegida por
 origem autorizada por canal, sessão no cabeçalho e limites por IP (conferido abaixo)."""
+BEACON = "/ev/"
+"""Beacon do QR do quarto (D135): `POST /a/{slug}/{token}/ev/{evento}` anônimo, sem cookie nem
+sessão, corpo nunca lido e evento em lista fechada; não há o que forjar com CSRF."""
 APP_API = "/api/v1/app/"
 """API do app móvel (D098): Bearer (JWT), sem cookie, logo sem CSRF; conferida abaixo."""
 APP_PUBLIC = {
@@ -98,6 +101,8 @@ def test_every_private_route_requires_login(panel: PanelClient) -> None:
 def test_every_post_requires_csrf(panel: PanelClient) -> None:
     for method, path in _routes(panel):
         if method != "POST" or path.startswith(("/webhooks/", WEBCHAT_API, APP_API)):
+            continue
+        if path.startswith("/a/") and BEACON in path:
             continue
         response = panel.http.post(path, data={"x": "1"}, follow_redirects=False)
         assert response.status_code in {303, 403}, (path, response.status_code)

@@ -2,7 +2,7 @@
 
 - Todo `.bpmn` e `.dmn` é XML BPMN 2.0 / DMN 1.3 bem-formado, sem referência quebrada, e a cópia
   servida pela página `/fluxo` (`app/web/static/fluxo/`) é idêntica ao original.
-- Todo processo da cadeia de valor (L0) tem a sua ficha L1, e toda regra DMN-01..DMN-06, a sua
+- Todo processo da cadeia de valor (L0) tem a sua ficha L1, e toda regra DMN-01..DMN-08, a sua
   tabela L2.
 - Trava doc ↔ código: todo caminho citado na seção "Rastreabilidade" de uma ficha L1/L2 (fora das
   linhas marcadas como alvo futuro) existe no repositório. Renomeou ou apagou um arquivo citado?
@@ -32,7 +32,7 @@ DMN_NS = "https://www.omg.org/spec/DMN/20191111/MODEL/"
 HIT_POLICIES = frozenset(
     {"UNIQUE", "FIRST", "PRIORITY", "ANY", "COLLECT", "RULE ORDER", "OUTPUT ORDER"}
 )
-DMN_CODES = tuple(f"DMN-0{n}" for n in range(1, 7))
+DMN_CODES = tuple(f"DMN-0{n}" for n in range(1, 9))
 STATUSES = frozenset({"em_producao", "planejado_ciclo_2", "backlog", "congelado", "operacao_ceo"})
 FUTURE_MARKERS = ("[Alvo Ciclo 2]", "[Backlog]", "[Alvo futuro]", "[Congelado]")
 

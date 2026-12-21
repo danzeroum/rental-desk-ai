@@ -5,7 +5,7 @@ de caminhos que existem no repositório (`Fontes.arquivos`); não abre arquivo, 
 relógio. Quem lê o disco é `scripts/gerar_atlas_bpm.py`, que grava o resultado em
 `app/web/content/atlas_bpm.json` (conferido em teste contra as fontes: nada fica fora de sincronia).
 
-Fontes: L0 (tabela mestre), fichas L1 (`P-xx`), tabelas L2 (`DMN-01..06`), o motor comercial
+Fontes: L0 (tabela mestre), fichas L1 (`P-xx`), tabelas L2 (`DMN-01..08`), o motor comercial
 (`DMN-C01..C08` em `regras_dmn.py`, descrições na ficha P-10B), o catálogo técnico (`AC-xx` e
 `DMN-xx.x` gerados), os `.bpmn` servidos em `/fluxo` (raias e eventos), `DECISIONS.md`, o compose
 de produção, as migrações e o catálogo comercial. O que a fonte não diz vira **lacuna**, nunca

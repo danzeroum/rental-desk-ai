@@ -6,6 +6,11 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Modo `unidade_quarto` do QR (D135): página do quarto em `/a/{slug}/{token}` (Wi-Fi, check-out,
+  regras, recepção e até 3 parceiros curados), **Painel → QR do quarto** (página "Unidades e parceiros"), DMN-07 (frescor
+  24 h) e DMN-08 (segurança fail-closed), telemetria anônima Utilidade vs Descoberta, migração
+  0033 e custo do LLM em reais (`cost_events`) com teto mensal pelo CLI `definir-teto-custo`,
+  sinalizado à parte de "IA fora" na saúde do operador e no Pulso do Atlas.
 - Atlas BPM do operador (D134): `/operador/bpm`, só para o dono da plataforma, com o inventário
   de processos, regras DMN, blocos AC e infraestrutura gerado das fontes (`make atlas`), Pulso
   agregado sem dado pessoal e exportação em HTML autocontido, JSON e Markdown.

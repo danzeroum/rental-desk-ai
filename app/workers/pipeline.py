@@ -242,7 +242,8 @@ def decision_record(
             rule_applied=payload["decision"]["effective"], validator=result.validator,
             handoff_reason=result.handoff.reason if result.handoff else None,
             llm_calls=result.llm_calls, prompt_version=PROMPT_VERSION, property_codes=codes,
-            llm_unavailable=result.llm_unavailable, snapshot_id=loaded.snapshot_id,
+            llm_unavailable=result.llm_unavailable, llm_cost_cap=result.llm_cost_cap,
+            snapshot_id=loaded.snapshot_id,
             business_event=proposal.EVENT if result.offer else None,
             business_hours=loaded.context.in_business_hours,
         )  # fmt: skip
@@ -448,6 +449,7 @@ class ResponsePipeline:
             "validator": result.validator,
             "handoff": result.handoff.reason if result.handoff else None,
             "llm_unavailable": result.llm_unavailable,
+            "llm_cost_cap": result.llm_cost_cap,
             "active_listing_code": result.state.active_listing_code,  # imóvel em foco (D056)
             "llm_calls": result.llm_calls,
             # Fallback de recusa acionado: qual modelo recusou e qual respondeu (pedido do time).

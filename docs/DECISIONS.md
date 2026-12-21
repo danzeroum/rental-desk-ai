@@ -4239,3 +4239,69 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Testes:** `tests/unit/test_atlas_bpm.py` (sincronia, integridade, CSP, offline, Zero-PII,
   parsers) e `tests/integration/test_atlas_bpm.py` (RBAC anônimo/gestor/operador em todas as
   rotas, menu, CSP, Pulso agregado sem PII). `tests/unit/test_processos_bpm.py` segue intacto.
+
+## D135 · Modo `unidade_quarto`, DMN-07/08, telemetria Utilidade vs Descoberta e custo do LLM em BRL
+
+- **Contexto:** hospedagens querem o QR **dentro** do quarto (Wi-Fi, check-out, regras,
+  recepção) e uma vitrine curta de parceiros locais, sem perder a fachada da D129/D131. O dono
+  da plataforma precisa saber quanto o LLM custa por imobiliária e poder limitar o gasto mensal
+  sem derrubar o atendimento.
+- **Escolha:**
+  - **Mesmo motor de QR, dois modos:** `GET /a/{slug}/{código}` despacha pelo formato. Código
+    `PREFIXO-NNN` segue a fachada intocada; token de 22 caracteres (`token_urlsafe(16)`, tabela
+    `unidades`, não enumerável) renderiza a página do quarto direto, sem redirect para
+    `/i/{ref}`. Wi-Fi, check-out e regras mudam no painel **sem trocar o token** (o QR impresso
+    continua valendo). Senha de Wi-Fi cifrada (keyring AES-GCM); senha/PIN de fechadura, porta,
+    portão, cadeado ou cofre e CEP são recusados antes de gravar (fail-closed).
+  - **CSP própria só no `unidade_quarto`:** `script-src 'self'` e `connect-src 'self'` para um
+    único JS estático (copiar Wi-Fi e `sendBeacon` sem corpo); nada inline, nenhum `style=`,
+    `on*=`, CDN ou fonte remota. A fachada e a Tela-Ponte mantêm `default-src 'none'` sem script.
+  - **Curadoria com 3 travas:** `active`, frescor de 24 h (DMN-07) e pausa automática por SLA de
+    passagens perdidas; até 3 cartões, ordem determinística, filtro `?perfil=` por tag fechada.
+    A coluna `freshness_ok` (recalculada pelo scheduler a cada 10 min) só rebaixa o selo: a página
+    recalcula a janela na hora. Faixas de preço do parceiro em centavos `int`.
+  - **DMN-07 e DMN-08 puras** (`app/domain/dmn07_frescor.py`, `dmn08_seguranca.py`), com
+    Pydantic `extra="forbid"` e contrato JSON Schema Draft 2020-12. Sem `.dmn` desenhado (o
+    gerador `docs/processos/fonte/` não foi tocado): lacuna honesta, tabelas L2 em
+    `docs/processos/L2/`. DMN-08 bloqueia injeção nos textos do painel (fail-closed: erro na
+    avaliação vira bloqueio).
+  - **Telemetria Utilidade vs Descoberta** (`qr_telemetry_events`): 8 eventos fechados; a página
+    só pode mandar `wifi_copied`, `rules_viewed` e `tour_card_clicked` (beacon em lista fechada,
+    corpo nunca lido, mesmo limite por IP, fail-open). Só gente conta (classificador da D129),
+    `DNT`/`Sec-GPC` ficam fora, dedup de 30 min por HMAC efêmero com **sal diário no Redis**
+    (revisão da D129 para este modo: nenhum IP, UA ou hash vai ao banco). `partner_claimed` e
+    `booking_confirmed` ficam para o webhook assinado do PR-B.
+  - **Origem assinada sem PII:** o WhatsApp do parceiro recebe `placement.vínculo.assinatura`
+    (HMAC com chave derivada do `SECRET_KEY` e rótulo próprio): **nenhum segredo novo** no
+    ambiente nem no `.env.example`.
+  - **`cost_events` é a fonte única de custo** (evolui a D124, que segue fonte de turnos e
+    tokens): uma linha por turno que chamou o LLM, ligada ao livro pelo `correlation_id`
+    (`trace_id` e `idempotency_key`, `ON CONFLICT DO NOTHING`). **Exceção à regra de dinheiro em
+    centavos:** `cost_brl NUMERIC(12,6)` (`Decimal`), porque custo de infraestrutura por token
+    tem frações de centavo; preço ao cliente continua `int` em centavos.
+  - **Sem preço por enquanto (D3):** `LLM_PRECO_BRL_POR_MTOK_ENTRADA/SAIDA` vazios por padrão →
+    `cost_brl` nulo, teto nunca dispara e o Pulso mostra a lacuna. Os valores explícitos só
+    existem nos testes.
+  - **Teto mensal com degradação graciosa:** `tenant.cost_cap_monthly_brl NUMERIC(12,2)` só pelo
+    CLI `definir-teto-custo` (papel de operações; a aplicação não tem GRANT na coluna). Atingido,
+    o invólucro `OrcamentoLLM` levanta `LLMCostCapError` (subclasse de `LLMUnavailableError`):
+    frase fixa + passagem humana, como na contingência, mas com marca própria `llm_cost_cap` na
+    trilha, no livro (`elevated_details`), no log `llm_pausado_por_teto`, na saúde do operador e
+    no Pulso, separada de "IA fora". Erro ao ler o gasto nunca pausa (fail-open).
+  - **Append-only × expurgo (D048):** `qr_telemetry_events` e `cost_events` sem UPDATE/DELETE/
+    TRUNCATE para `rentaldesk_app`; o expurgo aos `RETENTION_DAYS` (180) roda no scheduler com
+    `rentaldesk_ops`, em lotes (padrão do livro de decisões, D123). Coberto por teste com os dois
+    papéis.
+  - **Sem marca na peça física (D096/D133):** a folha do QR e a página do quarto usam só a paleta
+    Farol e o nome da hospedagem.
+- **Alternativas descartadas:** `cost_brl` em centavos `int` (arredondaria a zero quase todo
+  turno); somar custo a partir do `decision_ledger` (mistura fonte de turnos com fonte de custo e
+  não guarda a tabela de preço vigente); contar visitas com hash de IP no banco (dado pessoal
+  pseudonimizado sem necessidade); redirect da unidade para `/i/{ref}` (quarto sem imóvel no
+  catálogo ficaria sem página); segredo HMAC novo no ambiente (mais um item de gestão sem ganho).
+- **Testes:** `tests/unit/test_unidade_quarto_dominio.py` (limites 24 h/24 h e 1 min/nulo/
+  futuro, DMN-08, invariantes do JSON Schema sempre e validação completa com `jsonschema` quando
+  instalado, travas, telemetria, custos, token e veto de acesso físico) e
+  `tests/integration/test_unidade_quarto.py` (página, 404 igual, RLS, dedup, robôs, DNT/GPC,
+  beacon, Redis fora, redirects, painel e RBAC, append-only e expurgo, frescor, migração 0033
+  descendo e subindo, teto de custo ponta a ponta).

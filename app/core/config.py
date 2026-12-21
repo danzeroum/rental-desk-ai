@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import ipaddress
+from decimal import Decimal
 from enum import StrEnum
 from functools import lru_cache
 from typing import Self
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, model_validator
+from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 TIMEZONE = ZoneInfo("America/Sao_Paulo")
@@ -172,6 +173,17 @@ class Settings(ImporterSettings):
     """openai_compatible: `none` desliga o raciocínio (S5); vazio não envia o parâmetro."""
     llm_ollama_base_url: str = "http://ollama:11434"
     llm_ollama_timeout_seconds: float = 120.0
+    llm_preco_brl_por_mtok_entrada: Decimal | None = Field(default=None, ge=0, le=100_000)
+    llm_preco_brl_por_mtok_saida: Decimal | None = Field(default=None, ge=0, le=100_000)
+    """D135: preço em BRL por milhão de tokens. Sem os dois, `cost_brl` fica nulo (lacuna no
+    Pulso) e o teto mensal não dispara: o custo nunca é inventado."""
+
+    @field_validator(
+        "llm_preco_brl_por_mtok_entrada", "llm_preco_brl_por_mtok_saida", mode="before"
+    )
+    @classmethod
+    def _preco_vazio(cls, valor: object) -> object:
+        return None if isinstance(valor, str) and not valor.strip() else valor
 
     # App móvel da equipe (D098): JWT de 15 min e refresh rotativo de 30 dias.
     app_jwt_secret: SecretStr | None = None

@@ -13,6 +13,7 @@ from typing import Any, Final
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
+from app.domain import custos
 from app.web import atlas
 from app.web.routes_operator import Operator
 from app.workers.atlas_pulso import coletar
@@ -32,6 +33,10 @@ async def pulso(request: Request, operator: Operator) -> dict[str, Any]:
     return await coletar(
         sessions=state.sessions, engine=state.db_engine, redis=state.redis,
         git_sha=state.settings.app_git_sha, probe_seconds=state.settings.health_timeout_seconds,
+        preco_configurado=custos.preco(
+            state.settings.llm_preco_brl_por_mtok_entrada,
+            state.settings.llm_preco_brl_por_mtok_saida,
+        ) is not None,
         now=_now(request), user_id=operator.user_uuid,
     )  # fmt: skip
 

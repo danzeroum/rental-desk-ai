@@ -1,0 +1,19 @@
+<form method="post" action="{{ acao }}" class="formulario">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Nome<input name="nome" maxlength="80" required value="{{ p.nome if p else '' }}"></label>
+  <label>Descrição curta<input name="descricao" maxlength="200" value="{{ p.descricao if p else '' }}"></label>
+  <label>Faixa oficial mínima (R$)<input name="faixa_min" inputmode="decimal" required value="{{ '%.2f' | format(p.faixa_min_cents / 100) if p else '' }}"></label>
+  <label>Faixa oficial máxima (R$)<input name="faixa_max" inputmode="decimal" required value="{{ '%.2f' | format(p.faixa_max_cents / 100) if p else '' }}"></label>
+  <label>Condição (ex.: por pessoa, saída às 8h)<input name="condicao" maxlength="120" value="{{ p.condicao if p else '' }}"></label>
+  <label>WhatsApp comercial do parceiro<input name="whatsapp" maxlength="20" inputmode="tel" required value="{{ p.whatsapp if p else '' }}"></label>
+  <fieldset><legend>Perfis</legend>
+    {% for valor, rotulo in tags.items() %}<label class="checkbox"><input type="checkbox" name="tag_{{ valor.value }}" value="1"{% if p and valor.value in p.tags %} checked{% endif %}> {{ rotulo }}</label>{% endfor %}
+  </fieldset>
+  <label>Ordem (0 = primeiro)<input name="ordem" inputmode="numeric" maxlength="2" value="{{ p.ordem if p else 0 }}"></label>
+  <label>Pausar depois de quantos atendimentos não assumidos seguidos<input name="sla" inputmode="numeric" maxlength="2" value="{{ p.sla_miss_threshold if p else 3 }}"></label>
+  {% if p %}
+  <label class="checkbox"><input type="checkbox" name="active" value="1"{% if p.active %} checked{% endif %}> Ativo</label>
+  {% if p.sla_auto_paused %}<label class="checkbox"><input type="checkbox" name="retomar" value="1"> Retomar depois da pausa automática (zera a sequência)</label>{% endif %}
+  {% endif %}
+  <button type="submit" class="botao">Salvar parceiro</button>
+</form>

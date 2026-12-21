@@ -62,7 +62,7 @@ NIVEIS: Final = [
              "fontes": ["app/web/routes_share.py", "app/web/routes_adesivo.py",
                         "app/api/webhook.py"]},
             {"titulo": "Execução e gateways",
-             "resumo": "DMN-01..06 e DMN-C01..C08 decidem; Takeover pausa o bot (muted_until, "
+             "resumo": "DMN-01..08 e DMN-C01..C08 decidem; Takeover pausa o bot (muted_until, "
                        "24 h no comercial); cobrança só por link oficial com webhook assinado.",
              "refs": ["DMN-02", "DMN-04", "DMN-C06", "DMN-C08", "P-10B"],
              "fontes": ["app/domain/comercial/regras_dmn.py", "app/api/cobranca_webhook.py",
@@ -133,7 +133,7 @@ EVOLUCAO: Final = [
                "(1e97f83).", "fonte": "docs/DECISIONS.md"},
     {"marco": "D128", "ref": "D128", "estado": "operando",
      "titulo": "Camada de negócio P-xx (L0/L1/L2) com trava doc ↔ código no CI",
-     "resumo": "Fichas L1 e regras DMN-01..06 conferidas por tests/unit/test_processos_bpm.py.",
+     "resumo": "Fichas L1 e regras DMN-01..08 conferidas por tests/unit/test_processos_bpm.py.",
      "fonte": "docs/DECISIONS.md"},
     {"marco": "D129", "ref": "D129", "estado": "operando",
      "titulo": "Ciclo 2: Tela-Ponte, kit de divulgação e captura de lance",
@@ -150,6 +150,11 @@ EVOLUCAO: Final = [
     {"marco": "D133", "ref": "D133", "estado": "operando",
      "titulo": "Símbolo A-Z e vitrine na paleta Farol",
      "resumo": "QR → balão → confere → pessoa: a leitura em Z que este Atlas usa no hero.",
+     "fonte": "docs/DECISIONS.md"},
+    {"marco": "D135", "ref": "D135", "estado": "implantacao",
+     "titulo": "QR do quarto (unidade_quarto), DMN-07/08 e custo do LLM em BRL",
+     "resumo": "Migração 0033; telemetria Utilidade vs Descoberta e teto mensal de custo. Feed "
+               "de frescor e webhook cross-container ficam para o PR-B.",
      "fonte": "docs/DECISIONS.md"},
 ]  # fmt: skip
 

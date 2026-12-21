@@ -44,9 +44,33 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Fechamento do Ciclo 3 · gitleaks pós-squash, contração "pelo" e narrativa de balcão (D132) | ✅ concluído (sem migração) | PR próprio | entra na próxima versão |
 | Símbolo A-Z e vitrine na paleta Farol (D133) | ✅ concluído (sem migração; publicar a vitrine com os ativos `-v3`) | PR próprio | entra na próxima versão |
 | Atlas BPM do operador em `/operador/bpm` (D134) | ✅ concluído (sem migração; 17 lacunas reais listadas no próprio Atlas) | PR próprio | entra na próxima versão |
+| Modo `unidade_quarto`, DMN-07/08, telemetria e custo do LLM em BRL (D135) · PR-A | ✅ concluído (migração 0033; preço do LLM a definir) | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Modo `unidade_quarto`, DMN-07/08, telemetria e custo do LLM (D135, PR-A) — 21/12/2026
+
+- **QR do quarto:** `GET /a/{slug}/{token}` (token de 22 caracteres na tabela `unidades`) com
+  Wi-Fi (copiar), check-out, regras, recepção e até 3 parceiros curados; `noindex`, sem cookie,
+  CSP própria com um único JS estático. A fachada `PREFIXO-NNN` segue igual.
+- **Painel → QR do quarto (página "Unidades e parceiros"):** gestor cria unidades, edita Wi-Fi/regras sem trocar o
+  token, imprime o QR (sem marca, paleta Farol) e cadastra parceiros com faixa em centavos, tags
+  e SLA; equipe só lê. Senha de fechadura/porta/cofre e injeção são recusadas.
+- **DMN-07 (frescor 24 h) e DMN-08 (segurança fail-closed):** puras, com JSON Schema 2020-12,
+  tabelas L2 e citadas na ficha P-05.
+- **Telemetria:** Utilidade vs Descoberta, beacon em lista fechada, só gente, DNT/GPC fora, dedup
+  de 30 min com sal diário no Redis, nada de IP no banco.
+- **Custo do LLM:** `cost_events` (`NUMERIC(12,6)`), teto mensal por CLI `definir-teto-custo`,
+  pausa só do LLM com marca `llm_cost_cap` separada de "IA fora" na trilha, no livro, na saúde
+  e no Pulso. Expurgo de 180 dias com o papel de operações; frescor recalculado no scheduler.
+- **Testes:** 51 de unidade e 10 de integração novos; validação completa do JSON Schema conferida
+  localmente com `jsonschema` (o CI só tem os invariantes em Python puro).
+- **Fica para o PR-B (depois do merge e de autorização):** feed iCal/WhatsApp que atualiza o
+  frescor, webhook HMAC cross-container (`partner_claimed`, `booking_confirmed`) e o resumo
+  semanal de 4 linhas.
+- **Depende de humano:** tabela de preço do LLM em reais (até lá o custo fica em branco e o teto
+  não pausa) e o valor do teto de cada imobiliária.
 
 ## Atlas BPM do operador (D134) — 20/12/2026
 

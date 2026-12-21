@@ -75,7 +75,7 @@ def test_toda_regra_existe_na_fonte(dados: dict[str, Any]) -> None:
             assert f"[{r['id']}]" in catalogo, r["id"]
         for f in r["codigo"]:
             assert (ROOT / f).exists(), (r["id"], f)
-    assert por_tipo["negocio"] == {f"DMN-0{n}" for n in range(1, 7)}
+    assert por_tipo["negocio"] == {f"DMN-0{n}" for n in range(1, 9)}
     assert por_tipo["comercial"] == {f"DMN-C0{n}" for n in range(1, 9)}
     ids = {r["id"] for r in dados["regras"]}
     for p in dados["processos"]:

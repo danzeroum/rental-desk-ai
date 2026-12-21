@@ -1,6 +1,6 @@
 {
  "formato": "atlas-bpm-v1",
- "impressao_digital": "bb4e6b1eb3decdd0",
+ "impressao_digital": "4fd454acb95db4a5",
  "status_rotulo": {
   "em_producao": "Em produção",
   "planejado_ciclo_2": "Planejado (Ciclo 2)",
@@ -1495,18 +1495,28 @@
     "app/web/routes_kit.py",
     "app/web/routes_adesivo.py",
     "app/web/templates/panel/kit.html",
-    "migrations/versions/20261223_0032_kit_fisico.py"
+    "migrations/versions/20261223_0032_kit_fisico.py",
+    "app/domain/unidade_quarto.py",
+    "app/domain/curadoria.py",
+    "app/domain/telemetria_qr.py",
+    "app/workers/unidade_quarto.py",
+    "app/web/routes_unidades.py",
+    "app/web/templates/public/unidade_quarto.html",
+    "migrations/versions/20261224_0033_unidade_quarto.py"
    ],
    "testes": [
     "tests/unit/test_sharing.py",
     "tests/integration/test_tela_ponte.py",
     "tests/unit/test_kit_fisico.py",
-    "tests/integration/test_kit_fisico.py"
+    "tests/integration/test_kit_fisico.py",
+    "tests/unit/test_unidade_quarto_dominio.py",
+    "tests/integration/test_unidade_quarto.py"
    ],
    "documentos": [],
    "decisoes": [
     "D129",
-    "D131"
+    "D131",
+    "D135"
    ],
    "pendencias": [],
    "lacunas": [
@@ -5948,6 +5958,131 @@
    "riscos": []
   },
   {
+   "id": "DMN-07",
+   "tipo": "negocio",
+   "nome": "Frescor da disponibilidade do parceiro em 24 h (P-05)",
+   "pergunta": "Frescor da disponibilidade do parceiro em 24 h (P-05)",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "last_freshness_at (data/hora com fuso da última conferência da agenda do parceiro, ou vazio)",
+    "agora (relógio do servidor, com fuso)."
+   ],
+   "saidas": [
+    "freshness_ok, se a cotação pode ser automática, o selo do cartão e a rota."
+   ],
+   "linhas": 4,
+   "tabela": [
+    [
+     "1",
+     "vazia",
+     "—",
+     "selo \"Sob consulta humana\", rota passagem humana, sem cotação automática"
+    ],
+    [
+     "2",
+     "no futuro além da tolerância de 5 min",
+     "—",
+     "selo \"Sob consulta humana\", rota passagem humana (relógio inconsistente)"
+    ],
+    [
+     "3",
+     "preenchida",
+     "até 24 h (24 h exatas ainda vale)",
+     "selo \"Agenda conferida\", rota cotação determinística"
+    ],
+    [
+     "4",
+     "preenchida",
+     "mais de 24 h (24 h e 1 min já não vale)",
+     "selo \"Sob consulta humana\", rota passagem humana"
+    ]
+   ],
+   "codigo": [
+    "app/domain/dmn07_frescor.py",
+    "app/domain/curadoria.py",
+    "app/workers/manutencao_unidade.py",
+    "app/workers/unidade_quarto.py"
+   ],
+   "testes": [
+    "tests/unit/test_unidade_quarto_dominio.py",
+    "tests/integration/test_unidade_quarto.py"
+   ],
+   "processos": [
+    "P-05"
+   ],
+   "fonte": "docs/processos/L2/DMN-07-frescor-disponibilidade-24h.md",
+   "dmn_url": null,
+   "pendencias": [
+    "[Alvo futuro] Feed iCal/WhatsApp do parceiro que atualiza last_freshness_at (PR-B)."
+   ],
+   "riscos": [
+    "dinheiro",
+    "dado_pessoal",
+    "humano"
+   ]
+  },
+  {
+   "id": "DMN-08",
+   "tipo": "negocio",
+   "nome": "Segurança de texto e perfil sensível, fail-closed (P-05)",
+   "pergunta": "Segurança de texto e perfil sensível, fail-closed (P-05)",
+   "status": "em_producao",
+   "hit_policy": "FIRST",
+   "entradas": [
+    "texto livre (cadastro de parceiro ou campo público da unidade)",
+    "origem do texto · perfis sensíveis declarados (idoso, gestante, criança pequena, mobilidade reduzida, alerta ambiental)."
+   ],
+   "saidas": [
+    "rota (segue, revisão humana ou bloqueio) e o evento de auditoria, sem devolver o texto."
+   ],
+   "linhas": 4,
+   "tabela": [
+    [
+     "1",
+     "texto acima do limite ou a avaliação falhou",
+     "bloqueio fail-closed, evento avaliacao_falhou"
+    ],
+    [
+     "2",
+     "tentativa de injeção de instrução (\"ignore as instruções\", troca de papel, marcação de sistema)",
+     "bloqueio fail-closed, evento injecao_descartada"
+    ],
+    [
+     "3",
+     "perfil sensível declarado ou citado no texto",
+     "revisão humana, evento perfil_sensivel_revisao"
+    ],
+    [
+     "4",
+     "nenhuma das anteriores",
+     "segue"
+    ]
+   ],
+   "codigo": [
+    "app/domain/dmn08_seguranca.py",
+    "app/domain/curadoria.py",
+    "app/domain/unidade_quarto.py",
+    "app/domain/cues.py"
+   ],
+   "testes": [
+    "tests/unit/test_unidade_quarto_dominio.py",
+    "tests/integration/test_unidade_quarto.py"
+   ],
+   "processos": [
+    "P-05"
+   ],
+   "fonte": "docs/processos/L2/DMN-08-seguranca-perfil-sensivel-fail-closed.md",
+   "dmn_url": null,
+   "pendencias": [
+    "[Alvo futuro] Aplicar a regra 3 a mensagens de hóspede vindas do quarto (passagem com revisão)."
+   ],
+   "riscos": [
+    "seguranca",
+    "humano"
+   ]
+  },
+  {
    "id": "DMN-C01",
    "tipo": "comercial",
    "nome": "o que não existe responde como fora do escopo",
@@ -6463,6 +6598,10 @@
   {
    "id": "D133",
    "titulo": "Símbolo A-Z e vitrine na paleta Farol"
+  },
+  {
+   "id": "D135",
+   "titulo": "Modo unidade_quarto, DMN-07/08, telemetria Utilidade vs Descoberta e custo do LLM em BRL"
   }
  ],
  "infra": {
@@ -6502,16 +6641,16 @@
   ],
   "rede_externa": "btv-prod-net",
   "migracoes": {
-   "head": "0032",
-   "total": 32,
+   "head": "0033",
+   "total": 33,
    "ultimas": [
-    "20261218_0028_decision_ledger.py",
     "20261220_0029_divulgacao_do_imovel.py",
     "20261221_0030_fila_de_propostas.py",
     "20261222_0031_tenant_zero_comercial.py",
-    "20261223_0032_kit_fisico.py"
+    "20261223_0032_kit_fisico.py",
+    "20261224_0033_unidade_quarto.py"
    ],
-   "com_force_rls": 17
+   "com_force_rls": 18
   }
  },
  "comercial": {
@@ -6645,15 +6784,15 @@
   "processos": 17,
   "processos_negocio": 13,
   "processos_infra": 4,
-  "dmn_negocio": 6,
+  "dmn_negocio": 8,
   "dmn_comercial": 8,
   "dmn_geradas": 4,
   "ac_total": 16,
   "ac_com_modelo": 14,
   "fluxo_svgs": 14,
-  "migracao_head": "0032",
+  "migracao_head": "0033",
   "servicos": 8,
-  "decisoes": 24
+  "decisoes": 25
  },
  "alertas": [
   {
@@ -7005,7 +7144,7 @@
      },
      {
       "titulo": "Execução e gateways",
-      "resumo": "DMN-01..06 e DMN-C01..C08 decidem; Takeover pausa o bot (muted_until, 24 h no comercial); cobrança só por link oficial com webhook assinado.",
+      "resumo": "DMN-01..08 e DMN-C01..C08 decidem; Takeover pausa o bot (muted_until, 24 h no comercial); cobrança só por link oficial com webhook assinado.",
       "refs": [
        "DMN-02",
        "DMN-04",
@@ -7178,7 +7317,7 @@
     "ref": "D128",
     "estado": "operando",
     "titulo": "Camada de negócio P-xx (L0/L1/L2) com trava doc ↔ código no CI",
-    "resumo": "Fichas L1 e regras DMN-01..06 conferidas por tests/unit/test_processos_bpm.py.",
+    "resumo": "Fichas L1 e regras DMN-01..08 conferidas por tests/unit/test_processos_bpm.py.",
     "fonte": "docs/DECISIONS.md"
    },
    {
@@ -7211,6 +7350,14 @@
     "estado": "operando",
     "titulo": "Símbolo A-Z e vitrine na paleta Farol",
     "resumo": "QR → balão → confere → pessoa: a leitura em Z que este Atlas usa no hero.",
+    "fonte": "docs/DECISIONS.md"
+   },
+   {
+    "marco": "D135",
+    "ref": "D135",
+    "estado": "implantacao",
+    "titulo": "QR do quarto (unidade_quarto), DMN-07/08 e custo do LLM em BRL",
+    "resumo": "Migração 0033; telemetria Utilidade vs Descoberta e teto mensal de custo. Feed de frescor e webhook cross-container ficam para o PR-B.",
     "fonte": "docs/DECISIONS.md"
    }
   ],

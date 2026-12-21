@@ -28,6 +28,7 @@ from app.workers.app_push import configure_app_events
 from app.workers.calendar_sync import CalendarSync
 from app.workers.checkout import CheckoutService
 from app.workers.comercial import ComercialService, carregar_catalogo
+from app.workers.custos import CustosService
 from app.workers.decision_ledger import DecisionLedgerWriter
 from app.workers.engine import ConversationEngine
 from app.workers.handoffs import HandoffService
@@ -115,6 +116,7 @@ async def run_worker(
         ),
         ledger=ledger,
         comercial=comercial,
+        custos=CustosService.from_settings(sessions, settings),
     )  # fmt: skip
 
     async def send_notice(job: Job) -> None:

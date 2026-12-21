@@ -49,6 +49,7 @@
     {{ item("propostas", "/painel/propostas", "Propostas e lances") }}
     {{ item("divulgar", "/painel/imoveis", "Divulgar imóveis") }}
     {% if nav and nav.kit %}{{ item("kit", "/painel/kit", "Meu Kit Físico") }}{% endif %}
+    {% if gestor and not (nav and nav.comercial) %}{{ item("unidades", "/painel/unidades", "QR do quarto") }}{% endif %}
     {% if nav and nav.expedicao %}{{ item("expedicao", "/painel/expedicao", "Expedição Correios", nav.expedicoes_abertas) }}{% endif %}
     {% if gestor %}
       {{ item("simulador", "/painel/simulador", "Simulador") }}

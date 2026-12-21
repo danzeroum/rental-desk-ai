@@ -42,6 +42,7 @@ from app.web import (
     routes_sync,
     routes_tenant_admin,
     routes_trace,
+    routes_unidades,
 )
 from app.web.common import SECURITY_HEADERS, WEB_DIR, LoginRequired, redirect, render
 
@@ -127,6 +128,7 @@ def install_panel(app: FastAPI) -> None:
         routes_comercial,
         routes_expedicao,
         routes_kit,
+        routes_unidades,
         routes_adesivo,
         routes_onboarding,
         routes_public,

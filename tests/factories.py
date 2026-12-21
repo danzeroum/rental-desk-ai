@@ -26,6 +26,7 @@ from app.models import (
     Contact,
     Conversation,
     ConversationMedia,
+    CostEvent,
     DataSnapshot,
     DecisionLedger,
     DemoLink,
@@ -36,9 +37,11 @@ from app.models import (
     KitExpedicao,
     KitFisicoOrder,
     Message,
+    PartnerCuratedLink,
     PrivacyNotice,
     Property,
     Proposal,
+    QrTelemetryEvent,
     Rate,
     Resource,
     SearchResult,
@@ -48,6 +51,7 @@ from app.models import (
     TenantChannel,
     TenantMember,
     TenantRoute,
+    Unidade,
     WeeklyReport,
     WhatsAppAccount,
 )
@@ -302,5 +306,20 @@ async def seed_tenant_data(
                          codigo=f"{kit.prefixo}-001", property_ref="CASA01"))  # fmt: skip
         s.add(KitExpedicao(tenant_id=tenant_id, status="aguardando_pagamento",
                            kit_order_id=kit.id))  # fmt: skip
+        # QR do quarto (D135): unidade, parceiro curado, telemetria anônima e custo do LLM.
+        unidade = Unidade(tenant_id=tenant_id, nome_interno="Suíte 1",
+                          token=uuid.uuid4().hex[:22], regras_json=[])  # fmt: skip
+        s.add(unidade)
+        s.add(PartnerCuratedLink(tenant_id=tenant_id, nome="Passeio de teste", tags=[],
+                                 faixa_min_cents=0, faixa_max_cents=100,
+                                 whatsapp="48999990000"))  # fmt: skip
+        await s.flush()
+        s.add(QrTelemetryEvent(tenant_id=tenant_id, funil="utility", evento="qr_scan_opened",
+                               unidade_id=unidade.id, idempotency_key=uuid.uuid4().hex,
+                               trace_id=uuid.uuid4().hex,
+                               rule_version="telemetria-qr-v1"))  # fmt: skip
+        s.add(CostEvent(tenant_id=tenant_id, provider="fake", model="m", tokens_in=1,
+                        tokens_out=1, idempotency_key=uuid.uuid4().hex,
+                        trace_id=uuid.uuid4().hex, rule_version="custo-llm-v1"))  # fmt: skip
         ids.update(resource_id=resource.id)
     return ids

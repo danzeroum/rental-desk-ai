@@ -17,6 +17,7 @@ from datetime import date, datetime, timedelta
 from typing import Any, Final
 
 from app.adapters.llm import LLMClient, LLMUnavailableError, loads_object
+from app.adapters.llm_orcamento import LLMCostCapError, OrcamentoLLM
 from app.core.logging import get_logger
 from app.core.masking import mask_pii, strip_forward_stamps
 from app.domain import callback, notices, proposal, render, season, visit_chat
@@ -35,6 +36,7 @@ from app.domain.cues import (
     conversation_cue,
     keyboard_noise,
 )
+from app.domain.custos import MOTIVO_TETO as COST_CAP
 from app.domain.decision import LISTING_CRITERIA, Action, Decision, HandoffReason, decide
 from app.domain.extraction import (
     THIRD_PARTY_NOTE,
@@ -333,6 +335,8 @@ class TurnResult:
     handoff: HandoffPlan | None = None
     validator: dict[str, Any] = field(default_factory=dict)
     llm_unavailable: bool = False
+    llm_cost_cap: bool = False
+    """D135: o LLM não foi chamado porque o teto mensal de custo da imobiliária foi atingido."""
     telemetry_intent: str | None = None
     """Categoria explícita de telemetria quando não há extração (ex.: `media_unsupported`)."""
     menu_presented: bool = False
@@ -384,7 +388,8 @@ def _loose_attribute_question(
 
 class ConversationEngine:
     def __init__(self, llm: LLMClient) -> None:
-        self.llm = llm
+        # D135: o invólucro do teto mensal de custo; sem teto atingido, repassa a chamada.
+        self.llm: LLMClient = OrcamentoLLM(llm)
 
     async def run(self, ctx: TurnContext) -> TurnResult:
         calls: list[dict[str, Any]] = []
@@ -433,9 +438,15 @@ class ConversationEngine:
                 log.info("pedido_de_fotos_sem_ia")
             else:
                 extraction = await self._extract(ctx, calls)
-        except LLMUnavailableError:
+        except LLMUnavailableError as exc:
+            # D135: teto de custo ≠ provedor fora do ar (mesma frase fixa e passagem humana,
+            # marcas diferentes para o Cockpit e o Atlas).
+            cap = isinstance(exc, LLMCostCapError)
             plan = self._handoff_plan(ctx.state, HandoffReason.LLM_UNAVAILABLE, None)
-            return TurnResult(render.CONTINGENCY, ctx.state, handoff=plan, llm_unavailable=True)
+            return TurnResult(
+                render.CONTINGENCY, ctx.state, handoff=plan, llm_unavailable=not cap,
+                llm_cost_cap=cap, telemetry_intent=COST_CAP if cap else None,
+            )  # fmt: skip
         extraction, state, cited = self._cite_from_catalog(ctx, extraction)
         extraction = self._modality_from_code(ctx, state, extraction)
         early = self._early_reply(ctx, state, extraction)
@@ -1560,8 +1571,9 @@ class ConversationEngine:
                     system=WRITER_SYSTEM, user=prompt, schema=WRITER_SCHEMA, max_tokens=300
                 )
                 calls.append(response.audit("writer"))
-            except LLMUnavailableError:
-                rejections.append(["llm_unavailable"])
+            except LLMUnavailableError as exc:
+                cap = isinstance(exc, LLMCostCapError)
+                rejections.append([COST_CAP if cap else "llm_unavailable"])
                 break
             data = loads_object(response.text) or {}
             opening, closing = str(data.get("abertura", "")), str(data.get("fechamento", ""))
