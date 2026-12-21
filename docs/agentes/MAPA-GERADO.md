@@ -731,6 +731,7 @@
 | `tests/unit/test_google_calendar.py` | Cliente HTTP do Google Agenda (D089) com transporte de mentira: free/busy, erros de |
 | `tests/unit/test_google_sheet.py` | — |
 | `tests/unit/test_guardrails_entrada.py` | Guarda de entrada pt-BR (D138): modos, kill switch, `guard_fail`, motivos do shadow, canal |
+| `tests/unit/test_handoff_breaker.py` | Breaker do aviso sem corretor de plantao (D141): decisorio puro e testavel. |
 | `tests/unit/test_health.py` | — |
 | `tests/unit/test_http_fetch.py` | — |
 | `tests/unit/test_ical.py` | — |
@@ -769,6 +770,7 @@
 | `tests/unit/test_retention.py` | — |
 | `tests/unit/test_security.py` | — |
 | `tests/unit/test_sharing.py` | Domínio da Tela-Ponte (D129): DMN-04, origem, tipo de visitante, destinos e vista pública. |
+| `tests/unit/test_silent_ledger.py` | Sentinela do livro de decisoes (D141): checagem pura dos quatro cenarios. |
 | `tests/unit/test_simulacao_vitrine.py` | O micro-teste da vitrine (marketing/site/index.html) é o que o motor responde hoje (C45). |
 | `tests/unit/test_simulation.py` | Regras puras do simulador comercial do operador. |
 | `tests/unit/test_site_gerado.py` | Portão da vitrine gerada (D140): `make site` em dia, fontes 1:1, texto visível limpo e higiene. |

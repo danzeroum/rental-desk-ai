@@ -12,7 +12,7 @@ import json
 import shutil
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Final
 
 from redis.asyncio import Redis
@@ -46,6 +46,22 @@ def _utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+def silencioso_ledger_alert(
+    enabled: bool, mensagens_recebidas: int, registros_livro: int
+) -> list[Alert]:
+    """D141: livro ligado com trafego e sem nenhum registro => alerta (decidivel puro p/ testes)."""
+    if not enabled or mensagens_recebidas <= 0 or registros_livro > 0:
+        return []
+    return [
+        Alert(
+            "ledger:silencioso",
+            Level.ERROR,
+            f"Livro de decisoes silencioso: {mensagens_recebidas} mensagens nas últimas 2 h "
+            "sem nenhum registro no livro.",
+        )
+    ]
+
+
 class AlertService:
     def __init__(
         self,
@@ -57,6 +73,7 @@ class AlertService:
         public_base_url: str,
         disk_path: str = "/",
         clock: Clock = _utcnow,
+        decision_ledger_enabled: bool = False,
     ) -> None:
         self.sessions, self.ops_engine, self.redis, self.mailer = (
             sessions,
@@ -66,6 +83,7 @@ class AlertService:
         )
         self.panel_url = f"{public_base_url.rstrip('/')}/operador"
         self.disk_path, self.clock = disk_path, clock
+        self.decision_ledger_enabled = decision_ledger_enabled
 
     async def platform(self) -> PlatformInput:
         backlog = sum([int(await self.redis.xlen(s)) for s in (STREAM_NORMAL, STREAM_PRIORITY)])
@@ -104,7 +122,11 @@ class AlertService:
     async def run(self) -> int:
         """Uma rodada; devolve quantos alertas novos foram avisados."""
         now = self.clock()
-        alerts = assess_platform(await self.platform(), now) + await self.tenant_alerts(now)
+        alerts = (
+            assess_platform(await self.platform(), now)
+            + await self.tenant_alerts(now)
+            + await self._silent_ledger(now)
+        )
         fresh = [a for a in alerts if await self._is_new(a)]
         for alert in alerts:
             emit = log.warning if alert in fresh else log.debug
@@ -112,6 +134,31 @@ class AlertService:
         if fresh:
             await self._notify(fresh)
         return len(fresh)
+
+    async def _silent_ledger(self, now: datetime) -> list[Alert]:
+        """Checagem do sentinela (D141), usando as contagens agregadas da instancia."""
+        if not self.decision_ledger_enabled:
+            return []
+        since = now - timedelta(hours=2)
+        async with self.ops_engine.connect() as conn:
+            msgs = int(
+                await conn.scalar(
+                    text(
+                        "SELECT count(*) FROM audit_log WHERE event_type = 'message_received' "
+                        "AND created_at >= :since"
+                    ),
+                    {"since": since},
+                )
+                or 0
+            )
+            regs = int(
+                await conn.scalar(
+                    text("SELECT count(*) FROM decision_ledger WHERE created_at >= :since"),
+                    {"since": since},
+                )
+                or 0
+            )
+        return silencioso_ledger_alert(True, msgs, regs)
 
     async def _is_new(self, alert: Alert) -> bool:
         key = f"rd:alert:{alert.key}:{fingerprint(alert)}"

@@ -1,6 +1,6 @@
 {
  "formato": "atlas-bpm-v1",
- "impressao_digital": "3176aab436c6948b",
+ "impressao_digital": "a5273aeedd6f481d",
  "status_rotulo": {
   "em_producao": "Em produção",
   "planejado_ciclo_2": "Planejado (Ciclo 2)",
@@ -6713,7 +6713,7 @@
   "pendencias_humanas": [
    "sem valor_entrada_mensal, a pergunta de preço vira passagem imediata ao responsável (nunca um valor inventado). Ex.: valor_entrada_mensal: 19900"
   ],
-  "planos_tabela_vazia": true,
+  "planos_tabela_vazia": false,
   "valor_entrada_definido": false
  },
  "mining": [
@@ -6948,13 +6948,6 @@
    "detalhe": "docs/especificacoes não existe.",
    "acao": "Criar docs/especificacoes/ com a especificação da ficha antes de ativá-la.",
    "fonte": "app/domain/comercial/catalogo_comercial.yaml"
-  },
-  {
-   "tipo": "fonte",
-   "titulo": "Ambiente da VPS (ENV) não declarado",
-   "detalhe": "O material-fonte não diz se a VPS roda com ENV=staging ou production; o .env.example aceita development | test | staging | production.",
-   "acao": "Registrar o ENV de cada instância no runbook de implantação.",
-   "fonte": "—"
   },
   {
    "tipo": "fonte",
@@ -7426,6 +7419,14 @@
     "fonte": "app/workers/ficha_web.py"
    },
    {
+    "marco": "D138",
+    "ref": "D138",
+    "estado": "operando",
+    "titulo": "BTV Guard: normalizacao pt-BR antes do modelo de seguranca",
+    "resumo": "Modos off/shadow/enforce em app/services/guardrails_entrada.py rodam antes do dmn08_seguranca.py (limite de 4.000 caracteres).",
+    "fonte": "app/services/guardrails_entrada.py"
+   },
+   {
     "marco": "D139",
     "ref": "D139",
     "estado": "implantacao",
@@ -7476,6 +7477,13 @@
     "depois": "Tela, regra e testes",
     "estado": "backlog",
     "fonte": "docs/processos/L1/P-07-raio-x-carteira.md"
+   },
+   {
+    "tema": "Medicao e atribuicao",
+    "hoje": "livro de decisoes por turno; atribuicao pontual por eventos",
+    "depois": "ROI e atribuicao consolidados no Cockpit (consumo x fechamentos)",
+    "estado": "backlog",
+    "fonte": "docs/processos/PAINEL-BPM-OPERACIONAL.md"
    }
   ],
   "cenarios": [
@@ -8078,11 +8086,6 @@
    }
   ],
   "lacunas_do_pedido": [
-   {
-    "titulo": "Ambiente da VPS (ENV) não declarado",
-    "detalhe": "O material-fonte não diz se a VPS roda com ENV=staging ou production; o .env.example aceita development | test | staging | production.",
-    "acao": "Registrar o ENV de cada instância no runbook de implantação."
-   },
    {
     "titulo": "/fluxo parado no PR #42",
     "detalhe": "O último commit em app/web/static/fluxo é o do PR #42 (1e97f83, D093–D095); os ciclos D129–D131 não têm desenho .bpmn.",
