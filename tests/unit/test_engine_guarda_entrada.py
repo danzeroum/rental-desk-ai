@@ -3,11 +3,13 @@ de mensagem encaminhada, e devolve o resultado no turno (quem tem sessão grava 
 
 from __future__ import annotations
 
+import dataclasses
 import uuid
 from datetime import date
 from typing import Any
 
 from app.adapters.fake_llm import FakeLLM
+from app.domain.prompts import HistoryItem
 from app.domain.state import ConversationState
 from app.services.guardrails_entrada import (
     GuardrailsConfig,
@@ -92,3 +94,14 @@ async def test_real_guard_in_enforce_flags_injection_without_blocking_the_turn()
     assert resultado.text  # o turno respondeu
     assert resultado.entrada is not None and resultado.entrada.auditar
     assert resultado.entrada.payload_auditoria["canal"] == "web"
+
+
+async def test_session_age_comes_from_the_turn_or_falls_back_to_the_history() -> None:
+    espia = Espia()
+    motor = ConversationEngine(FakeLLM(), guard=espia)
+    await motor.run(contexto("oi", tenant_id=TENANT, channel="web", session_age_turns=5))
+    historico = [HistoryItem(from_guest=True, text="oi"), HistoryItem(from_guest=False, text="olá")]
+    await motor.run(
+        dataclasses.replace(contexto("e aí", tenant_id=TENANT, channel="web"), history=historico)
+    )
+    assert [c["session_age_turns"] for c in espia.chamadas] == [5, 2]

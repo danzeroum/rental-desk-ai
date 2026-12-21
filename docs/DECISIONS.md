@@ -4708,3 +4708,25 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
     foco e o chat do site intacto; migração 0036 descendo e subindo.
   - `tests/integration/test_public_and_security.py`: exceção de CSRF conferida (404 sem modo,
     sem CORS).
+- **Integração com o BTV Guard (adendo à D138), no rebase sobre a `main`:**
+  - A mensagem do chat entra no mesmo pipeline do WhatsApp. Por isso a guarda
+    (`aplicar_guardrails_entrada`) roda **uma vez por turno**, no motor, logo depois de limpar o
+    carimbo de encaminhamento. Recebe `channel="web"`, o `tenant_id` e o `trace_id` do turno
+    (o mesmo `correlation_id` do `decision_ledger`; a auditoria `injecao_descartada` sai na mesma
+    transação). O perfil é `business_profile="padrao"`, sem migração.
+  - `session_age_turns` agora é real: o pipeline conta as mensagens do cliente já recebidas na
+    conversa. No chat da ficha há uma conversa por sessão, então o número é o de turnos da sessão.
+    Sem ele, vale o tamanho do histórico, como antes.
+  - `FichaChatService.enviar` **não** chama a guarda. Seriam duas passadas por turno, e na API o
+    turno ainda não tem `trace_id`. Os modos `off | shadow | enforce` e o `guard_fail` com volta
+    ao texto original valem igual para `web` e `whatsapp`. Em qualquer modo o chat responde, e
+    a galeria e o CTA seguem.
+  - O log `ficha_chat_turno` e a telemetria `normalizacao_entrada` não levam texto do visitante.
+  - **Alternativa descartada:** chamar a guarda em `enviar()`. Daria uma passada dupla,
+    telemetria duplicada e um `trace_id` que não casa com o ledger.
+  - **Testes:**
+    - `tests/integration/test_ficha_chat.py`: uma chamada por turno com `channel="web"`,
+      `session_age_turns` 0 → 1 e `trace_id` = `correlation_id` nos três modos; `guard_fail` com
+      chat, galeria e CTA de pé; zero-PII (CPF espaçado e e-mail ofuscado) via `caplog` e
+      `structlog`.
+    - `tests/unit/test_engine_guarda_entrada.py`: idade vinda do turno ou do histórico.

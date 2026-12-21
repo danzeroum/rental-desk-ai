@@ -263,6 +263,23 @@ class _Loaded:
     """Telefone do simulador ou do test-drive (D106): o livro de decisões separa do real."""
 
 
+async def _inbound_before(
+    session: AsyncSession, conversation_id: uuid.UUID, batch_ids: set[uuid.UUID]
+) -> int:
+    """D139: mensagens do cliente já recebidas na conversa, fora o lote deste turno (idade da
+    sessão para a guarda de entrada; no chat da ficha web, os turnos da sessão)."""
+    total = await session.scalar(
+        select(func.count())
+        .select_from(Message)
+        .where(
+            Message.conversation_id == conversation_id,
+            Message.direction == Direction.INBOUND,
+            Message.id.not_in(batch_ids),
+        )
+    )
+    return int(total or 0)
+
+
 class ResponsePipeline:
     def __init__(
         self,
@@ -392,6 +409,7 @@ class ResponsePipeline:
             context = replace(
                 context, tenant_id=tenant.id, trace_id=str(uuid.uuid4()),
                 channel=contact.channel if contact is not None else None,
+                session_age_turns=await _inbound_before(session, conversation.id, batch_ids),
             )  # fmt: skip
             if (
                 agenda.enabled(tenant.agenda_config)

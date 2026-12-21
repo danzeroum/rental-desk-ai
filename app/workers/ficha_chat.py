@@ -4,8 +4,13 @@
   imobiliária em serviço e o imóvel no catálogo ativo aprovado; o resto é `None` (404 igual).
 - `enviar()` é o **ponto único** do texto digitado: passa por `ficha_chat.entrada()` e entra no
   mesmo pipeline do WhatsApp com o canal `web` (`ingest_channel_message`: idempotência, debounce,
-  RF20, cota D066 e, no worker, `cost_events`). Normalização e guardrails de entrada do próximo
-  PR se acoplam aqui, sem tocar na rota.
+  RF20, cota D066 e, no worker, `cost_events`).
+- BTV Guard (adendo à D138): `aplicar_guardrails_entrada` roda **uma vez por turno**, no motor,
+  com `channel="web"`, o `trace_id` do turno (o `correlation_id` do `decision_ledger` e da
+  auditoria) e `session_age_turns` = mensagens que a sessão já mandou. `enviar()` não chama a
+  guarda de novo: seriam duas passadas por turno e, aqui, o turno ainda não tem `trace_id`.
+  Em `guard_fail` a guarda devolve o texto original e o chat, a galeria e o CTA seguem.
+  O log `ficha_chat_turno` não leva texto do visitante (zero-PII).
 - O visitante é um contato `web` com `external_user_id` = `fw-` + hash da sessão, no canal `web`
   da imobiliária (criado desligado se não existir: o chat do site continua como estava).
 - Chips respondem do cadastro, sem LLM, com `audit_log` e o evento `faq_chip_clicked`.

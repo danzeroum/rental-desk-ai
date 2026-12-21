@@ -14,6 +14,8 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   - teto de 12 turnos e degradação graciosa;
   - alerta de custo a 70% no Pulso;
   - eventos `gallery_swiped`, `faq_chip_clicked` e `handoff_cta_clicked`;
+  - BTV Guard uma vez por turno com `channel="web"`, `trace_id` do turno e `session_age_turns`
+    real (mensagens da sessão);
   - migração 0036.
 - BTV Guard (adendo à D138): guarda de entrada numa camada neutra (`app/services/`), chamada uma
   vez pelo motor e pronta para o chat da ficha web (`channel="web"`); telemetria com `trace_id`,

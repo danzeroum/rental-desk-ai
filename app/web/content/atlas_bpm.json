@@ -1,6 +1,6 @@
 {
  "formato": "atlas-bpm-v1",
- "impressao_digital": "91d7386d63c5a8c8",
+ "impressao_digital": "a8df3114295772db",
  "status_rotulo": {
   "em_producao": "Em produção",
   "planejado_ciclo_2": "Planejado (Ciclo 2)",
@@ -1479,7 +1479,7 @@
     "O link não é consentimento para mensagem ativa."
    ],
    "excecoes": [],
-   "kpis": "Visitas de pessoas e cliques no WhatsApp e no site por origem (placa, redes sociais, ficha PDF, bio, portal, direto), visitas de imóvel retirado e prévias de link à parte, em /painel/atividade.",
+   "kpis": "Visitas de pessoas e cliques no WhatsApp e no site por origem (placa, redes sociais, ficha PDF, bio, portal, direto), visitas de imóvel retirado e prévias de link à parte, em /painel/atividade. Com o chat (D139): galeria deslizada, chips usados e cliques no WhatsApp a partir do chat, só de gente e sem DNT/GPC.",
    "codigo": [
     "app/web/routes_share.py",
     "app/workers/sharing.py",
@@ -1520,7 +1520,14 @@
     "app/adapters/ficha_storage.py",
     "app/web/routes_ficha_fotos.py",
     "app/web/templates/panel/ficha_fotos.html",
-    "migrations/versions/20261226_0035_ficha_web_fotos.py"
+    "migrations/versions/20261226_0035_ficha_web_fotos.py",
+    "app/domain/session_ref.py",
+    "app/domain/ficha_chips.py",
+    "app/domain/ficha_chat.py",
+    "app/workers/ficha_chat.py",
+    "app/web/routes_ficha_chat.py",
+    "app/web/static/divulgacao/ficha-chat.js",
+    "migrations/versions/20261227_0036_ficha_chat_telemetria.py"
    ],
    "testes": [
     "tests/unit/test_sharing.py",
@@ -1532,7 +1539,9 @@
     "tests/unit/test_frescor_atribuicao_dominio.py",
     "tests/integration/test_frescor_atribuicao.py",
     "tests/unit/test_ficha_web_dominio.py",
-    "tests/integration/test_ficha_web.py"
+    "tests/integration/test_ficha_web.py",
+    "tests/unit/test_ficha_chat_dominio.py",
+    "tests/integration/test_ficha_chat.py"
    ],
    "documentos": [],
    "decisoes": [
@@ -1540,7 +1549,8 @@
     "D131",
     "D135",
     "D136",
-    "D137"
+    "D137",
+    "D139"
    ],
    "pendencias": [],
    "lacunas": [
@@ -6637,6 +6647,10 @@
   {
    "id": "D137",
    "titulo": "Ficha Web com fotos, agenda por anúncio e prévia própria (PR-C1)"
+  },
+  {
+   "id": "D139",
+   "titulo": "Chat embutido na Ficha Web: chips sem LLM, session_ref assinado, teto de turnos e alerta de custo (PR-C2)"
   }
  ],
  "infra": {
@@ -6676,16 +6690,16 @@
   ],
   "rede_externa": "btv-prod-net",
   "migracoes": {
-   "head": "0035",
-   "total": 35,
+   "head": "0036",
+   "total": 36,
    "ultimas": [
-    "20261222_0031_tenant_zero_comercial.py",
     "20261223_0032_kit_fisico.py",
     "20261224_0033_unidade_quarto.py",
     "20261225_0034_frescor_atribuicao.py",
-    "20261226_0035_ficha_web_fotos.py"
+    "20261226_0035_ficha_web_fotos.py",
+    "20261227_0036_ficha_chat_telemetria.py"
    ],
-   "com_force_rls": 20
+   "com_force_rls": 21
   }
  },
  "comercial": {
@@ -6825,9 +6839,9 @@
   "ac_total": 16,
   "ac_com_modelo": 14,
   "fluxo_svgs": 14,
-  "migracao_head": "0035",
+  "migracao_head": "0036",
   "servicos": 8,
-  "decisoes": 27
+  "decisoes": 28
  },
  "alertas": [
   {
@@ -7410,6 +7424,14 @@
     "titulo": "Ficha Web com fotos e agenda por anúncio (PR-C1)",
     "resumo": "Migração 0035; até 8 fotos sem EXIF, cache imutável, prévia própria e DMN-07 por anúncio, ligada por imobiliária só pela operação. Chat embutido no PR-C2.",
     "fonte": "app/workers/ficha_web.py"
+   },
+   {
+    "marco": "D139",
+    "ref": "D139",
+    "estado": "implantacao",
+    "titulo": "Chat embutido na Ficha Web (PR-C2)",
+    "resumo": "Migração 0036; chips sem LLM, session_ref HMAC de 24 h, teto de 12 turnos, alerta de custo a 70% e degradação graciosa, só com galeria_chat.",
+    "fonte": "app/workers/ficha_chat.py"
    }
   ],
   "as_is_to_be": [

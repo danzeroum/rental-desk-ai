@@ -70,7 +70,11 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
   aparece "sem_preco" (nada é estimado).
 - **Telemetria:** `gallery_swiped`, `faq_chip_clicked` e `handoff_cta_clicked`, só de gente e
   sem DNT/GPC (migração 0036).
-- **Testes:** 34 de unidade e 20 de integração novos; migração 0036 descendo e subindo.
+- **BTV Guard no chat (adendo à D138):** a guarda roda uma vez por turno, no motor, com
+  `channel="web"`, o `trace_id` do turno (= `correlation_id` do ledger) e `session_age_turns` =
+  mensagens já enviadas na sessão. `enviar()` não a chama de novo. Em `guard_fail` volta ao texto
+  original e chat, galeria e CTA seguem. Nenhum texto do visitante vai para os logs.
+- **Testes:** 35 de unidade e 25 de integração novos; migração 0036 descendo e subindo.
 - **Depende de humano:**
   - teste na VPS `srv1351082` (operador);
   - ligar o chat dos pilotos (`definir-ficha-web --modo galeria_chat`) depois do teste;
