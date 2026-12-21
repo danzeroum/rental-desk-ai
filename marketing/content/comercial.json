@@ -1,0 +1,88 @@
+{
+  "_leia": "Complemento da vitrine (D140). Nomes dos planos, condição de fundador e termos proibidos vêm de app/domain/comercial/catalogo_comercial.yaml (lido por scripts/gerar_site.py, nunca copiado aqui). Valores em centavos. null = sem lastro no repositório: a página mostra 'a confirmar' ou esconde. Depois de editar: make site.",
+  "versao_site": "2026-12-21",
+  "empresa": {
+    "marca": "Assistente Certo",
+    "assinatura": "Assistente Certo · um produto BuildToValue",
+    "razao_social": "DANZEROUM TECNOLOGIA DA INFORMACAO LTDA",
+    "cnpj": "35.674.569/0001-17",
+    "fonte_cnpj": "docs/arquitetura.html",
+    "regiao_inicial": "Bertioga, SP",
+    "email_privacidade": null,
+    "termo_adesao_url": null,
+    "vagas_fundador": null
+  },
+  "planos": [
+    {
+      "tier": "basico",
+      "valor_mensal_cents": 29700,
+      "faixa_indicada": "carteira pequena (até 50 imóveis)",
+      "faixa_confirmada": false
+    },
+    {
+      "tier": "carro_chefe",
+      "valor_mensal_cents": 49700,
+      "faixa_indicada": "carteira média (até 300 imóveis)",
+      "faixa_confirmada": false,
+      "destaque": true
+    },
+    {
+      "tier": "escala",
+      "valor_mensal_cents": 89700,
+      "faixa_indicada": "carteira grande (acima de 300 imóveis)",
+      "faixa_confirmada": false
+    }
+  ],
+  "planos_incluem": [
+    "WhatsApp pela API oficial, no número que você já usa",
+    "Respostas só com o seu catálogo aprovado, 24 h",
+    "Passagem pronta para a sua equipe, com o pedido resumido",
+    "Painel com pausa em 1 clique e dossiê LGPD em A4",
+    "Teste com os seus imóveis num link privado, antes de ligar"
+  ],
+  "planos_nao_incluem": [
+    "Fechar reserva, cobrar sinal ou negociar preço: isso continua com você",
+    "Disparo de mensagens para quem não pediu"
+  ],
+  "resumo_semanal_exemplo": {
+    "rotulo": "Exemplo ilustrativo",
+    "origem": "Pousada fictícia · semana de exemplo",
+    "linhas": [
+      "Escaneamentos únicos do QR do quarto: 23 (sem robôs, 1 por pessoa a cada 30 min).",
+      "Alívio na recepção: 17 dúvidas resolvidas na tela (Wi-Fi 11, regras e check-out 6); 2 pedidos de contato com a recepção.",
+      "Descoberta local: 4 cliques em parceiros curados e 2 conversas iniciadas com eles.",
+      "Resultado atribuído à indicação do quarto: 1 atendimento assumido e 0 reservas confirmadas."
+    ],
+    "prova_social_autorizada": null
+  },
+  "faq": [
+    {
+      "pergunta": "Preciso trocar de número de WhatsApp?",
+      "resposta": "Não. A ligação é pela API oficial do WhatsApp (Meta), no número que a sua operação já usa, com acompanhamento direto na ativação. Nada de QR code de WhatsApp Web. Antes disso, você testa com os seus imóveis num link privado, sem mexer no WhatsApp atual."
+    },
+    {
+      "pergunta": "E se o preço estiver errado?",
+      "resposta": "O preço nunca vem da IA: sai só da planilha que alguém da sua equipe aprovou, sempre com o aviso \"sujeito à confirmação do corretor\". Errou na planilha? Corrija, aprove a nova versão e a resposta muda. Se a agenda não foi conferida nas últimas 24 h, o assistente não afirma disponibilidade e chama a equipe."
+    },
+    {
+      "pergunta": "E quando o corretor está fora do escritório?",
+      "resposta": "O assistente responde 24 h com o catálogo aprovado e deixa a passagem pronta, com o pedido resumido. A sua equipe responde pelo painel no navegador ou segue a conversa pelo app do WhatsApp Business quando assume. Receber o resumo pronto no seu próprio WhatsApp está na próxima versão."
+    },
+    {
+      "pergunta": "Até onde vai a IA?",
+      "resposta": "A IA só entende o pedido e escreve frases curtas, sem números. Ela não fecha reserva, não dá preço sozinha e não decide aprovação: preço, data e disponibilidade vêm da planilha e do banco. Negociação, pagamento, reclamação e pedido de falar com alguém vão sempre para uma pessoa."
+    },
+    {
+      "pergunta": "O cliente da minha imobiliária pode cair em outra empresa?",
+      "resposta": "Não. Cada imobiliária só enxerga os próprios dados, com isolamento no banco e na aplicação. Quem chega pela sua placa fala com a sua imobiliária. No QR do quarto da pousada, a indicação de passeios locais aparece como indicação, explícita, e não leva o seu hóspede para outra hospedagem."
+    },
+    {
+      "pergunta": "Como fica a LGPD?",
+      "resposta": "Nome e telefone do cliente não vão para a IA; CPF, cartão, e-mail e chave Pix são mascarados. Cada conversa grava a versão do aviso de privacidade da sua empresa, há prazos de guarda por tipo de dado e você emite um dossiê LGPD em A4 pelo painel. O dossiê não é parecer jurídico."
+    },
+    {
+      "pergunta": "O assistente fecha a reserva e cobra?",
+      "resposta": "Não. Confirmar reserva, cobrar sinal e negociar preço continuam com a sua equipe. O assistente faz a triagem do pedido e entrega a passagem pronta, com o resumo."
+    }
+  ]
+}

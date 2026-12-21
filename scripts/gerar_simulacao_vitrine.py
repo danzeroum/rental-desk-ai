@@ -1,4 +1,4 @@
-"""Micro-simulação da vitrine (`index.html`): respostas capturadas do motor real.
+"""Micro-simulação da vitrine (`exemplo.html`, D140): respostas capturadas do motor real.
 
 Uso: `.venv/bin/python -m scripts.gerar_simulacao_vitrine [--conferir]`
 (ou `make marketing-simulacao`).
@@ -14,7 +14,7 @@ cenários:
 
 O registro em monospace de cada cenário é o `build_record` do livro de decisões (D123), o mesmo
 que o pipeline grava. O resultado vai para `marketing/site/simulacao.json` (registro) e para o
-bloco entre `<!-- SIMULACAO:INICIO -->` e `<!-- SIMULACAO:FIM -->` de `marketing/site/index.html`
+bloco entre `<!-- SIMULACAO:INICIO -->` e `<!-- SIMULACAO:FIM -->` de `marketing/site/exemplo.html`
 (HTML estático: sem JavaScript, os três cenários aparecem um abaixo do outro). Não edite esse
 bloco à mão.
 
@@ -59,7 +59,7 @@ from scripts.marketing_demo_seed import (  # noqa: E402
 
 SITE: Final = ROOT / "marketing" / "site"
 JSON_OUT: Final = SITE / "simulacao.json"
-INDEX: Final = SITE / "index.html"
+INDEX: Final = SITE / "exemplo.html"  # a ficha de exemplo (D140); antes, index.html
 BEGIN: Final = "<!-- SIMULACAO:INICIO (scripts/gerar_simulacao_vitrine.py; não edite à mão) -->"
 END: Final = "<!-- SIMULACAO:FIM -->"
 TODAY: Final = date(2026, 12, 10)
@@ -85,7 +85,7 @@ AMENITIES: Final = (
 SUSTENTO: Final = {
     "catalogo": ("valor", "Valor da diária, período, mínimo de noites e taxa de limpeza"),
     "desconto": ("valor", "Diária da ficha aprovada: desconto não sai do atendimento automático"),
-    "endereco": ("local", "Bairro e região: endereço e CEP ficam só com a equipe (D101)"),
+    "endereco": ("local", "Bairro e região: endereço e CEP ficam só com a equipe"),
 }
 
 

@@ -107,7 +107,7 @@
       },
       "sustento": {
         "campo": "local",
-        "motivo": "Bairro e região: endereço e CEP ficam só com a equipe (D101)"
+        "motivo": "Bairro e região: endereço e CEP ficam só com a equipe"
       },
       "campos_privados": [
         "endereço",

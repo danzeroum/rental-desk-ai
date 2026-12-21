@@ -20,8 +20,10 @@ SCRIPT = ROOT / "scripts" / "publicar_landing.sh"
 BASH = shutil.which("bash") or "/bin/bash"
 SITE = ROOT / "marketing" / "site"
 ORIGIN = "https://landing.teste-local.invalid"
+APP = "https://app.teste-local.invalid"
 PHONE = "5511900000000"
-MARKERS = ("SEU-SUBDOMINIO", "example.com", "5500000000000")
+MARKERS = ("SEU-SUBDOMINIO", "SEU-APP", "example.com", "5500000000000")
+INDEXABLE = ("index.html", "seguranca.html", "guia.html", "dados-do-site.html")
 
 pytestmark = pytest.mark.skipif(shutil.which("perl") is None, reason="o script usa perl")
 
@@ -30,7 +32,7 @@ def _run(dest: Path | str, *args: str, **env: str) -> subprocess.CompletedProces
     base = {
         "PATH": os.environ["PATH"], "HOME": os.environ.get("HOME", "/root"),
         "TMPDIR": tempfile.gettempdir(),
-        "SITE_ORIGIN": ORIGIN, "WHATSAPP_NUMBER": PHONE, "ALLOW_INDEX": "false",
+        "SITE_ORIGIN": ORIGIN, "APP_ORIGIN": APP, "WHATSAPP_NUMBER": PHONE, "ALLOW_INDEX": "false",
         "DEST_DIR": str(dest),
     }  # fmt: skip
     return subprocess.run(  # noqa: S603 - script do repositório, sem shell
@@ -69,7 +71,7 @@ def test_publishes_without_any_marker_and_normalizes_trailing_slash(tmp_path: Pa
 def test_allow_index_false_keeps_noindex_and_disallows(tmp_path: Path) -> None:
     dest = tmp_path / "site"
     assert _run(dest, ALLOW_INDEX="false").returncode == 0
-    for name in ("index.html", "seguranca.html"):
+    for name in (*INDEXABLE, "exemplo.html"):
         assert 'content="noindex, nofollow"' in (dest / name).read_text(encoding="utf-8"), name
     assert (dest / "robots.txt").read_text() == "User-agent: *\nDisallow: /\n"
 
@@ -81,7 +83,7 @@ def test_security_page_gets_origin_in_canonical_and_social_tags(tmp_path: Path) 
     page = f"{ORIGIN}/seguranca.html"
     assert f'<link rel="canonical" href="{page}">' in html
     assert f'<meta property="og:url" content="{page}">' in html
-    assert f'<meta property="og:image" content="{ORIGIN}/assets/og-card-v3.png">' in html
+    assert f'<meta property="og:image" content="{ORIGIN}/assets/og-card-v4.jpg">' in html
     assert f"https://wa.me/{PHONE}" in html
     assert f"<loc>{page}</loc>" in (dest / "sitemap.xml").read_text(encoding="utf-8")
     assert (dest / "assets" / "demo-2026-12" / "dossie-lgpd-exemplo.pdf").stat().st_size > 0
@@ -91,12 +93,43 @@ def test_allow_index_true_removes_noindex_and_points_to_sitemap(tmp_path: Path) 
     dest = tmp_path / "site"
     result = _run(dest, "--indexar", "true")
     assert result.returncode == 0, result.stderr
-    for name in ("index.html", "seguranca.html"):
+    for name in INDEXABLE:
         html = (dest / name).read_text(encoding="utf-8")
         assert "noindex" not in html and "REMOVER NO LANÇAMENTO" not in html, name
     assert (dest / "robots.txt").read_text() == (
         f"User-agent: *\nAllow: /\n\nSitemap: {ORIGIN}/sitemap.xml\n"
     )
+    # A demonstração nunca é indexada, nem com ALLOW_INDEX=true (D140).
+    exemplo = (dest / "exemplo.html").read_text(encoding="utf-8")
+    assert 'content="noindex, nofollow"' in exemplo and "NOINDEX FIXO" in exemplo
+
+
+def test_app_origin_fills_product_links(tmp_path: Path) -> None:
+    dest = tmp_path / "site"
+    assert _run(dest, APP_ORIGIN=f"{APP}/").returncode == 0
+    html = (dest / "dados-do-site.html").read_text(encoding="utf-8")
+    assert f'href="{APP}/termos"' in html and f'href="{APP}/politica-de-privacidade"' in html
+    assert '<a class="botao botao-pequeno" data-cta="demo"' in html
+
+
+@pytest.mark.parametrize(
+    "app", ["", "http://app.teste-local.invalid", "https://SEU-APP.example.com", "https://a/b"]
+)
+def test_rejects_invalid_app_origin(tmp_path: Path, app: str) -> None:
+    result = _run(tmp_path / "site", APP_ORIGIN=app)
+    assert result.returncode == 2 and "APP_ORIGIN" in result.stderr
+    assert not (tmp_path / "site").exists()
+
+
+def test_noindex_left_on_an_indexable_page_fails_before_copying(tmp_path: Path) -> None:
+    src = tmp_path / "origem"
+    shutil.copytree(SITE, src)
+    # noindex sem a marca "REMOVER NO LANÇAMENTO" nem "NOINDEX FIXO": tem de barrar a cópia.
+    (src / "extra.html").write_text('<meta name="robots" content="noindex">')
+    dest = tmp_path / "site"
+    result = _run(dest, "--indexar", "true", LANDING_SRC=str(src))
+    assert result.returncode == 4 and "extra.html" in result.stderr
+    assert not dest.exists()
 
 
 @pytest.mark.parametrize(

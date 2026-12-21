@@ -4730,3 +4730,61 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
       chat, galeria e CTA de pé; zero-PII (CPF espaçado e e-mail ofuscado) via `caplog` e
       `structlog`.
     - `tests/unit/test_engine_guarda_entrada.py`: idade vinda do turno ou do histórico.
+
+## D140 · Vitrine territorial com fonte única, preço publicado e rotas sem colisão
+
+- **Contexto:** pedido do produto (21/12/2026). Depois das D135–D139, o produto deixou de ser só
+  "atendimento no WhatsApp da imobiliária" e virou infraestrutura físico-digital de atendimento
+  para imobiliárias, pousadas e passeios locais, com foco inicial em Bertioga (SP). A vitrine
+  (`marketing/site/`) ainda falava só com imobiliária, tinha o texto escrito à mão em cada página
+  (FAQ duplicado no JSON-LD, nomes de plano fora do catálogo), mostrava um código interno no
+  micro-teste ("(D101)") e não tinha preço por causa da regra da D130 ("vitrine sem preço"). Em
+  produção, a vitrine já roda num host separado do app e sem `noindex`, enquanto o repositório
+  ainda tem `noindex` com "REMOVER NO LANÇAMENTO PÚBLICO" (`docs/PENDENCIAS-HUMANAS.md`, item 1).
+- **Escolha:**
+  - **Fonte única e gerador estático:** `scripts/gerar_site.py` (`make site`, Jinja2 já presente,
+    sem dependência nova) lê o `app/domain/comercial/catalogo_comercial.yaml` **como arquivo**
+    (`yaml.safe_load`, nunca `import app`), `marketing/content/comercial.json` (só o que o
+    catálogo não tem: preço exibido, CNPJ, FAQ, exemplo do resumo semanal; o que não tem lastro
+    fica `null`) e `marketing/content/guia.json`, e grava o HTML commitado. O FAQ visível e o
+    `FAQPage` saem da mesma lista. O bloco do micro-teste continua do
+    `scripts/gerar_simulacao_vitrine.py` (motor real) e é copiado byte a byte. `make
+    site-conferir` e `tests/unit/test_site_gerado.py` falham se o HTML commitado divergir.
+  - **Revogação parcial da D130 (só a vitrine estática):** a vitrine mostra os 3 planos do
+    catálogo (Básico, Carro-Chefe, Escala) com os preços aprovados pelo dono: R$ 297, R$ 497 e
+    R$ 897 por mês, mensalidade fixa (C51, C58). A faixa de carteira por plano é indicativa e está
+    pendente de confirmação; o espelho em `politica_preco.planos_tabela` fica para PR separado
+    (nesta rodada `app/` é somente leitura). Com `planos_tabela` preenchida, valor divergente
+    quebra o gerador. Desconto, condição de fundador inativa e número de vagas continuam fora.
+  - **Maturidade honesta:** selos "Funciona hoje" (C01–C45), "Em implantação controlada" (QR na
+    placa, chat na ficha, camada de proteção de texto) e "Disponível na próxima versão" (ficha com
+    fotos, QR do quarto, `OK HOJE`, resumo semanal, resumo no WhatsApp da equipe); linhas C52–C60
+    em `marketing/CAPACIDADES.md`. Nenhum código interno (`Dxxx`, `PR-C2`, `DMN-07`, nomes de
+    modo ou chave) no texto visível; o teste confere junto com os termos proibidos do catálogo, do
+    Portão 3 e de tom. "Exemplo real" virou "Exemplo ilustrativo".
+  - **Rotas sem colisão:** a demonstração é `/exemplo.html` (nunca `/demo`, que é do app e dá 404
+    no host da vitrine), com `noindex` fixo (comentário `NOINDEX FIXO`, sem a marca de remoção, e
+    `X-Robots-Tag` próprio no snippet) e fora do sitemap; `/guia.html` e `/dados-do-site.html`
+    entram no sitemap. Termos e Política do produto são links para as páginas do app
+    (`APP_ORIGIN/termos`, `APP_ORIGIN/politica-de-privacidade`), sem duplicar texto; o publicador
+    passa a exigir `APP_ORIGIN`. Âncoras `#veja-na-pratica` e `#garantias` preservadas.
+  - **Um JS, CSP estrita:** `config.js` concentra configuração e comportamento (abas, pedido de
+    piloto montado no aparelho com `encodeURIComponent`, alternância da agenda, botão de copiar),
+    só com `textContent`; `simulador.js` saiu. Nenhum `<script>` executável nem `style=` inline (o
+    JSON-LD é dado). CSP `default-src 'none'` com `'self'` para script, estilo, imagem, fonte e
+    mídia e `form-action https://wa.me`; o auditor serve as páginas com a mesma CSP.
+  - **Prévia:** `og-card-v4.jpg` (JPEG 1200×630, < 300 KB, sem EXIF), gerado pelo
+    `scripts/gerar_og_card.mjs`; `og-card-v3.png` e os ativos `-v2`/sem sufixo ficam (cache
+    `immutable` e one-pager). Os ícones `-v3` só são refeitos com `--icones`.
+  - **Identidade:** paleta Farol (D096/D133) sem token novo além de `--ok` (mesmo valor do
+    produto), Newsreader/DM Sans/IBM Plex Mono locais, símbolo A-Z `-v3`; marca fictícia única
+    "Imobiliária Maré Alta", situada em Bertioga.
+- **Alternativas descartadas:** gerar só o bloco de planos e manter o resto à mão (o FAQ e o
+  JSON-LD continuariam duplicados); importar `app.domain.comercial` no gerador (acopla a vitrine ao
+  pacote do app); manter o micro-teste na home (pesava a primeira dobra e misturava demonstração
+  com promessa); servir a demonstração em `/demo` (colide com o app); manter `simulador.js` ao lado
+  do `config.js` (dois JS para uma página estática); PNG para o cartão novo (JPEG fica 3× menor);
+  esconder preço até o PR do catálogo (o dono aprovou os valores para a vitrine agora).
+- **Testes:** `tests/unit/test_site_gerado.py` (novo), `tests/unit/test_landing_seo.py`,
+  `tests/unit/test_publicar_landing.py` e `tests/unit/test_simulacao_vitrine.py` (atualizados, sem
+  teste apagado); `node scripts/auditar_landing.mjs` (5 páginas × 3 larguras).

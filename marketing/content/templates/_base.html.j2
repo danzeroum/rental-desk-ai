@@ -1,0 +1,92 @@
+{#- Esqueleto comum da vitrine (D140). Gerado por scripts/gerar_site.py; não edite marketing/site/*.html à mão. -#}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{% if indexavel %}
+  <!-- REMOVER NO LANÇAMENTO PÚBLICO (junto com o X-Robots-Tag do caddy-snippet.Caddyfile) -->
+  <meta name="robots" content="noindex, nofollow">
+{% else %}
+  <!-- NOINDEX FIXO: página de demonstração, nunca indexar (scripts/publicar_landing.sh preserva) -->
+  <meta name="robots" content="noindex, nofollow">
+{% endif %}
+  <title>{% block titulo %}{% endblock %}</title>
+  <meta name="description" content="{% block descricao %}{% endblock %}">
+  <meta name="theme-color" content="#F6F4EF">
+  <link rel="canonical" href="{{ origem }}/{{ caminho }}">
+
+  <!-- Open Graph / WhatsApp: URLs ABSOLUTAS, servidas com 200 direto (sem redirect); o publicar_landing.sh troca o marcador. -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Assistente Certo">
+  <meta property="og:url" content="{{ origem }}/{{ caminho }}">
+  <meta property="og:title" content="{% block og_titulo %}{% endblock %}">
+  <meta property="og:description" content="{{ self.descricao() }}">
+  <meta property="og:image" content="{{ origem }}/assets/og-card-v4.jpg">
+  <meta property="og:image:secure_url" content="{{ origem }}/assets/og-card-v4.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Assistente Certo: atendimento oficial na placa e no quarto, com a marca do parceiro e passagem limpa para o WhatsApp da equipe.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ self.og_titulo() }}">
+  <meta name="twitter:description" content="{{ self.descricao() }}">
+  <meta name="twitter:image" content="{{ origem }}/assets/og-card-v4.jpg">
+  <meta name="twitter:image:alt" content="Assistente Certo: atendimento oficial na placa e no quarto, com a marca do parceiro.">
+
+  <!-- Dados estruturados (JSON, não executável): gerados das mesmas fontes do texto visível. -->
+  <script type="application/ld+json">
+{% block ld %}{% endblock %}
+  </script>
+
+  <link rel="icon" href="assets/favicon-v3.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/favicon-32-v3.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon-v3.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <div class="linha topo-linha">
+      <a class="marca" href="{{ inicio or '#conteudo' }}" aria-label="Assistente Certo, página inicial">
+        <img src="assets/logo-simbolo-v3.svg" width="32" height="32" alt="">
+        <span>Assistente Certo</span>
+      </a>
+      <nav aria-label="Principal" class="topo-nav">
+        <a href="{{ inicio }}#como-funciona">Como funciona</a>
+        <a href="{{ inicio }}#para-quem-e">Para quem é</a>
+        <a href="{{ inicio }}#planos" data-conversao="planos">Planos</a>
+        <a class="botao botao-pequeno" data-cta="demo" data-conversao="demo" href="exemplo.html">Ver demonstração</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo">
+{% block main %}{% endblock %}
+  </main>
+
+  <footer class="rodape">
+    <div class="linha">
+      <p class="rodape-aviso">Valores estimados e disponibilidade sempre sujeitos à confirmação do corretor ou da equipe do parceiro.</p>
+      <nav aria-label="Rodapé" class="rodape-links">
+        <a href="guia.html" data-conversao="guia">Guia de 2 minutos</a>
+        <a href="seguranca.html">Segurança e dados</a>
+        <a href="dados-do-site.html">Dados deste site</a>
+        <a href="{{ app }}/termos">Termos de uso do produto</a>
+        <a href="{{ app }}/politica-de-privacidade">Política de privacidade do produto</a>
+      </nav>
+      <div class="rodape-institucional">
+        <p class="rodape-categoria"><span>{{ empresa.assinatura }} · Tecnologia de atendimento para imobiliárias, pousadas e passeios</span> <span><span data-ano>2026</span></span></p>
+        <p class="rodape-identificacao"><span>{{ empresa.razao_social }}</span> <span class="rodape-cnpj">CNPJ {{ empresa.cnpj }}</span></p>
+        <p class="rodape-identificacao"><span>Canal do titular de dados: {{ empresa.email_privacidade or "a confirmar" }}</span> <span>Versão do site: {{ versao }}</span></p>
+        <!-- INSTITUCIONAL_START · preenchido por scripts/publicar_landing.sh (RAZAO_SOCIAL, CNPJ, REGIAO_ATUACAO); sem as variáveis, a linha sai do pacote -->
+        <p class="rodape-empresa" hidden><span data-institucional="RAZAO_SOCIAL">{{ '{{RAZAO_SOCIAL}}' }}</span><span data-institucional="CNPJ" class="rodape-cnpj">CNPJ {{ '{{CNPJ}}' }}</span><span data-institucional="REGIAO_ATUACAO">{{ '{{REGIAO_ATUACAO}}' }}</span></p>
+        <!-- INSTITUCIONAL_END -->
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

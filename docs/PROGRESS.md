@@ -50,9 +50,36 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Normalização pt-BR, guardrails off/shadow/enforce e regressão adversária (D138) | ✅ concluído (sem migração; ligar `shadow` antes de `enforce` em produção) | danzeroum/rental-desk-ai#88 | entra na próxima versão |
 | BTV Guard: camada neutra, base64 só sinal, `guard_fail` e critérios de promoção (adendo D138) | ✅ concluído (sem migração; `off` por padrão) | danzeroum/rental-desk-ai#90 | entra na próxima versão |
 | Chat embutido na Ficha Web, chips, `session_ref` e alerta de custo a 70% (D139) · PR-C2 | ✅ concluído (migração 0036; só com `galeria_chat`; teste na VPS pendente) | PR próprio | entra na próxima versão |
+| Vitrine territorial: home em 7 blocos, `/exemplo.html`, `/guia.html`, `/dados-do-site.html`, fonte única e `make site` (D140) | ✅ concluído no repositório (sem deploy; pendências em `docs/PENDENCIAS-HUMANAS.md`) | PR próprio | site |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Vitrine territorial com fonte única (D140) — 21/12/2026
+
+- **O que mudou:** a vitrine (`marketing/site/`) virou "infraestrutura de atendimento" para
+  imobiliárias, pousadas e passeios de Bertioga, na paleta Farol. A home tem 7 blocos (hero com
+  mockup, como funciona, para quem é em abas, confiança prática com comparativo e "Para TI / DPO",
+  resumo semanal como exemplo ilustrativo, planos R$ 297 / R$ 497 / R$ 897, FAQ + pedido de piloto
+  + rodapé). Páginas novas: `/exemplo.html` (demonstração em 1 clique, `noindex` fixo, com o
+  micro-teste do motor real e o vídeo), `/guia.html` (3 lições e escada de maturidade, botões de
+  copiar e impressão) e `/dados-do-site.html` (aviso de privacidade da vitrine).
+- **Fonte única:** `scripts/gerar_site.py` (`make site`, `make site-conferir`) lê o
+  `catalogo_comercial.yaml` como arquivo, `marketing/content/comercial.json` e `guia.json` e grava o
+  HTML (commitado). O micro-teste segue com `make marketing-simulacao`, agora em `exemplo.html`.
+- **Honestidade de maturidade:** selos "Funciona hoje", "Em implantação controlada" e "Disponível
+  na próxima versão"; linhas C52–C60 em `marketing/CAPACIDADES.md`; nenhum código interno no texto
+  visível (portão em teste).
+- **Segurança:** CSP estrita no `caddy-snippet.Caddyfile`, um único JS (`config.js`, sem
+  `innerHTML`), nenhum `<script>` executável ou `style=` inline; `simulador.js` removido.
+- **Prévia:** `og-card-v4.jpg` (1200×630, 58 KB, sem EXIF); `og-card-v3.png` preservado.
+- **Como testar:** `make site-conferir`; `uv run pytest tests/unit -k "landing or site or
+  simulacao or capacidades or comercial or agent_docs"`; `node scripts/auditar_landing.mjs`
+  (5 páginas × 3 larguras, com a CSP real); `python3 -m http.server 8080 --directory
+  marketing/site`.
+- **Fora desta rodada:** deploy na VPS, `planos_tabela` no catálogo do app, Termo de Adesão,
+  canal do titular, LCP em 4G real e leitor de tela em aparelho (`docs/PENDENCIAS-HUMANAS.md`;
+  campo em `docs/VALIDACAO-CAMPO.md`).
 
 ## Chat embutido na Ficha Web (D139, PR-C2) — 21/12/2026
 
