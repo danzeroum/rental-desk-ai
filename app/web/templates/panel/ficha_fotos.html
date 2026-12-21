@@ -1,0 +1,61 @@
+{% extends "panel/_layout.html" %}
+{% set atual = "divulgar" %}
+{% from "_icones.html" import icone %}
+{% block title %}Fotos da Ficha Web · REF. {{ l.ref }}{% endblock %}
+{% block content %}
+{# D137 (PR-C1): até 8 fotos por imóvel, a 1ª é a capa e a prévia do link. Arquivo regravado sem
+   EXIF/GPS. Legenda conferida contra endereço (D101) e senha de acesso antes de gravar. #}
+<div class="ficha-fotos">
+<header class="cabecalho"><div><h1>Fotos da Ficha Web · REF. {{ l.ref }}</h1>
+  <p class="dica">{{ l.title }}{% if l.location %} · {{ l.location }}{% endif %}</p>
+  <p class="dica">{{ modo }}</p></div>
+  <p class="acoes"><a href="/painel/imoveis">Voltar para Divulgar imóveis</a></p></header>
+
+{% if notice %}<p class="aviso ok" role="status">{{ notice }}</p>{% endif %}
+{% if error %}<p class="aviso alerta" role="alert">{{ error }}</p>{% endif %}
+
+<section class="cartao" aria-labelledby="h-fotos">
+  <h2 id="h-fotos">Fotos ({{ fotos | length }} de {{ max_fotos }})</h2>
+  {% if not fotos %}<div class="vazio">{{ icone("vazio") }}<strong>Nenhuma foto ainda</strong><span class="dica">Sem foto, o link curto mostra a moldura com o tipo e a REF. do imóvel.</span></div>{% endif %}
+  <ol class="ficha-fotos-lista">
+  {% for f in fotos %}
+    <li class="ficha-foto-item">
+      <img class="anexo-previa" src="/painel/imoveis/{{ l.ref }}/fotos/arquivo/{{ f.jpg_hash }}.jpg" alt="Foto {{ f.position }}{% if f.caption %}: {{ f.caption }}{% endif %}" width="{{ f.width }}" height="{{ f.height }}" loading="lazy">
+      <p><strong>{{ f.position }}{% if f.position == 1 %} · capa e prévia do link{% endif %}</strong>{% if f.caption %} · {{ f.caption }}{% endif %}</p>
+      {% if pode_editar %}
+      <form method="post" action="/painel/imoveis/{{ l.ref }}/fotos/{{ f.id }}/legenda" class="formulario">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>Legenda (opcional, até {{ max_legenda }} caracteres)<input name="legenda" maxlength="{{ max_legenda }}" value="{{ f.caption or '' }}"></label>
+        <button type="submit" class="secundario">Salvar legenda</button>
+      </form>
+      <div class="acoes">
+        {% if not loop.first %}<form method="post" action="/painel/imoveis/{{ l.ref }}/fotos/{{ f.id }}/mover"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="passo" value="-1"><button type="submit" class="secundario">Subir</button></form>{% endif %}
+        {% if not loop.last %}<form method="post" action="/painel/imoveis/{{ l.ref }}/fotos/{{ f.id }}/mover"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="passo" value="1"><button type="submit" class="secundario">Descer</button></form>{% endif %}
+        <form method="post" action="/painel/imoveis/{{ l.ref }}/fotos/{{ f.id }}/apagar"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="perigo">Apagar</button></form>
+      </div>
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ol>
+</section>
+
+{% if pode_editar %}
+<section class="cartao" aria-labelledby="h-enviar">
+  <h2 id="h-enviar">Enviar foto</h2>
+  {% if cabe_mais %}
+  <form method="post" action="/painel/imoveis/{{ l.ref }}/fotos" enctype="multipart/form-data" class="formulario">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Foto (JPG, PNG ou WebP, até 5 MB)<input type="file" name="foto" accept="image/jpeg,image/png,image/webp" required></label>
+    <label>Legenda (opcional, até {{ max_legenda }} caracteres)<input name="legenda" maxlength="{{ max_legenda }}"></label>
+    <p class="dica">A foto é reduzida (até 1600 px, cerca de 200 KB) e regravada sem localização nem dados da câmera. Não envie foto com o número da casa, placa da rua, fechadura com código ou documentos: a Ficha Web é pública para quem tem o link.</p>
+    <button type="submit" class="botao">Enviar foto</button>
+  </form>
+  {% else %}
+  <p class="dica">Este imóvel já tem {{ max_fotos }} fotos. Apague uma para enviar outra.</p>
+  {% endif %}
+</section>
+{% else %}
+<p class="dica">Só o gestor envia, ordena e apaga fotos.</p>
+{% endif %}
+</div>
+{% endblock %}

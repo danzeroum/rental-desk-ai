@@ -160,6 +160,11 @@ EVOLUCAO: Final = [
      "resumo": "Migração 0034; iCal e OK HOJE alimentam a DMN-07, webhook HMAC idempotente "
                "liga o SLA do parceiro e o resumo semanal separa a indicação do quarto.",
      "fonte": "app/api/atribuicao_webhook.py"},
+    {"marco": "D137", "ref": "D137", "estado": "implantacao",
+     "titulo": "Ficha Web com fotos e agenda por anúncio (PR-C1)",
+     "resumo": "Migração 0035; até 8 fotos sem EXIF, cache imutável, prévia própria e DMN-07 "
+               "por anúncio, ligada por imobiliária só pela operação. Chat embutido no PR-C2.",
+     "fonte": "app/workers/ficha_web.py"},
 ]  # fmt: skip
 
 AS_IS_TO_BE: Final = [

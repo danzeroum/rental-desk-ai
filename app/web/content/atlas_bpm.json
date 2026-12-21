@@ -1,6 +1,6 @@
 {
  "formato": "atlas-bpm-v1",
- "impressao_digital": "298115ae8f830ef2",
+ "impressao_digital": "5733845908af2576",
  "status_rotulo": {
   "em_producao": "Em produção",
   "planejado_ciclo_2": "Planejado (Ciclo 2)",
@@ -1512,7 +1512,15 @@
     "app/workers/frescor_parceiro.py",
     "app/workers/resumo_quarto.py",
     "app/web/templates/public/ficha_origem.html",
-    "migrations/versions/20261225_0034_frescor_atribuicao.py"
+    "migrations/versions/20261225_0034_frescor_atribuicao.py",
+    "app/domain/ficha_midia.py",
+    "app/domain/ficha_frescor.py",
+    "app/domain/ficha_web.py",
+    "app/workers/ficha_web.py",
+    "app/adapters/ficha_storage.py",
+    "app/web/routes_ficha_fotos.py",
+    "app/web/templates/panel/ficha_fotos.html",
+    "migrations/versions/20261226_0035_ficha_web_fotos.py"
    ],
    "testes": [
     "tests/unit/test_sharing.py",
@@ -1522,14 +1530,17 @@
     "tests/unit/test_unidade_quarto_dominio.py",
     "tests/integration/test_unidade_quarto.py",
     "tests/unit/test_frescor_atribuicao_dominio.py",
-    "tests/integration/test_frescor_atribuicao.py"
+    "tests/integration/test_frescor_atribuicao.py",
+    "tests/unit/test_ficha_web_dominio.py",
+    "tests/integration/test_ficha_web.py"
    ],
    "documentos": [],
    "decisoes": [
     "D129",
     "D131",
     "D135",
-    "D136"
+    "D136",
+    "D137"
    ],
    "pendencias": [],
    "lacunas": [
@@ -6622,6 +6633,10 @@
   {
    "id": "D136",
    "titulo": "Frescor do parceiro por iCal e WhatsApp, webhook de atribuição do turismo, consolidação da passagem e resumo semanal de 4 linhas"
+  },
+  {
+   "id": "D137",
+   "titulo": "Ficha Web com fotos, agenda por anúncio e prévia própria (PR-C1)"
   }
  ],
  "infra": {
@@ -6661,16 +6676,16 @@
   ],
   "rede_externa": "btv-prod-net",
   "migracoes": {
-   "head": "0034",
-   "total": 34,
+   "head": "0035",
+   "total": 35,
    "ultimas": [
-    "20261221_0030_fila_de_propostas.py",
     "20261222_0031_tenant_zero_comercial.py",
     "20261223_0032_kit_fisico.py",
     "20261224_0033_unidade_quarto.py",
-    "20261225_0034_frescor_atribuicao.py"
+    "20261225_0034_frescor_atribuicao.py",
+    "20261226_0035_ficha_web_fotos.py"
    ],
-   "com_force_rls": 19
+   "com_force_rls": 20
   }
  },
  "comercial": {
@@ -6810,9 +6825,9 @@
   "ac_total": 16,
   "ac_com_modelo": 14,
   "fluxo_svgs": 14,
-  "migracao_head": "0034",
+  "migracao_head": "0035",
   "servicos": 8,
-  "decisoes": 26
+  "decisoes": 27
  },
  "alertas": [
   {
@@ -7387,6 +7402,14 @@
     "titulo": "Frescor sem atrito, ponte assinada com o turismo e resumo de 4 linhas",
     "resumo": "Migração 0034; iCal e OK HOJE alimentam a DMN-07, webhook HMAC idempotente liga o SLA do parceiro e o resumo semanal separa a indicação do quarto.",
     "fonte": "app/api/atribuicao_webhook.py"
+   },
+   {
+    "marco": "D137",
+    "ref": "D137",
+    "estado": "implantacao",
+    "titulo": "Ficha Web com fotos e agenda por anúncio (PR-C1)",
+    "resumo": "Migração 0035; até 8 fotos sem EXIF, cache imutável, prévia própria e DMN-07 por anúncio, ligada por imobiliária só pela operação. Chat embutido no PR-C2.",
+    "fonte": "app/workers/ficha_web.py"
    }
   ],
   "as_is_to_be": [

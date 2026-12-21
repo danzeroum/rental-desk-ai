@@ -31,6 +31,13 @@ o WhatsApp do parceiro (`whatsapp_externo`) ou para a linha do turismo (`painel_
 resumo semanal de 4 linhas (escaneamentos, alívio na recepção, descoberta local, resultado
 atribuído).
 
+**Evolução (D137), Ficha Web com fotos:** com o modo da imobiliária em `galeria` (só a operação
+liga, pela CLI `definir-ficha-web`), a Tela-Ponte ganha até 8 fotos enviadas pelo gestor no painel
+(reduzidas e regravadas sem EXIF/GPS, servidas em `/m/...` com cache `immutable`), `og:image`
+próprio em JPEG 1200 x 630 e o selo de agenda por anúncio (DMN-07: "Agenda conferida nas últimas
+24 h" ou "Sob consulta — confirmar com a equipe", mantendo o preço de referência do catálogo, as
+características e o botão de atendimento humano). Com o modo `off`, a página é a da D129.
+
 ## 2. Atores
 
 Interessado (rua, grupo social) · Sistema (rota pública, tela-ponte, contador anônimo) · Gestor ou
@@ -68,7 +75,8 @@ link vai impresso. O link não é consentimento para mensagem ativa.
 [DMN-04](../L2/DMN-04-roteamento-link-placa-fallback.md) · D101 (só bairro e atributos aprovados) ·
 [DMN-07](../L2/DMN-07-frescor-disponibilidade-24h.md) e
 [DMN-08](../L2/DMN-08-seguranca-perfil-sensivel-fail-closed.md) no modo `unidade_quarto` (D135);
-fontes do frescor e SLA pela ponte assinada com o turismo (D136).
+fontes do frescor e SLA pela ponte assinada com o turismo (D136); DMN-07 por anúncio na Ficha Web
+(D137).
 
 ## 6. KPIs
 
@@ -97,4 +105,9 @@ bio, portal, direto), visitas de imóvel retirado e prévias de link à parte, e
   `app/web/templates/public/ficha_origem.html`,
   `migrations/versions/20261225_0034_frescor_atribuicao.py`; testes
   `tests/unit/test_frescor_atribuicao_dominio.py`, `tests/integration/test_frescor_atribuicao.py`.
-- Decisões: D129, D131, D135, D136.
+- Ficha Web com fotos (D137): `app/domain/ficha_midia.py`, `app/domain/ficha_frescor.py`,
+  `app/domain/ficha_web.py`, `app/workers/ficha_web.py`, `app/adapters/ficha_storage.py`,
+  `app/web/routes_ficha_fotos.py`, `app/web/templates/panel/ficha_fotos.html`,
+  `migrations/versions/20261226_0035_ficha_web_fotos.py`; testes
+  `tests/unit/test_ficha_web_dominio.py`, `tests/integration/test_ficha_web.py`.
+- Decisões: D129, D131, D135, D136, D137.
