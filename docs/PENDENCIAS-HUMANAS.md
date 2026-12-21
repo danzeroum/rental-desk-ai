@@ -118,3 +118,4 @@ duplicado); `REGIAO_ATUACAO` continua opcional.
 | LCP em 4G real, leitor de tela, prévia real no WhatsApp | **Bloqueado** (precisa de VPS e aparelho; item 5) |
 | `planos_tabela` no catálogo do app | **Bloqueado** nesta rodada (`app/` somente leitura; PR separado, item 2) |
 | Termo de Adesão, e-mail do titular, vagas de fundador | **Bloqueado** (sem lastro; item 3) |
+| Impressão digital do atlas (`app/web/content/atlas_bpm.json` e HTML offline) | Regenerada só por `make atlas`: a D140 em `DECISIONS.md` muda o hash das fontes e, sem isso, `test_atlas_bpm.py` quebra. Única alteração em `app/`, mecânica (1 linha); revisar no PR |
