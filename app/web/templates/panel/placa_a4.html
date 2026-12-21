@@ -7,9 +7,11 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Placa · {{ p.ref }} · {{ p.agency }}</title>
 <link rel="stylesheet" href="{{ static_url('divulgacao/impressos.css') }}">
+<script src="{{ static_url('divulgacao/impressos.js') }}" defer></script>
 </head>
 <body class="impresso">
-<p class="impresso-barra nao-imprimir"><a href="/painel/imoveis">Voltar</a> · Use “Imprimir” do navegador (A4, retrato, sem margens extras) ou salve em PDF.</p>
+<p class="impresso-barra nao-imprimir"><a href="/painel/imoveis">Voltar</a> · Placa A4 gratuita: imprima em papel comum ou salve em PDF pelo navegador (A4, retrato, sem margens extras). O adesivo UV resistente sai pelo Meu Kit Físico.</p>
+<p class="barra-acoes nao-imprimir"><button type="button" class="botao-imprimir" data-imprimir>Imprimir / Salvar em PDF</button><span class="dica-impressao">O QR é permanente: se o preço ou a disponibilidade mudarem na planilha, não precisa reimprimir.</span></p>
 <main class="folha placa">
   <header class="placa-topo">
     <p class="placa-loja">{{ p.agency }}{% if p.creci %} · CRECI {{ p.creci }}{% endif %}</p>
