@@ -189,6 +189,7 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
         redis=redis,
         mailer=mailer,
         public_base_url=settings.public_base_url,
+        decision_ledger_enabled=settings.decision_ledger_enabled,
     )
 
     queue = build_queue(redis, settings)

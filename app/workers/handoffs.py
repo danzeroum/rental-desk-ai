@@ -128,6 +128,23 @@ def handoff_updated(tenant_id: uuid.UUID, handoff: Handoff) -> app_events.AppEve
     )  # fmt: skip
 
 
+NO_BROKER_LOG_WINDOW_SECONDS: Final = 3600  # D141: janela do aviso sem corretor de plantao
+
+
+def _deve_anotar_sem_corretor(
+    estado: dict[uuid.UUID, datetime],
+    agora: datetime,
+    chave: uuid.UUID,
+    janela: float = NO_BROKER_LOG_WINDOW_SECONDS,
+) -> bool:
+    """Decide (e registra) se o aviso sem corretor deve ser emitido agora (D141)."""
+    ultimo = estado.get(chave)
+    if ultimo is not None and (agora - ultimo).total_seconds() < janela:
+        return False
+    estado[chave] = agora
+    return True
+
+
 class HandoffService:
     def __init__(
         self,
@@ -143,6 +160,7 @@ class HandoffService:
         self.sessions, self.gateway, self.keyring = sessions, gateway, keyring
         self.mailer, self.clock, self.telegram = mailer, clock, telegram
         self.visits = visits
+        self._sem_corretor_log: dict[uuid.UUID, datetime] = {}  # D141: janela do aviso
 
     # --- Nova passagem (RF10) --------------------------------------------------------
 
@@ -238,6 +256,11 @@ class HandoffService:
             managers=await managers_to_copy(session),
         )
 
+    def _anotar_sem_corretor(self, handoff_id: uuid.UUID, now: datetime) -> None:
+        """Emite o aviso sem corretor no maximo uma vez por janela (D141)."""
+        if _deve_anotar_sem_corretor(self._sem_corretor_log, now, handoff_id):
+            log.warning("passagem_sem_corretor_de_plantao", handoff_id=str(handoff_id))
+
     async def _send_template(
         self, snap: _Snapshot, to: Broker, template: notices.Template, params: list[str]
     ) -> bool:
@@ -272,7 +295,9 @@ class HandoffService:
             else:
                 broker = next_in_cycle(snap.brokers, handoff.assigned_to)
         if broker is None:
-            log.warning("passagem_sem_corretor_de_plantao", handoff_id=str(handoff_id))
+            # D141: breaker do flood - o aviso repete apenas uma vez por janela por passagem.
+            if _deve_anotar_sem_corretor(self._sem_corretor_log, now, handoff_id):
+                log.warning("passagem_sem_corretor_de_plantao", handoff_id=str(handoff_id))
             async with tenant_session(self.sessions, tenant_id) as session:
                 _, handoff = await self._load(session, tenant_id, handoff_id)
                 handoff.notified_at = now  # espera o próximo ciclo; o alerta dos 15 min cobre
