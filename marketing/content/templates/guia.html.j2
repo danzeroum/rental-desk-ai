@@ -1,0 +1,57 @@
+{% extends "_base.html.j2" %}
+{% import "_macros.html.j2" as m with context %}
+{% block titulo %}Guia de 2 minutos · fotos, agenda e resumo da semana · Assistente Certo{% endblock %}
+{% block descricao %}Três lições curtas para a equipe de imobiliárias, pousadas e passeios: 6 boas fotos sem expor endereço, agenda conferida com OK HOJE e o resumo da semana em 4 linhas.{% endblock %}
+{% block og_titulo %}Guia de 2 minutos para a sua equipe{% endblock %}
+{% block ld %}{{ ld_pagina(pagina, guia.titulo, self.descricao()) }}{% endblock %}
+{% block main %}
+    <!-- GUIA · fonte única: marketing/content/guia.json (também em docs/VALIDACAO-CAMPO.md) · C52 C53 C55 -->
+    <section class="secao guia-cabeca" aria-labelledby="t-guia">
+      <div class="linha linha-estreita">
+        <p class="meta">Guia · 2 minutos por lição</p>
+        <h1 id="t-guia">{{ guia.titulo }}</h1>
+        <p class="hero-lead">{{ guia.subtitulo }}</p>
+        <p class="guia-aviso">As três lições preparam a equipe para recursos que chegam na próxima versão. Hoje, o atendimento no WhatsApp já usa o catálogo aprovado.</p>
+      </div>
+    </section>
+
+    <section class="secao secao-alt" aria-labelledby="t-escada">
+      <div class="linha linha-estreita">
+        <h2 id="t-escada">{{ guia.escada.titulo }}</h2>
+        <ol class="escada">
+{% for degrau in guia.escada.degraus %}
+          <li><p class="bloco-num">{{ degrau.estagio }}</p><h3>{{ degrau.nome }}</h3><p>{{ degrau.descricao }}</p></li>
+{% endfor %}
+        </ol>
+      </div>
+    </section>
+
+{% for licao in guia.licoes %}
+    <section id="licao-{{ licao.id }}" class="secao licao" aria-labelledby="t-licao-{{ licao.id }}">
+      <div class="linha linha-estreita">
+        <p class="bloco-num">Lição {{ loop.index }} de {{ guia.licoes | length }} {{ m.selo(licao.maturidade) }}</p>
+        <h2 id="t-licao-{{ licao.id }}">{{ licao.titulo }}</h2>
+        <ol class="licao-passos">
+{% for passo in licao.passos %}
+          <li>{{ passo }}</li>
+{% endfor %}
+        </ol>
+        <h3>Mensagem pronta para o WhatsApp</h3>
+        <blockquote class="mensagem" id="mensagem-{{ licao.id }}"><p>{{ licao.mensagem }}</p></blockquote>
+        <button type="button" class="botao botao-contorno botao-pequeno copiar" data-copiar="mensagem-{{ licao.id }}" hidden>Copiar mensagem</button>
+        <p class="copiar-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+{% endfor %}
+
+    <section class="secao secao-alt secao-final" aria-labelledby="t-final">
+      <div class="linha final">
+        <h2 id="t-final">Quer aplicar isso num piloto?</h2>
+        <p>A gente acompanha a sua equipe nas três lições, com os seus anúncios.</p>
+        <div class="acoes">
+          <a class="botao" data-conversao="piloto" href="index.html#piloto">Falar sobre o piloto</a>
+          <a class="botao botao-contorno" data-cta="demo" data-conversao="demo" href="exemplo.html">Ver ficha de exemplo</a>
+        </div>
+      </div>
+    </section>
+{% endblock %}

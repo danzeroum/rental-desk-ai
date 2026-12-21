@@ -1,0 +1,63 @@
+{
+  "_leia": "Fonte única do guia de 2 minutos (D140): alimenta marketing/site/guia.html (make site) e as 3 mensagens copiáveis de docs/VALIDACAO-CAMPO.md (o teste tests/unit/test_site_gerado.py confere que o texto é o mesmo). Maturidade: agora | controlada | proxima.",
+  "titulo": "Guia de 2 minutos para a sua equipe",
+  "subtitulo": "Três lições curtas para deixar a ficha, a agenda e o resumo da semana em ordem. Leia no celular, imprima ou mande no grupo da equipe.",
+  "licoes": [
+    {
+      "id": "fotos",
+      "titulo": "Subir 6 boas fotos sem vazar endereço nem senha",
+      "maturidade": "proxima",
+      "passos": [
+        "Escolha 6 fotos: fachada sem o número, sala, um quarto, cozinha, banheiro e área externa ou vista.",
+        "Fotografe de dia, com a luz da janela, o celular na horizontal e o ambiente arrumado.",
+        "Fora da foto: número da casa, placa da rua, fechadura com código, quadro de chaves e documentos.",
+        "A primeira foto é a capa e a que aparece na prévia do WhatsApp: escolha a mais clara."
+      ],
+      "mensagem": "Oi! Para a ficha do seu imóvel, mande 6 fotos boas, de dia e com o celular deitado: fachada sem o número da casa, sala, um quarto, cozinha, banheiro e área externa ou vista. Por segurança, nada de placa da rua, número da porta ou fechadura com código. A primeira foto vira a capa."
+    },
+    {
+      "id": "agenda",
+      "titulo": "Confirmar a agenda com OK HOJE ou AGENDA OK",
+      "maturidade": "proxima",
+      "passos": [
+        "Todo dia, confira as datas livres e responda OK HOJE (ou AGENDA OK) no WhatsApp cadastrado.",
+        "Tem mais de um anúncio ou passeio? Use o número dele: AGENDA OK 2.",
+        "Passou de 24 h sem conferir, a ficha mostra \"Sob consulta — confirmar com a equipe\" e não chuta preço nem vaga.",
+        "Só vale do número cadastrado: mensagem de cliente nunca conta como confirmação."
+      ],
+      "mensagem": "Combinado da agenda: todo dia, depois de conferir as datas, responda OK HOJE (ou AGENDA OK) neste WhatsApp. Se você tiver mais de um anúncio ou passeio, mande AGENDA OK seguido do número dele, por exemplo AGENDA OK 2. Se passar de 24 h sem conferir, a ficha mostra \"Sob consulta — confirmar com a equipe\" até você confirmar de novo."
+    },
+    {
+      "id": "resumo",
+      "titulo": "Ler o resumo semanal de 4 linhas",
+      "maturidade": "proxima",
+      "passos": [
+        "Linha 1: quantas pessoas diferentes abriram o QR na semana, sem contar robôs.",
+        "Linha 2: quantas dúvidas a tela resolveu (Wi-Fi, regras, check-out) e quantas ainda chamaram a recepção.",
+        "Linha 3: cliques e conversas com os parceiros indicados.",
+        "Linha 4: atendimentos assumidos e reservas que o parceiro informou. Semana parada aparece como zero, sem disfarce."
+      ],
+      "mensagem": "Toda segunda chega o resumo da semana em 4 linhas: 1) quantas pessoas abriram o QR; 2) quantas dúvidas a tela resolveu e quantas ainda chamaram a recepção; 3) cliques e conversas com os parceiros indicados; 4) atendimentos assumidos e reservas informadas. Semana parada aparece como zero. Olhe a linha 2: é a que mostra o alívio na recepção."
+    }
+  ],
+  "escada": {
+    "titulo": "Em que degrau a sua operação está?",
+    "degraus": [
+      {
+        "estagio": "Estágio 1",
+        "nome": "Improviso",
+        "descricao": "Responde quando dá, preço de cabeça, fotos espalhadas no celular de cada um. O cliente das 23h fica sem resposta."
+      },
+      {
+        "estagio": "Estágio 2",
+        "nome": "Organizado",
+        "descricao": "Planilha aprovada, 6 fotos padrão por anúncio e agenda conferida todo dia. O atendimento responde só o que está na planilha."
+      },
+      {
+        "estagio": "Estágio 3",
+        "nome": "Orientado por dados",
+        "descricao": "A equipe lê o resumo da semana, vê o que a tela já resolve e decide onde colocar placa, QR e parceiros."
+      }
+    ]
+  }
+}

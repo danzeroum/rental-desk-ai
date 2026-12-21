@@ -1,0 +1,111 @@
+{% extends "_base.html.j2" %}
+{% block titulo %}Segurança e dados · Assistente Certo para imobiliárias, pousadas e passeios{% endblock %}
+{% block descricao %}Como o Assistente Certo trata preço, endereço e dados da sua imobiliária: catálogo aprovado pela equipe, travas no código antes de cada resposta, retenção definida e um dossiê LGPD de exemplo.{% endblock %}
+{% block og_titulo %}Segurança e dados no Assistente Certo{% endblock %}
+{% block ld %}{{ ld_pagina(pagina, self.og_titulo(), self.descricao()) }}{% endblock %}
+{% block main %}
+    <section class="ficha-cabeca" aria-labelledby="t-seguranca">
+      <div class="linha">
+        <div class="folha">
+          <span class="canto-a" aria-hidden="true"></span><span class="canto-b" aria-hidden="true"></span>
+          <dl class="folha-meta">
+            <div><dt>Documento</dt><dd>Segurança e catálogo</dd></div>
+            <div><dt>Produto</dt><dd>Assistente Certo</dd></div>
+            <div><dt>Origem</dt><dd>{{ origem }}</dd></div>
+          </dl>
+          <h1 id="t-seguranca">O que o assistente pode e não pode fazer com os dados da sua imobiliária.</h1>
+          <p class="lead">Um resumo direto para quem decide: como o catálogo entra, o que o assistente é impedido de dizer ao cliente e o que acontece com os dados, inclusive se a imobiliária encerrar o serviço.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CATÁLOGO · C12 C13 C17 C02 C03 C04 C09 (marketing/CAPACIDADES.md) -->
+    <section id="catalogo" class="ficha-bloco" aria-labelledby="t-catalogo">
+      <div class="linha">
+        <p class="bloco-num">01 · Catálogo</p>
+        <div>
+          <h2 id="t-catalogo">Aprovado por uma pessoa da sua equipe</h2>
+          <ul class="fatos">
+            <li>A planilha modelo ou o XML do seu sistema entra como <strong>rascunho</strong> e passa por uma conferência com erros e avisos por linha.</li>
+            <li>Nada vai ao ar sem a <strong>aprovação registrada</strong> de alguém da equipe: fica gravado quem aprovou, quando e a impressão digital (hash) daquela versão do catálogo.</li>
+            <li>O assistente usa só o catálogo aprovado. A IA não decide preço, diária, data nem disponibilidade: valores e datas saem do catálogo, num modelo fixo com o aviso "sujeito à confirmação do corretor".</li>
+            <li>Desconto, negociação e pagamento não são decididos pelo assistente: vão sempre para o corretor.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRAVAS · C05 C38 C37 C06 C09 -->
+    <section id="travas" class="ficha-bloco" aria-labelledby="t-travas">
+      <div class="linha">
+        <p class="bloco-num">02 · Travas</p>
+        <div>
+          <h2 id="t-travas">Regras no código, não só instrução para a IA</h2>
+          <ul class="fatos">
+            <li>Antes de cada resposta, um <strong>validador</strong> confere o texto livre escrito pela IA. Números, datas, valores, códigos de imóvel, links e palavras como "confirmado" e "desconto", além de promessas absolutas, são barrados. Se a frase não passa, o cliente recebe uma frase fixa.</li>
+            <li>O validador lê a frase como o cliente a vê: letras invisíveis, letras de outros alfabetos parecidas com as nossas e formas "esticadas" não escondem essas palavras.</li>
+            <li><strong>Endereço exato e CEP ficam só com a equipe.</strong> O cliente vê o bairro; quem pede o endereço exato recebe a regra fixa: a visita é marcada com um corretor, que informa o local.</li>
+            <li>Se a informação não está no catálogo, a resposta é "vou confirmar com o corretor". Negociação, pagamento e reclamação vão sempre para uma pessoa.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- DADOS · C39 C26 C40 · tabela: C27 (docs/SPEC.md §9, retenção) C23 C42 (D097) -->
+    <section id="dados" class="ficha-bloco" aria-labelledby="t-dados">
+      <div class="linha">
+        <p class="bloco-num">03 · Dados</p>
+        <div>
+          <h2 id="t-dados">Isolamento, retenção e saída</h2>
+          <ul class="fatos">
+            <li>Cada imobiliária só enxerga os próprios dados: o isolamento é feito no banco de dados e repetido na aplicação.</li>
+            <li>Nome e telefone do cliente não vão para a IA. CPF, cartão, e-mail e chave Pix são mascarados.</li>
+            <li>O livro de decisões guarda, por resposta, só categorias, códigos de imóvel e contagens. O texto da conversa e os dados pessoais ficam fora dele.</li>
+          </ul>
+          <table class="tabela-ficha">
+            <caption>Prazos de guarda e encerramento</caption>
+            <thead><tr><th scope="col">Dado ou situação</th><th scope="col">O que acontece</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Mensagens com nome e telefone</th><td>Anonimizadas após 180 dias sem disputa aberta.</td></tr>
+              <tr><th scope="row">Conversas do test-drive</th><td>Apagadas quando o link vence ou é revogado.</td></tr>
+              <tr><th scope="row">Áudio recebido</th><td>O arquivo bruto é apagado depois da transcrição.</td></tr>
+              <tr><th scope="row">Logs técnicos</th><td>Guardados por 30 dias.</td></tr>
+              <tr><th scope="row">Trilha de auditoria</th><td>Tem guarda legal e não leva dado pessoal.</td></tr>
+              <tr><th scope="row">Imobiliária encerra o serviço</th><td>O atendimento para e o painel fica só para consulta. Os dados não são apagados de uma vez: seguem os prazos acima, porque a trilha de auditoria tem guarda legal.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOSSIÊ · C41 · PDF gerado pelo produto real com imobiliária fictícia: make marketing-dossie (marketing/README.md) -->
+    <section id="dossie" class="ficha-bloco secao-alt" aria-labelledby="t-dossie">
+      <div class="linha">
+        <p class="bloco-num">04 · Prova documental</p>
+        <div>
+          <h2 id="t-dossie">O Dossiê LGPD &amp; Governança, pronto para a reunião</h2>
+          <div class="anexo">
+            <p class="anexo-cabeca"><span>Anexo · Dossiê LGPD &amp; Governança</span><span>PDF A4 · 2 páginas</span></p>
+            <p class="carimbo">Exemplo ilustrativo · Imobiliária Maré Alta</p>
+            <p>No painel, a imobiliária emite o próprio dossiê em A4 (até 2 páginas) e em JSON: catálogo aprovado, aviso de privacidade, categorias de dados, prazos de guarda e eventos de governança, montados do estado real do sistema e sem dado pessoal.</p>
+            <p>Este é o dossiê que o produto gerou para uma imobiliária inventada: <strong>Exemplo ilustrativo — imobiliária fictícia (Imobiliária Maré Alta)</strong>. O dossiê não é parecer jurídico.</p>
+            <div class="acoes">
+              <a class="botao" href="assets/demo-2026-12/dossie-lgpd-exemplo.pdf" type="application/pdf">Abrir o dossiê de exemplo (PDF A4)</a>
+              <a class="botao botao-contorno" href="assets/demo-2026-12/dossie-lgpd-exemplo.pdf" download>Baixar o PDF</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao secao-final" aria-labelledby="t-final">
+      <div class="linha final">
+        <h2 id="t-final">Quer ver com os seus imóveis?</h2>
+        <p>Envie a planilha ou o XML e receba o link privado do test-drive.</p>
+        <div class="acoes">
+          <a class="botao" data-cta="whatsapp" data-conversao="piloto" href="{{ whatsapp }}">Testar com meu catálogo no WhatsApp</a>
+          <a class="botao botao-contorno" href="index.html">Voltar para a página inicial</a>
+        </div>
+      </div>
+    </section>
+{% endblock %}

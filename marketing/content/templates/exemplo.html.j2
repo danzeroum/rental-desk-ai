@@ -1,0 +1,152 @@
+{% extends "_base.html.j2" %}
+{% import "_macros.html.j2" as m with context %}
+{% block titulo %}Ficha de exemplo · Imobiliária Maré Alta (fictícia) · Assistente Certo{% endblock %}
+{% block descricao %}Demonstração sem login: a ficha de um imóvel fictício da Imobiliária Maré Alta, com fotos, regras, agenda conferida ou "Sob consulta" e três respostas reais do sistema.{% endblock %}
+{% block og_titulo %}Ficha de exemplo da Imobiliária Maré Alta (fictícia){% endblock %}
+{% block ld %}{{ ld_pagina(pagina, self.og_titulo(), self.descricao()) }}{% endblock %}
+{% block main %}
+    <div class="faixa-demo"><div class="linha"><p>Demonstração · Exemplo ilustrativo · Imobiliária Maré Alta é uma empresa fictícia</p></div></div>
+
+    <!-- FICHA · C52 (ficha com fotos, próxima versão) · C37 (sem endereço) · C04 (aviso) · C53 (agenda) · C56 (chat, implantação controlada) · C59 (resumo consolidado) -->
+    <section class="secao ficha-exemplo" aria-labelledby="t-exemplo">
+      <div class="linha ficha-grade">
+        <div class="ficha-coluna">
+          <p class="ficha-loja">Imobiliária Maré Alta · Bertioga</p>
+          <h1 id="t-exemplo">Casa Maré Alta</h1>
+          <p class="ficha-sub"><span class="ficha-ref">REF. MA-101</span> <span class="sim-selo">Aprovado no catálogo</span> {{ m.selo("proxima") }}</p>
+          <ul class="galeria" aria-label="Fotos do imóvel (desenhos ilustrativos)">
+            <li><img src="assets/exemplo-fachada-v4.svg" width="600" height="400" alt="Desenho da fachada da casa de praia, sem número da casa nem placa da rua"></li>
+            <li><img src="assets/exemplo-sala-v4.svg" width="600" height="400" loading="lazy" decoding="async" alt="Desenho da sala com sofá, mesa baixa e janela ampla"></li>
+            <li><img src="assets/exemplo-varanda-v4.svg" width="600" height="400" loading="lazy" decoding="async" alt="Desenho da varanda com rede e vista para o mar"></li>
+          </ul>
+          <dl class="ficha-dados">
+            <div><dt>Local</dt><dd>Praia da Enseada · Bertioga (só o bairro)</dd></div>
+            <div><dt>Capacidade</dt><dd>Até 8 pessoas · 4 dorm. (2 suítes) · 3 banheiros · 2 vagas</dd></div>
+            <div><dt>Comodidades</dt><dd>Piscina · aceita pet · ar nos quartos · Wi-Fi · churrasqueira · 120 m da praia</dd></div>
+          </dl>
+          <h2 class="ficha-h2">Regras essenciais</h2>
+          <ul class="lista-traco">
+            <li>Check-in a partir das 14h; check-out até as 11h.</li>
+            <li>Não aceita festa.</li>
+            <li>Caução devolvida após a vistoria; pagamento combinado com o corretor.</li>
+            <li>Endereço exato, número de porta e senhas de fechadura nunca ficam expostos: a visita é marcada com um corretor.</li>
+          </ul>
+        </div>
+
+        <div class="ficha-coluna">
+          <div class="agenda" data-agenda>
+            <h2 class="ficha-h2">Agenda e valor</h2>
+            <p class="agenda-preco">Preço de referência da ficha aprovada: <strong>R$ 2.030,00</strong> por diária, mínimo de 3 noites.</p>
+            <button type="button" class="botao botao-contorno botao-pequeno agenda-alternar" aria-pressed="false" hidden>Simular agenda vencida (mais de 24 h)</button>
+            <div class="agenda-estado agenda-ok" data-estado="conferida">
+              <p class="agenda-selo">Agenda conferida nas últimas 24 h</p>
+              <p>Estimativa para 09/01 a 12/01 (3 noites): <strong>R$ 6.390,00</strong>, com taxa de limpeza. Sujeito à confirmação do corretor.</p>
+            </div>
+            <div class="agenda-estado agenda-consulta" data-estado="consulta">
+              <p class="agenda-selo">Sob consulta — confirmar com a equipe</p>
+              <p>A agenda não foi confirmada nas últimas 24 h: a ficha esconde vagas e cotação por data e mantém o preço de referência. Nunca chuta preço.</p>
+            </div>
+            <p class="agenda-status" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="chat-previa">
+            <h2 class="ficha-h2">Dúvidas rápidas</h2>
+            <p class="chat-aviso">Chat dentro da ficha em implantação controlada. Os botões abaixo mostram as perguntas prontas, montadas só do cadastro aprovado.</p>
+            <ul class="chips" aria-label="Perguntas prontas (demonstração)">
+              <li>Cabe 8 pessoas?</li>
+              <li>Aceita pet?</li>
+              <li>Tem vaga de garagem?</li>
+              <li>Qual o horário de check-in?</li>
+            </ul>
+            <p class="chat-aviso">Mesmo se o chat automático pausar, as fotos, regras e botão do WhatsApp continuam no ar.</p>
+            <p class="botao botao-demo" aria-disabled="true">Falar no WhatsApp da imobiliária</p>
+            <p class="chat-aviso">Na ficha real, o botão abre o WhatsApp da imobiliária com o código do imóvel.</p>
+          </div>
+
+          <figure class="consolidado">
+            <p class="meta">Prévia do resumo consolidado {{ m.selo("proxima") }}</p>
+            <div class="consolidado-cartao">
+              <p><strong>Imobiliária Maré Alta</strong> · Casa Maré Alta (MA-101)</p>
+              <p>Praia da Enseada · 6 pessoas · 09/01 a 12/01</p>
+              <p>Ficha do imóvel: link salvo na conversa</p>
+              <p class="consolidado-aviso">Valores e disponibilidade sujeitos à confirmação do corretor.</p>
+            </div>
+            <figcaption>Seu cliente fica com o resumo oficial e o link da ficha salvos no WhatsApp. Sem endereço, porta ou senha.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIMULAÇÃO · C45 (respostas do motor real, catálogo fictício) · C04 C05 C09 C08 C37 C40 -->
+    <section id="simulacao" class="secao secao-alt" aria-labelledby="t-simulacao">
+      <div class="linha">
+        <div class="cabeca-secao">
+          <p class="meta">Teste rápido · funciona hoje no WhatsApp</p>
+          <h2 id="t-simulacao">Três pedidos que todo cliente faz. Veja o que sai.</h2>
+        </div>
+        <div class="simulacao" data-abas data-simulacao>
+          <p class="carimbo">Simulação com respostas reais do sistema — catálogo fictício (Imobiliária Maré Alta)</p>
+{{ simulacao }}
+          <p class="sim-rodape">Textos, valores e regras saem do motor do produto. A etapa em que a IA entende o pedido usa o simulador de testes do próprio produto, sem IA paga; as conversas foram geradas para 10/12/2026.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VEJA NA PRÁTICA · C36 · mídia gerada do produto real com catálogo fictício (make marketing-media) · print 3 depende de C32 [D119] -->
+    <section id="veja-na-pratica" class="secao" aria-labelledby="t-pratica">
+      <div class="linha">
+        <div class="cabeca-secao">
+          <p class="meta">Na prática</p>
+          <h2 id="t-pratica">O que o dono da imobiliária vê no teste</h2>
+          <p class="carimbo">Demonstração do sistema — catálogo fictício</p>
+        </div>
+        <div class="pratica-grade">
+          <figure class="demo-video">
+            <div class="moldura">
+              <video controls playsinline preload="none" width="720" height="1280"
+                     poster="assets/demo-2026-12/demo-poster.webp"
+                     aria-label="Vídeo de 1 minuto, sem som: a imobiliária aprova o catálogo, o cliente conversa no celular, a ficha chega ao corretor e sai o resumo do teste">
+                <source src="assets/demo-2026-12/demo-pratica.mp4" type="video/mp4">
+                <p>Seu navegador não reproduz o vídeo aqui.
+                  <a href="assets/demo-2026-12/demo-pratica.mp4">Baixe o vídeo de demonstração (MP4, 1 min, sem som)</a>.</p>
+              </video>
+            </div>
+            <figcaption>Do catálogo à conversa no celular e à passagem para o corretor (1 min, sem som, legendado).</figcaption>
+          </figure>
+          <div class="demo-prints">
+            <figure class="demo-print">
+              <div class="moldura">
+                <img src="assets/demo-2026-12/print-1-conversa.webp" width="680" height="1400" loading="lazy" decoding="async"
+                     alt="Conversa no celular: o cliente pede casa para 6 pessoas com piscina de 10/01 a 15/01 e o assistente responde com três casas do catálogo fictício, com código, capacidade e estimativa de preço">
+              </div>
+              <figcaption>O cliente pede, o assistente responde com imóveis do catálogo.</figcaption>
+            </figure>
+            <figure class="demo-print">
+              <div class="moldura moldura-anotada">
+                <img src="assets/demo-2026-12/print-2-passagem.webp" width="680" height="1400" loading="lazy" decoding="async"
+                     alt="Painel do corretor: ficha da passagem com o pedido resumido, a casa escolhida, o valor estimado sujeito à confirmação do corretor e o botão Assumir">
+                <svg class="anotacao" viewBox="0 0 680 1400" aria-hidden="true" focusable="false">
+                  <rect x="64" y="470" width="560" height="150" rx="10" />
+                  <circle cx="64" cy="470" r="22" />
+                  <text x="64" y="479" text-anchor="middle">1</text>
+                </svg>
+              </div>
+              <figcaption><span class="anotacao-num" aria-hidden="true">1</span> O pedido chega resumido na ficha: período, pessoas, piscina e a casa escolhida.</figcaption>
+            </figure>
+            <!-- [DEPENDE DO DIA 2 / D119] -->
+            <figure class="demo-print" data-depende="D119">
+              <div class="moldura">
+                <img src="assets/demo-2026-12/print-3-resumo.webp" width="680" height="1400" loading="lazy" decoding="async"
+                     alt="Resumo do test-drive congelado no encerramento: conversas apagadas, só números do uso, sem dados pessoais">
+              </div>
+              <figcaption>O resumo objetivo do test-drive, para decidir com números.</figcaption>
+            </figure>
+          </div>
+        </div>
+        <div class="acoes">
+          <a class="botao" data-conversao="piloto" href="index.html#piloto">Falar sobre o piloto</a>
+          <a class="botao botao-contorno" href="index.html">Voltar para a página inicial</a>
+        </div>
+      </div>
+    </section>
+{% endblock %}

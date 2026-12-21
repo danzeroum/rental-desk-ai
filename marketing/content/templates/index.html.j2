@@ -1,0 +1,300 @@
+{% extends "_base.html.j2" %}
+{% import "_macros.html.j2" as m with context %}
+{% block titulo %}Assistente Certo · Atendimento oficial na placa e no quarto, com a marca do parceiro{% endblock %}
+{% block descricao %}Atendimento no WhatsApp oficial para imobiliárias, pousadas e passeios de Bertioga: responde só com o catálogo aprovado, nunca inventa diária e passa a conversa limpa para a sua equipe.{% endblock %}
+{% block og_titulo %}Assistente Certo: atendimento oficial na placa e no quarto, com a sua marca{% endblock %}
+{% block ld %}{{ ld_index(comercial, self.descricao()) }}{% endblock %}
+{% block main %}
+    <!-- 1 · HERO · C01 C02 C03 C08 C28 (funciona hoje) · C46 placa, C54 quarto, C52 ficha: maturidade no selo · marketing/CAPACIDADES.md -->
+    <section class="hero" aria-labelledby="t-hero">
+      <div class="linha hero-grade">
+        <div class="hero-titulo">
+          <p class="meta"><span aria-hidden="true">+</span> Bertioga e litoral de SP · imobiliárias, pousadas e passeios</p>
+          <h1 id="t-hero">Atendimento oficial na placa e no quarto — com a sua marca.</h1>
+          <p class="hero-lead">Às 23h de domingo, o cliente pergunta e recebe resposta do seu catálogo aprovado — sem inventar diária. Quando precisa de gente, a conversa passa limpa para a sua equipe.</p>
+          <div class="acoes">
+            <a class="botao" data-cta="demo" data-conversao="demo" href="exemplo.html">Ver ficha de exemplo</a>
+            <a class="botao botao-contorno" data-conversao="piloto" href="#piloto">Falar sobre o piloto</a>
+          </div>
+          <ul class="hero-situacao" aria-label="O que já funciona e o que está chegando">
+            <li>{{ m.selo("agora") }} WhatsApp oficial com o seu catálogo aprovado</li>
+            <li>{{ m.selo("controlada") }} QR na placa e chat dentro da ficha</li>
+            <li>{{ m.selo("proxima") }} Ficha com fotos e QR no quarto da pousada</li>
+          </ul>
+        </div>
+        <figure class="hero-mock">
+          <div class="mock-ficha">
+            <p class="mock-loja">Imobiliária Maré Alta</p>
+            <svg class="mock-foto" viewBox="0 0 300 200" role="img" aria-label="Desenho da fachada de uma casa de praia, sem número">
+              <rect width="300" height="200" fill="#EEEBE4"/>
+              <path d="M40 150 V92 L120 44 L200 92 V150 Z" fill="none" stroke="#22304A" stroke-width="3"/>
+              <path d="M200 150 V108 H268 V150" fill="none" stroke="#22304A" stroke-width="3"/>
+              <rect x="70" y="104" width="34" height="46" fill="none" stroke="#22304A" stroke-width="3"/>
+              <rect x="134" y="100" width="40" height="28" fill="none" stroke="#22304A" stroke-width="3"/>
+              <path d="M0 172 Q75 160 150 172 T300 172" fill="none" stroke="#B3470F" stroke-width="3"/>
+            </svg>
+            <p class="mock-ref"><span>REF. MA-101</span> <span class="mock-ok">Agenda conferida nas últimas 24 h</span></p>
+            <p class="mock-titulo">Casa Maré Alta</p>
+            <p class="mock-linha">Praia da Enseada · até 8 pessoas · aceita pet</p>
+            <p class="mock-linha mock-valor">R$ 2.030,00 <small>/ diária · sujeito à confirmação do corretor</small></p>
+          </div>
+          <div class="mock-zap">
+            <p class="mock-zap-rotulo">Resumo pronto para a equipe</p>
+            <p>Casa Maré Alta (MA-101) · 6 pessoas · 09/01 a 12/01</p>
+            <p>Pediu desconto → com o corretor de plantão</p>
+          </div>
+          <figcaption><span class="carimbo carimbo-mini">Exemplo ilustrativo</span> Imobiliária e imóvel fictícios.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 2 · COMO FUNCIONA · passo 1: C28 C46 C54 · passo 2: C02 C03 C52 C56 · passo 3: C08 C34 C59 -->
+    <section id="como-funciona" class="secao secao-alt" aria-labelledby="t-como">
+      <div class="linha">
+        <div class="cabeca-secao">
+          <p class="meta">Como funciona</p>
+          <h2 id="t-como">Três passos, do primeiro contato até a sua equipe.</h2>
+        </div>
+        <ol class="passos">
+          <li class="passo">
+            <p class="bloco-num">01 · Entrada</p>
+            <h3>O cliente chega pelo QR ou pelo WhatsApp</h3>
+            <p>Pelo WhatsApp de sempre, pelo QR da placa do imóvel ou pelo QR do quarto da pousada.</p>
+            <p class="passo-selos">{{ m.selo("agora") }} {{ m.selo("controlada") }}</p>
+          </li>
+          <li class="passo">
+            <p class="bloco-num">02 · Ficha</p>
+            <h3>Fotos, regras e dúvidas rápidas</h3>
+            <p>Respostas só do que você aprovou. Endereço exato, número de porta e senhas de fechadura nunca ficam expostos.</p>
+            <p class="passo-selos">{{ m.selo("agora") }} {{ m.selo("proxima") }}</p>
+          </li>
+          <li class="passo">
+            <p class="bloco-num">03 · Passagem</p>
+            <h3>Passagem limpa para a sua equipe</h3>
+            <p>Responda pelo painel ou receba o resumo pronto no seu próprio WhatsApp.</p>
+            <p class="passo-selos">{{ m.selo("agora") }} {{ m.selo("proxima") }}</p>
+          </li>
+        </ol>
+        <p class="nota-secao">Funciona hoje: WhatsApp oficial, catálogo aprovado e passagem pelo painel. QR na placa: em implantação controlada. Ficha com fotos, QR no quarto e resumo no seu WhatsApp: na próxima versão.</p>
+      </div>
+    </section>
+
+    <!-- 3 · PARA QUEM É · aba 1: C01 C02 C14 C15 C20 C33 C46 · aba 2: C54 C37 · aba 3: C53 C59 · origem-primeiro: C39 -->
+    <section id="para-quem-e" class="secao" aria-labelledby="t-quem">
+      <div class="linha">
+        <div class="cabeca-secao">
+          <p class="meta">Para quem é</p>
+          <h2 id="t-quem">Feito para quem atende turista no balcão e no celular.</h2>
+        </div>
+        <div class="abas" data-abas>
+          <div class="abas-lista" role="tablist" aria-label="Tipos de operação">
+            <button type="button" role="tab" id="quem-aba-1" aria-controls="quem-painel-1" aria-selected="true" tabindex="0">Imobiliária e temporada</button>
+            <button type="button" role="tab" id="quem-aba-2" aria-controls="quem-painel-2" aria-selected="false" tabindex="-1">Pousada (QR do quarto)</button>
+            <button type="button" role="tab" id="quem-aba-3" aria-controls="quem-painel-3" aria-selected="false" tabindex="-1">Passeios locais</button>
+          </div>
+          <div class="abas-painel" role="tabpanel" id="quem-painel-1" aria-labelledby="quem-aba-1" tabindex="0">
+            <h3>Imobiliária e temporada {{ m.selo("agora") }}</h3>
+            <ul class="lista-traco">
+              <li>Responde no WhatsApp com a planilha ou o XML que você já usa nos portais.</li>
+              <li>Quem vem da placa da sua imobiliária fala só com a sua imobiliária.</li>
+              <li>Pediu desconto ou visita? O corretor de plantão recebe o pedido resumido.</li>
+              <li>Para o dono de imobiliária tradicional e para o corretor que trabalha só pelo celular.</li>
+            </ul>
+            <p class="exemplo-local">Exemplo: casa simples para família de 6 perto da praia, em Bertioga, no feriado.</p>
+          </div>
+          <div class="abas-painel" role="tabpanel" id="quem-painel-2" aria-labelledby="quem-aba-2" tabindex="0">
+            <h3>Pousada com QR no quarto {{ m.selo("proxima") }}</h3>
+            <ul class="lista-traco">
+              <li>No quarto, o hóspede copia o Wi-Fi e lê check-out e regras sem chamar a recepção.</li>
+              <li>Até 3 passeios locais aparecem como indicação da pousada, de forma explícita.</li>
+              <li>O hóspede continua seu: a indicação não leva ninguém para outra hospedagem.</li>
+              <li>A recepção troca Wi-Fi e regras pelo painel sem reimprimir o QR.</li>
+            </ul>
+            <p class="exemplo-local">Exemplo: pousada simples no centro de Bertioga, recepção até as 22h.</p>
+          </div>
+          <div class="abas-painel" role="tabpanel" id="quem-painel-3" aria-labelledby="quem-aba-3" tabindex="0">
+            <h3>Passeios locais {{ m.selo("proxima") }}</h3>
+            <ul class="lista-traco">
+              <li>Confirme a agenda do dia com OK HOJE no seu WhatsApp. Com mais de um passeio, AGENDA OK 2.</li>
+              <li>Agenda não confirmada nas últimas 24h? Mostra "Sob consulta — confirmar com a equipe" — nunca chuta preço.</li>
+              <li>A conversa chega com a origem da indicação, sem disparo para quem não pediu.</li>
+            </ul>
+            <p class="exemplo-local">Exemplo: passeio curto de barco pelo canal, com embarque fácil para idosos e pessoas com mobilidade reduzida.</p>
+          </div>
+        </div>
+        <div id="veja-na-pratica" class="veja">
+          <p class="meta">Veja na prática</p>
+          <p class="veja-texto">Uma ficha completa da Imobiliária Maré Alta, três respostas reais do sistema e um vídeo de 1 minuto — sem login.</p>
+          <a class="botao botao-contorno" data-cta="demo" data-conversao="demo" href="exemplo.html">Abrir a ficha de exemplo</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 · CONFIANÇA · C07 C52 (frescor) · C37 C54 (sigilo) · C24 C26 C41 (LGPD) · C11 C60 (funcionamento contínuo) · C57 (TI/DPO) -->
+    <section id="garantias" class="secao secao-alt" aria-labelledby="t-garantias">
+      <div class="linha">
+        <div class="cabeca-secao">
+          <p class="meta">Confiança prática</p>
+          <h2 id="t-garantias">Regras travadas no sistema, não na boa vontade da IA.</h2>
+        </div>
+        <ol class="pilares">
+          <li class="pilar">
+            <p class="bloco-num">01 · Agenda conferida</p>
+            <h3>Nunca chuta preço nem vaga</h3>
+            <p>Agenda não confirmada nas últimas 24h? Mostra "Sob consulta — confirmar com a equipe" — nunca chuta preço.</p>
+            <p class="pilar-nota">No WhatsApp, já funciona hoje. Na ficha com fotos, chega na próxima versão.</p>
+          </li>
+          <li class="pilar">
+            <p class="bloco-num">02 · Sigilo físico</p>
+            <h3>Endereço e senha ficam com você</h3>
+            <p>Endereço exato, número de porta e senhas de fechadura nunca ficam expostos. O cliente vê o bairro.</p>
+          </li>
+          <li class="pilar">
+            <p class="bloco-num">03 · LGPD às claras</p>
+            <h3>Dados mínimos, com prova</h3>
+            <p>Nome e telefone do cliente não vão para a IA. Cada conversa grava o aviso de privacidade da sua empresa, e você emite um dossiê LGPD em A4.</p>
+          </li>
+          <li class="pilar">
+            <p class="bloco-num">04 · Sempre no ar</p>
+            <h3>Se a IA pausar, a vitrine segue</h3>
+            <p>Mesmo se o chat automático pausar, as fotos, regras e botão do WhatsApp continuam no ar. E você pausa o atendimento em 1 clique.</p>
+            <p class="pilar-nota">Pausa em 1 clique: funciona hoje. Ficha que segue no ar: em implantação controlada.</p>
+          </li>
+        </ol>
+
+        <div class="comparativo">
+          <table class="tabela-ficha">
+            <caption>Chatbot comum × Assistente Certo</caption>
+            <thead><tr><th scope="col">Situação</th><th scope="col">Chatbot comum</th><th scope="col">Assistente Certo</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Preço e diária</th><td>Pode inventar ou repetir tabela velha.</td><td>Só da planilha aprovada, com "sujeito à confirmação do corretor".</td></tr>
+              <tr><th scope="row">Agenda</th><td>Diz "tem vaga" sem conferir.</td><td>Sem conferência em 24 h, não afirma disponibilidade.</td></tr>
+              <tr><th scope="row">Endereço e senha</th><td>Pode repetir o que estiver no texto.</td><td>Endereço exato e senha de fechadura nunca saem.</td></tr>
+              <tr><th scope="row">Quando não sabe</th><td>Improvisa uma resposta.</td><td>Diz que vai confirmar e passa para uma pessoa, com resumo.</td></tr>
+              <tr><th scope="row">WhatsApp</th><td>Às vezes por QR code de WhatsApp Web.</td><td>Só pela API oficial do WhatsApp.</td></tr>
+              <tr><th scope="row">Mensagens</th><td>Disparo em massa.</td><td>Responde quem chamou; nada de disparo frio.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="ti-dpo">
+          <summary>Para TI / DPO</summary>
+          <p>Arquitetura inspirada no BuildToValue: a IA só interpreta o pedido; preço, data e disponibilidade vêm do banco; cada empresa fica isolada no banco de dados; cada resposta enviada entra numa trilha de auditoria encadeada por hash. Camada de proteção de dados e textos em implantação controlada. Não alegamos certificação externa.</p>
+        </details>
+        <p class="nota-secao"><a href="seguranca.html">Ficha técnica: travas, retenção, encerramento e um dossiê de exemplo</a></p>
+      </div>
+    </section>
+
+    <!-- 5 · RESUMO SEMANAL · C55 (exemplo ilustrativo; troque por prova social autorizada em comercial.json) -->
+    <section id="resumo-semanal" class="secao" aria-labelledby="t-resumo">
+      <div class="linha resumo-grade">
+        <div class="cabeca-secao">
+          <p class="meta">Resumo da semana</p>
+          <h2 id="t-resumo">O que o QR rendeu, em 4 linhas.</h2>
+          <p>Toda semana, um resumo curto, sem dado pessoal e sem número inventado. Semana parada aparece como zero.</p>
+          <p>{{ m.selo("proxima") }}</p>
+        </div>
+        <figure class="resumo-cartao">
+          <p class="carimbo">{{ comercial.resumo_semanal_exemplo.rotulo }}</p>
+          <p class="resumo-origem">{{ comercial.resumo_semanal_exemplo.origem }}</p>
+          <ol class="resumo-linhas">
+{% for linha in comercial.resumo_semanal_exemplo.linhas %}
+            <li>{{ linha }}</li>
+{% endfor %}
+          </ol>
+          <figcaption>Números de exemplo, para mostrar o formato. Não são resultado de cliente.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 6 · PLANOS · C58 (D140, preços aprovados) · C51 (mensalidade fixa) · C10 C28 -->
+    <section id="planos" class="secao secao-alt" aria-labelledby="t-planos">
+      <div class="linha">
+        <div class="cabeca-secao">
+          <p class="meta">Planos</p>
+          <h2 id="t-planos">Mensalidade fixa. Sem cobrança por conversa.</h2>
+          <p>Não cobramos por conversa, por contato atendido nem por curioso que só pergunta.</p>
+        </div>
+        <ul class="planos">
+{% for plano in planos %}
+          <li class="plano{{ ' plano-destaque' if plano.get('destaque') else '' }}">
+            <h3>{{ plano.nome }}</h3>
+            <p class="plano-valor">{{ plano.valor }} <small>/ mês</small></p>
+            <p class="plano-faixa">Indicado para {{ plano.faixa_indicada }}.</p>
+          </li>
+{% endfor %}
+        </ul>
+        <div class="planos-escopo">
+          <div>
+            <h3>Todos os planos incluem</h3>
+            <ul class="lista-traco">
+{% for item in comercial.planos_incluem %}
+              <li>{{ item }}</li>
+{% endfor %}
+            </ul>
+          </div>
+          <div>
+            <h3>Fica com você</h3>
+            <ul class="lista-traco">
+{% for item in comercial.planos_nao_incluem %}
+              <li>{{ item }}</li>
+{% endfor %}
+            </ul>
+          </div>
+        </div>
+        <p class="nota-secao">A faixa de cada plano é indicativa: confirmamos na conversa do piloto, conforme o tamanho da sua carteira.{% if fundador.ativa %} Há {{ fundador.texto }}.{% endif %}</p>
+        <div class="acoes">
+          <a class="botao" data-conversao="piloto" href="#piloto">Falar sobre o piloto</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 · FAQ · C28 C20 | C03 C04 C07 | C08 C34 C59 | C03 C05 C09 C10 | C39 C54 | C24 C26 C27 C41 | C10 -->
+    <section id="perguntas" class="secao" aria-labelledby="t-perguntas">
+      <div class="linha">
+        <div class="cabeca-secao">
+          <p class="meta">Perguntas diretas</p>
+          <h2 id="t-perguntas">Perguntas frequentes</h2>
+        </div>
+        <div class="faq">
+{% for item in comercial.faq %}
+        <details>
+          <summary>{{ item.pergunta }}</summary>
+          <p>{{ item.resposta }}</p>
+        </details>
+{% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <!-- PILOTO · C20 C21 (test-drive em link privado) · C44 -->
+    <section id="piloto" class="secao secao-alt" aria-labelledby="t-piloto">
+      <div class="linha piloto-grade">
+        <div class="cabeca-secao">
+          <p class="meta">Piloto</p>
+          <h2 id="t-piloto">Quer testar na sua operação?</h2>
+          <p>Preencha 3 campos e o site monta a mensagem para o nosso WhatsApp. Você revisa antes de enviar. No piloto, você testa com os seus imóveis num link privado, sem mexer no WhatsApp atual.</p>
+        </div>
+        <form class="piloto" action="{{ whatsapp }}" method="get" data-piloto>
+          <input type="hidden" name="text" value="Olá! Quero conversar sobre um piloto do Assistente Certo.">
+          <p class="campo">
+            <label for="piloto-nome">Seu nome</label>
+            <input id="piloto-nome" type="text" autocomplete="given-name" maxlength="60" required>
+          </p>
+          <fieldset class="campo">
+            <legend>Tipo de operação</legend>
+            <label><input type="radio" name="tipo" value="imobiliária" required> Imobiliária</label>
+            <label><input type="radio" name="tipo" value="pousada"> Pousada</label>
+            <label><input type="radio" name="tipo" value="passeio"> Passeio</label>
+          </fieldset>
+          <p class="campo">
+            <label for="piloto-cidade">Cidade</label>
+            <input id="piloto-cidade" type="text" autocomplete="address-level2" maxlength="60" required>
+          </p>
+          <p class="aviso-lgpd">Este site não grava o que você digita. O texto só sai do seu aparelho quando você mesmo envia a mensagem no WhatsApp.</p>
+          <button type="submit" class="botao" data-conversao="piloto">Montar mensagem no WhatsApp</button>
+          <p class="piloto-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+{% endblock %}

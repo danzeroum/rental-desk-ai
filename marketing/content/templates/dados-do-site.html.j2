@@ -1,0 +1,40 @@
+{% extends "_base.html.j2" %}
+{% block titulo %}Dados deste site · aviso de privacidade da vitrine · Assistente Certo{% endblock %}
+{% block descricao %}Aviso de privacidade da vitrine do Assistente Certo: sem cookies, sem anúncio, sem rastreamento, log de acesso com IP encurtado por 30 dias e canal do titular.{% endblock %}
+{% block og_titulo %}Dados deste site: o que a vitrine do Assistente Certo guarda{% endblock %}
+{% block ld %}{{ ld_pagina(pagina, self.og_titulo(), self.descricao()) }}{% endblock %}
+{% block main %}
+    <!-- DADOS DO SITE · aviso da vitrine; o produto tem Termos e Política próprios no app (/termos, /politica-de-privacidade) -->
+    <section class="secao" aria-labelledby="t-dados-site">
+      <div class="linha linha-estreita">
+        <p class="meta">Privacidade da vitrine · versão {{ versao }}</p>
+        <h1 id="t-dados-site">Dados deste site</h1>
+        <p class="hero-lead">Esta vitrine só mostra informação. Ela não tem cadastro, não guarda formulário e não usa cookie.</p>
+
+        <h2>O que fica registrado</h2>
+        <ul class="fatos">
+          <li>O servidor guarda um registro técnico de acesso (página pedida, data e navegador) com o endereço IP encurtado, por até 30 dias, para segurança e diagnóstico.</li>
+          <li>Nenhum cookie, nenhum pixel de anúncio, nenhuma ferramenta de estatística de terceiros e nenhum script de fora.</li>
+          <li>Não há rastreamento para desligar: os sinais "Do Not Track" e "Global Privacy Control" do seu navegador são respeitados por padrão.</li>
+        </ul>
+
+        <h2>Pedido de piloto</h2>
+        <ul class="fatos">
+          <li>O formulário de piloto só monta um texto no seu aparelho. Nada é enviado a este site.</li>
+          <li>O texto sai quando você mesmo envia a mensagem no WhatsApp. A partir daí, a conversa segue as regras do WhatsApp e da nossa equipe comercial.</li>
+        </ul>
+
+        <h2>Quem responde por estes dados</h2>
+        <dl class="folha-meta">
+          <div><dt>Controlador</dt><dd>{{ empresa.razao_social }}</dd></div>
+          <div><dt>CNPJ</dt><dd>{{ empresa.cnpj }}</dd></div>
+          <div><dt>Canal do titular</dt><dd>{{ empresa.email_privacidade or "a confirmar" }}</dd></div>
+          <div><dt>Versão</dt><dd>{{ versao }}</dd></div>
+        </dl>
+        <p>Enquanto o canal do titular não é publicado, pedidos sobre dados pessoais podem ser feitos pelo WhatsApp comercial, no botão de piloto da <a href="index.html#piloto">página inicial</a>.</p>
+
+        <h2>E o produto?</h2>
+        <p>O Assistente Certo (o atendimento das empresas parceiras) tem documentos próprios: <a href="{{ app }}/termos">Termos de uso</a> e <a href="{{ app }}/politica-de-privacidade">Política de privacidade</a>. Cada empresa parceira publica também o próprio aviso de privacidade para os clientes dela.</p>
+      </div>
+    </section>
+{% endblock %}

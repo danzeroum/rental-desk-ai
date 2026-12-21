@@ -84,7 +84,7 @@ test-restore: ## Restauração isolada (D121): Postgres descartável, alembic, t
 	FILE="$(or $(FILE),latest)" bash scripts/test-restore.sh
 
 # --- Desenvolvimento ----------------------------------------------------------
-.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa atlas golden golden-live shellcheck security load app-smoke pse-install pse-check marketing-media marketing-dossie marketing-fontes marketing-og marketing-simulacao divulgacao-og marketing-demo-presencial
+.PHONY: dev fmt lint test coverage-core test-unit test-deps-up test-deps-down test-deps-local verificar verificar-rapido mapa atlas golden golden-live shellcheck security load app-smoke pse-install pse-check marketing-media marketing-dossie marketing-fontes marketing-og marketing-simulacao divulgacao-og marketing-demo-presencial site site-conferir
 dev: ## Instala as dependências locais (uv)
 	uv sync --frozen
 
@@ -107,13 +107,19 @@ marketing-media: ## Mídia da landing (vídeo e prints) do produto real com cat�
 marketing-fontes: ## Fontes .woff2 da vitrine (OFL, versões pinadas) em marketing/site/assets/fonts/
 	bash scripts/baixar_fontes_landing.sh marketing/site/assets/fonts
 
-marketing-og: ## og-card.png (1200×630) e ícones da vitrine, renderizados de HTML local com as fontes do site (sem rede)
+marketing-og: ## og-card-v4.jpg (1200×630, < 300 KB) da vitrine (--icones refaz os ícones -v3), renderizados de HTML local com as fontes do site (sem rede)
 	node scripts/gerar_og_card.mjs
 
 divulgacao-og: ## Imagem de reserva do Open Graph da Tela-Ponte /i/... (1200×630, neutra, fontes locais, sem rede; D129)
 	node scripts/gerar_og_imovel.mjs
 
-marketing-simulacao: ## Micro-teste da vitrine: respostas do motor real (FakeLLM, catálogo fictício) em index.html e simulacao.json
+site: ## Vitrine estática (D140): HTML de marketing/site/ a partir do catálogo comercial (YAML), de marketing/content/*.json e dos templates
+	$(UV) python -m scripts.gerar_site
+
+site-conferir: ## Confere se marketing/site/ está em dia com as fontes (sai com 1 se precisar de make site)
+	$(UV) python -m scripts.gerar_site --conferir
+
+marketing-simulacao: ## Micro-teste da vitrine: respostas do motor real (FakeLLM, catálogo fictício) em exemplo.html e simulacao.json (rode make site depois)
 	$(UV) python -m scripts.gerar_simulacao_vitrine
 
 marketing-demo-presencial: ## PDFs A4 sintéticos do kit de demo presencial (placa e ficha da Maré Alta, MA-101), sem banco e sem rede
