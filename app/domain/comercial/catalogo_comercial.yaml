@@ -24,8 +24,13 @@ politica_preco:
   condicao_fundador_texto: "condição de fundador, válida enquanto esta oferta estiver aberta"
   # Preço por plano (usado na tabela aberta e na cobrança oficial). PENDÊNCIA HUMANA: plano sem
   # item aqui não gera cobrança pelo chat; vai ao responsável. Formato:
-  #   - {tier: carro_chefe, nome: "Carro-Chefe", valor_mensal: 0, resumo: "..."}
-  planos_tabela: []
+  #   - {tier: carro_chefe, nome: "Carro-Chefe", valor_mensal: 49700, resumo: "..."}
+  # Preco publicado na vitrine (D140) para os tres planos aprovados pelo dono (D141).
+  # O site confere a paridade entre este bloco e marketing/content/comercial.json.
+  planos_tabela:
+    - {tier: basico, nome: "Básico", valor_mensal: 29700, resumo: "carteira pequena (até 50 imóveis)"}
+    - {tier: carro_chefe, nome: "Carro-Chefe", valor_mensal: 49700, resumo: "carteira média (até 300 imóveis)"}
+    - {tier: escala, nome: "Escala", valor_mensal: 89700, resumo: "carteira grande (acima de 300 imóveis)"}
 
 kit_fisico_politica:
   maturidade: em_habilitacao

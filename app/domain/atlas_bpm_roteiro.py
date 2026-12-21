@@ -165,6 +165,10 @@ EVOLUCAO: Final = [
      "resumo": "Migração 0035; até 8 fotos sem EXIF, cache imutável, prévia própria e DMN-07 "
                "por anúncio, ligada por imobiliária só pela operação. Chat embutido no PR-C2.",
      "fonte": "app/workers/ficha_web.py"},
+    {"marco": "D138", "ref": "D138", "estado": "operando",
+     "titulo": "BTV Guard: normalizacao pt-BR antes do modelo de seguranca",
+     "resumo": "Modos off/shadow/enforce em app/services/guardrails_entrada.py rodam antes do dmn08_seguranca.py (limite de 4.000 caracteres).",
+     "fonte": "app/services/guardrails_entrada.py"},
     {"marco": "D139", "ref": "D139", "estado": "implantacao",
      "titulo": "Chat embutido na Ficha Web (PR-C2)",
      "resumo": "Migração 0036; chips sem LLM, session_ref HMAC de 24 h, teto de 12 turnos, "
@@ -191,6 +195,9 @@ AS_IS_TO_BE: Final = [
     {"tema": "Raio-X da carteira", "hoje": "Backlog (DMN-06 a definir)",
      "depois": "Tela, regra e testes", "estado": "backlog",
      "fonte": "docs/processos/L1/P-07-raio-x-carteira.md"},
+    {"tema": "Medicao e atribuicao", "hoje": "livro de decisoes por turno; atribuicao pontual por eventos",
+     "depois": "ROI e atribuicao consolidados no Cockpit (consumo x fechamentos)", "estado": "backlog",
+     "fonte": "docs/processos/PAINEL-BPM-OPERACIONAL.md"},
 ]  # fmt: skip
 
 
@@ -413,10 +420,6 @@ VERIFICAR_EXISTENCIA: Final = [
 ]  # fmt: skip
 
 LACUNAS_DO_PEDIDO: Final = [
-    {"titulo": "Ambiente da VPS (ENV) não declarado",
-     "detalhe": "O material-fonte não diz se a VPS roda com ENV=staging ou production; o "
-                ".env.example aceita development | test | staging | production.",
-     "acao": "Registrar o ENV de cada instância no runbook de implantação."},
     {"titulo": "/fluxo parado no PR #42",
      "detalhe": "O último commit em app/web/static/fluxo é o do PR #42 (1e97f83, D093–D095); "
                 "os ciclos D129–D131 não têm desenho .bpmn.",
