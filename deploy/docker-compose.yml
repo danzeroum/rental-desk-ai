@@ -3,7 +3,7 @@
 name: rental-desk-ai
 
 x-app-image: &app-image
-  image: ${IMAGE_NAME:-rental-desk-ai}:${APP_VERSION:-dev}
+  image: ${IMAGE_NAME:-rental-desk-ai}:${IMAGE_TAG:-${APP_VERSION:-dev}}
   build:
     context: .
     dockerfile: deploy/Dockerfile
@@ -237,7 +237,7 @@ services:
     logging: *logging
 
   backup:
-    image: ${IMAGE_NAME:-rental-desk-ai}-backup:${APP_VERSION:-dev}
+    image: ${IMAGE_NAME:-rental-desk-ai}-backup:${IMAGE_TAG:-${APP_VERSION:-dev}}
     build:
       context: deploy/backup
     restart: unless-stopped

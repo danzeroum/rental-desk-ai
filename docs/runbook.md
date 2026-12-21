@@ -726,6 +726,15 @@ minuto: ele avisa se a VPS inteira cair, coisa que o próprio sistema não conse
    versão anterior continua no Docker com a sua tag. As migrações são sempre compatíveis com a versão
    anterior (SPEC, seção 10), então não é preciso desfazê-las.
 
+## Ambiente desta instalação (VPS srv1351082)
+
+- `ENV=production`: esta instância serve ao uso real das imobiliárias. A homologação fica
+  reservada para quando houver uma segunda VPS separada (documentado em `lancamento.md`).
+- Convive, no mesmo host, com o projeto vizinho `assistente-certo-turismo-*` atrás da mesma
+  borda (`btv-nginx-prod`); os bancos, redes Docker e volumes são separados.
+- Política de release: imagens versionadas (`rental-desk-ai:<tag>`, ex.: `1.0.0`) via
+  `IMAGE_TAG`; o rollback usa a imagem/tag anterior (ver “Atualizar e voltar versão”).
+
 ## Congelamento
 
 De 20/12 a 02/01 e no Carnaval: só correções urgentes.

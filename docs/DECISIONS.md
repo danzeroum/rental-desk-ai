@@ -4788,3 +4788,16 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
 - **Testes:** `tests/unit/test_site_gerado.py` (novo), `tests/unit/test_landing_seo.py`,
   `tests/unit/test_publicar_landing.py` e `tests/unit/test_simulacao_vitrine.py` (atualizados, sem
   teste apagado); `node scripts/auditar_landing.mjs` (5 páginas × 3 larguras).
+
+## D141 · Congelamento da v1.0: breaker de plantão, sentinela do livro, preço publicado e política de tag
+
+- **Contexto:** fechamento operacional auditado em 21/12/2026. Três ruídos reais na instância de produção: flood de aviso sem corretor de plantão (858 vezes em cerca de 5 horas), tentativas contra webhooks com assinatura inválida (defesa correta; origem provável: integração mal configurada, corpo de 2 bytes) e o livro de decisões ligado sem nenhuma linha (instância em congelamento, sem tráfego). Pendências de release: imagem correndo como dev, rótulo staging servindo à produção e ausência de cópia externa de backup.
+- **Escolha:**
+  - **Breaker por passagem/janela** em _notify_next (NO_BROKER_LOG_WINDOW_SECONDS = 3600): preserva 100% do escalonamento normal com corretores disponíveis e silencia a repetição do aviso dentro da janela por passagem (tests/unit/test_handoff_breaker.py).
+  - **Sentinela do livro** no AlertService (aproveitando a deduplicação de 12 h existente): alerta ledger:silencioso quando DECISION_LEDGER_ENABLED=true com tráfego (message_received maior ou igual a 1 nas últimas 2 h) e zero linhas no decision_ledger; função pura decidível mais quatro cenários cobertos (tests/unit/test_silent_ledger.py).
+  - **Preço publicado espelhado:** planos_tabela preenchida com 297, 497 e 897 reais por mês (centavos), com paridade conferida pelo gerador da vitrine (D140).
+  - **Política de tag:** imagens rental-desk-ai com tag parametrizável (variável IMAGE_TAG, com fallback para APP_VERSION e dev); releases publicam a tag versionada (ex.: 1.0.0) para rollback real por imagem/tag.
+  - **Topologia registrada:** ENV=production em srv1351082, convivendo com o projeto vizinho atrás do btv-nginx-prod; homologação reservada para segunda VPS. Seção nova no runbook.
+  - **Escopo explicitamente fora da v1.0 (para v1.1+):** as 5 lacunas de mineração (case_key, visão única, ator, canal, versão), os 11 diagramas .bpmn, as tabelas L2 de DMN-C01..C08, /fluxo, métricas seriadas (Prometheus) e o pen-test externo.
+- **Alternativas descartadas:** thresholds móveis para suprimir repetições sem janela temporal (continuaria registrando estados inúteis); remover o log permanentemente (perderíamos evidência); mover o sentinela para o worker (o AlertService já é o dono do ciclo e da deduplicação).
+- **Testes:** tests/unit/test_handoff_breaker.py e tests/unit/test_silent_ledger.py; suíte completa via scripts/verificar.sh.
