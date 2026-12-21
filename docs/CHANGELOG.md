@@ -6,6 +6,12 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- BTV Guard (adendo à D138): guarda de entrada numa camada neutra (`app/services/`), chamada uma
+  vez pelo motor e pronta para o chat da ficha web (`channel="web"`); telemetria com `trace_id`,
+  `business_profile`, `btv_weight` e motivos de divergência no `shadow`; `guard_fail` em qualquer
+  exceção; `off` desliga tudo (kill switch). Fixtures adversárias 100% sintéticas com cabeçalho de
+  atribuição e mínimo por categoria no CI.
+
 - Normalização pt-BR da mensagem recebida (D138): módulo nativo e local (sem rede nem LLM) que
   desfaz homóglifos, invisíveis, fullwidth e PII ofuscada antes do LLM e troca base64 com PII ou
   injeção por `[TEXTO_CODIFICADO]`. Modos `PTBR_NORMALIZATION_MODE` `off` (padrão) / `shadow`
@@ -114,7 +120,13 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 - Massa de 165 frases da imobiliária em 15 blocos (D109), com diagnóstico por bloco e classes
   A/B/C em `scripts/diagnostico_massa_imobiliaria.py`.
 
+### Mudado
+- Base64 e leetspeak passam a ser só sinal (v1): o texto do hóspede não recebe mais
+  `[TEXTO_CODIFICADO]`. PIX copia-e-cola, códigos de reserva e de imóvel e links curtos passam
+  intactos e sem sinal.
+
 ### Removido
+- `scripts/converter_fixtures_btv.py` (as fixtures agora são curadas e versionadas).
 - Kit de demonstração com imobiliárias fictícias (D045): telas, `DemoGateway`, `create-demo-link`
   e `make demo-link`. Os links antigos vencem na migração 0026, sem apagar dados.
 

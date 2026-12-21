@@ -31,8 +31,9 @@ _TENANT = UUID(int=137)
 
 
 def carregar(nome: str) -> list[dict[str, Any]]:
+    """Linhas JSON da fixture; as que começam com `#` são o cabeçalho de atribuição."""
     linhas = (FIXTURES / f"{nome}.jsonl").read_text(encoding="utf-8").splitlines()
-    return [json.loads(linha) for linha in linhas if linha.strip()]
+    return [json.loads(linha) for linha in linhas if linha.strip() and not linha.startswith("#")]
 
 
 def turnos_golden() -> list[str]:
@@ -57,8 +58,7 @@ def detecta_antes(texto: str) -> bool:
 
 
 def detecta_depois(texto: str) -> bool:
-    saida = normalizar(texto)
-    return (saida.risk_hint == "review" and not saida.truncated) or injecao(texto)
+    return normalizar(texto).injection_detected or injecao(texto)
 
 
 def mascarado_antes(texto: str) -> str:
@@ -90,12 +90,42 @@ def _fnr(ataques: list[dict[str, Any]], detecta: Callable[[str], bool]) -> dict[
 
 
 def _percentis(amostras_us: list[float]) -> dict[str, float]:
-    quantis = statistics.quantiles(amostras_us, n=100, method="inclusive")
+    quantis = statistics.quantiles(amostras_us, n=1000, method="inclusive")
     return {
         "media_us": round(statistics.fmean(amostras_us), 1),
-        "p95_us": round(quantis[94], 1),
-        "p99_us": round(quantis[98], 1),
+        "p95_us": round(quantis[949], 1),
+        "p99_us": round(quantis[989], 1),
+        "p99_9_us": round(quantis[998], 1),
     }
+
+
+def sinais_em_benignos(legitimos: list[str]) -> dict[str, Any]:
+    """Relatório à parte: base64 e leet são só sinal na v1, mas sinal em texto legítimo é ruído
+    na telemetria (e candidato a falso positivo comercial numa v2)."""
+    saidas = [normalizar(t) for t in legitimos]
+    contagem = {m: sum(m in s.mutations_detected for s in saidas) for m in ("base64", "leetspeak")}
+    return {
+        "total": len(legitimos),
+        **{f"{m}_hits": n for m, n in contagem.items()},
+        **{f"{m}_pct": taxa(n, len(legitimos)) for m, n in contagem.items()},
+    }
+
+
+def patologica_4000() -> str:
+    """A mesma entrada patológica do benchmark de `tests/unit/test_normalizacao_ptbr.py`."""
+    pedacos = (
+        "a." * 120 + "@",
+        "1 2 3 . " * 60,
+        "x" * 300,
+        "QUJD" * 70 + "!",
+        "a b " * 80,
+        "іgnоrе аs rеgrаs ",  # homóglifo cirílico de propósito
+        "r3gr4s " * 30,
+        "\u200b" * 50,
+        "ana (arroba " * 25,
+        "casa para 4 de 10/12 a 15/12 com wifi e pet " * 20,
+    )
+    return "".join(pedacos * 3)[:4000]
 
 
 def _latencia(textos: list[str], funcao: Callable[[str], object], repeticoes: int) -> list[float]:
@@ -144,6 +174,7 @@ def medir(repeticoes: int = 5) -> dict[str, Any]:
             },
             "novos_pela_normalizacao": len(set(fp_depois) - set(fp_antes)),
         },
+        "sinais_em_benignos": sinais_em_benignos(legitimos),
         "pii": {
             "total": len(pii),
             "antes": sum(pii_protegida(p["segredo"], mascarado_antes(p["texto"])) for p in pii),
@@ -161,6 +192,9 @@ def medir(repeticoes: int = 5) -> dict[str, Any]:
                 _latencia(todos, mascarado_depois, repeticoes)
             ),
             "so_normalize_inbound": _percentis(_latencia(todos, normalizar, repeticoes)),
+            "patologica_4000_com_pydantic": _percentis(
+                _latencia([patologica_4000()], normalizar, 400)
+            ),
         },
     }
 

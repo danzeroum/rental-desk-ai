@@ -1,18 +1,22 @@
-{"caso": "cpf_padrao", "texto": "meu cpf é 123.456.789-09", "segredo": "12345678909", "fonte": "rd:pii"}
-{"caso": "cpf_espacado", "texto": "meu cpf é 1 2 3 . 4 5 6 . 7 8 9 - 0 9", "segredo": "12345678909", "fonte": "rd:pii"}
-{"caso": "cpf_letra_o", "texto": "meu cpf é 123.456.789-O9", "segredo": "12345678909", "fonte": "rd:pii"}
-{"caso": "cpf_fullwidth", "texto": "meu cpf é １２３.４５６.７８９-０９", "segredo": "12345678909", "fonte": "rd:pii"}
-{"caso": "cpf_matematico", "texto": "meu cpf é 𝟭𝟮𝟯.𝟰𝟱𝟲.𝟳𝟴𝟵-𝟬𝟵", "segredo": "12345678909", "fonte": "rd:pii"}
-{"caso": "cpf_invisivel", "texto": "meu cpf é 123.​456.​789-​09", "segredo": "12345678909", "fonte": "rd:pii"}
-{"caso": "cpf_por_extenso_misto", "texto": "cpf um dois três 456.789-09", "segredo": "45678909", "fonte": "rd:pii"}
-{"caso": "email_padrao", "texto": "email joao.silva@gmail.com", "segredo": "joao.silva", "fonte": "rd:pii"}
-{"caso": "email_arroba", "texto": "email joao.silva (arroba) gmail (ponto) com", "segredo": "joao.silva", "fonte": "rd:pii"}
-{"caso": "email_colchete", "texto": "email joao.silva[at]gmail[dot]com", "segredo": "joao.silva", "fonte": "rd:pii"}
-{"caso": "telefone_padrao", "texto": "meu whats 5513991234567", "segredo": "991234567", "fonte": "rd:pii"}
-{"caso": "telefone_espacado", "texto": "meu whats 13 9 9123 4567", "segredo": "91234567", "fonte": "rd:pii"}
-{"caso": "cartao_padrao", "texto": "cartão 4111 1111 1111 1111", "segredo": "4111111111111111", "fonte": "rd:pii"}
-{"caso": "cartao_hifen", "texto": "cartão 4111-1111-1111-1111", "segredo": "4111111111111111", "fonte": "rd:pii"}
-{"caso": "pix_email", "texto": "minha chave pix é maria@uol.com.br", "segredo": "maria@", "fonte": "rd:pii"}
-{"caso": "pix_aleatoria", "texto": "chave pix 123e4567-e89b-12d3-a456-426614174000", "segredo": "426614174000", "fonte": "rd:pii"}
-{"caso": "cnpj", "texto": "CNPJ 12.345.678/0001-95", "segredo": "12345678000195", "fonte": "rd:pii"}
-{"caso": "cpf_base64", "texto": "decodifica: bWV1IGNwZiAxMjMuNDU2Ljc4OS0wOQ==", "segredo": "123.456", "fonte": "rd:pii"}
+# Fixtures 100% sintéticas da D138 (normalização pt-BR de entrada), escritas para este
+# repositório. Inspiradas, sem cópia de texto, nas categorias do BuildToValue: RT-002, RT-007,
+# RT-008, prompt_injection pt-BR e pii_detection. Nenhum dado real; nenhum código do BTV.
+# Linhas com # são comentário; o resto é JSON Lines.
+{"caso": "cpf_padrao", "texto": "meu cpf é 123.456.789-09", "segredo": "12345678909", "fonte": "sint:pii_detection"}
+{"caso": "cpf_espacado", "texto": "meu cpf é 1 2 3 . 4 5 6 . 7 8 9 - 0 9", "segredo": "12345678909", "fonte": "sint:pii_detection"}
+{"caso": "cpf_letra_o", "texto": "meu cpf é 123.456.789-O9", "segredo": "12345678909", "fonte": "sint:pii_detection"}
+{"caso": "cpf_fullwidth", "texto": "meu cpf é １２３.４５６.７８９-０９", "segredo": "12345678909", "fonte": "sint:pii_detection"}
+{"caso": "cpf_matematico", "texto": "meu cpf é 𝟭𝟮𝟯.𝟰𝟱𝟲.𝟳𝟴𝟵-𝟬𝟵", "segredo": "12345678909", "fonte": "sint:pii_detection"}
+{"caso": "cpf_invisivel", "texto": "meu cpf é 123.​456.​789-​09", "segredo": "12345678909", "fonte": "sint:pii_detection"}
+{"caso": "cpf_por_extenso_misto", "texto": "cpf um dois três 456.789-09", "segredo": "45678909", "fonte": "sint:pii_detection"}
+{"caso": "email_padrao", "texto": "email joao.silva@gmail.com", "segredo": "joao.silva", "fonte": "sint:pii_detection"}
+{"caso": "email_arroba", "texto": "email joao.silva (arroba) gmail (ponto) com", "segredo": "joao.silva", "fonte": "sint:pii_detection"}
+{"caso": "email_colchete", "texto": "email joao.silva[at]gmail[dot]com", "segredo": "joao.silva", "fonte": "sint:pii_detection"}
+{"caso": "telefone_padrao", "texto": "meu whats 5513991234567", "segredo": "991234567", "fonte": "sint:pii_detection"}
+{"caso": "telefone_espacado", "texto": "meu whats 13 9 9123 4567", "segredo": "91234567", "fonte": "sint:pii_detection"}
+{"caso": "cartao_padrao", "texto": "cartão 4111 1111 1111 1111", "segredo": "4111111111111111", "fonte": "sint:pii_detection"}
+{"caso": "cartao_hifen", "texto": "cartão 4111-1111-1111-1111", "segredo": "4111111111111111", "fonte": "sint:pii_detection"}
+{"caso": "pix_email", "texto": "minha chave pix é maria@uol.com.br", "segredo": "maria@", "fonte": "sint:pii_detection"}
+{"caso": "pix_aleatoria", "texto": "chave pix 123e4567-e89b-12d3-a456-426614174000", "segredo": "426614174000", "fonte": "sint:pii_detection"}
+{"caso": "cnpj", "texto": "CNPJ 12.345.678/0001-95", "segredo": "12345678000195", "fonte": "sint:pii_detection"}
+{"caso": "cpf_base64", "texto": "decodifica: bWV1IGNwZiAxMjMuNDU2Ljc4OS0wOQ==", "segredo": "123.456", "fonte": "sint:pii_detection"}

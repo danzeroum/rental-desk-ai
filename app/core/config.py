@@ -268,12 +268,14 @@ class Settings(ImporterSettings):
     ptbr_normalization_mode: Literal["off", "shadow", "enforce"] = "off"
     """D138: normalização pt-BR da mensagem recebida. `off`: nada muda. `shadow`: só mede e
     registra telemetria (sem texto). `enforce`: o motor lê o texto canônico e a injeção vira
-    o evento auditado `injecao_descartada` (o fluxo segue)."""
+    o evento auditado `injecao_descartada` (o fluxo segue). `off` é também o kill switch: desliga
+    inclusive as imobiliárias da lista de `enforce`."""
     ptbr_normalization_max_chars: int = Field(default=4000, ge=200, le=20000)
-    """D138: acima disso a mensagem não é normalizada (custo limitado) e sai marcada `review`."""
+    """D138: teto de análise, aplicado uma vez: só o trecho inicial é normalizado (custo limitado);
+    o resto segue como veio e a telemetria marca `truncated`."""
     ptbr_normalization_enforce_tenants: str = ""
-    """D138: UUIDs de imobiliárias em `enforce` mesmo com o modo global em off/shadow (piloto),
-    separados por vírgula."""
+    """D138: UUIDs de imobiliárias em `enforce` com o modo global em `shadow` (piloto), separados
+    por vírgula. Com o modo global em `off` (kill switch) a lista não vale."""
 
     @field_validator("ptbr_normalization_enforce_tenants")
     @classmethod

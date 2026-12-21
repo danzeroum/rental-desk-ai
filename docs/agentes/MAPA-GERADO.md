@@ -272,6 +272,13 @@
 | `app/scheduler/recovery.py` | Recuperação de mensagens paradas (teste de falha, M8). |
 | `app/scheduler/runner.py` | Processo `scheduler`: tarefas periódicas (escalonamento; no M7, lembrete, relatório e retenção). |
 
+### `app/services/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/services/__init__.py` | Camada neutra de serviços (D138): consumida pelos workers e pela web, sem depender de nenhuma |
+| `app/services/guardrails_entrada.py` | Guarda de entrada pt-BR (D138): modos off/shadow/enforce, telemetria e trilha de auditoria. |
+
 ### `app/web/`
 
 | Arquivo | O que é (docstring) |
@@ -345,7 +352,6 @@
 | `app/workers/expedicao.py` | Fila "Expedição Correios" (D130/D131): leitura e transições do envelope do Kit Físico. |
 | `app/workers/ficha_web.py` | Ficha Web com fotos (D137, PR-C1): leitura pública, conferência da foto e painel do gestor. |
 | `app/workers/frescor_parceiro.py` | Alimentação sem atrito da DMN-07: iCal do parceiro e comando `OK HOJE` / `AGENDA OK` (D136). |
-| `app/workers/guardrails_entrada.py` | Normalização pt-BR no turno recebido (D138): modos off/shadow/enforce, telemetria e auditoria. |
 | `app/workers/handoff_views.py` | Leituras de passagem usadas pelo painel e pelo app móvel (D098, D100), na mesma conta. |
 | `app/workers/handoffs.py` | Passagem ao corretor: aviso, assumir, escalonamento, pausa e desfecho (RF10-RF12, RF17, RF19). |
 | `app/workers/health.py` | Coleta da saúde de cada imobiliária (RF23), usada pelo painel do operador e pelos alertas. |
@@ -703,6 +709,7 @@
 | `tests/unit/test_crypto.py` | — |
 | `tests/unit/test_db_url.py` | — |
 | `tests/unit/test_divulgacao.py` | DMN-05 (D129): textos de divulgação, placa e ficha, a partir só do cadastro aprovado. |
+| `tests/unit/test_engine_guarda_entrada.py` | D138: o motor chama a guarda de entrada uma única vez por turno, logo depois de tirar o carimbo |
 | `tests/unit/test_entrada_nul.py` | Bug achado pela bateria do piloto: byte nulo (`\x00`) no texto virava erro 500 (o Postgres |
 | `tests/unit/test_factories_slug.py` | O slug de teste não pode carregar dígitos: ele vai no link do aviso de privacidade da 1ª |
 | `tests/unit/test_fcm_push.py` | FCM HTTP v1 (D099): OAuth2 da conta de serviço, cache do token, payload sem PII, aparelho |
@@ -710,7 +717,7 @@
 | `tests/unit/test_frescor_atribuicao_dominio.py` | Domínio puro do PR-B (D136): comando de frescor, contrato de atribuição, trava de linha |
 | `tests/unit/test_google_calendar.py` | Cliente HTTP do Google Agenda (D089) com transporte de mentira: free/busy, erros de |
 | `tests/unit/test_google_sheet.py` | — |
-| `tests/unit/test_guardrails_entrada.py` | Modos off/shadow/enforce da normalização pt-BR no turno (D138), telemetria e Zero-PII. |
+| `tests/unit/test_guardrails_entrada.py` | Guarda de entrada pt-BR (D138): modos, kill switch, `guard_fail`, motivos do shadow, canal |
 | `tests/unit/test_health.py` | — |
 | `tests/unit/test_http_fetch.py` | — |
 | `tests/unit/test_ical.py` | — |

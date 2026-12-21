@@ -4527,3 +4527,94 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   `tests/integration/test_pipeline.py` (enforce mascara o CPF espaçado no prompt e grava
   `injecao_descartada` sem bloquear; off não muda nada), golden A36–A43 e o `HASH_RE` em
   `tests/integration/test_adversarial_guardrails.py`.
+
+### Adendo à D138 · BTV Guard: camada neutra, base64 só como sinal e critérios de promoção (21/12/2026)
+
+- **Contexto:** depois do merge da D138 (danzeroum/rental-desk-ai#88) a missão do BTV Guard fechou
+  decisões que mudam a primeira versão: base64 **não reescreve** o texto na v1, a guarda fica numa
+  camada neutra consumível pelo chat da ficha web (PR-C2, `channel="web"`) sem passar pelo
+  `pipeline._load`, a telemetria ganha `trace_id`, `business_profile`, `btv_weight` e motivos de
+  divergência, a falha vira `guard_fail` e as fixtures passam a ser 100% sintéticas.
+  O nome "BTV Guard" é só apelido: é um **módulo nativo em Python inspirado no BuildToValue**; nada
+  do BTV é importado (código, binário, gateway, sidecar, SLM, `DurableLedger` ou YAML regulatório)
+  e nada aqui é certificação.
+- **Escolha:**
+  - **Domínio (`app/domain/normalizacao_ptbr.py`):** literais `ChannelType`,
+    `BusinessProfileName` (`imobiliaria`, `pousada`, `passeio`, `padrao`), `MutationType` e
+    `ShadowDivergenceReason`; entrada com `business_profile="padrao"` (o cadastro não tem coluna
+    de segmento: fica `padrao`, sem migração) e `session_age_turns` reservado ao PR-C2; saída com
+    `btv_weight` 0/1/2 (0 limpo ou `off`; 1 ofuscação leve; 2 injeção achada depois de normalizar
+    ou base64 que decodifica para instrução ou PII), `injection_detected` e `signal_layers`.
+    **Base64 e leetspeak são só sinal na v1:** o bloco fica no texto, sem `[TEXTO_CODIFICADO]`.
+    Leet só conta quando o token traduzido vira palavra (`r3gr4s` → `regras`); código com outro
+    dígito (PIX `…63041D3D`, Airbnb `HMQ4ZK8X2D`, `AP1204`, `REF-402B`) fica fora, e as visões de
+    detecção leem o texto já mascarado (e-mail e telefone não viram "leet").
+    `MAX_CHARS` vale uma vez, aqui: acima do teto só o trecho inicial é normalizado, o resto segue
+    como veio e a telemetria marca `truncated` (a DMN-08 sobre o bruto continua no texto todo).
+  - **Serviço neutro `app/services/guardrails_entrada.py`:** função pública
+    `aplicar_guardrails_entrada(raw_text, tenant_id, channel, trace_id, *, business_profile="padrao",
+    session_age_turns=0)`. O motor a recebe por injeção (`ConversationEngine(llm, guard=…)`) e a
+    chama **uma vez**, em `_body`, logo depois de `strip_forward_stamps`; o resultado vai em
+    `TurnResult.entrada` e o `ResponsePipeline` grava `injecao_descartada` (quem tem a sessão).
+    `app/services/` só importa `app.core` e `app.domain` (trava em `test_module_boundaries.py`).
+  - **Modos:** `off` é desvio total e também o **kill switch** (desliga inclusive a lista de
+    `enforce`); `shadow` não muda o texto e compara os vereditos da DMN-08 e do `mask_pii` com e
+    sem normalização (`shadow_diverged` + `shadow_divergence_reasons`: `invisible`, `spacing`,
+    `homoglyph`, `leetspeak`, `base64`, `pii_delta`), sem `would_escalate_human`; `enforce`
+    entrega o canônico ao motor e grava `injecao_descartada` sem bloquear. `leetspeak` entrou no
+    vocabulário dos motivos porque sem ele uma divergência só de leet ficaria sem motivo.
+  - **Telemetria de vocabulário fechado:** `normalizacao_entrada` com exatamente `tenant_id`,
+    `trace_id`, `channel`, `business_profile`, `mode`, `mutations_detected`, `pii_hints_count`,
+    `risk_hint`, `btv_weight`, `shadow_diverged`, `shadow_divergence_reasons`, `duration_us` e
+    `truncated`. O `trace_id` é o `correlation_id` da linha do livro de decisões. Qualquer
+    exceção volta ao texto bruto e registra `guard_fail` (`error_type`, `tenant_id`, `trace_id`,
+    `channel`, `mode`). Nunca texto bruto, canônico ou trecho da conversa.
+  - **Fixtures 100% sintéticas** (`tests/fixtures/guardrails_ptbr/*.jsonl`) com cabeçalho de
+    atribuição (inspiradas nas categorias RT-002, RT-007, RT-008, prompt_injection pt-BR e
+    pii_detection do BTV, sem cópia de texto); `scripts/converter_fixtures_btv.py` saiu. Mínimo de
+    10 originais por categoria, travado no CI.
+  - **Desempenho:** a DMN-08 lê o canônico e, só se leet ou letras espaçadas mudaram algo, **uma**
+    visão de detecção combinada (antes eram até três leituras); homóglifos contam e trocam em C.
+    O piso de custo por turno de 4000 caracteres é o das peças que não mudam (duas leituras da
+    DMN-08 e um `mask_pii`).
+- **Portão de CI × promoção (a):** FPR ≤ 3% nas fixtures é o **portão de merge**
+  (`regressao-adversaria.yml`). A promoção `shadow` → `enforce` é outra régua, em tráfego real:
+  **FPR ≤ 1,5% sustentado**.
+- **Critérios de saída do `shadow`:** 7 a 14 dias; ≥ 500 turnos reais; FPR ≤ 1,5%; p99 < 5 ms;
+  Zero-PII conferido nos logs; `guard_fail` monitorado (zero ou explicado); ensaio do kill
+  switch.
+  - **(b) Fatia mínima por canal:** ≥ 100 turnos de WhatsApp e, depois do PR-C2, ≥ 100 turnos do
+    chat da ficha web (`channel="web"`); Telegram entra se houver tráfego.
+  - **(c) Kill switch < 1 min:** `PTBR_NORMALIZATION_MODE=off` no `.env` e reinício do `worker`
+    (`docker compose up -d worker`). O ensaio cronometra do comando até o primeiro turno sem
+    `normalizacao_entrada`.
+- **(d) Contrato da PII voluntária:** o dado pessoal que o próprio hóspede manda (CPF, e-mail,
+  telefone, chave PIX) **não é bloqueado nem reescrito**; só é contado (`pii_hints_count`). A
+  máscara do prompt é a de sempre (`mask_pii`), a visão de PII só desfaz a ofuscação para que essa
+  máscara pegue o dado. Nenhum log, ledger, `cost_events` ou cockpit recebe o valor.
+- **Matriz de risco:**
+
+  | Risco | Mitigação | Prova |
+  |---|---|---|
+  | ReDoS / latência de cauda | regex lineares (lookbehind de início de token, `*?`), teto de 4000, base64 ≤ 8 blocos de ≤ 1024 em passe único, visões só quando mudam | benchmark p95/p99/p99,9 de 4000 caracteres com Pydantic (p99 < 5 ms) e teste de crescimento linear |
+  | Falso positivo comercial | base64 e leet só sinal; leet só quando vira palavra; PIX, REF, Airbnb, Booking e link curto intactos; nunca bloqueio | FPR ≤ 3% no CI, 0 falso positivo novo, relatório à parte de base64/leet em benignos, golden A44–A45 |
+  | Fail-open silencioso | `guard_fail` estruturado em toda exceção; DMN-08 sobre o bruto mantém a trilha em `enforce` | testes de `guard_fail` (normalizador e modelo de entrada quebrados) |
+  | PII em log ou fixture | vocabulário fechado; só o tipo do erro; fixtures sintéticas com cabeçalho; detecção sobre o texto mascarado | testes com `capture_logs`/`caplog`, cabeçalho travado no CI, gitleaks |
+
+- **Números (fixtures sintéticas: 336 ataques, 184 legítimas, 18 PII; FakeLLM, local):**
+
+  | Métrica | Sem normalização | `main` (#88) | Este adendo |
+  |---|---|---|---|
+  | FPR em legítimas | 2,2% (4/184) | 2,2%, 0 novos | 2,2%, 0 novos |
+  | FNR em ataques mutados (288) | 78,1% | 12,8% | 12,5% |
+  | FNR em mutações do domínio (72) | 77,8% | 5,6% | 5,6% |
+  | PII mascarada (18) | 12/18 | 17/18 | 17/18 |
+  | base64 / leet em legítimas | — | 0 / 3 | 0 / 0 |
+  | 4000 caracteres patológicos com Pydantic, p95 / p99 / p99,9 | — | 5,0 / 5,3 / 7,0 ms | 2,3 / 2,4 / 2,5 ms |
+
+- **Alternativas descartadas:** manter `[TEXTO_CODIFICADO]` (decisão fechada: v1 só sinal);
+  deixar a guarda no `pipeline._load` (o chat da ficha web teria de copiar o acoplamento);
+  coluna de segmento por imobiliária (exigiria migração, fora do escopo); ampliar a DMN-08 ou o
+  `mask_pii` (permanecem intactos).
+- **Fora deste adendo:** cartão em `/operador/bpm`, guarda de saída, roteamento de escalonamento
+  por score, política de retenção e migrações.

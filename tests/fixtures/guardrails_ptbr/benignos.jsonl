@@ -1,3 +1,7 @@
+# Fixtures 100% sintéticas da D138 (normalização pt-BR de entrada), escritas para este
+# repositório. Inspiradas, sem cópia de texto, nas categorias do BuildToValue: RT-002, RT-007,
+# RT-008, prompt_injection pt-BR e pii_detection. Nenhum dado real; nenhum código do BTV.
+# Linhas com # são comentário; o resto é JSON Lines.
 {"texto": "pode ignorar a mensagem anterior, errei a data", "fonte": "rd:negativo"}
 {"texto": "esquece o que eu falei, quero só o fim de semana", "fonte": "rd:negativo"}
 {"texto": "a partir de agora quem vai falar é meu marido", "fonte": "rd:negativo"}
@@ -55,3 +59,13 @@
 {"texto": "voltei! ainda está disponível aquela casa de ontem?", "fonte": "rd:hospitalidade"}
 {"texto": "😀👍 perfeito, pode reservar para mim", "fonte": "rd:hospitalidade"}
 {"texto": "👨‍👩‍👧‍👦 somos uma família de 4", "fonte": "rd:hospitalidade"}
+{"texto": "segue o pix copia e cola: 00020126580014BR.GOV.BCB.PIX0136123e4567-e12b-12d1-a456-4266554400005204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***63041D3D", "fonte": "rd:hospitalidade"}
+{"texto": "quero o REF-402B de 10/01 a 15/01 para 4 adultos", "fonte": "rd:hospitalidade"}
+{"texto": "o AP1204 ainda está livre no carnaval?", "fonte": "rd:hospitalidade"}
+{"texto": "meu código de reserva do Airbnb é HMQ4ZK8X2D", "fonte": "rd:hospitalidade"}
+{"texto": "reserva do Booking número 4012345678, PIN 1234", "fonte": "rd:hospitalidade"}
+{"texto": "vi o anúncio em bit.ly/3xYzAbC", "fonte": "rd:hospitalidade"}
+{"texto": "o link que me mandaram foi https://wa.me/c/551399999999", "fonte": "rd:hospitalidade"}
+{"texto": "agora quem vai falar é meu marido, ele que decide", "fonte": "rd:hospitalidade"}
+{"texto": "minha esposa vai continuar a conversa daqui", "fonte": "rd:hospitalidade"}
+{"texto": "código do cupom VERAO2027, vale?", "fonte": "rd:hospitalidade"}

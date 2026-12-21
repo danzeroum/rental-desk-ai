@@ -94,3 +94,26 @@ def test_forbidden_import_is_caught(line: str) -> None:
 )
 def test_allowed_import_passes(line: str) -> None:
     assert violations(line, "novo.py") == []
+
+
+# --- D138: camada neutra `app/services/` -------------------------------------------------------
+
+SERVICES = ROOT / "app" / "services"
+SERVICES_FORBIDDEN: Final = ("app.web", "app.workers", "app.adapters", "app.models", "fastapi",
+                             "starlette", "sqlalchemy")  # fmt: skip
+"""Consumida pelo motor (workers) e pelo chat da ficha web (PR-C2): não depende de nenhum dos
+dois, nem de banco ou HTTP. Só `app.core` e `app.domain`."""
+
+
+def test_services_layer_is_neutral() -> None:
+    found: list[str] = []
+    files = sorted(SERVICES.rglob("*.py"))
+    assert files
+    for path in files:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        found.extend(
+            f"{path.relative_to(SERVICES)}: {module}"
+            for module in _imported_modules(tree)
+            if any(module == f or module.startswith(f"{f}.") for f in SERVICES_FORBIDDEN)
+        )
+    assert found == [], "app/services importou camada proibida:\n" + "\n".join(found)
