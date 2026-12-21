@@ -14,6 +14,7 @@ from app.models import (
     AppDevice,
     AppSession,
     AppUser,
+    AtribuicaoEvento,
     AuditLog,
     AvailabilityRule,
     Block,
@@ -311,7 +312,7 @@ async def seed_tenant_data(
                           token=uuid.uuid4().hex[:22], regras_json=[])  # fmt: skip
         s.add(unidade)
         s.add(PartnerCuratedLink(tenant_id=tenant_id, nome="Passeio de teste", tags=[],
-                                 faixa_min_cents=0, faixa_max_cents=100,
+                                 faixa_min_cents=0, faixa_max_cents=100, numero=1,
                                  whatsapp="48999990000"))  # fmt: skip
         await s.flush()
         s.add(QrTelemetryEvent(tenant_id=tenant_id, funil="utility", evento="qr_scan_opened",
@@ -321,5 +322,10 @@ async def seed_tenant_data(
         s.add(CostEvent(tenant_id=tenant_id, provider="fake", model="m", tokens_in=1,
                         tokens_out=1, idempotency_key=uuid.uuid4().hex,
                         trace_id=uuid.uuid4().hex, rule_version="custo-llm-v1"))  # fmt: skip
+        # Ponte com o turismo (D136): livro de idempotência do webhook, Zero-PII.
+        s.add(AtribuicaoEvento(tenant_id=tenant_id, occurred_at=datetime.now(UTC),
+                               event_id=uuid.uuid4().hex, event_type="partner_claimed",
+                               unidade_id=unidade.id, trace_id=uuid.uuid4().hex,
+                               rule_version="atribuicao-turismo-v1"))  # fmt: skip
         ids.update(resource_id=resource.id)
     return ids

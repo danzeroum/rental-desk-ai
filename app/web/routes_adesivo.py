@@ -16,6 +16,12 @@ inline). Sem cookie e sem IA: nunca depende do teto de custo do LLM.
 - `GET /a/{slug}/{token}/go/recepcao` e `/go/parceiro/{vínculo}`: redirect fechado para o WhatsApp
   (destino só do cadastro), com o contexto de origem assinado (sem PII) no texto do parceiro.
 - `Sec-GPC: 1` ou `DNT: 1` → a visita não entra na contagem (opt-out sem cookie).
+
+**Consolidação na passagem (D136):** o texto que o hóspede manda ao parceiro é um resumo travado
+(hospedagem, link da ficha e origem assinada). Destino conforme o modo do vínculo:
+`whatsapp_externo` (WhatsApp do parceiro) ou `painel_takeover` (linha do turismo). Quem escreve
+primeiro é sempre o hóspede: nada é disparado a frio. `GET /o/{origem}` mostra a ficha da
+indicação, sem endereço, porta, quarto, Wi-Fi, token do QR ou dado do hóspede, sem script.
 """
 
 from __future__ import annotations
@@ -243,9 +249,37 @@ async def go_parceiro(request: Request, slug: str, token: str, vinculo: str) -> 
     parceiro = await wu.vinculo_visivel(state.sessions, tenant_id, vinculo_id)
     if parceiro is None:
         return _not_found()
-    chave = curadoria.chave_origem(state.settings.secret_key.get_secret_value())
-    origem = curadoria.assinar_origem(chave, unidade_id, vinculo_id)
+    settings = state.settings
+    origem = curadoria.assinar_origem(_chave(request), unidade_id, vinculo_id)
     nome = await wu.nome_hospedagem(state.sessions, tenant_id)
     await _contar(request, tenant_id, unidade_id, tq.EventoQR.WHATSAPP_HANDOFF_STARTED, vinculo_id)
-    mensagem = curadoria.mensagem_whatsapp(nome, origem)
-    return _redirect(curadoria.link_whatsapp(parceiro.whatsapp, mensagem))
+    ficha = f"{settings.public_base_url.rstrip('/')}/o/{origem}"
+    mensagem = curadoria.mensagem_whatsapp(nome, origem, ficha)
+    destino = curadoria.destino_whatsapp(parceiro, settings.atribuicao_turismo_whatsapp)
+    return _redirect(curadoria.link_whatsapp(destino, mensagem))
+
+
+def _chave(request: Request) -> bytes:
+    return curadoria.chave_origem(request.app.state.settings.secret_key.get_secret_value())
+
+
+@router.get("/o/{origem}")
+async def ficha_origem(request: Request, origem: str) -> Response:
+    """Ficha da indicação (D136): o link vai no resumo travado que o hóspede manda ao parceiro.
+    Origem assinada inválida, unidade desligada ou parceiro fora da vitrine → o 404 público."""
+    if (limited := await _rate_limited(request)) is not None:
+        return limited
+    if len(origem) > 40:  # noqa: PLR2004 - 12 + 8 + 16 hex e dois pontos
+        return _not_found()
+    try:
+        ficha = await wu.ficha_da_origem(
+            request.app.state.sessions, _chave(request), origem, _agora()
+        )
+    except LookupError:
+        return _not_found()
+    response = templates.TemplateResponse(
+        request, "public/ficha_origem.html",
+        {"ficha": ficha, "tags": curadoria.TAG_ROTULO, "faixa": curadoria.faixa_texto},
+    )  # fmt: skip
+    response.headers.update(PUBLIC_HEADERS)
+    return response

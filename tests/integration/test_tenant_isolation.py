@@ -25,7 +25,7 @@ TENANT_TABLES = sorted(
 )
 SHARED_READ_TABLES = {"tenant_route"}  # leitura global, escrita restrita (D011)
 ISOLATED_READ_TABLES = [t for t in TENANT_TABLES if t not in SHARED_READ_TABLES]
-INSERT_ONLY = {"decision_ledger", "qr_telemetry_events", "cost_events"}
+INSERT_ONLY = {"decision_ledger", "qr_telemetry_events", "cost_events", "atribuicao_eventos"}
 """Somente inclusão para a aplicação (D123, D135); o expurgo roda com o papel de operações."""
 
 

@@ -9,8 +9,9 @@ Política de acerto **U** (única): uma linha vale para cada entrada.
 | 3 | idade ≤ 24 h                 | agenda conferida; cotação determinística liberada       |
 | 4 | idade > 24 h (24 h 1 min já) | sob consulta humana; sem cotação automática; handoff    |
 
-A fonte do frescor (sync de calendário ou "OK HOJE" do parceiro) chega no PR-B; o LLM nunca decide
-frescor, tarifa ou disponibilidade (CLAUDE.md, regra 1).
+A fonte do frescor é o iCal do parceiro ou o comando "OK HOJE"/"AGENDA OK" no WhatsApp (D136,
+`frescor_comando` e `workers/frescor_parceiro`); o LLM nunca decide frescor, tarifa ou
+disponibilidade (CLAUDE.md, regra 1).
 """
 
 from __future__ import annotations

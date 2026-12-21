@@ -18,11 +18,14 @@ from redis.asyncio import Redis
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.core.config import TIMEZONE
 from app.core.db import ping_database
 from app.core.redis import ping_redis
 from app.core.rls import global_session, tenant_session
 from app.domain import custos
+from app.domain.report import week_before
 from app.models import (
+    AtribuicaoEvento,
     AuditLog,
     Conversation,
     CostEvent,
@@ -37,10 +40,11 @@ from app.models.comercial import ComercialInteressado
 from app.models.enums import HandoffStatus
 from app.models.kit_fisico import KitFisicoOrder
 from app.models.proposal import Proposal
+from app.workers import resumo_quarto
 from app.workers.custos import gasto_do_mes
 from app.workers.operator_health import probe
 
-FORMATO: Final = "atlas-pulso-v2"
+FORMATO: Final = "atlas-pulso-v3"
 JANELA_QR: Final = timedelta(days=30)
 CONTADORES: Final = (
     ("propostas", Proposal),
@@ -98,6 +102,7 @@ async def _unidade_quarto(session: AsyncSession, now: datetime) -> dict[str, Cou
         )
     )  # fmt: skip
     return {
+        **await _ponte(session, now),
         "unidades": Counter({"ativas" if ativo else "inativas": int(n) for ativo, n in unidades}),
         "telemetria_qr_30d": Counter({str(funil): int(n) for funil, n in funis}),
         "parceiros": parceiros,
@@ -108,6 +113,26 @@ async def _unidade_quarto(session: AsyncSession, now: datetime) -> dict[str, Cou
                 "turnos_pausados_por_teto": int(pausados or 0),
             }
         ),
+    }
+
+
+async def _ponte(session: AsyncSession, now: datetime) -> dict[str, Counter[str]]:
+    """D136: eventos da ponte com o turismo (30 dias), fonte do frescor e o resumo de 4 linhas
+    da semana anterior somado entre as imobiliárias (só contagens e centavos)."""
+    eventos = await session.execute(
+        select(AtribuicaoEvento.event_type, func.count())
+        .where(AtribuicaoEvento.occurred_at >= now - JANELA_QR)
+        .group_by(AtribuicaoEvento.event_type)
+    )
+    ical: Counter[str] = Counter()
+    for link in (await session.execute(select(PartnerCuratedLink))).scalars():
+        if link.ical_url_enc is not None:
+            ical["falhando" if link.ical_consecutive_failures else "conectado"] += 1
+    semana = await resumo_quarto.contagem(session, week_before(now.astimezone(TIMEZONE).date()))
+    return {
+        "ponte_turismo_30d": Counter({str(tipo): int(n) for tipo, n in eventos}),
+        "parceiros_ical": ical,
+        "resumo_quarto_semana": Counter(semana.to_json()) if semana is not None else Counter(),
     }
 
 

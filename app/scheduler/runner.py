@@ -64,6 +64,12 @@ _SYNC_QUERIES: Final = {
         "SELECT DISTINCT s.tenant_id FROM sheet_link s JOIN tenant t ON t.id = s.tenant_id"
         " WHERE t.status NOT IN ('suspended', 'archived')"
     ),
+    "partner_curated_links": (
+        "SELECT DISTINCT s.tenant_id FROM partner_curated_links s"
+        " JOIN tenant t ON t.id = s.tenant_id"
+        " WHERE t.status NOT IN ('suspended', 'archived') AND s.active"
+        " AND s.ical_url_enc IS NOT NULL"
+    ),
 }
 
 

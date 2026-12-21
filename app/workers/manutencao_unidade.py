@@ -1,12 +1,15 @@
 """Manutenção do modo `unidade_quarto` e dos custos (D135), sempre com o papel de operações.
 
 - `purge_expired`: expurgo por idade (D048, `RETENTION_DAYS`, padrão 180 dias) de
-  `qr_telemetry_events` e `cost_events`. As duas tabelas são append-only para a aplicação
+  `qr_telemetry_events`, `cost_events` e `atribuicao_eventos` (D136). As três tabelas são
+  append-only para a aplicação
   (`rentaldesk_app` não tem UPDATE/DELETE/TRUNCATE): o expurgo roda no scheduler com
   `rentaldesk_ops`, em lotes, um commit por lote — o mesmo padrão do livro de decisões (D123).
 - `refresh_freshness`: recalcula a coluna `freshness_ok` dos vínculos de parceiros (DMN-07) para o
   Pulso e o painel. A página pública nunca confia nesta coluna sozinha: o domínio recalcula a
   janela de 24 h na hora, e `freshness_ok = false` só pode rebaixar o selo, nunca promovê-lo.
+  Vínculo com falha seguida no iCal (D136) fica rebaixado mesmo dentro da janela, a não ser que
+  uma confirmação humana (`OK HOJE`/`AGENDA OK`) seja mais nova que a última leitura válida.
 """
 
 from __future__ import annotations
@@ -39,13 +42,19 @@ _PURGES: Final[dict[str, TextClause]] = {
         " SELECT id FROM cost_events WHERE created_at < :cutoff"
         " ORDER BY created_at LIMIT :batch_size)"
     ),
+    "atribuicao_eventos": text(
+        "DELETE FROM atribuicao_eventos WHERE id IN ("
+        " SELECT id FROM atribuicao_eventos WHERE created_at < :cutoff"
+        " ORDER BY created_at LIMIT :batch_size)"
+    ),
 }
 _FRESHNESS: Final = text(
-    "UPDATE partner_curated_links"
-    " SET freshness_ok = (last_freshness_at IS NOT NULL"
-    "   AND last_freshness_at >= :inicio AND last_freshness_at <= :fim)"
-    " WHERE freshness_ok IS DISTINCT FROM (last_freshness_at IS NOT NULL"
-    "   AND last_freshness_at >= :inicio AND last_freshness_at <= :fim)"
+    "UPDATE partner_curated_links p SET freshness_ok = c.fresco"
+    " FROM (SELECT id, (last_freshness_at IS NOT NULL AND last_freshness_at >= :inicio"
+    "   AND last_freshness_at <= :fim AND (ical_consecutive_failures = 0"
+    "   OR last_freshness_at > COALESCE(ical_last_success_at, '-infinity'::timestamptz)))"
+    "   AS fresco FROM partner_curated_links) c"
+    " WHERE p.id = c.id AND p.freshness_ok IS DISTINCT FROM c.fresco"
 )
 
 

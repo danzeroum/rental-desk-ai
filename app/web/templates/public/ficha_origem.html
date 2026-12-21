@@ -1,0 +1,32 @@
+{#- Ficha da indicação do QR do quarto (D136): o parceiro curado abre pelo link do resumo travado.
+    Server-side, sem cookie, sem formulário, sem script (CSP da Tela-Ponte). Sem endereço exato,
+    porta ou número do quarto (D101), sem Wi-Fi, senha, token do QR ou dado do hóspede. Sem marca
+    do Assistente Certo na peça do parceiro (D133). -#}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Indicação · {{ ficha.hospedagem }}</title>
+<meta name="theme-color" content="#22304A">
+<link rel="stylesheet" href="{{ static_url('divulgacao/unidade-quarto.css') }}">
+</head>
+<body>
+<main class="uq">
+  <header class="uq-topo">
+    <p class="uq-nome">{{ ficha.hospedagem }}</p>
+    <p class="uq-selo">Indicação verificada pelo QR do quarto</p>
+  </header>
+  <section class="uq-bloco" aria-labelledby="fo-t">
+    <h1 id="fo-t">{{ ficha.cartao.vinculo.nome }}</h1>
+    <p><span class="uq-frescor {{ 'uq-ok' if ficha.cartao.frescor.freshness_ok else 'uq-consulta' }}">{{ ficha.cartao.selo }}</span></p>
+    {% if ficha.cartao.vinculo.tags %}<p class="uq-sub">Perfis: {% for t in ficha.cartao.vinculo.tags %}{{ tags[t] }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+    <p>Faixa oficial cadastrada pela hospedagem: <span class="uq-faixa">{{ faixa(ficha.cartao.vinculo) }}</span>{% if ficha.cartao.vinculo.condicao %} · {{ ficha.cartao.vinculo.condicao }}{% endif %}</p>
+    {% if not ficha.cartao.frescor.cotacao_automatica %}<p>Agenda sem conferência nas últimas 24 h: confirme a disponibilidade antes de cotar.</p>{% endif %}
+  </section>
+  <footer class="uq-rodape"><p>Esta ficha não traz endereço, quarto, senha nem dados do hóspede. Valores, datas e disponibilidade são confirmados por você na conversa.</p></footer>
+</main>
+</body>
+</html>

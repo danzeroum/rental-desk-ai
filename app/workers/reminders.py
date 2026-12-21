@@ -178,14 +178,24 @@ def _answer(reply: ReminderReply) -> str:
 
 
 class MemberCommands:
-    """Mensagem de corretor/gestor: primeiro resposta ao lembrete, depois passagem ("1")."""
+    """Mensagem de corretor/gestor: primeiro o comando de frescor do parceiro (D136, que também
+    vale para o WhatsApp do parceiro curado), depois resposta ao lembrete e passagem ("1")."""
 
-    def __init__(self, reminders: ReminderService, handoffs: MemberMessageHandler) -> None:
-        self.reminders, self.handoffs = reminders, handoffs
+    def __init__(
+        self,
+        reminders: ReminderService,
+        handoffs: MemberMessageHandler,
+        frescor: MemberMessageHandler | None = None,
+    ) -> None:
+        self.reminders, self.handoffs, self.frescor = reminders, handoffs, frescor
 
     async def handle_member_message(
         self, tenant_id: uuid.UUID, conversation_id: uuid.UUID, phone_e164: str, text: str
     ) -> bool:
+        if self.frescor is not None and await self.frescor.handle_member_message(
+            tenant_id, conversation_id, phone_e164, text
+        ):
+            return True
         if await self.reminders.handle_member_message(tenant_id, conversation_id, phone_e164, text):
             return True
         return await self.handoffs.handle_member_message(

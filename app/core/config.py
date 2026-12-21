@@ -253,6 +253,12 @@ class Settings(ImporterSettings):
     cobranca_webhook_secret: SecretStr | None = None
     """D130: segredo do HMAC-SHA256 do webhook de pagamento. Vazio: o webhook recusa tudo."""
     cobranca_validade_horas: int = Field(default=72, ge=1, le=720)
+    atribuicao_turismo_webhook_secret: SecretStr | None = None
+    """D136: segredo do HMAC-SHA256 do webhook `POST /api/webhooks/atribuicao-turismo` (ponte
+    com o `assistente-certo-turismo`). Vazio: o webhook recusa tudo."""
+    atribuicao_turismo_whatsapp: str = Field(default="", pattern=r"^([0-9]{12,13})?$")
+    """D136: número (DDI+DDD+número, só dígitos) da linha do turismo para o modo
+    `painel_takeover`. Vazio: o painel não oferece esse modo. Não é segredo."""
 
     @property
     def is_production_like(self) -> bool:

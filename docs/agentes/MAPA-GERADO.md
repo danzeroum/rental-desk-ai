@@ -58,6 +58,7 @@
 
 | Arquivo | O que é (docstring) |
 |---|---|
+| `app/api/atribuicao_webhook.py` | Webhook assinado da ponte com o `assistente-certo-turismo` (D136). |
 | `app/api/cobranca_webhook.py` | Webhook de pagamento da cobrança oficial do Tenant Zero (D130). |
 | `app/api/health.py` | Health checks: `/health/live` (processo de pé) e `/health` (dependências). |
 | `app/api/media_http.py` | HTTP das imagens do chat (D101), igual no app (Bearer) e no painel (cookie). |
@@ -90,6 +91,7 @@
 | `app/core/rls.py` | Sessões de banco com escopo de tenant (RLS + filtro na aplicação). |
 | `app/core/security.py` | Senha, TOTP e tokens do painel (SPEC, seção 5: e-mail + senha + TOTP para todos). |
 | `app/core/service.py` | Laço de processo de longa duração (worker, scheduler) com heartbeat e parada limpa. |
+| `app/core/webhook_hmac.py` | Assinatura HMAC-SHA256 dos webhooks de entrada (cobrança D130, atribuição D136). |
 
 ### `app/`
 
@@ -109,6 +111,7 @@
 | `app/domain/app_rules.py` | Regras da equipe sobre conversas (D098, D100), sem I/O: quem vê, quem responde, janela de 24 h. |
 | `app/domain/atlas_bpm.py` | Inventário do Atlas BPM do operador (D134): lê os textos reais dos processos e monta o modelo. |
 | `app/domain/atlas_bpm_roteiro.py` | Roteiro didático do Atlas BPM (D134): textos de estudo que amarram as fontes reais. |
+| `app/domain/atribuicao.py` | Contrato `AtribuicaoTurismoV1` da ponte cross-container (D136). Puro, sem I/O. |
 | `app/domain/audit_integrity.py` | Verificação da corrente de hash do `audit_log` fora do banco (D121). Puro: sem I/O. |
 | `app/domain/budget.py` | Escala do valor dito pelo cliente (D080). Puro, sem I/O. |
 | `app/domain/calendar_sync.py` | Agenda externa do corretor (D089): porta do motor de agendamento. Puro, sem I/O. |
@@ -135,6 +138,7 @@
 
 | Arquivo | O que é (docstring) |
 |---|---|
+| `app/domain/contexto_linha.py` | Trava de linha compartilhada, o "Bug do Mesmo Turista" (D136). Puro, sem I/O. |
 | `app/domain/cues.py` | Mensagens de conversa que não são pedido de imóvel (D080). Puro, sem I/O. |
 | `app/domain/curadoria.py` | Curadoria transparente de parceiros locais na Tela-Ponte `unidade_quarto` (D135). Puro. |
 | `app/domain/custos.py` | Unit economics do LLM em BRL e o disjuntor do teto mensal (D135). Puro, sem I/O. |
@@ -147,6 +151,7 @@
 | `app/domain/expedicao.py` | Expedição do Kit Físico pelos Correios (D130/D131): máquina de estados pura. |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
 | `app/domain/filters.py` | Edição dos filtros dita pelo cliente (D080). Puro, sem I/O. |
+| `app/domain/frescor_comando.py` | Comando curto de frescor pelo WhatsApp (D136, DMN-07). Puro, determinístico, sem LLM. |
 | `app/domain/guest_templates.py` | Modelos de mensagem ao cliente que a equipe envia pelo app (D098). |
 | `app/domain/handoff_card.py` | Cartão de passagem no painel (D071): tempo de espera, canal, link do WhatsApp, estimativa da |
 | `app/domain/health.py` | Saúde de uma imobiliária para o painel do operador (RF23). Puro, sem I/O. |
@@ -178,6 +183,7 @@
 | `app/domain/reminder.py` | Resposta do gestor ao lembrete das 9h (RF16). Puro, sem I/O. |
 | `app/domain/render.py` | Textos montados pelo código (Jinja): cards, perguntas, respostas e avisos (RF08). |
 | `app/domain/report.py` | Relatório semanal da imobiliária (RF18). Puro, sem I/O e sem dados pessoais. |
+| `app/domain/resumo_quarto.py` | Resumo semanal de ROI do QR do quarto em exatamente 4 linhas (D136). Puro, Zero-PII. |
 | `app/domain/retention.py` | Retenção dos dados do hóspede (SPEC, seção 9; política de privacidade). Puro, sem I/O. |
 | `app/domain/rotation.py` | Rodízio de corretores de plantão (RF29). Puro, sem I/O. |
 | `app/domain/search.py` | Busca e ranking de casas (SPEC, seção 6). Puro, sem I/O. |
@@ -313,6 +319,7 @@
 | `app/workers/app.py` | Montagem do processo `worker` a partir da configuração. |
 | `app/workers/app_push.py` | Push do app móvel (D098, D099): quem recebe e o que vai. |
 | `app/workers/atlas_pulso.py` | Pulso operacional do Atlas BPM (D134): contagens agregadas, sem dado pessoal. |
+| `app/workers/atribuicao.py` | Ponte cross-container: aplica um `AtribuicaoTurismoV1` já autenticado (D136). |
 | `app/workers/audit_integrity.py` | Carregador do verificador da corrente do `audit_log` (D121). |
 | `app/workers/brokers.py` | Quem pode receber avisos ativos: corretores e gestores com WhatsApp e consentimento. |
 | `app/workers/calendar_sync.py` | Agenda externa dos corretores (D089): provedores, OAuth do Google e sincronização. |
@@ -329,6 +336,7 @@
 | `app/workers/divulgacao.py` | Leitura da Central "Divulgar este imóvel" no painel (D129, DMN-05). |
 | `app/workers/engine.py` | Motor de uma volta da conversa (SPEC, seção 3, passos 5 a 10), sem banco. |
 | `app/workers/expedicao.py` | Fila "Expedição Correios" (D130/D131): leitura e transições do envelope do Kit Físico. |
+| `app/workers/frescor_parceiro.py` | Alimentação sem atrito da DMN-07: iCal do parceiro e comando `OK HOJE` / `AGENDA OK` (D136). |
 | `app/workers/handoff_views.py` | Leituras de passagem usadas pelo painel e pelo app móvel (D098, D100), na mesma conta. |
 | `app/workers/handoffs.py` | Passagem ao corretor: aviso, assumir, escalonamento, pausa e desfecho (RF10-RF12, RF17, RF19). |
 | `app/workers/health.py` | Coleta da saúde de cada imobiliária (RF23), usada pelo painel do operador e pelos alertas. |
@@ -348,6 +356,7 @@
 | `app/workers/reminders.py` | Lembrete diário das 9h ao gestor e leitura da resposta (RF16). |
 | `app/workers/reports.py` | Relatório semanal (RF18): agrega a semana, grava em `weekly_report` e envia por e-mail. |
 | `app/workers/responder.py` | Envio de uma resposta ao hóspede: gateway → mensagem de saída → audit_log (regra 8). |
+| `app/workers/resumo_quarto.py` | Coleta do resumo semanal de 4 linhas do QR do quarto (D136), sob RLS da imobiliária. |
 | `app/workers/retention.py` | Retenção diária: nome e telefone saem das conversas paradas (SPEC, seção 9). |
 | `app/workers/runner.py` | Laço do worker: move o debounce vencido para a fila, consome e confirma trabalhos. |
 | `app/workers/sharing.py` | Leitura e contagem da Tela-Ponte `/i/{slug}/{ref}` (D129). |
@@ -377,6 +386,7 @@
 | POST | `/api/webchat/{key}/mensagens` | `app/api/webchat.py:send_message` |
 | GET | `/api/webchat/{key}/midias/{media_id}` | `app/api/webchat.py:media_file` |
 | POST | `/api/webchat/{key}/sessao` | `app/api/webchat.py:open_session` |
+| POST | `/api/webhooks/atribuicao-turismo` | `app/api/atribuicao_webhook.py:receber` |
 | GET | `/convite/{token}` | `app/web/routes_auth.py:invite_page` |
 | POST | `/convite/{token}` | `app/web/routes_auth.py:accept_invite` |
 | GET | `/demo` | `app/web/routes_demo.py:conversation` |
@@ -393,6 +403,7 @@
 | POST | `/login` | `app/web/routes_auth.py:login` |
 | GET | `/login/totp` | `app/web/routes_auth.py:totp_page` |
 | POST | `/login/totp` | `app/web/routes_auth.py:totp_check` |
+| GET | `/o/{origem}` | `app/web/routes_adesivo.py:ficha_origem` |
 | GET | `/operador` | `app/web/routes_operator.py:overview` |
 | GET | `/operador/bpm` | `app/web/routes_atlas.py:atlas_page` |
 | GET | `/operador/bpm/atlas.json` | `app/web/routes_atlas.py:atlas_json` |
@@ -590,6 +601,7 @@
 | `migrations/versions/20261222_0031_tenant_zero_comercial.py` | Tenant Zero comercial (P-10B, D130): modo do tenant, Takeover por conversa e fichas |
 | `migrations/versions/20261223_0032_kit_fisico.py` | Kit Físico em lote (P-05 evoluído, D131): plano, pedido do kit e pareamento de adesivos |
 | `migrations/versions/20261224_0033_unidade_quarto.py` | Modo unidade_quarto, curadoria de parceiros, telemetria limpa e custos do LLM (D135) |
+| `migrations/versions/20261225_0034_frescor_atribuicao.py` | Frescor do parceiro (iCal e comando), atribuição cross-container e rota do placement (D136) |
 
 ## Testes
 
@@ -677,6 +689,7 @@
 | `tests/unit/test_entrada_nul.py` | Bug achado pela bateria do piloto: byte nulo (`\x00`) no texto virava erro 500 (o Postgres |
 | `tests/unit/test_factories_slug.py` | O slug de teste não pode carregar dígitos: ele vai no link do aviso de privacidade da 1ª |
 | `tests/unit/test_fcm_push.py` | FCM HTTP v1 (D099): OAuth2 da conta de serviço, cache do token, payload sem PII, aparelho |
+| `tests/unit/test_frescor_atribuicao_dominio.py` | Domínio puro do PR-B (D136): comando de frescor, contrato de atribuição, trava de linha |
 | `tests/unit/test_google_calendar.py` | Cliente HTTP do Google Agenda (D089) com transporte de mentira: free/busy, erros de |
 | `tests/unit/test_google_sheet.py` | — |
 | `tests/unit/test_health.py` | — |
@@ -767,6 +780,7 @@
 | `tests/integration/test_demo_summary.py` | Resumo executivo do test-drive (D119), portões 4 a 6: precisão contra as tabelas, link sem |
 | `tests/integration/test_divulgacao_painel.py` | Central "Divulgar este imóvel" no painel (D129, DMN-05), contra o banco real. |
 | `tests/integration/test_fluxo.py` | Página pública /fluxo (D094, D095): os processos em níveis (BPMN e DMN) explicados para quem |
+| `tests/integration/test_frescor_atribuicao.py` | PR-B (D136) ponta a ponta contra o banco real. |
 | `tests/integration/test_handoffs.py` | Passagem ao corretor (M6): aviso, rodízio, escalonamento, assumir, desfecho e pausa. |
 | `tests/integration/test_import_service.py` | Importação e aprovação no banco (M2): rascunho, aprovação registrada, bloqueios. |
 | `tests/integration/test_infra.py` | Integração com Postgres e Redis reais: health, papéis do banco e heartbeat. |

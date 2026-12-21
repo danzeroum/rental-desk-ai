@@ -153,9 +153,13 @@ EVOLUCAO: Final = [
      "fonte": "docs/DECISIONS.md"},
     {"marco": "D135", "ref": "D135", "estado": "implantacao",
      "titulo": "QR do quarto (unidade_quarto), DMN-07/08 e custo do LLM em BRL",
-     "resumo": "Migração 0033; telemetria Utilidade vs Descoberta e teto mensal de custo. Feed "
-               "de frescor e webhook cross-container ficam para o PR-B.",
+     "resumo": "Migração 0033; telemetria Utilidade vs Descoberta e teto mensal de custo.",
      "fonte": "docs/DECISIONS.md"},
+    {"marco": "D136", "ref": "D136", "estado": "implantacao",
+     "titulo": "Frescor sem atrito, ponte assinada com o turismo e resumo de 4 linhas",
+     "resumo": "Migração 0034; iCal e OK HOJE alimentam a DMN-07, webhook HMAC idempotente "
+               "liga o SLA do parceiro e o resumo semanal separa a indicação do quarto.",
+     "fonte": "app/api/atribuicao_webhook.py"},
 ]  # fmt: skip
 
 AS_IS_TO_BE: Final = [

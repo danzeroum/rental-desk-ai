@@ -25,7 +25,14 @@ from app.adapters.factory import (
     build_sheet_source,
     build_telegram,
 )
-from app.api import cobranca_webhook, health, telegram_webhook, webchat, webhook
+from app.api import (
+    atribuicao_webhook,
+    cobranca_webhook,
+    health,
+    telegram_webhook,
+    webchat,
+    webhook,
+)
 from app.api.app import install_app_api
 from app.api.app.context import AppState
 from app.api.app.rate_limit import app_rate_limit
@@ -170,7 +177,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None if settings.is_production_like else "/openapi.json",
     )
     app.add_middleware(TraceMiddleware)
-    for module in (health, webhook, cobranca_webhook, telegram_webhook, webchat):
+    for module in (
+        health, webhook, cobranca_webhook, atribuicao_webhook, telegram_webhook, webchat,
+    ):  # fmt: skip
         app.include_router(module.router)
     install_panel(app)
     install_app_api(app)

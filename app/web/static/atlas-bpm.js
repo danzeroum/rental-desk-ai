@@ -413,7 +413,7 @@
         "Takeover ativo": (p.conversas || {}).takeover_ativo || 0,
         "Passagens abertas": (p.passagens || {}).abertas || 0
       })));
-      [["propostas", "Propostas (P-02)"], ["kit_pedidos", "Pedidos do Kit Físico"], ["expedicoes", "Expedições Correios"], ["interessados", "Interessados (Tenant Zero)"], ["unidades", "Unidades do quarto (D135)"], ["telemetria_qr_30d", "QR: Utilidade vs Descoberta (30 dias)"], ["parceiros", "Parceiros: 3 travas"]].forEach(function (par) {
+      [["propostas", "Propostas (P-02)"], ["kit_pedidos", "Pedidos do Kit Físico"], ["expedicoes", "Expedições Correios"], ["interessados", "Interessados (Tenant Zero)"], ["unidades", "Unidades do quarto (D135)"], ["telemetria_qr_30d", "QR: Utilidade vs Descoberta (30 dias)"], ["parceiros", "Parceiros: 3 travas"], ["parceiros_ical", "Frescor por iCal (D136)"], ["ponte_turismo_30d", "Ponte com o turismo (30 dias, D136)"], ["resumo_quarto_semana", "Resumo de 4 linhas: semana anterior (D136)"]].forEach(function (par) {
         grade.appendChild(cartaoMetrica(par[1], Object.keys(p[par[0]] || {}).length ? itens(p[par[0]]) : document.createTextNode("Nenhuma instância ainda.")));
       });
       var custo = Object.assign({}, p.custos_llm_mes || {});

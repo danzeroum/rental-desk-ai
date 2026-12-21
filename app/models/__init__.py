@@ -33,7 +33,13 @@ from app.models.tenant import (
     TenantRoute,
     WhatsAppAccount,
 )
-from app.models.unidade import CostEvent, PartnerCuratedLink, QrTelemetryEvent, Unidade
+from app.models.unidade import (
+    AtribuicaoEvento,
+    CostEvent,
+    PartnerCuratedLink,
+    QrTelemetryEvent,
+    Unidade,
+)
 
 GLOBAL_TABLES = frozenset({"app_user", "tenant_route", "alembic_version"})
 """Tabelas sem `tenant_id`, de propósito (ver DECISIONS, D011). `tenant` usa `id`. O
@@ -44,6 +50,7 @@ __all__ = [
     "AppDevice",
     "AppSession",
     "AppUser",
+    "AtribuicaoEvento",
     "AuditLog",
     "AvailabilityRule",
     "Base",
