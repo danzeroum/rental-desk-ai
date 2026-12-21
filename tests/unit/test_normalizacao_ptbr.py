@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import base64
 import statistics
+import sys
 import time
 import uuid
+from typing import Final
 
 import pytest
 from pydantic import ValidationError
@@ -301,6 +303,18 @@ def _medianas_ms(*textos: str, repeticoes: int = 15) -> list[float]:
     return [statistics.median(t) * 1000 for t in tempos]
 
 
+def _instrumentado() -> bool:
+    """Coverage (ou outro tracer) ligado: o relógio mede o tracer, não o código. O portão de
+    tempo absoluto roda sem instrumentação (`regressao-adversaria.yml` e `pytest tests/unit`)."""
+    monitorando = sys.monitoring.get_tool(sys.monitoring.COVERAGE_ID) is not None
+    return sys.gettrace() is not None or monitorando
+
+
+SEM_RELOGIO: Final = pytest.mark.skipif(
+    _instrumentado(), reason="tempo absoluto não vale sob coverage; portão no workflow sem --cov"
+)
+
+
 def test_p99_below_five_ms_on_real_guest_messages() -> None:
     """Orçamento do turno: p99 < 5 ms nas mensagens reais (golden + fixtures), com folga."""
     textos = [*benignos(), *(a["texto"] for a in carregar("ataques"))]
@@ -319,8 +333,9 @@ def test_worst_case_at_max_chars_is_bounded_and_linear(texto: str) -> None:
     runner de CI disputado) e crescimento linear: 8× mais texto custa menos de 24× mais tempo
     (linear ≈ 8×; quadrático seria 64×). Medianas intercaladas, imunes a ruído (D138)."""
     pequeno, grande = _medianas_ms(texto[:500], texto[:4000])
-    assert grande < 20
-    assert grande < 24 * max(pequeno, 0.05)
+    assert grande < 24 * max(pequeno, 0.05)  # a razão vale mesmo sob coverage
+    if not _instrumentado():
+        assert grande < 20
 
 
 # --- Política única de hospitalidade (benignos que passam intactos) ----------------------------
@@ -379,6 +394,7 @@ def test_business_profile_is_a_closed_vocabulary_with_padrao_default() -> None:
 # --- Benchmark ponta a ponta (com Pydantic) ----------------------------------------------------
 
 
+@SEM_RELOGIO
 def test_end_to_end_benchmark_on_a_4000_char_pathological_input() -> None:
     """D138: p99 < 5 ms ponta a ponta (modelo de entrada Pydantic + fachada) numa entrada
     patológica de 4000 caracteres (quase-e-mail sem fim, dígitos espaçados, token gigante,
