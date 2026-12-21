@@ -343,7 +343,7 @@ async def test_audit_lists_llm_calls_without_fallback(
     assert audit.payload["llm_refusal_fallback"] is None
 
 
-# --- D137: normalização pt-BR no turno -------------------------------------------------------
+# --- D138: normalização pt-BR no turno -------------------------------------------------------
 
 CPF_ESPACADO = "Casa para 6 de 10/12 a 15/12, meu cpf é 1 2 3 . 4 5 6 . 7 8 9 - 0 9"
 

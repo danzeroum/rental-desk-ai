@@ -1,5 +1,6 @@
 {#- Tela-Ponte pública (D129): server-side, sem cookie, sem formulário, sem script, sem fonte
-    externa. Só bairro/região e atributos aprovados (D101). -#}
+    externa. Só bairro/região e atributos aprovados (D101). Ficha Web (D137): galeria só em CSS
+    (rolagem com scroll-snap), 1ª foto imediata e as demais `lazy`, selo de agenda por anúncio. -#}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -27,6 +28,24 @@
 <main class="tp">
   <p class="tp-loja">{{ store.name }}{% if store.creci %} · CRECI {{ store.creci }}{% endif %}</p>
 {% if listing %}
+{% if ficha and ficha.fotos %}
+  <section class="tp-galeria" aria-label="Fotos do imóvel cód. {{ listing.ref }}">
+    <ol class="tp-trilho">
+    {% for foto in ficha.fotos %}
+      <li class="tp-slide">
+        <figure class="tp-foto">
+          <picture>
+            <source type="image/webp" srcset="{{ foto.webp }}">
+            <img src="{{ foto.jpg }}" alt="{{ foto.legenda or ('Foto ' ~ foto.posicao ~ ' do imóvel cód. ' ~ listing.ref) }}" width="{{ foto.largura }}" height="{{ foto.altura }}" decoding="async" {% if loop.first %}loading="eager" fetchpriority="high"{% else %}loading="lazy"{% endif %}>
+          </picture>
+          {% if foto.legenda %}<figcaption class="tp-legenda">{{ foto.legenda }}</figcaption>{% endif %}
+        </figure>
+      </li>
+    {% endfor %}
+    </ol>
+    {% if ficha.fotos | length > 1 %}<p class="tp-contagem">{{ ficha.fotos | length }} fotos · deslize para o lado</p>{% endif %}
+  </section>
+{% else %}
   <figure class="tp-foto{% if not listing.image %} tp-foto-vazia{% endif %}">
     {% if listing.image %}
     <img src="{{ listing.image }}" alt="Foto do imóvel cód. {{ listing.ref }}" width="1200" height="800" decoding="async" referrerpolicy="no-referrer">
@@ -35,6 +54,7 @@
     <span class="tp-foto-ref" aria-hidden="true">{{ listing.ref }}</span>
     {% endif %}
   </figure>
+{% endif %}
   <article class="tp-ficha" aria-labelledby="tp-titulo">
     <p class="tp-ref"><span class="tp-codigo">REF. {{ listing.ref }}</span><span class="tp-selo">{{ seal }}</span></p>
     {% if listing.deals %}<p class="tp-negocio">{{ listing.deals | join(' · ') }}</p>{% endif %}
@@ -43,6 +63,10 @@
     <p class="tp-valor{% if not loop.first %} tp-valor-extra{% endif %}">{{ line }}</p>
     {% endfor %}
     {% if listing.fees %}<p class="tp-taxas">{{ listing.fees }}</p>{% endif %}
+    {% if ficha and ficha.agenda %}
+    <p class="tp-agenda {{ 'tp-agenda-ok' if ficha.agenda.conferida else 'tp-agenda-consulta' }}">{{ ficha.agenda.rotulo }}</p>
+    <p class="tp-taxas">{{ ficha.agenda.detalhe }}</p>
+    {% endif %}
     <dl class="tp-dados">
       {% if listing.typology %}<div><dt>Tipologia</dt><dd>{{ listing.type_label }} · {{ listing.typology }}</dd></div>{% endif %}
       {% if listing.location %}<div><dt>Localização</dt><dd>{{ listing.location }}</dd></div>{% endif %}

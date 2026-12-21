@@ -22,6 +22,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.domain.ficha_web import ModoFicha
 from app.models.base import Base, CreatedAt, TenantScoped, Timestamped, UuidPk, check_in
 from app.models.enums import DutyStatus, MemberRole, TenantStatus, Tone, values
 
@@ -59,6 +60,7 @@ class Tenant(Timestamped, Base):
         CheckConstraint(
             "cost_cap_monthly_brl IS NULL OR cost_cap_monthly_brl > 0", name="cost_cap_positivo"
         ),
+        CheckConstraint(check_in("ficha_web", values(ModoFicha)), name="ficha_web"),
     )
 
     id: Mapped[UuidPk]
@@ -79,6 +81,9 @@ class Tenant(Timestamped, Base):
     cost_cap_monthly_brl: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
     """D135: teto mensal de custo do LLM em BRL (`definir-teto-custo`, papel de operações).
     Atingido, só o LLM pausa; a Tela-Ponte segue no ar. Nulo = sem teto."""
+    ficha_web: Mapped[str] = mapped_column(String(14), server_default="off")
+    """D137: modo da Ficha Web (`off`, `galeria`, `galeria_chat`). Só a operação grava
+    (`definir-ficha-web`, papel de operações); a aplicação não tem GRANT na coluna."""
     assistant_name: Mapped[str] = mapped_column(String(60), server_default="Assistente virtual")
     tone: Mapped[str] = mapped_column(String(20), server_default=Tone.FORMAL.value)
     contact_phone: Mapped[str | None] = mapped_column(String(20))

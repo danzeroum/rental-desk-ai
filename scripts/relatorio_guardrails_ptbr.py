@@ -1,8 +1,8 @@
-"""Antes x depois da normalização pt-BR (D137), medido nas fixtures versionadas.
+"""Antes x depois da normalização pt-BR (D138), medido nas fixtures versionadas.
 
 "Antes" = o que a `main` já faz: DMN-08 (`injecao`) e `mask_pii` sobre o texto bruto.
 "Depois" = `normalize_inbound` em `enforce` (o motor e o prompt leem o texto canônico).
-Tudo local: nenhuma rede, nenhum LLM. Saída em JSON (para a D137 e o resumo do PR).
+Tudo local: nenhuma rede, nenhum LLM. Saída em JSON (para a D138 e o resumo do PR).
 
     uv run python scripts/relatorio_guardrails_ptbr.py
 """

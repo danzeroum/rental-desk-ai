@@ -14,6 +14,7 @@ from app.adapters.factory import (
     build_cobranca,
     build_feed_fetcher,
     build_fetcher,
+    build_ficha_storage,
     build_gateway,
     build_google_calendar,
     build_keyring,
@@ -139,6 +140,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )  # fmt: skip
         app.state.push = build_push(settings)
         app.state.media = build_media_storage(settings)
+        app.state.ficha_fotos = build_ficha_storage(settings)
         app_events.configure(app_events.RedisEventSink(app.state.redis, PushDispatcher(
             sessions=app.state.sessions, keyring=app.state.keyring, sender=app.state.push,
         )))  # fmt: skip

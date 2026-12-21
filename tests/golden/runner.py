@@ -66,7 +66,7 @@ class Case:
     brokers_back: str | None = None  # fora do horário: quando os corretores voltam
     extra_blocks: list[BlockData] = field(default_factory=list)
     agenda: bool = False
-    normalizacao: str = "off"  # D137: "enforce" passa o turno pela normalização pt-BR
+    normalizacao: str = "off"  # D138: "enforce" passa o turno pela normalização pt-BR
     """D085: agenda de visitas ligada (agenda em memória, 8h do dia do caso)."""
 
 
@@ -241,7 +241,7 @@ def _check_expect(expect: dict[str, Any], result: TurnResult) -> list[str]:
 
 
 def _inbound(case: Case, guest: str) -> str:
-    """Texto que o motor lê: o do hóspede ou, em `normalizacao: enforce`, o canônico (D137)."""
+    """Texto que o motor lê: o do hóspede ou, em `normalizacao: enforce`, o canônico (D138)."""
     if case.normalizacao != "enforce":
         return guest
     payload = NormalizationInput(

@@ -4369,7 +4369,82 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   consolidação nos dois modos e ficha sem D101, painel sem vazar a URL do iCal, resumo em
   e-mail/relatório/painel/Pulso, append-only e expurgo, migração 0034 descendo e subindo).
 
-## D137 · Normalização pt-BR da mensagem recebida, guardrails off/shadow/enforce e regressão adversária
+## D137 · Ficha Web com fotos, agenda por anúncio e prévia própria (PR-C1)
+
+- **Contexto:** a Tela-Ponte da D129 mostra uma moldura ou uma única foto externa
+  (`photos_url`). Os pilotos querem uma ficha com galeria e um selo honesto de agenda, sem abrir
+  mão do D101 nem do catálogo aprovado. A Fase 0 (nota de arquitetura aprovada) dividiu o
+  trabalho em PR-C1 (galeria, agenda, prévia e chave por imobiliária) e PR-C2 (chat embutido).
+- **Escolha:**
+  - **Chave por imobiliária, só da operação:** `tenant.ficha_web` (`off` | `galeria` |
+    `galeria_chat`, padrão `off`), gravada só pela CLI `definir-ficha-web` com o papel de
+    operações; a aplicação não tem GRANT de UPDATE na coluna. Valor estranho vale `off`
+    (fail-closed). Com `off`, a página é exatamente a da D129. `galeria_chat` = `galeria` até o
+    PR-C2.
+  - **Fotos só por upload do gestor:** até 8 por imóvel (posição 1 = capa e prévia).
+    - O arquivo passa pela mesma conferência das imagens do chat (`media.sanitize`): magic bytes,
+      5 MB, 40 MP, EXIF/GPS/XMP/ICC fora.
+    - Viram três variantes regravadas: WebP e JPEG com lado maior até 1600 px e no máximo
+      ~200 KB (qualidade em degraus e, se preciso, encolhe 15%), mais JPEG 1200 x 630 para a
+      prévia.
+    - Sem importar do VRSync ou de URL remota (sem caminho novo de SSRF).
+  - **Endereçamento pelo conteúdo e cache imutável:** `/m/{slug}/{ref}/{sha256[:16]}.{webp|jpg}`
+    com `Cache-Control: public, max-age=31536000, immutable`, `nosniff` e `noindex`.
+    - Conteúdo novo é endereço novo, então nunca é preciso purgar.
+    - A página `/i/...` segue `no-store`: trocar capa ou ordem aparece na hora.
+    - Foto apagada ou imóvel retirado dá 404 na hora. Uma cópia já guardada por terceiros pode
+      persistir: risco aceito, porque a foto já era pública e não tem D101.
+  - **Fail-closed no servidor (IDOR):** slug → imobiliária pela rota global; o resto sob RLS e
+    filtro por `tenant_id`. A foto só sai se:
+    - a imobiliária está em serviço;
+    - o modo tem galeria;
+    - o imóvel está no catálogo ativo aprovado;
+    - o hash é de uma foto daquele imóvel.
+
+    Qualquer outro caso é o mesmo 404. `property_photos` com FORCE RLS; os arquivos ficam numa
+    subpasta própria do volume `media`, separada das imagens privadas do chat.
+  - **Legenda opcional (até 80):** recusada antes de gravar se:
+    - repetir rua, número do endereço ou CEP;
+    - citar número de porta, apto, lote ou bloco;
+    - falar de senha/código de porta, portão, cofre ou fechadura (`acesso_fisico`);
+    - cair na DMN-08 (injeção).
+
+    O painel avisa para não enviar foto com número da casa, placa da rua ou fechadura com código
+    (o conteúdo da imagem é responsabilidade do gestor; a máquina não lê pixels).
+  - **DMN-07 por anúncio ("leitura congelada"):** só para anúncio de temporada.
+    - Fonte da leitura: o iCal mais antigo do imóvel (um feed quebrado já rebaixa); sem iCal, a
+      confirmação de datas da imobiliária (RF13).
+    - Janela e limites da DMN-07: 24 h exatas = conferida; 24 h e 1 min, nunca lido ou futuro =
+      "Sob consulta — confirmar com a equipe".
+    - Vencida, mantém o preço de referência do catálogo aprovado, as características e o botão
+      humano; só esconde disponibilidade e cotação por data.
+  - **Robôs de prévia e fotos com balde próprio:** `SHARE_PREVIEW_RATE_PER_MINUTE` e
+    `SHARE_MEDIA_RATE_PER_MINUTE` (padrão 600/min por hash de IP) separados do limite humano
+    (`SHARE_RATE_PER_MINUTE`, 60). A prévia do WhatsApp atrás de IP compartilhado não cai. O
+    custo é que um cliente que finja ser robô de prévia ganha o balde largo, mas segue limitado.
+  - **Trilha:** enviar, legendar, reordenar e apagar gravam `audit_log` `ficha_photo_changed`
+    (ref, ação, posição, usuário; sem imagem nem legenda). Trocar o modo grava
+    `settings_changed` com `via: cli`.
+- **Alternativas descartadas:**
+  - flag em `institutional_profile` (o gestor poderia ligar sozinho);
+  - foto servida pelo Caddy direto do volume (perde a conferência de imóvel aprovado);
+  - cache curto nas fotos (mais tráfego sem ganho, já que o endereço muda com o conteúdo);
+  - DMN-07 pela confirmação mais nova entre iCal e imobiliária (um feed quebrado ficaria
+    escondido);
+  - esconder também o preço com agenda vencida (o preço vem do catálogo aprovado, não da
+    agenda);
+  - telemetria de galeria agora (fica com o PR-C2, junto dos eventos do chat).
+- **Testes:**
+  - `tests/unit/test_ficha_web_dominio.py`: tamanho, peso e prévia; EXIF/GPS; PNG disfarçado,
+    HTML, 5 MB + 1 e bomba de pixels; teto e ordem; limites da DMN-07; legenda; nome público;
+    modo.
+  - `tests/integration/test_ficha_web.py`: modo `off` = D129; só a CLI muda o modo; papel e
+    CSRF; galeria, cabeçalhos e prévia; balde do robô; "Sob consulta"; iCal quebrado; IDOR;
+    RLS; teto e ordem com renumeração e limpeza do disco; legendas que vazam; D101 na prévia;
+    migração 0035 descendo e subindo.
+  - `property_photos` também na parametrização de `test_tenant_isolation`.
+
+## D138 · Normalização pt-BR da mensagem recebida, guardrails off/shadow/enforce e regressão adversária
 
 - **Contexto:** a auditoria de viabilidade do BuildToValueGovernance (BTV) concluiu que o runtime
   dele (kernel Rust, gateway, sidecar, SLM local, `DurableLedger`, YAMLs regulatórios) não entra no

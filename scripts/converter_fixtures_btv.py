@@ -1,4 +1,4 @@
-"""Gera as fixtures adversárias pt-BR da D137 (offline, sem rede).
+"""Gera as fixtures adversárias pt-BR da D138 (offline, sem rede).
 
 Lê, só como dado, os conjuntos de injeção do repositório BuildToValueGovernance (se o caminho
 for dado) e escreve três arquivos JSONL em `tests/fixtures/guardrails_ptbr/`:

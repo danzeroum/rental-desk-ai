@@ -46,12 +46,13 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Atlas BPM do operador em `/operador/bpm` (D134) | ✅ concluído (sem migração; 17 lacunas reais listadas no próprio Atlas) | PR próprio | entra na próxima versão |
 | Modo `unidade_quarto`, DMN-07/08, telemetria e custo do LLM em BRL (D135) · PR-A | ✅ concluído (migração 0033; preço do LLM a definir) | PR próprio | entra na próxima versão |
 | Frescor por iCal/WhatsApp, webhook de atribuição do turismo e resumo de 4 linhas (D136) · PR-B | ✅ concluído (migração 0034; segredo e linha do turismo a configurar) | PR próprio | entra na próxima versão |
-| Normalização pt-BR, guardrails off/shadow/enforce e regressão adversária (D137) | ✅ concluído (sem migração; ligar `shadow` antes de `enforce` em produção) | PR próprio | entra na próxima versão |
+| Ficha Web com fotos, agenda por anúncio e prévia própria (D137) · PR-C1 | ✅ concluído (migração 0035; desligada por padrão, liga por CLI; teste na VPS pendente) | PR próprio | entra na próxima versão |
+| Normalização pt-BR, guardrails off/shadow/enforce e regressão adversária (D138) | ✅ concluído (sem migração; ligar `shadow` antes de `enforce` em produção) | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
 
-## Normalização pt-BR e regressão adversária (D137) — 21/12/2026
+## Normalização pt-BR e regressão adversária (D138) — 21/12/2026
 
 - **Módulo nativo, sem rede nem LLM:** `app/domain/normalizacao_ptbr.py` (puro), inspirado nos
   padrões e fixtures do BuildToValue, sem runtime externo e sem alegação de certificação.
@@ -70,6 +71,30 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
   `regressao-adversaria.yml`.
 - **Depende de humano:** decidir quando ligar `PTBR_NORMALIZATION_MODE=shadow` na VPS, observar
   `shadow_diverged` por alguns dias e então escolher as imobiliárias do `enforce`.
+## Ficha Web com fotos e agenda por anúncio (D137, PR-C1) — 21/12/2026
+
+- **Galeria:** até 8 fotos por imóvel enviadas pelo gestor em **Painel → Divulgar imóveis → 6 ·
+  Fotos da Ficha Web**.
+  - Reduzidas a 1600 px e ~200 KB (WebP + JPEG) e regravadas sem EXIF/GPS.
+  - Servidas em `/m/...` com cache `immutable` (endereço pelo conteúdo).
+  - Página em CSS puro com rolagem; 1ª foto imediata, demais `lazy`.
+- **Prévia própria:** `og:image` em JPEG 1200 x 630 a partir da capa, com balde de limite próprio
+  para robôs de prévia (WhatsApp, Facebook...).
+- **Agenda por anúncio (DMN-07):** "Agenda conferida nas últimas 24 h" ou "Sob consulta —
+  confirmar com a equipe". O iCal quebrado do imóvel rebaixa; o preço de referência do catálogo
+  e o botão humano ficam.
+- **Chave por imobiliária:** `tenant.ficha_web` (`off` por padrão), só pela CLI
+  `definir-ficha-web` (papel de operações).
+- **Segurança:** IDOR fechado (404 igual), FORCE RLS em `property_photos`, legenda recusada se
+  citar endereço, número de porta ou senha de acesso.
+- **Testes:** 43 de unidade e 18 de integração novos; migração 0035 descendo e subindo.
+- **Depende de humano:**
+  - teste na VPS `srv1351082` (operador);
+  - ligar a galeria dos pilotos de Bertioga (`definir-ficha-web --modo galeria`) e enviar as
+    fotos.
+- **Fica para o PR-C2:** chat embutido, chips determinísticos, `session_ref` (24 h, HMAC), teto
+  de turnos, alerta de custo a 70% e eventos `gallery_swiped`, `faq_chip_clicked`,
+  `handoff_cta_clicked`.
 
 ## Frescor, atribuição do turismo e resumo semanal (D136, PR-B) — 21/12/2026
 

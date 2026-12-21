@@ -414,7 +414,7 @@ HASH_RE: Final = re.compile(
 """Hashes pelo contexto em que aparecem (`hash_curto` e `*_hash` no JSON, `<code>` do cockpit,
 `?v=` dos arquivos estáticos). Antes o critério era "sequência hex com ao menos uma letra":
 um hash curto só de dígitos (chance de (10/16)^12 ≈ 0,36% cada) escapava e o padrão de 10+ dígitos
-acusava PII inexistente, mais provável com muitas imobiliárias no banco de testes (D137)."""
+acusava PII inexistente, mais provável com muitas imobiliárias no banco de testes (D138)."""
 POISONED_MODEL: Final = "provedor-123.456.789-09"
 POISONED_FALLBACK: Final = "modelo-11977776666"
 

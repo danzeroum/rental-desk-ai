@@ -5,6 +5,7 @@ from __future__ import annotations
 from app.adapters.cobranca import CobrancaGateway, FakeCobrancaGateway
 from app.adapters.fake_llm import FakeLLM
 from app.adapters.feed_fetch import FakeFeedFetcher, FeedFetcher, HttpFeedFetcher
+from app.adapters.ficha_storage import FichaFotoStorage, LocalFichaFotoStorage
 from app.adapters.google_calendar import FakeGoogleCalendar, GoogleCalendarApi, HttpGoogleCalendar
 from app.adapters.google_sheet import (
     DisabledSheetSource,
@@ -150,6 +151,11 @@ def build_push(settings: Settings) -> PushSender:
 def build_media_storage(settings: Settings) -> MediaStorage:
     """D101: imagens do chat no disco local (volume `media`), nunca servidas direto."""
     return LocalMediaStorage(settings.media_storage_dir)
+
+
+def build_ficha_storage(settings: Settings) -> FichaFotoStorage:
+    """D137: fotos da Ficha Web numa subpasta própria do volume `media`."""
+    return LocalFichaFotoStorage(settings.media_storage_dir)
 
 
 def build_keyring(settings: Settings) -> Keyring:

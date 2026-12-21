@@ -16,7 +16,7 @@ _PATTERNS: Final[tuple[tuple[re.Pattern[str], str], ...]] = (
     # Token de bot do Telegram ("123456789:AA…"): vai na URL da Bot API (D061).
     (re.compile(r"(?<!\d)\d{6,12}:[A-Za-z0-9_-]{30,}"), "[TOKEN_BOT]"),
     # O lookbehind só deixa o e-mail começar no início da palavra: mesmas trocas, custo linear
-    # (sem ele, uma "palavra" de milhares de letras custava tempo quadrático; D137).
+    # (sem ele, uma "palavra" de milhares de letras custava tempo quadrático; D138).
     (re.compile(r"(?<![\w.+\-])[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+"), "[EMAIL]"),
     (
         re.compile(

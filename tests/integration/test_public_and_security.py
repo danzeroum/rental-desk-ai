@@ -20,10 +20,11 @@ PUBLIC = {
 }  # fmt: skip
 PUBLIC_PREFIXES = (
     "/i/", "/a/", "/o/", "/convite/", "/senha/nova/", "/privacidade/", "/ajuda/", "/webhooks/",
-    "/static", "/api/webhooks/",
+    "/static", "/api/webhooks/", "/m/",
 )  # fmt: skip
 """`/o/` é a ficha pública da indicação (D136); `/api/webhooks/` é o webhook assinado da ponte com
-o turismo (HMAC + janela de 5 min, sem sessão por desenho)."""
+o turismo (HMAC + janela de 5 min, sem sessão por desenho); `/m/` são as fotos públicas da Ficha
+Web (D137), servidas só para imóvel aprovado com a galeria ligada."""
 WEBCHAT_API = "/api/webchat/"
 """API pública do chat do site (D082): sem login nem CSRF de painel por desenho; protegida por
 origem autorizada por canal, sessão no cabeçalho e limites por IP (conferido abaixo)."""

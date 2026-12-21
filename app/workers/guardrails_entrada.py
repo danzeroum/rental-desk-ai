@@ -1,4 +1,4 @@
-"""Normalização pt-BR no turno recebido (D137): modos off/shadow/enforce, telemetria e auditoria.
+"""Normalização pt-BR no turno recebido (D138): modos off/shadow/enforce, telemetria e auditoria.
 
 A função de domínio (`app.domain.normalizacao_ptbr`) é pura; aqui ficam a escolha do modo por
 imobiliária, o log estruturado (sem nenhum texto da conversa) e o payload de vocabulário

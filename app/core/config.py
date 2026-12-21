@@ -228,6 +228,11 @@ class Settings(ImporterSettings):
     # Tela-Ponte pública `/i/{slug}/{ref}` (D129): pedidos por minuto por IP (chave = hash do
     # IP no Redis, nada em banco). 0 desliga.
     share_rate_per_minute: int = Field(default=60, ge=0, le=10_000)
+    # D137: robôs de prévia de link (WhatsApp, Facebook, Telegram...) saem de IPs compartilhados;
+    # têm balde próprio, mais largo, para a prévia não falhar. As fotos da Ficha Web (`/m/...`)
+    # também: uma página puxa até 8. 0 desliga.
+    share_preview_rate_per_minute: int = Field(default=600, ge=0, le=100_000)
+    share_media_rate_per_minute: int = Field(default=600, ge=0, le=100_000)
 
     # Retenção (SPEC seção 9; política de privacidade): nome e telefone saem das conversas
     # paradas há mais que isto, sem passagem ao corretor em aberto.
@@ -261,13 +266,13 @@ class Settings(ImporterSettings):
     """D136: número (DDI+DDD+número, só dígitos) da linha do turismo para o modo
     `painel_takeover`. Vazio: o painel não oferece esse modo. Não é segredo."""
     ptbr_normalization_mode: Literal["off", "shadow", "enforce"] = "off"
-    """D137: normalização pt-BR da mensagem recebida. `off`: nada muda. `shadow`: só mede e
+    """D138: normalização pt-BR da mensagem recebida. `off`: nada muda. `shadow`: só mede e
     registra telemetria (sem texto). `enforce`: o motor lê o texto canônico e a injeção vira
     o evento auditado `injecao_descartada` (o fluxo segue)."""
     ptbr_normalization_max_chars: int = Field(default=4000, ge=200, le=20000)
-    """D137: acima disso a mensagem não é normalizada (custo limitado) e sai marcada `review`."""
+    """D138: acima disso a mensagem não é normalizada (custo limitado) e sai marcada `review`."""
     ptbr_normalization_enforce_tenants: str = ""
-    """D137: UUIDs de imobiliárias em `enforce` mesmo com o modo global em off/shadow (piloto),
+    """D138: UUIDs de imobiliárias em `enforce` mesmo com o modo global em off/shadow (piloto),
     separados por vírgula."""
 
     @field_validator("ptbr_normalization_enforce_tenants")
@@ -282,7 +287,7 @@ class Settings(ImporterSettings):
 
     @property
     def ptbr_normalization_enforce_tenant_set(self) -> frozenset[UUID]:
-        """D137: imobiliárias do piloto em `enforce` (vazio = nenhuma)."""
+        """D138: imobiliárias do piloto em `enforce` (vazio = nenhuma)."""
         return _uuid_set(self.ptbr_normalization_enforce_tenants)
 
     @property

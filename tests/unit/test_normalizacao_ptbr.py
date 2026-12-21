@@ -1,4 +1,4 @@
-"""Normalização pt-BR de entrada (D137): estratégias puras, fachada, limites e orçamento."""
+"""Normalização pt-BR de entrada (D138): estratégias puras, fachada, limites e orçamento."""
 
 from __future__ import annotations
 
@@ -264,7 +264,7 @@ def test_p99_below_five_ms_on_real_guest_messages() -> None:
 def test_worst_case_at_max_chars_is_bounded_and_linear(texto: str) -> None:
     """Anti-DoS no limite de 4000 caracteres: teto de 20 ms (medido ≈ 1 a 3,5 ms; o teto aguenta
     runner de CI disputado) e crescimento linear: 8× mais texto custa menos de 24× mais tempo
-    (linear ≈ 8×; quadrático seria 64×). Medianas intercaladas, imunes a ruído (D137)."""
+    (linear ≈ 8×; quadrático seria 64×). Medianas intercaladas, imunes a ruído (D138)."""
     pequeno, grande = _medianas_ms(texto[:500], texto[:4000])
     assert grande < 20
     assert grande < 24 * max(pequeno, 0.05)

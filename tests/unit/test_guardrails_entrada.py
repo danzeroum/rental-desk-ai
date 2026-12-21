@@ -1,4 +1,4 @@
-"""Modos off/shadow/enforce da normalização pt-BR no turno (D137), telemetria e Zero-PII."""
+"""Modos off/shadow/enforce da normalização pt-BR no turno (D138), telemetria e Zero-PII."""
 
 from __future__ import annotations
 

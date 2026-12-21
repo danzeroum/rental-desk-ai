@@ -413,7 +413,7 @@ class ResponsePipeline:
         *,
         turns: int,
     ) -> TurnContext:
-        """D137: normalização pt-BR do texto recebido. Em `enforce` o motor lê o canônico e a
+        """D138: normalização pt-BR do texto recebido. Em `enforce` o motor lê o canônico e a
         injeção vira trilha `injecao_descartada` (sem texto); o fluxo segue igual."""
         tenant_id, conversation_id = ids
         channel = contact.channel if contact is not None else None

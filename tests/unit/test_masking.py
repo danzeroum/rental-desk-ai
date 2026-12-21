@@ -134,7 +134,7 @@ def test_email_matches_from_the_start_of_the_word(raw: str, expected: str) -> No
 
 
 def test_email_regex_is_linear_on_huge_words() -> None:
-    """D137: sem o lookbehind, uma "palavra" de 20 mil letras sem @ custava tempo quadrático
+    """D138: sem o lookbehind, uma "palavra" de 20 mil letras sem @ custava tempo quadrático
     (centenas de ms por mensagem; ReDoS barato). Com ele, é linear."""
     huge = "a" * 20_000
     start = time.perf_counter()

@@ -1,4 +1,4 @@
-"""Normalização pt-BR da mensagem que entra (D137). Puro, sem I/O.
+"""Normalização pt-BR da mensagem que entra (D138). Puro, sem I/O.
 
 Defesa contra ofuscação antes dos detectores que já existem. Inspirada em padrões e fixtures do
 BuildToValue (deobfuscator e red-team), escrita aqui em Python, sem runtime externo, sem rede e

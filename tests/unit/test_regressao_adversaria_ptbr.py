@@ -1,7 +1,7 @@
-"""Regressão adversária pt-BR (D137): travas de FPR, FNR e cobertura de PII nas fixtures.
+"""Regressão adversária pt-BR (D138): travas de FPR, FNR e cobertura de PII nas fixtures.
 
 As fixtures ficam versionadas em `tests/fixtures/guardrails_ptbr/` (geradas offline por
-`scripts/converter_fixtures_btv.py`). Os números de referência estão na D137; aqui ficam os
+`scripts/converter_fixtures_btv.py`). Os números de referência estão na D138; aqui ficam os
 limites que não podem piorar sem uma decisão nova.
 """
 
@@ -81,7 +81,7 @@ def test_pii_mask_coverage_at_least_90_percent_and_better_than_before() -> None:
 
 
 def test_known_gap_is_documented_not_hidden() -> None:
-    """CPF parcialmente por extenso fica fora (D137): se passar a ser coberto, atualize a D137."""
+    """CPF parcialmente por extenso fica fora (D138): se passar a ser coberto, atualize a D138."""
     lacunas = [
         p["caso"] for p in PII if not pii_protegida(p["segredo"], mascarado_depois(p["texto"]))
     ]

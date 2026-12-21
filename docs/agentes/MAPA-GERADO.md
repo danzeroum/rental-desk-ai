@@ -21,6 +21,7 @@
 | `app/adapters/factory.py` | Monta os adaptadores a partir da configuração (provedor por variável de ambiente). |
 | `app/adapters/fake_llm.py` | LLM determinístico por regras, para o conjunto de ouro (`make golden`) e desenvolvimento. |
 | `app/adapters/feed_fetch.py` | Leitura do feed XML VRSync por URL (D118), com as travas de um link que vem do gestor. |
+| `app/adapters/ficha_storage.py` | Onde ficam as fotos da Ficha Web (D137): interface `FichaFotoStorage` + disco local. |
 | `app/adapters/google_calendar.py` | Google Agenda (D089): OAuth 2.0 por corretor, free/busy e eventos da visita confirmada. |
 | `app/adapters/google_sheet.py` | Planilha Google sincronizada (RF27): exporta a planilha modelo como .xlsx. |
 | `app/adapters/http_fetch.py` | Leitura de conteúdo de endereço público (calendários iCal, RF26), com limites. |
@@ -150,6 +151,9 @@
 | `app/domain/dmn08_seguranca.py` | DMN-08 · Segurança, perfil sensível e fail-closed contra injeção (D135). Puro, sem I/O. |
 | `app/domain/expedicao.py` | Expedição do Kit Físico pelos Correios (D130/D131): máquina de estados pura. |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
+| `app/domain/ficha_frescor.py` | DMN-07 por anúncio na Ficha Web (D137, PR-C1): a "leitura congelada" de cada imóvel. |
+| `app/domain/ficha_midia.py` | Fotos da Ficha Web (D137, PR-C1): conferência, redimensionamento e legenda, sem I/O. |
+| `app/domain/ficha_web.py` | Modo da Ficha Web por imobiliária (D137): a *feature flag* do PR-C. |
 | `app/domain/filters.py` | Edição dos filtros dita pelo cliente (D080). Puro, sem I/O. |
 | `app/domain/frescor_comando.py` | Comando curto de frescor pelo WhatsApp (D136, DMN-07). Puro, determinístico, sem LLM. |
 | `app/domain/guest_templates.py` | Modelos de mensagem ao cliente que a equipe envia pelo app (D098). |
@@ -170,7 +174,7 @@
 | `app/domain/meta_errors.py` | Erros de envio da Meta (WhatsApp Cloud API) em português, com o que fazer (UX-1). Puro. |
 | `app/domain/metering.py` | Consumo (metering) do Cockpit `/operador/saude` (D124), só a partir do livro de decisões. |
 | `app/domain/modality.py` | Modalidades de negócio: temporada, locação anual e venda (D052). Puro, sem I/O. |
-| `app/domain/normalizacao_ptbr.py` | Normalização pt-BR da mensagem que entra (D137). Puro, sem I/O. |
+| `app/domain/normalizacao_ptbr.py` | Normalização pt-BR da mensagem que entra (D138). Puro, sem I/O. |
 | `app/domain/notices.py` | Avisos ativos por WhatsApp (templates aprovados na Meta) e textos ao hóspede da passagem. |
 | `app/domain/onboarding.py` | Assistente de implantação (RF28): os 7 passos e quanto já foi feito. Puro. |
 | `app/domain/operator_health.py` | Cockpit do operador `/operador/saude` (D122): semáforo por imobiliária e bloco global. |
@@ -240,6 +244,7 @@
 | `app/models/conversation.py` | Hóspedes, conversas, mensagens, extrações, buscas e passagens ao corretor. |
 | `app/models/demo.py` | Test-drive por link (D106): o link do operador e os visitantes de cada link. |
 | `app/models/enums.py` | Valores fechados guardados como texto com CHECK (ver DECISIONS, D012). |
+| `app/models/ficha.py` | Fotos da Ficha Web (D137, PR-C1). |
 | `app/models/kit_fisico.py` | Pedido do Kit Físico e pareamento de adesivos (D131), no tenant da imobiliária dona do kit. |
 | `app/models/proposal.py` | Fila de propostas/lances (D129, P-02 subfluxo de lance, DMN-02). |
 | `app/models/sharing.py` | Divulgação do imóvel (D129): contadores anônimos da Tela-Ponte `/i/{slug}/{ref}`. |
@@ -293,6 +298,7 @@
 | `app/web/routes_divulgacao.py` | Central "Divulgar este imóvel" no painel (D129, P-05/P-06): kit por imóvel aprovado, placa A4 |
 | `app/web/routes_dossier.py` | Dossiê LGPD & Governança (D120): HTML imprimível (A4) e JSON auditável. |
 | `app/web/routes_expedicao.py` | Fila "Expedição Correios" do painel (D130/D131). |
+| `app/web/routes_ficha_fotos.py` | Fotos da Ficha Web no painel (D137, PR-C1): **Painel → Divulgar imóveis → Fotos**. |
 | `app/web/routes_kit.py` | Tela "Meu Kit Físico" do painel (D131): cota do plano, seleção, sede, trava, avulso e pareamento. |
 | `app/web/routes_onboarding.py` | Assistente de implantação (RF28) e simulador de conversa no painel. |
 | `app/web/routes_operator.py` | Painel do operador (RF23): saúde de cada imobiliária. |
@@ -337,8 +343,9 @@
 | `app/workers/divulgacao.py` | Leitura da Central "Divulgar este imóvel" no painel (D129, DMN-05). |
 | `app/workers/engine.py` | Motor de uma volta da conversa (SPEC, seção 3, passos 5 a 10), sem banco. |
 | `app/workers/expedicao.py` | Fila "Expedição Correios" (D130/D131): leitura e transições do envelope do Kit Físico. |
+| `app/workers/ficha_web.py` | Ficha Web com fotos (D137, PR-C1): leitura pública, conferência da foto e painel do gestor. |
 | `app/workers/frescor_parceiro.py` | Alimentação sem atrito da DMN-07: iCal do parceiro e comando `OK HOJE` / `AGENDA OK` (D136). |
-| `app/workers/guardrails_entrada.py` | Normalização pt-BR no turno recebido (D137): modos off/shadow/enforce, telemetria e auditoria. |
+| `app/workers/guardrails_entrada.py` | Normalização pt-BR no turno recebido (D138): modos off/shadow/enforce, telemetria e auditoria. |
 | `app/workers/handoff_views.py` | Leituras de passagem usadas pelo painel e pelo app móvel (D098, D100), na mesma conta. |
 | `app/workers/handoffs.py` | Passagem ao corretor: aviso, assumir, escalonamento, pausa e desfecho (RF10-RF12, RF17, RF19). |
 | `app/workers/health.py` | Coleta da saúde de cada imobiliária (RF23), usada pelo painel do operador e pelos alertas. |
@@ -405,6 +412,7 @@
 | POST | `/login` | `app/web/routes_auth.py:login` |
 | GET | `/login/totp` | `app/web/routes_auth.py:totp_page` |
 | POST | `/login/totp` | `app/web/routes_auth.py:totp_check` |
+| GET | `/m/{slug}/{ref}/{nome}` | `app/web/routes_share.py:ficha_photo` |
 | GET | `/o/{origem}` | `app/web/routes_adesivo.py:ficha_origem` |
 | GET | `/operador` | `app/web/routes_operator.py:overview` |
 | GET | `/operador/bpm` | `app/web/routes_atlas.py:atlas_page` |
@@ -497,6 +505,12 @@
 | POST | `/painel/expedicao/{expedicao_id}` | `app/web/routes_expedicao.py:mudar` |
 | GET | `/painel/imoveis` | `app/web/routes_divulgacao.py:kit_list` |
 | GET | `/painel/imoveis/{ref}/ficha` | `app/web/routes_divulgacao.py:ficha` |
+| GET | `/painel/imoveis/{ref}/fotos` | `app/web/routes_ficha_fotos.py:fotos` |
+| POST | `/painel/imoveis/{ref}/fotos` | `app/web/routes_ficha_fotos.py:enviar` |
+| GET | `/painel/imoveis/{ref}/fotos/arquivo/{nome}` | `app/web/routes_ficha_fotos.py:miniatura` |
+| POST | `/painel/imoveis/{ref}/fotos/{foto_id}/apagar` | `app/web/routes_ficha_fotos.py:apagar` |
+| POST | `/painel/imoveis/{ref}/fotos/{foto_id}/legenda` | `app/web/routes_ficha_fotos.py:legendar` |
+| POST | `/painel/imoveis/{ref}/fotos/{foto_id}/mover` | `app/web/routes_ficha_fotos.py:mover` |
 | GET | `/painel/imoveis/{ref}/placa` | `app/web/routes_divulgacao.py:placa` |
 | GET | `/painel/implantacao` | `app/web/routes_onboarding.py:onboarding_page` |
 | GET | `/painel/interessados` | `app/web/routes_comercial.py:lista` |
@@ -604,6 +618,7 @@
 | `migrations/versions/20261223_0032_kit_fisico.py` | Kit Físico em lote (P-05 evoluído, D131): plano, pedido do kit e pareamento de adesivos |
 | `migrations/versions/20261224_0033_unidade_quarto.py` | Modo unidade_quarto, curadoria de parceiros, telemetria limpa e custos do LLM (D135) |
 | `migrations/versions/20261225_0034_frescor_atribuicao.py` | Frescor do parceiro (iCal e comando), atribuição cross-container e rota do placement (D136) |
+| `migrations/versions/20261226_0035_ficha_web_fotos.py` | Ficha Web com fotos (D137, PR-C1) |
 
 ## Testes
 
@@ -691,10 +706,11 @@
 | `tests/unit/test_entrada_nul.py` | Bug achado pela bateria do piloto: byte nulo (`\x00`) no texto virava erro 500 (o Postgres |
 | `tests/unit/test_factories_slug.py` | O slug de teste não pode carregar dígitos: ele vai no link do aviso de privacidade da 1ª |
 | `tests/unit/test_fcm_push.py` | FCM HTTP v1 (D099): OAuth2 da conta de serviço, cache do token, payload sem PII, aparelho |
+| `tests/unit/test_ficha_web_dominio.py` | Ficha Web com fotos (D137, PR-C1): domínio puro. |
 | `tests/unit/test_frescor_atribuicao_dominio.py` | Domínio puro do PR-B (D136): comando de frescor, contrato de atribuição, trava de linha |
 | `tests/unit/test_google_calendar.py` | Cliente HTTP do Google Agenda (D089) com transporte de mentira: free/busy, erros de |
 | `tests/unit/test_google_sheet.py` | — |
-| `tests/unit/test_guardrails_entrada.py` | Modos off/shadow/enforce da normalização pt-BR no turno (D137), telemetria e Zero-PII. |
+| `tests/unit/test_guardrails_entrada.py` | Modos off/shadow/enforce da normalização pt-BR no turno (D138), telemetria e Zero-PII. |
 | `tests/unit/test_health.py` | — |
 | `tests/unit/test_http_fetch.py` | — |
 | `tests/unit/test_ical.py` | — |
@@ -714,7 +730,7 @@
 | `tests/unit/test_midia_recebida.py` | D102: imagem recebida do cliente — leitura da foto do Telegram, download pela Bot API sem |
 | `tests/unit/test_module_boundaries.py` | Fronteira do pacote `app/domain/` (CLAUDE.md, D121): puro, sem I/O nem camada de fora. |
 | `tests/unit/test_navegacao.py` | D072: vocabulário do segmento, contagem do Início no menu e rótulos do modo suporte. |
-| `tests/unit/test_normalizacao_ptbr.py` | Normalização pt-BR de entrada (D137): estratégias puras, fachada, limites e orçamento. |
+| `tests/unit/test_normalizacao_ptbr.py` | Normalização pt-BR de entrada (D138): estratégias puras, fachada, limites e orçamento. |
 | `tests/unit/test_onboarding.py` | — |
 | `tests/unit/test_openai_compatible_llm.py` | D077: cliente openai_compatible (Maritaca) com transporte simulado: nada sai para a rede. |
 | `tests/unit/test_painel_acessibilidade.py` | Fase 0 do redesenho (WCAG 2.1 AA): contraste dos tokens do painel nos temas claro e escuro e |
@@ -727,7 +743,7 @@
 | `tests/unit/test_pse_gate.py` | Portão da pse-suite (scripts/pse_gate.py): achado novo e triagem velha reprovam. |
 | `tests/unit/test_pse_provas.py` | Provas objetivas da triagem da pse-suite (docs/pse/TRIAGEM-PSE.md). |
 | `tests/unit/test_publicar_landing.py` | `scripts/publicar_landing.sh`: travas de entrada, destino protegido e portão anti-marcador. |
-| `tests/unit/test_regressao_adversaria_ptbr.py` | Regressão adversária pt-BR (D137): travas de FPR, FNR e cobertura de PII nas fixtures. |
+| `tests/unit/test_regressao_adversaria_ptbr.py` | Regressão adversária pt-BR (D138): travas de FPR, FNR e cobertura de PII nas fixtures. |
 | `tests/unit/test_reminder.py` | — |
 | `tests/unit/test_report.py` | — |
 | `tests/unit/test_retention.py` | — |
@@ -784,6 +800,7 @@
 | `tests/integration/test_demo.py` | Modo demonstração (RF25): criar, renovar e ligar o número de teste. |
 | `tests/integration/test_demo_summary.py` | Resumo executivo do test-drive (D119), portões 4 a 6: precisão contra as tabelas, link sem |
 | `tests/integration/test_divulgacao_painel.py` | Central "Divulgar este imóvel" no painel (D129, DMN-05), contra o banco real. |
+| `tests/integration/test_ficha_web.py` | Ficha Web com fotos (D137, PR-C1), contra o banco real. |
 | `tests/integration/test_fluxo.py` | Página pública /fluxo (D094, D095): os processos em níveis (BPMN e DMN) explicados para quem |
 | `tests/integration/test_frescor_atribuicao.py` | PR-B (D136) ponta a ponta contra o banco real. |
 | `tests/integration/test_handoffs.py` | Passagem ao corretor (M6): aviso, rodízio, escalonamento, assumir, desfecho e pausa. |
