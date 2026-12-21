@@ -62,6 +62,7 @@ from app.workers.engine import (
     TurnContext,
     TurnResult,
 )
+from app.workers.guardrails_entrada import EVENTO_AUDITORIA, GuardrailsConfig, avaliar_entrada
 from app.workers.handoffs import HandoffService, hours_of
 from app.workers.processor import InboundBatch, TurnSupersededError
 from app.workers.responder import send_reply
@@ -273,9 +274,11 @@ class ResponsePipeline:
         handoffs: HandoffService | None = None,
         clock: Clock = _utcnow,
         telegram: TelegramGateway | None = None,
+        guardrails: GuardrailsConfig | None = None,
     ) -> None:
         self.sessions, self.engine, self.gateway, self.keyring = sessions, engine, gateway, keyring
         self.telegram = telegram
+        self.guardrails = guardrails or GuardrailsConfig()
         self.public_base_url = public_base_url.rstrip("/")
         self.handoffs = handoffs
         self.clock = clock
@@ -386,6 +389,9 @@ class ResponsePipeline:
             )  # fmt: skip
             contact = await session.get(Contact, conversation.contact_id)
             simulated = contact is not None and is_simulated_phone(contact.phone_e164)
+            context = await self._guard_inbound(
+                session, context, contact, (tenant.id, conversation.id), turns=len(history)
+            )
             if (
                 agenda.enabled(tenant.agenda_config)
                 and tenant.status != TenantStatus.SHADOW
@@ -397,6 +403,32 @@ class ResponsePipeline:
                     self.sessions, tenant.id, conversation.id, now, self._agenda_sync()
                 ))  # fmt: skip
             return _Loaded(context, tenant.status, tenant.active_snapshot_id, simulated)
+
+    async def _guard_inbound(
+        self,
+        session: AsyncSession,
+        context: TurnContext,
+        contact: Contact | None,
+        ids: tuple[uuid.UUID, uuid.UUID],
+        *,
+        turns: int,
+    ) -> TurnContext:
+        """D137: normalização pt-BR do texto recebido. Em `enforce` o motor lê o canônico e a
+        injeção vira trilha `injecao_descartada` (sem texto); o fluxo segue igual."""
+        tenant_id, conversation_id = ids
+        channel = contact.channel if contact is not None else None
+        guarded = avaliar_entrada(
+            context.new_text, tenant_id=tenant_id, channel=channel,
+            session_age_turns=turns, config=self.guardrails,
+        )  # fmt: skip
+        if guarded.auditar:
+            await append_audit(
+                session, tenant_id=tenant_id, event_type=EVENTO_AUDITORIA,
+                payload=dict(guarded.payload_auditoria), conversation_id=conversation_id,
+            )  # fmt: skip
+        if guarded.texto == context.new_text:
+            return context
+        return replace(context, new_text=guarded.texto)
 
     def _agenda_sync(self) -> CalendarSync | None:
         """Agenda externa dos corretores (D089), quando o serviço de visitas está montado."""

@@ -6,8 +6,9 @@ import ipaddress
 from decimal import Decimal
 from enum import StrEnum
 from functools import lru_cache
-from typing import Self
+from typing import Literal, Self
 from urllib.parse import urlsplit
+from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, field_validator, model_validator
@@ -259,6 +260,30 @@ class Settings(ImporterSettings):
     atribuicao_turismo_whatsapp: str = Field(default="", pattern=r"^([0-9]{12,13})?$")
     """D136: número (DDI+DDD+número, só dígitos) da linha do turismo para o modo
     `painel_takeover`. Vazio: o painel não oferece esse modo. Não é segredo."""
+    ptbr_normalization_mode: Literal["off", "shadow", "enforce"] = "off"
+    """D137: normalização pt-BR da mensagem recebida. `off`: nada muda. `shadow`: só mede e
+    registra telemetria (sem texto). `enforce`: o motor lê o texto canônico e a injeção vira
+    o evento auditado `injecao_descartada` (o fluxo segue)."""
+    ptbr_normalization_max_chars: int = Field(default=4000, ge=200, le=20000)
+    """D137: acima disso a mensagem não é normalizada (custo limitado) e sai marcada `review`."""
+    ptbr_normalization_enforce_tenants: str = ""
+    """D137: UUIDs de imobiliárias em `enforce` mesmo com o modo global em off/shadow (piloto),
+    separados por vírgula."""
+
+    @field_validator("ptbr_normalization_enforce_tenants")
+    @classmethod
+    def _tenants_validos(cls, valor: str) -> str:
+        try:
+            _uuid_set(valor)
+        except ValueError as exc:
+            msg = "PTBR_NORMALIZATION_ENFORCE_TENANTS: use UUIDs separados por vírgula"
+            raise ValueError(msg) from exc
+        return valor
+
+    @property
+    def ptbr_normalization_enforce_tenant_set(self) -> frozenset[UUID]:
+        """D137: imobiliárias do piloto em `enforce` (vazio = nenhuma)."""
+        return _uuid_set(self.ptbr_normalization_enforce_tenants)
 
     @property
     def is_production_like(self) -> bool:
@@ -342,6 +367,12 @@ class Settings(ImporterSettings):
         if not self.erasure_ledger_path:
             raise ValueError("obrigatório em produção: ERASURE_LEDGER_PATH (livro de eliminações)")
         self._check_public_base_url()
+
+
+def _uuid_set(valor: str) -> frozenset[UUID]:
+    """Lista de UUIDs separada por vírgula (ou ponto e vírgula); ValueError se algum for ruim."""
+    partes = (parte.strip() for parte in valor.replace(";", ",").split(","))
+    return frozenset(UUID(parte) for parte in partes if parte)
 
 
 def _is_public_name(host: str) -> bool:

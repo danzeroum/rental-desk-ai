@@ -6,6 +6,12 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Normalização pt-BR da mensagem recebida (D137): módulo nativo e local (sem rede nem LLM) que
+  desfaz homóglifos, invisíveis, fullwidth e PII ofuscada antes do LLM e troca base64 com PII ou
+  injeção por `[TEXTO_CODIFICADO]`. Modos `PTBR_NORMALIZATION_MODE` `off` (padrão) / `shadow`
+  (telemetria sem texto) / `enforce` (evento auditado `injecao_descartada`, o fluxo segue) e
+  piloto por imobiliária em `PTBR_NORMALIZATION_ENFORCE_TENANTS`. Suíte de regressão adversária
+  com fixtures versionadas, golden A36–A43 e workflow `regressao-adversaria.yml`. Sem migração.
 - Frescor do parceiro e atribuição do turismo (D136): feed iCal e comandos `OK HOJE` /
   `AGENDA OK <n>` no WhatsApp (sem LLM), webhook HMAC `POST /api/webhooks/atribuicao-turismo`
   idempotente com pausa automática por SLA, modos de passagem `whatsapp_externo` e
@@ -105,6 +111,10 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   e `make demo-link`. Os links antigos vencem na migração 0026, sem apagar dados.
 
 ### Corrigido
+- `mask_pii` (D137): a regex de e-mail tinha custo quadrático em "palavras" longas sem espaço
+  (≈ 28 ms em 4000 letras); agora é linear, com as mesmas trocas.
+- Teste intermitente `test_pii_never_reaches_the_ledger_or_the_cockpit` (D137): hashes curtos só
+  de dígitos passavam a ser removidos pelo contexto (`hash_curto`, `*_hash`, `<code>`, `?v=`).
 - Atendimento comercial sem nome configurado dizia "passado por o responsável comercial";
   agora "pelo" (D132).
 - CI da `main` vermelho no gitleaks depois do squash do PR #81 (falso positivo do

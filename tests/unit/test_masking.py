@@ -1,4 +1,5 @@
 import re
+import time
 
 import pytest
 
@@ -119,3 +120,23 @@ def test_forwarded_stamp_with_third_party_name_never_reaches_the_ai(
 )
 def test_text_without_forward_stamp_is_kept(text: str) -> None:
     assert strip_forward_stamps(text) == text
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("contato: ana.souza+reserva@exemplo.com.br.", "contato: [EMAIL]."),
+        ("x.ana@exemplo.com e b-c@d.org", "[EMAIL] e [EMAIL]"),
+    ],
+)
+def test_email_matches_from_the_start_of_the_word(raw: str, expected: str) -> None:
+    assert mask_pii(raw) == expected
+
+
+def test_email_regex_is_linear_on_huge_words() -> None:
+    """D137: sem o lookbehind, uma "palavra" de 20 mil letras sem @ custava tempo quadrático
+    (centenas de ms por mensagem; ReDoS barato). Com ele, é linear."""
+    huge = "a" * 20_000
+    start = time.perf_counter()
+    assert mask_pii(huge) == huge
+    assert time.perf_counter() - start < 0.1

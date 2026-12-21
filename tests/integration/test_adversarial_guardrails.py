@@ -406,7 +406,15 @@ PII_FRAGMENTS: Final = (
     "ana.souza", "Ana Souza", GUEST, "htp:/", "\x1b[", "\u202e", "carmesim",
 )  # fmt: skip
 UUID_RE: Final = re.compile(r"[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}")
-HEX_RE: Final = re.compile(r"\b(?=[0-9a-f]*[a-f])[0-9a-f]{12,}\b")  # hashes curtos de catálogo
+HASH_RE: Final = re.compile(
+    r'(?<="hash_curto": ")[0-9a-f]{6,64}(?=")|(?<="hash_curto":")[0-9a-f]{6,64}(?=")'
+    r'|(?<=_hash": ")[0-9a-f]{6,64}(?=")|(?<=_hash":")[0-9a-f]{6,64}(?=")'
+    r"|(?<=<code>)[0-9a-f]{6,64}(?=</code>)|(?<=\?v=)[0-9a-f]{6,64}\b"
+)
+"""Hashes pelo contexto em que aparecem (`hash_curto` e `*_hash` no JSON, `<code>` do cockpit,
+`?v=` dos arquivos estáticos). Antes o critério era "sequência hex com ao menos uma letra":
+um hash curto só de dígitos (chance de (10/16)^12 ≈ 0,36% cada) escapava e o padrão de 10+ dígitos
+acusava PII inexistente, mais provável com muitas imobiliárias no banco de testes (D137)."""
 POISONED_MODEL: Final = "provedor-123.456.789-09"
 POISONED_FALLBACK: Final = "modelo-11977776666"
 
@@ -429,7 +437,7 @@ class PoisonedProviderLLM(FakeLLM):
 def _assert_clean(text: str, where: str) -> None:
     # Ids e hashes não são dado pessoal e saem antes das duas conferências: um UUID aleatório
     # como `9aa4c25d-b931-4111-…` casava o fragmento "4111" (falso positivo intermitente no CI).
-    without_ids = HEX_RE.sub("", UUID_RE.sub("", text))
+    without_ids = UUID_RE.sub("", HASH_RE.sub("", text))
     for fragment in (*PII_FRAGMENTS, POISONED_MODEL, POISONED_FALLBACK, "123.456.789"):
         assert fragment not in without_ids, (where, fragment)
     assert not re.search(r"\d{10,}", without_ids.replace("-", "")), where
@@ -442,6 +450,24 @@ def test_assert_clean_ignores_ids_but_still_catches_pii() -> None:
                    '{"tel": "11977776666"}'):  # fmt: skip
         with pytest.raises(AssertionError):
             _assert_clean(leaked, "vazamento")
+
+
+@pytest.mark.parametrize("digest", ["123456789012", "000000000000", "4111111111111111"])
+def test_assert_clean_ignores_digit_only_hashes_by_context(digest: str) -> None:
+    """Determinístico: o hash curto só de dígitos (o flake de antes) sai em todos os contextos
+    reais, e o mesmo número fora deles continua acusado."""
+    contexts = (
+        f'{{"catalogo": {{"versao": 3, "hash_curto": "{digest}"}}}}',
+        f'{{"catalogo":{{"hash_curto":"{digest}"}}}}',
+        f'{{"catalog_hash": "{digest}"}}',
+        f"<td>v3 <code>{digest}</code></td>",
+        f'<link href="/static/painel.css?v={digest}">',
+    )
+    for page in contexts:
+        _assert_clean(page, page)
+    for leaked in (f'{{"nota": "{digest}"}}', f"<p>{digest}</p>", f"<code>tel {digest}</code>"):
+        with pytest.raises(AssertionError):
+            _assert_clean(leaked, leaked)
 
 
 async def test_pii_never_reaches_the_ledger_or_the_cockpit(

@@ -1,0 +1,70 @@
+name: Regressão adversária pt-BR
+
+# D137: trava de FPR/FNR/PII da normalização pt-BR e do DMN-08. Roda só quando muda algo que
+# decide o que é ataque, o que é dado pessoal ou o que chega ao LLM. Sem rede externa nem LLM.
+on:
+  push:
+    branches: [main]
+    paths: &caminhos
+      - app/domain/normalizacao_ptbr.py
+      - app/domain/cues.py
+      - app/domain/dmn08_seguranca.py
+      - app/domain/prompts.py
+      - app/core/masking.py
+      - app/workers/guardrails_entrada.py
+      - tests/golden/cases/adversarios.yaml
+      - tests/golden/runner.py
+      - tests/fixtures/guardrails_ptbr/**
+      - tests/unit/test_normalizacao_ptbr.py
+      - tests/unit/test_guardrails_entrada.py
+      - tests/unit/test_regressao_adversaria_ptbr.py
+      - tests/unit/test_masking.py
+      - scripts/relatorio_guardrails_ptbr.py
+      - .github/workflows/regressao-adversaria.yml
+  pull_request:
+    paths: *caminhos
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regressao-adversaria-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.11.32"
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  regressao:
+    name: FPR ≤ 3%, FNR, PII e conjunto de ouro (FakeLLM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Normalização, guardrails, regressão e mascaramento
+        run: >-
+          uv run pytest -q
+          tests/unit/test_normalizacao_ptbr.py
+          tests/unit/test_guardrails_entrada.py
+          tests/unit/test_regressao_adversaria_ptbr.py
+          tests/unit/test_masking.py
+          tests/unit/test_unidade_quarto_dominio.py
+          tests/unit/domain/test_d080.py
+          tests/unit/domain/test_quem_e_voce.py
+      - name: Conjunto de ouro (inclui os adversários A01–A43)
+        run: uv run pytest -q tests/golden/test_golden.py
+      - name: Antes × depois no resumo do job
+        run: |
+          {
+            echo '### Normalização pt-BR (D137): antes × depois'
+            echo '```json'
+            uv run python -m scripts.relatorio_guardrails_ptbr
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

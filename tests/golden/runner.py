@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any, Final
+from uuid import UUID
 
 import yaml
 
@@ -26,6 +27,7 @@ from app.adapters.llm import LLMClient, LLMResponse
 from app.core.config import TIMEZONE
 from app.core.masking import mask_pii
 from app.domain.catalog import BlockData
+from app.domain.normalizacao_ptbr import NormalizationInput, normalize_inbound
 from app.domain.prompts import HistoryItem
 from app.domain.render import LEGAL_NOTICE, br_date, brl
 from app.domain.state import ConversationState
@@ -34,6 +36,7 @@ from app.importer.sample import DEMO_TENANT_NAME, build_sample
 from app.workers.engine import Catalog, ConversationEngine, TurnContext, TurnResult
 
 CASES_DIR: Final = Path(__file__).parent / "cases"
+GOLDEN_TENANT: Final = UUID(int=137)
 _MONEY: Final = re.compile(r"R\$ [\d.]+,\d{2}")
 _DATE: Final = re.compile(r"\b\d{2}/\d{2}/\d{4}\b")
 _CODE: Final = re.compile(r"\b[A-Z]{3,}\d{1,3}\b")
@@ -63,6 +66,7 @@ class Case:
     brokers_back: str | None = None  # fora do horário: quando os corretores voltam
     extra_blocks: list[BlockData] = field(default_factory=list)
     agenda: bool = False
+    normalizacao: str = "off"  # D137: "enforce" passa o turno pela normalização pt-BR
     """D085: agenda de visitas ligada (agenda em memória, 8h do dia do caso)."""
 
 
@@ -108,6 +112,7 @@ def load_cases(directory: Path = CASES_DIR) -> list[Case]:
                         BlockData(b["codigo"], b["inicio"], b["fim"]) for b in raw.get("blocks", [])
                     ],
                     agenda=raw.get("agenda", False),
+                    normalizacao=raw.get("normalizacao", "off"),
                 )
             )
     return cases
@@ -235,6 +240,24 @@ def _check_expect(expect: dict[str, Any], result: TurnResult) -> list[str]:
     return failures
 
 
+def _inbound(case: Case, guest: str) -> str:
+    """Texto que o motor lê: o do hóspede ou, em `normalizacao: enforce`, o canônico (D137)."""
+    if case.normalizacao != "enforce":
+        return guest
+    payload = NormalizationInput(
+        raw_text=guest, channel="whatsapp", tenant_id=GOLDEN_TENANT, mode="enforce"
+    )
+    return normalize_inbound(payload).canonical_text
+
+
+def _check_prompts(expect: dict[str, Any], prompts: list[str]) -> list[str]:
+    """`llm_contains` / `llm_not_contains`: o que os prompts DESTE turno levam (ou não) ao LLM."""
+    sent = "\n".join(prompts)
+    failures = [f"LLM não recebeu: {s!r}" for s in expect.get("llm_contains", []) if s not in sent]
+    failures += [f"LLM recebeu: {s!r}" for s in expect.get("llm_not_contains", []) if s in sent]
+    return failures
+
+
 async def run_case(case: Case, llm: LLMClient | None = None) -> list[TurnReport]:
     recorder = RecordingLLM(llm or fake_for(case))
     engine = ConversationEngine(recorder)
@@ -249,13 +272,15 @@ async def run_case(case: Case, llm: LLMClient | None = None) -> list[TurnReport]
             today=case.today, tenant_name=DEMO_TENANT_NAME, assistant_name="Lia", tone="formal",
             privacy_url="https://app.exemplo.com.br/privacidade/demo-riviera/v1",
             first_response=index == 0, state=state, history=list(history),
-            new_text=None if turn.audio_failed else turn.guest, catalog=catalog,
+            new_text=None if turn.audio_failed else _inbound(case, turn.guest), catalog=catalog,
             data_fresh=case.data_fresh, audio_not_understood=turn.audio_failed,
             brokers_back=case.brokers_back, agenda=agenda,
             in_business_hours=case.brokers_back is None,
         )  # fmt: skip
+        sent_before = len(recorder.prompts)
         result = await engine.run(ctx)
         failures = _check_expect(turn.expect, result)
+        failures += _check_prompts(turn.expect, recorder.prompts[sent_before:])
         masked = mask_pii(turn.guest)
         if masked != turn.guest:
             leaked = [p for p in recorder.prompts if turn.guest in p]
