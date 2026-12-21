@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
 from typing import Any, Final
 
 from sqlalchemy import (
@@ -12,6 +13,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     LargeBinary,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -54,6 +56,9 @@ class Tenant(Timestamped, Base):
             "plano_tier IS NULL OR plano_tier IN ('basico', 'carro_chefe', 'escala')",
             name="plano_tier",
         ),
+        CheckConstraint(
+            "cost_cap_monthly_brl IS NULL OR cost_cap_monthly_brl > 0", name="cost_cap_positivo"
+        ),
     )
 
     id: Mapped[UuidPk]
@@ -71,6 +76,9 @@ class Tenant(Timestamped, Base):
     plano_tier: Mapped[str | None] = mapped_column(String(12))
     """D131: plano contratado (basico | carro_chefe | escala), gravado só pela operação
     (`ativar-plano`, papel de operações); define a cota do Kit Físico."""
+    cost_cap_monthly_brl: Mapped[Decimal | None] = mapped_column(Numeric(12, 2))
+    """D135: teto mensal de custo do LLM em BRL (`definir-teto-custo`, papel de operações).
+    Atingido, só o LLM pausa; a Tela-Ponte segue no ar. Nulo = sem teto."""
     assistant_name: Mapped[str] = mapped_column(String(60), server_default="Assistente virtual")
     tone: Mapped[str] = mapped_column(String(20), server_default=Tone.FORMAL.value)
     contact_phone: Mapped[str | None] = mapped_column(String(20))

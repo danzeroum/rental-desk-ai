@@ -93,6 +93,12 @@ async def collect(
                 AuditLog.payload["llm_unavailable"].astext == "true",
             )
         )
+        llm_cost_cap = await session.scalar(
+            responses.where(
+                AuditLog.created_at >= now - HOUR,
+                AuditLog.payload["llm_cost_cap"].astext == "true",
+            )
+        )
         failed_deliveries, last_error_code = (
             await session.execute(
                 select(
@@ -131,6 +137,7 @@ async def collect(
         quality=account.quality_rating if account else None,
         has_approved_data=tenant.active_snapshot_id is not None,
         llm_failures_1h=int(llm_failures or 0),
+        llm_cost_cap_1h=int(llm_cost_cap or 0),
         failing_syncs=failing_syncs,
         demo=tenant.is_demo,
         failed_deliveries_24h=int(failed_deliveries or 0),

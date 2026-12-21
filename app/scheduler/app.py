@@ -35,7 +35,7 @@ from app.scheduler.runner import (
     tenants_with_due_holds,
     tenants_with_open_handoffs,
 )
-from app.workers import agenda
+from app.workers import agenda, manutencao_unidade
 from app.workers.app_push import configure_app_events
 from app.workers.calendars import SYNC_EVERY_SECONDS, CalendarService
 from app.workers.comercial import AVISOS_EVERY_SECONDS, ComercialService
@@ -71,6 +71,26 @@ def ledger_purge_job(ops_engine: AsyncEngine, settings: Settings) -> Job:
         )  # fmt: skip
 
     return Job("expurgo_livro_decisoes", LEDGER_PURGE_SECONDS, purge)
+
+
+def unidade_quarto_jobs(ops_engine: AsyncEngine, settings: Settings) -> list[Job]:
+    """D135: expurgo de telemetria do QR e de custos aos RETENTION_DAYS (D048), com o papel de
+    operações (tabelas append-only para a aplicação), e o frescor dos parceiros (DMN-07)."""
+
+    async def purge() -> int:
+        apagadas = await manutencao_unidade.purge_expired(
+            ops_engine, now=datetime.now(UTC), retention_days=settings.retention_days,
+            batch_size=settings.decision_ledger_purge_batch_size,
+        )  # fmt: skip
+        return sum(apagadas.values())
+
+    async def freshness() -> int:
+        return await manutencao_unidade.refresh_freshness(ops_engine, now=datetime.now(UTC))
+
+    return [
+        Job("expurgo_unidade_quarto", manutencao_unidade.PURGE_EVERY_SECONDS, purge),
+        Job("frescor_parceiros", manutencao_unidade.FRESHNESS_EVERY_SECONDS, freshness),
+    ]
 
 
 def comercial_job(ops_engine: AsyncEngine, service: ComercialService) -> Job:
@@ -238,6 +258,7 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
         Job("retencao", RETENTION_CHECK_SECONDS, retain),
         Job("expurgo_midias", PURGE_EVERY_SECONDS, purge_media),
         ledger_purge_job(ops_engine, settings),
+        *unidade_quarto_jobs(ops_engine, settings),
         Job("pre_agendamentos", HOLD_EXPIRY_EVERY_SECONDS, expire_holds),
         comercial_job(
             ops_engine,

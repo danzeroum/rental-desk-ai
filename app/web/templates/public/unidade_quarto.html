@@ -1,0 +1,97 @@
+{#- Tela-Ponte modo unidade_quarto (D135): regra dos 10 segundos, mobile-first, sem app, sem
+    cookie, sem formulário. Sem endereço, porta, hóspede anterior ou conversa (D101). Sem marca do
+    Assistente Certo na peça do parceiro (D133). Script só por arquivo estático (CSP src-only):
+    dados para o JS em data-*. -#}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>{{ p.vista.hospedagem }} · Sua estadia</title>
+<meta name="theme-color" content="#22304A">
+<link rel="stylesheet" href="{{ static_url('divulgacao/unidade-quarto.css') }}">
+<script src="{{ static_url('divulgacao/unidade-quarto.js') }}" defer></script>
+</head>
+<body>
+<main class="uq" data-beacon="{{ base }}/ev/">
+  {#- 0–2 s: confiança e anti-phishing -#}
+  <header class="uq-topo">
+    <p class="uq-nome">{{ p.vista.hospedagem }}</p>
+    <p class="uq-selo">Canal oficial verificado{% if dominio %} · {{ dominio }}{% endif %}</p>
+    {% if p.vista.whatsapp_recepcao %}<a class="uq-botao" href="{{ base }}/go/recepcao" rel="noopener noreferrer">Falar com a recepção</a>{% endif %}
+  </header>
+
+  {#- 2–5 s: utilidade imediata -#}
+  {% if p.vista.wifi_ssid %}
+  <section class="uq-bloco uq-wifi" aria-labelledby="uq-wifi-t">
+    <h1 id="uq-wifi-t">Wi-Fi</h1>
+    <dl class="uq-dados">
+      <div><dt>Rede</dt><dd class="uq-mono">{{ p.vista.wifi_ssid }}</dd></div>
+      {% if p.vista.wifi_senha %}<div><dt>Senha</dt><dd class="uq-mono" id="uq-senha">{{ p.vista.wifi_senha }}</dd></div>{% endif %}
+    </dl>
+    {% if p.vista.wifi_senha %}
+    <button type="button" class="uq-botao uq-copiar" data-copiar="{{ p.vista.wifi_senha }}" data-evento="wifi_copied">Copiar senha do Wi-Fi</button>
+    <p class="uq-status" role="status" aria-live="polite"></p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if p.vista.checkout or p.vista.regras %}
+  <section class="uq-bloco" aria-labelledby="uq-estadia-t">
+    <h2 id="uq-estadia-t">Sua estadia</h2>
+    {% if p.vista.checkout %}<p class="uq-checkout">Check-out até <strong>{{ p.vista.checkout }}</strong></p>{% endif %}
+    {% if p.vista.regras %}
+    <details class="uq-regras" data-evento="rules_viewed">
+      <summary>Regras da unidade ({{ p.vista.regras | length }})</summary>
+      <ul>{% for r in p.vista.regras %}<li>{{ r }}</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if p.vista.telefone_recepcao %}
+  <section class="uq-bloco" aria-labelledby="uq-emergencia-t">
+    <h2 id="uq-emergencia-t">Emergência e recepção</h2>
+    <p><a class="uq-link" href="tel:+{{ p.vista.telefone_recepcao if p.vista.telefone_recepcao | length > 11 else '55' ~ p.vista.telefone_recepcao }}">Ligar para a recepção</a></p>
+    <p class="uq-sub">Emergência médica: 192 · Bombeiros: 193 · Polícia: 190</p>
+  </section>
+  {% endif %}
+
+  {#- 5–10 s: concierge do território (até 3 cartões curados) -#}
+  <section class="uq-bloco" aria-labelledby="uq-local-t">
+    <h2 id="uq-local-t">Para aproveitar a região</h2>
+    <nav class="uq-tags" aria-label="Filtrar por perfil">
+      <a href="{{ base }}"{% if not p.tag %} aria-current="true"{% endif %}>Todos</a>
+      {% for valor, rotulo in tags.items() %}<a href="{{ base }}?perfil={{ valor.value }}"{% if p.tag == valor %} aria-current="true"{% endif %}>{{ rotulo }}</a>{% endfor %}
+    </nav>
+    {% if p.cartoes %}
+    <ul class="uq-cartoes">
+      {% for c in p.cartoes %}
+      <li class="uq-cartao">
+        <details data-evento="tour_card_clicked" data-vinculo="{{ c.vinculo.id }}">
+          <summary>
+            <span class="uq-cartao-nome">{{ c.vinculo.nome }}</span>
+            <span class="uq-frescor {{ 'uq-ok' if c.frescor.freshness_ok else 'uq-consulta' }}">{{ c.selo }}</span>
+          </summary>
+          {% if c.vinculo.descricao %}<p>{{ c.vinculo.descricao }}</p>{% endif %}
+          <p class="uq-faixa">{{ faixa(c.vinculo) }}{% if c.vinculo.condicao %} · {{ c.vinculo.condicao }}{% endif %}</p>
+          {% if c.vinculo.tags %}<p class="uq-sub">{% for t in c.vinculo.tags %}{{ tags[t] }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+          <a class="uq-botao uq-secundario" href="{{ base }}/go/parceiro/{{ c.vinculo.id }}" rel="noopener noreferrer">{{ 'Consultar e reservar no WhatsApp' if c.frescor.cotacao_automatica else 'Consultar no WhatsApp (sob consulta humana)' }}</a>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="uq-sub">Faixa oficial informada pelo parceiro; valor final e vaga confirmados por uma pessoa.</p>
+    {% else %}
+    <p class="uq-sub">Nenhuma sugestão para este perfil agora. Fale com a recepção para dicas.</p>
+    {% endif %}
+  </section>
+
+  <footer class="uq-rodape">
+    <p>{{ lgpd }}</p>
+  </footer>
+</main>
+</body>
+</html>

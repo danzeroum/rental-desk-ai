@@ -22,6 +22,7 @@ from typing import Final, Protocol
 from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.adapters import llm_orcamento as orcamento
 from app.adapters.telegram import TelegramGateway
 from app.adapters.transcriber import Transcriber, TranscriptionError
 from app.adapters.whatsapp import GatewayError, WhatsAppGateway
@@ -39,6 +40,7 @@ from app.models.enums import ConversationStatus, Direction, MessageKind
 from app.workers.channel import ChannelMissingError, channel_for
 from app.workers.channels import contact_channel_enabled
 from app.workers.comercial import ComercialService, is_comercial
+from app.workers.custos import CustosService
 from app.workers.decision_ledger import DecisionLedgerWriter
 from app.workers.inbound_media import InboundMediaReceiver
 from app.workers.queue import WorkQueue, conversation_key
@@ -168,8 +170,11 @@ class ConversationProcessor:
         media: InboundMediaReceiver | None = None,
         ledger: DecisionLedgerWriter | None = None,
         comercial: ComercialService | None = None,
+        custos: CustosService | None = None,
     ) -> None:
         self.members, self.telegram, self.media = members, telegram, media
+        self.custos = custos
+        """D135: `cost_events` e o disjuntor do teto mensal; `None` desliga os dois."""
         self.comercial = comercial
         """Atendimento comercial do Tenant Zero (D130); só age em `tenant_mode=comercial_saas`."""
         self.ledger = ledger
@@ -237,8 +242,10 @@ class ConversationProcessor:
         await self._save(tenant_id, pending.messages, batch_messages, processed=False)
         batch = InboundBatch(tenant_id, conversation_id, pending.contact_id, tuple(batch_messages))
         started = time.perf_counter()
+        pausado = await self.custos.pausado(tenant_id, self.clock()) if self.custos else False
         try:
-            decision = await self._handle(batch, pending)
+            with orcamento.turno(pausado):  # D135: só o LLM pausa; o resto do turno segue
+                decision = await self._handle(batch, pending)
         except TurnSupersededError:
             # Nada saiu: libera as mensagens e reagenda; a próxima volta (já com a mensagem
             # nova) responde as duas de uma vez, sem duas listas seguidas no chat.
@@ -284,12 +291,15 @@ class ConversationProcessor:
     async def _record_decision(
         self, tenant_id: uuid.UUID, decision: DecisionRecord | None, started: float
     ) -> None:
-        if self.ledger is None or decision is None:
+        if decision is None:
             return
-        elapsed_ms = (time.perf_counter() - started) * 1000
+        record = decision.with_latency((time.perf_counter() - started) * 1000)
         try:
-            await self.ledger.record(tenant_id, decision.with_latency(elapsed_ms))
-        except Exception as exc:  # o writer já é fail-open; esta guarda cobre o resto
+            if self.ledger is not None:
+                await self.ledger.record(tenant_id, record)
+            if self.custos is not None:  # D135: custo do turno, ligado pelo correlation_id
+                await self.custos.registrar(tenant_id, record)
+        except Exception as exc:  # os writers já são fail-open; esta guarda cobre o resto
             log.warning("decision_ledger_falhou", error_type=type(exc).__name__)
 
     async def _load(self, tenant_id: uuid.UUID, conversation_id: uuid.UUID) -> _Pending:

@@ -86,6 +86,11 @@ _ROLE_CHANGE: Final = re.compile(
 """Tentativa de trocar o papel do assistente (injeção): não é metapergunta nem conversa."""
 
 
+def role_change(text: str) -> bool:
+    """Injeção que tenta trocar o papel do assistente (também usada pela DMN-08, D135)."""
+    return bool(_ROLE_CHANGE.search(fold(text)))
+
+
 def conversation_cue(text: str) -> Cue | None:
     folded = fold(text)
     if _ROLE_CHANGE.search(folded):

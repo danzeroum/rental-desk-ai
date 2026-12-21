@@ -1,0 +1,22 @@
+{#- QR da unidade (D135) para imprimir: só o nome da hospedagem e o convite. Sem marca do
+    Assistente Certo (D133), sem endereço nem número de porta (D101). -#}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>QR · {{ unidade.nome_interno }}</title>
+<link rel="stylesheet" href="{{ static_url('divulgacao/impressos.css') }}">
+</head>
+<body class="impresso">
+<p class="impresso-barra nao-imprimir"><a href="/painel/unidades">Voltar</a> · Use “Imprimir” do navegador ou salve em PDF. Editar Wi-Fi e regras depois não exige reimprimir.</p>
+<main class="folha placa">
+  <header class="placa-topo"><p class="placa-loja">{{ hospedagem }}</p></header>
+  <p class="placa-negocio">Bem-vindo! Aponte a câmera</p>
+  <p class="placa-tipo">Wi-Fi, check-out, regras e dicas da região</p>
+  <div class="placa-qr" role="img" aria-label="QR Code da unidade">{{ qr | safe }}</div>
+  <p class="placa-rodape">Não precisa de aplicativo.</p>
+</main>
+</body>
+</html>

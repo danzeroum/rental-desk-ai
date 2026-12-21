@@ -26,6 +26,7 @@
 | `app/adapters/http_fetch.py` | Leitura de conteúdo de endereço público (calendários iCal, RF26), com limites. |
 | `app/adapters/link_checker.py` | Checagem dos links de fotos (aviso não bloqueante do RF14). |
 | `app/adapters/llm.py` | Cliente de LLM (SPEC, seção 3): só "complete em JSON neste esquema". |
+| `app/adapters/llm_orcamento.py` | Disjuntor do teto mensal de custo do LLM (D135), por turno e sem estado global mutável. |
 | `app/adapters/mailer.py` | E-mail (SPEC, seção 3): convite de usuário, recuperação de senha, relatório e alertas. |
 | `app/adapters/media_storage.py` | Onde ficam as imagens do chat (D101): interface `MediaStorage` + disco local. |
 | `app/adapters/ollama_llm.py` | Cliente de LLM para Ollama local (endpoint nativo /api/chat). |
@@ -135,10 +136,14 @@
 | Arquivo | O que é (docstring) |
 |---|---|
 | `app/domain/cues.py` | Mensagens de conversa que não são pedido de imóvel (D080). Puro, sem I/O. |
+| `app/domain/curadoria.py` | Curadoria transparente de parceiros locais na Tela-Ponte `unidade_quarto` (D135). Puro. |
+| `app/domain/custos.py` | Unit economics do LLM em BRL e o disjuntor do teto mensal (D135). Puro, sem I/O. |
 | `app/domain/decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7). Puro, sem I/O. |
 | `app/domain/decision_ledger.py` | Livro de decisões (D123): uma linha por turno respondido, só com categorias e números. |
 | `app/domain/demo_summary.py` | Resumo executivo de um link de test-drive (D119). Puro: fatos estruturados entram, um |
 | `app/domain/divulgacao.py` | Central "Divulgar este imóvel" (DMN-05, D129): textos prontos e dados da placa e da ficha A4. |
+| `app/domain/dmn07_frescor.py` | DMN-07 · Frescor da disponibilidade do parceiro curado (D135). Puro, sem I/O. |
+| `app/domain/dmn08_seguranca.py` | DMN-08 · Segurança, perfil sensível e fail-closed contra injeção (D135). Puro, sem I/O. |
 | `app/domain/expedicao.py` | Expedição do Kit Físico pelos Correios (D130/D131): máquina de estados pura. |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
 | `app/domain/filters.py` | Edição dos filtros dita pelo cliente (D080). Puro, sem I/O. |
@@ -181,9 +186,11 @@
 | `app/domain/sharing.py` | Divulgação do imóvel: Tela-Ponte `/i/{slug}/{ref}` e redirect fechado (D129). Puro, sem I/O. |
 | `app/domain/simulation.py` | Simulador comercial do operador (`/operador/simulador`): regras puras, sem I/O. |
 | `app/domain/state.py` | Estado da conversa (`conversation.state_json`, SPEC seção 6) e mescla da extração. |
+| `app/domain/telemetria_qr.py` | Telemetria limpa da Tela-Ponte `unidade_quarto` (D135). Puro, sem I/O. |
 | `app/domain/tenant_admin.py` | Gestão de imobiliárias pelo operador (D084): regras puras, sem I/O. |
 | `app/domain/test_drive.py` | Test-drive por link (D106): regras puras, sem I/O. |
 | `app/domain/trace.py` | Regras do rastreio (área do operador), sem I/O: rótulos, grupos, filtros, resumos e CSV. |
+| `app/domain/unidade_quarto.py` | Modo `unidade_quarto` da Tela-Ponte (D135): o QR dentro da casa ou do quarto. Puro, sem I/O. |
 | `app/domain/validator.py` | Validador do texto livre escrito pelo LLM (SPEC, seção 7, item 3). Puro, sem I/O. |
 | `app/domain/visit_chat.py` | Agenda de visitas na conversa (D085, etapa 3): o que o cliente escolheu, sem IA. Puro. |
 | `app/domain/webchat.py` | Chat do site (D082): regras puras do canal `web`, sem I/O. |
@@ -230,6 +237,7 @@
 | `app/models/proposal.py` | Fila de propostas/lances (D129, P-02 subfluxo de lance, DMN-02). |
 | `app/models/sharing.py` | Divulgação do imóvel (D129): contadores anônimos da Tela-Ponte `/i/{slug}/{ref}`. |
 | `app/models/tenant.py` | Imobiliária (tenant), identidade de usuários e roteamento de canais. |
+| `app/models/unidade.py` | Modo `unidade_quarto`, curadoria de parceiros, telemetria limpa e custos do LLM (D135). |
 
 ### `app/`
 
@@ -265,7 +273,7 @@
 | `app/web/nav.py` | Contagens e estado do menu lateral do painel (D072), calculados uma vez por requisição. |
 | `app/web/panel.py` | Instala o painel na aplicação: arquivos estáticos, rotas, erros e cabeçalhos. |
 | `app/web/routes_activity.py` | Atividade do Atendimento (D127): o que o assistente respondeu, lido do livro de decisões. |
-| `app/web/routes_adesivo.py` | Página pública do adesivo do Kit Físico: `GET /a/{slug}/{código}` (D131). |
+| `app/web/routes_adesivo.py` | Página pública do adesivo: `GET /a/{slug}/{código}` nos dois modos do mesmo motor de QR. |
 | `app/web/routes_agenda.py` | Agenda de visitas no painel (D085 etapa 4, D089). |
 | `app/web/routes_atlas.py` | Atlas BPM do operador (D134): `/operador/bpm` e as exportações, só para o dono da plataforma. |
 | `app/web/routes_auth.py` | Rotas de acesso ao painel: login, TOTP, convite, nova senha e saída. |
@@ -293,6 +301,7 @@
 | `app/web/routes_sync.py` | Calendários iCal (RF26) e planilha Google (RF27) no painel. Só gestor (ou suporte). |
 | `app/web/routes_tenant_admin.py` | Área do operador: cadastro e gestão das imobiliárias (D084). |
 | `app/web/routes_trace.py` | Rastreio (área do operador): a trilha de tudo o que aconteceu, para comprovar a um cliente. |
+| `app/web/routes_unidades.py` | Painel "Unidades e parceiros" (D135): QR `unidade_quarto` e curadoria de parceiros locais. |
 
 ### `app/workers/`
 
@@ -313,6 +322,7 @@
 | `app/workers/checkout.py` | Cobrança oficial do fechamento pelo chat do Tenant Zero (D130). |
 | `app/workers/comercial.py` | Atendimento comercial do Tenant Zero com banco (P-10B, D130). |
 | `app/workers/conversation_desk.py` | Mesa de conversa da equipe (D098, D100): um só serviço para o app móvel e para o painel. |
+| `app/workers/custos.py` | `cost_events` e o disjuntor do teto mensal (D135), a fonte única de **custo** do LLM. |
 | `app/workers/decision_ledger.py` | Gravação e expurgo do livro de decisões (D123). |
 | `app/workers/demo_purge.py` | Limpeza diária das imobiliárias de demonstração (`is_demo`), sem tocar no test-drive. |
 | `app/workers/demo_summary.py` | Fatos do resumo executivo de um link de test-drive (D119), lidos numa sessão da imobiliária. |
@@ -328,6 +338,7 @@
 | `app/workers/lgpd_dossier.py` | Leitura dos fatos do Dossiê LGPD & Governança (D120) para `app/domain/lgpd_dossier.py`. |
 | `app/workers/live_events.py` | Tempo real da equipe (D098, D100): o laço SSE comum ao app (`/api/v1/app/stream`, Bearer) e |
 | `app/workers/live_simulator.py` | Simulador comercial do operador: conversa pelo pipeline real e leitura do "cérebro". |
+| `app/workers/manutencao_unidade.py` | Manutenção do modo `unidade_quarto` e dos custos (D135), sempre com o papel de operações. |
 | `app/workers/media_purge.py` | Expurgo das imagens do chat (D101, LGPD): `MEDIA_RETENTION_DAYS` depois do envio, o arquivo sai. |
 | `app/workers/operator_health.py` | Leitura dos fatos do Cockpit `/operador/saude` (D122). |
 | `app/workers/pipeline.py` | Pipeline de resposta ligado ao banco (SPEC, seção 3, passos 5 a 11). |
@@ -347,6 +358,7 @@
 | `app/workers/team.py` | Equipe da imobiliária: convidar e remover pessoas (painel e app móvel, D098). |
 | `app/workers/tenant_admin.py` | Gestão de imobiliárias pelo operador no painel (D084). |
 | `app/workers/test_drive.py` | Test-drive por link (D106): o link do operador, a visita e o expurgo escopado ao link. |
+| `app/workers/unidade_quarto.py` | Leitura, telemetria e painel do modo `unidade_quarto` (D135). |
 | `app/workers/visits.py` | Visita: confirmação e recusa pelo corretor, nova oferta ao cliente (D085 etapa 4, D089). |
 
 ## Rotas HTTP
@@ -355,6 +367,10 @@
 |---|---|---|
 | GET | `/` | `app/web/routes_auth.py:root` |
 | GET | `/a/{slug}/{codigo}` | `app/web/routes_adesivo.py:adesivo` |
+| POST | `/a/{slug}/{token}/ev/{evento}` | `app/web/routes_adesivo.py:beacon` |
+| POST | `/a/{slug}/{token}/ev/{evento}/{vinculo}` | `app/web/routes_adesivo.py:beacon_vinculo` |
+| GET | `/a/{slug}/{token}/go/parceiro/{vinculo}` | `app/web/routes_adesivo.py:go_parceiro` |
+| GET | `/a/{slug}/{token}/go/recepcao` | `app/web/routes_adesivo.py:go_recepcao` |
 | GET | `/ajuda` | `app/web/routes_public.py:help_index` |
 | GET | `/ajuda/{slug}` | `app/web/routes_public.py:help_page` |
 | GET | `/api/webchat/{key}/mensagens` | `app/api/webchat.py:list_messages` |
@@ -511,6 +527,12 @@
 | GET | `/painel/stream` | `app/web/routes_conversa.py:stream` |
 | GET | `/painel/titular` | `app/web/routes_privacy.py:subject_page` |
 | POST | `/painel/titular` | `app/web/routes_privacy.py:subject_action` |
+| GET | `/painel/unidades` | `app/web/routes_unidades.py:pagina` |
+| POST | `/painel/unidades` | `app/web/routes_unidades.py:criar` |
+| POST | `/painel/unidades/parceiros` | `app/web/routes_unidades.py:novo_parceiro` |
+| POST | `/painel/unidades/parceiros/{vinculo_id:uuid}` | `app/web/routes_unidades.py:editar_parceiro` |
+| POST | `/painel/unidades/{unidade_id:uuid}` | `app/web/routes_unidades.py:salvar` |
+| GET | `/painel/unidades/{unidade_id:uuid}/qr` | `app/web/routes_unidades.py:qr` |
 | POST | `/painel/visitas/{booking_id}/confirmar` | `app/web/routes_agenda.py:confirm_visit` |
 | POST | `/painel/visitas/{booking_id}/recusar` | `app/web/routes_agenda.py:decline_visit` |
 | POST | `/painel/whatsapp` | `app/web/routes_onboarding.py:connect_whatsapp` |
@@ -567,6 +589,7 @@
 | `migrations/versions/20261221_0030_fila_de_propostas.py` | fila de propostas/lances: intenção não vinculante, sem IA negociar (D129) |
 | `migrations/versions/20261222_0031_tenant_zero_comercial.py` | Tenant Zero comercial (P-10B, D130): modo do tenant, Takeover por conversa e fichas |
 | `migrations/versions/20261223_0032_kit_fisico.py` | Kit Físico em lote (P-05 evoluído, D131): plano, pedido do kit e pareamento de adesivos |
+| `migrations/versions/20261224_0033_unidade_quarto.py` | Modo unidade_quarto, curadoria de parceiros, telemetria limpa e custos do LLM (D135) |
 
 ## Testes
 
@@ -698,6 +721,7 @@
 | `tests/unit/test_test_restore_script.py` | scripts/test-restore.sh (D121) com um `docker` falso: isolamento e limpeza no trap EXIT. |
 | `tests/unit/test_trace_domain.py` | Regras do rastreio sem banco (app/domain/trace.py). |
 | `tests/unit/test_transcriber.py` | — |
+| `tests/unit/test_unidade_quarto_dominio.py` | Domínio puro do modo `unidade_quarto` (D135): DMN-07, DMN-08, curadoria, telemetria e custos. |
 | `tests/unit/test_visit_escalation.py` | Motivo dado ao corretor quando a equipe combina a visita (D089, ajustado na D090). |
 | `tests/unit/test_whatsapp_gateway.py` | — |
 | `tests/unit/test_whatsapp_webhook.py` | — |
@@ -800,6 +824,7 @@
 | `tests/integration/test_test_drive.py` | Test-drive por link (D106): operador cria o link para uma imobiliária real, cada visitante |
 | `tests/integration/test_trace.py` | Rastreio do operador: trilha por imobiliária, cadeia de hash conferida, CSV e linha do tempo. |
 | `tests/integration/test_turn_idempotency.py` | D057: a mesma mensagem nunca gera duas respostas nem duas passagens, mesmo com a IA lenta |
+| `tests/integration/test_unidade_quarto.py` | Modo `unidade_quarto`, telemetria e custos do LLM (D135) ponta a ponta, contra o banco real. |
 | `tests/integration/test_vrsync_web_and_cli.py` | Portão 6 (D118): feed VRSync ponta a ponta no painel e na linha de comando. |
 | `tests/integration/test_webchat_channel.py` | Chat do site ponta a ponta (D082): painel (sites autorizados, código, troca de chave) → |
 | `tests/integration/test_webhook_flow.py` | Fluxo do M4 de ponta a ponta: webhook → banco → debounce → worker. |

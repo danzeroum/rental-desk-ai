@@ -13,6 +13,14 @@ e o romaneio A4, sem rua, número ou CEP de imóvel, e o envelope segue a fila "
 Cada adesivo `PREFIXO-NNN` aponta para `/a/{slug}/{código}`: pareado, vai à tela-ponte com
 `?src=placa`; sem par, mostra o WhatsApp do atendimento.
 
+**Evolução (D135), modo `unidade_quarto`:** além da fachada (D129), a imobiliária cadastra em
+**QR do quarto** cada quarto ou apartamento com um token aleatório impresso no QR
+(`/a/{slug}/{token}`). A página do quarto mostra Wi-Fi (copiar), horário de check-out, regras da
+casa, a recepção no WhatsApp e até 3 parceiros curados, cada um com 3 travas (ativo, frescor de
+24 h pela DMN-07 e pausa automática por SLA de passagens perdidas). Textos do parceiro passam pela
+DMN-08 (fail-closed). A telemetria separa Utilidade (Wi-Fi, regras, recepção) de Descoberta
+(parceiros), sem IP bruto nem cookie, com deduplicação de 30 min por sal diário.
+
 ## 2. Atores
 
 Interessado (rua, grupo social) · Sistema (rota pública, tela-ponte, contador anônimo) · Gestor ou
@@ -47,7 +55,9 @@ link vai impresso. O link não é consentimento para mensagem ativa.
 
 ## 5. Regras acionadas
 
-[DMN-04](../L2/DMN-04-roteamento-link-placa-fallback.md) · D101 (só bairro e atributos aprovados).
+[DMN-04](../L2/DMN-04-roteamento-link-placa-fallback.md) · D101 (só bairro e atributos aprovados) ·
+[DMN-07](../L2/DMN-07-frescor-disponibilidade-24h.md) e
+[DMN-08](../L2/DMN-08-seguranca-perfil-sensivel-fail-closed.md) no modo `unidade_quarto` (D135).
 
 ## 6. KPIs
 
@@ -65,4 +75,9 @@ bio, portal, direto), visitas de imóvel retirado e prévias de link à parte, e
   `app/web/routes_adesivo.py`, `app/web/templates/panel/kit.html`,
   `migrations/versions/20261223_0032_kit_fisico.py`; testes `tests/unit/test_kit_fisico.py`,
   `tests/integration/test_kit_fisico.py`.
-- Decisões: D129, D131.
+- Modo `unidade_quarto` (D135): `app/domain/unidade_quarto.py`, `app/domain/curadoria.py`,
+  `app/domain/telemetria_qr.py`, `app/workers/unidade_quarto.py`, `app/web/routes_unidades.py`,
+  `app/web/templates/public/unidade_quarto.html`,
+  `migrations/versions/20261224_0033_unidade_quarto.py`; testes
+  `tests/unit/test_unidade_quarto_dominio.py`, `tests/integration/test_unidade_quarto.py`.
+- Decisões: D129, D131, D135.

@@ -25,6 +25,8 @@ TENANT_TABLES = sorted(
 )
 SHARED_READ_TABLES = {"tenant_route"}  # leitura global, escrita restrita (D011)
 ISOLATED_READ_TABLES = [t for t in TENANT_TABLES if t not in SHARED_READ_TABLES]
+INSERT_ONLY = {"decision_ledger", "qr_telemetry_events", "cost_events"}
+"""Somente inclusão para a aplicação (D123, D135); o expurgo roda com o papel de operações."""
 
 
 @pytest.fixture
@@ -100,8 +102,8 @@ async def test_cannot_update_or_delete_other_tenant_rows(
     if table in {"audit_log", "privacy_notice"}:
         pytest.skip("tabela somente inclusão: coberta em test_audit_log")
     tenant_a, tenant_b = two_tenants
-    if table == "decision_ledger":
-        await _assert_ledger_is_insert_only(app_engine, tenant_a, tenant_b)
+    if table in INSERT_ONLY:
+        await _assert_insert_only(app_engine, table, tenant_a, tenant_b)
         return
     async with app_engine.begin() as conn:
         await conn.execute(
@@ -127,12 +129,12 @@ async def test_cannot_update_or_delete_other_tenant_rows(
         assert (updated.rowcount, deleted.rowcount) == (0, 0)
 
 
-async def _assert_ledger_is_insert_only(
-    engine: AsyncEngine, tenant_a: uuid.UUID, tenant_b: uuid.UUID
+async def _assert_insert_only(
+    engine: AsyncEngine, table: str, tenant_a: uuid.UUID, tenant_b: uuid.UUID
 ) -> None:
-    """D123: a aplicação só inclui no livro de decisões; o expurgo usa o papel de operações."""
-    for statement in ("UPDATE decision_ledger SET tenant_id = tenant_id WHERE tenant_id = :b",
-                      "DELETE FROM decision_ledger WHERE tenant_id = :b"):  # fmt: skip
+    """D123/D135: a aplicação só inclui nestas tabelas; o expurgo usa o papel de operações."""
+    for statement in (f"UPDATE {table} SET tenant_id = tenant_id WHERE tenant_id = :b",  # noqa: S608
+                      f"DELETE FROM {table} WHERE tenant_id = :b"):  # noqa: S608  # fmt: skip
         async with engine.begin() as conn:
             await conn.execute(
                 text("SELECT set_config('app.current_tenant_id', :t, true)"), {"t": str(tenant_a)}

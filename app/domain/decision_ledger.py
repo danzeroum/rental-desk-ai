@@ -45,6 +45,7 @@ ELEVATED_KEYS: Final = frozenset(
         "fallback",
         "handoff_reason",
         "llm_unavailable",
+        "llm_cost_cap",
         "refusal_fallback",
         "business_event",
         "business_hours",
@@ -53,7 +54,7 @@ ELEVATED_KEYS: Final = frozenset(
 BUSINESS_EVENTS: Final = frozenset({"proposta_recebida"})
 """D129: evento de negócio anônimo do turno (só o nome; o resto fica na fila sob RLS)."""
 REJECTION_CODES: Final = frozenset(
-    {str(r) for r in Rejection} | {"llm_unavailable", "tipo_de_imovel_errado"}
+    {str(r) for r in Rejection} | {"llm_unavailable", "llm_cost_cap", "tipo_de_imovel_errado"}
 )
 HANDOFF_REASONS: Final = frozenset(str(r) for r in HandoffReason)
 RULES: Final = frozenset(str(a) for a in Action) | {"quote"}
@@ -158,6 +159,7 @@ def elevated_details(
     refusal_fallback: bool,
     business_event: str | None = None,
     business_hours: bool | None = None,
+    llm_cost_cap: bool = False,
 ) -> dict[str, Any] | None:
     """Só em turno elevado; só chaves da lista fechada, valores numéricos ou de enumeração."""
     if result not in ELEVATED_OUTCOMES and handoff_reason is None:
@@ -171,6 +173,8 @@ def elevated_details(
         "handoff_reason": handoff_reason,
         "llm_unavailable": bool(llm_unavailable),
         "refusal_fallback": bool(refusal_fallback),
+        # D135: pausa por teto de custo, nunca confundida com provedor fora do ar.
+        "llm_cost_cap": bool(llm_cost_cap),
     }
     if business_event in BUSINESS_EVENTS:
         details["business_event"] = business_event
@@ -195,6 +199,7 @@ def build_record(
     prompt_version: object,
     property_codes: Iterable[object],
     llm_unavailable: bool = False,
+    llm_cost_cap: bool = False,
     snapshot_id: uuid.UUID | None = None,
     business_event: str | None = None,
     business_hours: bool | None = None,
@@ -206,7 +211,7 @@ def build_record(
     details = elevated_details(
         validator, result, reason, llm_unavailable=llm_unavailable,
         refusal_fallback=any(c.get("fallback_from") for c in llm_calls),
-        business_event=business_event, business_hours=business_hours,
+        business_event=business_event, business_hours=business_hours, llm_cost_cap=llm_cost_cap,
     )  # fmt: skip
     return DecisionRecord(
         correlation_id=correlation_id,

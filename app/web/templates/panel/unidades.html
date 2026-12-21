@@ -1,0 +1,65 @@
+{% extends "panel/_layout.html" %}
+{% set atual = "unidades" %}
+{% from "_icones.html" import icone %}
+{% block title %}Unidades e parceiros{% endblock %}
+{% block content %}
+{# D135: QR dentro da casa ou do quarto (modo unidade_quarto) e curadoria de parceiros locais com
+   3 travas. Wi-Fi, regras e recepção mudam aqui sem reimprimir o QR. Nada de endereço, porta ou
+   senha de fechadura/cofre na tela pública. #}
+<div class="unidades">
+<header class="cabecalho"><div><h1>Unidades e parceiros</h1>
+  <p class="dica">Um QR por casa ou quarto: o hóspede abre e vê o Wi-Fi, o check-out, as regras e até 3 sugestões locais curadas por você. O código do QR não muda quando você edita.</p></div></header>
+
+<section class="cartao" aria-labelledby="h-unidades">
+  <h2 id="h-unidades">Unidades</h2>
+  {% if not unidades %}<div class="vazio">{{ icone("vazio") }}<strong>Nenhuma unidade ainda</strong><span class="dica">Crie a primeira abaixo e imprima o QR.</span></div>{% endif %}
+  {% for u in unidades %}
+  <details class="unidade"{% if loop.first and unidades|length == 1 %} open{% endif %}>
+    <summary><strong>{{ u.nome_interno }}</strong>{% if u.property_ref %} · imóvel {{ u.property_ref }}{% endif %} <span class="selo {{ 'ok' if u.ativo else 'info' }}">{{ 'no ar' if u.ativo else 'desligada' }}</span></summary>
+    <p class="dica">Link do QR: <span class="codigo">{{ url(u.token) }}</span> · <a href="/painel/unidades/{{ u.id }}/qr">Imprimir QR</a></p>
+    {% if gestor %}
+    <form method="post" action="/painel/unidades/{{ u.id }}" class="formulario">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Rede Wi-Fi (SSID)<input name="wifi_ssid" maxlength="32" value="{{ u.campos.wifi_ssid }}"></label>
+      <label>Senha do Wi-Fi<input name="wifi_senha" maxlength="63" value="{{ u.campos.wifi_senha }}" autocomplete="off"></label>
+      <label>Check-out (HH:MM)<input name="checkout" maxlength="5" placeholder="11:00" value="{{ u.campos.checkout }}"></label>
+      <label>Regras essenciais (uma por linha, até {{ max_regras }})<textarea name="regras" rows="4" maxlength="800">{{ u.campos.regras | join('\n') }}</textarea></label>
+      <label>Telefone da recepção ou emergência<input name="telefone_recepcao" maxlength="20" inputmode="tel" value="{{ u.campos.telefone_recepcao }}"></label>
+      <label class="checkbox"><input type="checkbox" name="ativo" value="1"{% if u.ativo %} checked{% endif %}> Unidade no ar</label>
+      <p class="dica">Nunca coloque senha, código ou PIN de fechadura, porta, portão, cadeado ou cofre: a tela é pública para quem tem o QR. Esse dado vai ao hóspede pelo canal privado da reserva.</p>
+      <button type="submit" class="botao">Salvar unidade</button>
+    </form>
+    {% endif %}
+  </details>
+  {% endfor %}
+  {% if gestor %}
+  <form method="post" action="/painel/unidades" class="formulario linha">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Nome interno (só a equipe vê)<input name="nome" maxlength="60" placeholder="Suíte 3" required></label>
+    <label>Código do imóvel (opcional)<input name="ref" maxlength="20"></label>
+    <button type="submit" class="botao">Criar unidade</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="cartao" aria-labelledby="h-parceiros">
+  <h2 id="h-parceiros">Parceiros curados</h2>
+  <p class="dica">Sem ranking pago: aparecem até 3, na ordem que você definir. Três travas decidem: <strong>ativo</strong> (você liga e desliga), <strong>agenda conferida em 24 h</strong> (sem isso o cartão diz "sob consulta humana" e nada é cotado sozinho) e <strong>pausa automática</strong> depois de atendimentos não assumidos seguidos.</p>
+  {% for p in parceiros %}
+  <details class="parceiro">
+    <summary><strong>{{ p.nome }}</strong>
+      <span class="selo {{ 'ok' if p.active else 'info' }}">{{ 'ativo' if p.active else 'desligado' }}</span>
+      <span class="selo {{ 'ok' if fresco(p) else 'alerta' }}">{{ 'agenda conferida' if fresco(p) else 'sob consulta humana' }}</span>
+      {% if p.sla_auto_paused %}<span class="selo alerta">pausado por SLA ({{ p.missed_handoffs_streak }} seguidos)</span>{% endif %}
+    </summary>
+    {% if gestor %}{% set acao = "/painel/unidades/parceiros/" ~ p.id %}{% include "panel/_parceiro_form.html" %}{% endif %}
+  </details>
+  {% endfor %}
+  {% if gestor %}
+  <details class="parceiro"{% if not parceiros %} open{% endif %}><summary><strong>Novo parceiro</strong></summary>
+    {% set p = none %}{% set acao = "/painel/unidades/parceiros" %}{% include "panel/_parceiro_form.html" %}
+  </details>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Final
 
 from redis.asyncio import Redis
@@ -21,14 +21,27 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from app.core.db import ping_database
 from app.core.redis import ping_redis
 from app.core.rls import global_session, tenant_session
-from app.models import Conversation, Handoff, KitExpedicao, Tenant
+from app.domain import custos
+from app.models import (
+    AuditLog,
+    Conversation,
+    CostEvent,
+    Handoff,
+    KitExpedicao,
+    PartnerCuratedLink,
+    QrTelemetryEvent,
+    Tenant,
+    Unidade,
+)
 from app.models.comercial import ComercialInteressado
 from app.models.enums import HandoffStatus
 from app.models.kit_fisico import KitFisicoOrder
 from app.models.proposal import Proposal
+from app.workers.custos import gasto_do_mes
 from app.workers.operator_health import probe
 
-FORMATO: Final = "atlas-pulso-v1"
+FORMATO: Final = "atlas-pulso-v2"
+JANELA_QR: Final = timedelta(days=30)
 CONTADORES: Final = (
     ("propostas", Proposal),
     ("kit_pedidos", KitFisicoOrder),
@@ -54,7 +67,65 @@ async def _da_imobiliaria(session: AsyncSession, now: datetime) -> dict[str, Cou
     )
     out["conversas"] = Counter({"takeover_ativo": int(takeovers or 0)})
     out["passagens"] = Counter({"abertas": int(abertas or 0)})
+    out.update(await _unidade_quarto(session, now))
     return out
+
+
+async def _unidade_quarto(session: AsyncSession, now: datetime) -> dict[str, Counter[str]]:
+    """D135: unidades, funis do QR (Utilidade vs Descoberta), travas dos parceiros e custos."""
+    unidades = await session.execute(select(Unidade.ativo, func.count()).group_by(Unidade.ativo))
+    funis = await session.execute(
+        select(QrTelemetryEvent.funil, func.count())
+        .where(QrTelemetryEvent.occurred_at >= now - JANELA_QR)
+        .group_by(QrTelemetryEvent.funil)
+    )
+    parceiros: Counter[str] = Counter()
+    for link in (await session.execute(select(PartnerCuratedLink))).scalars():
+        parceiros[_trava(link)] += 1
+    mes = custos.inicio_do_mes(now)
+    com_preco, sem_preco = (
+        await session.execute(
+            select(
+                func.count(CostEvent.cost_brl),
+                func.count().filter(CostEvent.cost_brl.is_(None)),
+            ).where(CostEvent.created_at >= mes)
+        )
+    ).one()
+    pausados = await session.scalar(
+        select(func.count()).select_from(AuditLog).where(
+            AuditLog.event_type == "response_sent", AuditLog.created_at >= mes,
+            AuditLog.payload["llm_cost_cap"].astext == "true",
+        )
+    )  # fmt: skip
+    return {
+        "unidades": Counter({"ativas" if ativo else "inativas": int(n) for ativo, n in unidades}),
+        "telemetria_qr_30d": Counter({str(funil): int(n) for funil, n in funis}),
+        "parceiros": parceiros,
+        "custos_llm_mes": Counter(
+            {
+                "turnos_com_custo": int(com_preco or 0),
+                "turnos_sem_preco": int(sem_preco or 0),
+                "turnos_pausados_por_teto": int(pausados or 0),
+            }
+        ),
+    }
+
+
+def _trava(link: PartnerCuratedLink) -> str:
+    """Qual das 3 travas segura o cartão (a primeira que falhar), ou `visivel`."""
+    if not link.active:
+        return "inativo"
+    if link.sla_auto_paused:
+        return "pausado_por_sla"
+    return "visivel" if link.freshness_ok else "sob_consulta_sem_frescor"
+
+
+async def _teto(session: AsyncSession, tenant: Tenant, now: datetime) -> str:
+    """Estado do teto mensal da imobiliária: sem_teto, abaixo ou atingido."""
+    if tenant.cost_cap_monthly_brl is None:
+        return "sem_teto"
+    gasto = await gasto_do_mes(session, tenant.id, now)
+    return "atingido" if custos.teto_atingido(gasto, tenant.cost_cap_monthly_brl) else "abaixo"
 
 
 async def _force_rls(session: AsyncSession) -> int:
@@ -72,6 +143,7 @@ async def coletar(
     redis: Redis,
     git_sha: str | None,
     probe_seconds: float,
+    preco_configurado: bool = False,
     now: datetime,
     user_id: uuid.UUID | None,
 ) -> dict[str, Any]:
@@ -94,10 +166,12 @@ async def coletar(
         tenants = list((await session.execute(select(Tenant))).scalars())
         force = await _force_rls(session)
     soma: dict[str, Counter[str]] = {}
+    tetos: Counter[str] = Counter()
     for tenant in tenants:
         async with tenant_session(sessions, tenant.id, user_id=user_id) as session:
             for chave, contagem in (await _da_imobiliaria(session, now)).items():
                 soma.setdefault(chave, Counter()).update(contagem)
+            tetos[await _teto(session, tenant, now)] += 1
     return {
         **base,
         "disponivel": True,
@@ -107,5 +181,8 @@ async def coletar(
             "por_modo": dict(sorted(Counter(str(t.tenant_mode) for t in tenants).items())),
         },
         "tabelas_force_rls": force,
+        # D135 (D3): sem tabela de preço no ambiente, `cost_brl` fica nulo e o teto não pausa.
+        "custo_preco_configurado": preco_configurado,
+        "teto_custo": dict(sorted(tetos.items())),
         **{chave: dict(sorted(c.items())) for chave, c in sorted(soma.items())},
     }

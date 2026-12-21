@@ -37,6 +37,9 @@ class HealthInput:
     quality: str | None
     has_approved_data: bool
     llm_failures_1h: int = 0
+    llm_cost_cap_1h: int = 0
+    """D135: respostas em contingência porque o teto mensal de custo da IA foi atingido (não é
+    falha do provedor; o gestor ou o operador decide subir o teto)."""
     failing_syncs: int = 0
     """Calendários iCal ou planilha Google com 3+ falhas seguidas (RF26, RF27)."""
     demo: bool = False
@@ -88,6 +91,11 @@ def _alerts(data: HealthInput, now: datetime) -> list[str]:
     if data.llm_failures_1h:
         alerts.append(
             f"{data.llm_failures_1h} resposta(s) em contingência (IA fora) na última hora"
+        )
+    if data.llm_cost_cap_1h:
+        alerts.append(
+            f"{data.llm_cost_cap_1h} resposta(s) em contingência por teto mensal de custo da IA"
+            " na última hora (não é falha do provedor)"
         )
     if data.validator_rejections_24h:
         alerts.append(

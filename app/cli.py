@@ -13,6 +13,7 @@
         [--modalities venda,locacao_anual] [--demo-days 7] [--demo-mode cliente] \
         [--demo-limit 200] [--dry-run] [--json]
     python -m app.cli verify-audit-chain [--tenant-id UUID] [--json]   # saída 0 íntegra, 1 quebrada
+    python -m app.cli definir-teto-custo --slug demo-rodrigues --teto 150.00   # "" remove o teto
 
 `create-tenant` e `seed-demo` precisam de `DATABASE_OPS_URL` (só no contêiner do scheduler):
 inserir imobiliária é tarefa global do operador, fora do caminho de requisição.
@@ -39,6 +40,7 @@ import uuid
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -139,6 +141,7 @@ async def reset_totp(service: AuthService, email: str) -> None:
 
 
 RESPONSAVEL_MAX = 80
+TETO_MAXIMO = Decimal("10000000000")  # NUMERIC(12,2)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -217,6 +220,13 @@ def _commercial_parser(commands: Any) -> None:
         "--checkout", default=None,
         help="referência da cobrança paga no Tenant Zero ({tenant}.{pedido}), para a trilha",
     )  # fmt: skip
+    teto = commands.add_parser(
+        "definir-teto-custo",
+        help="D135: teto mensal de custo do LLM em reais (ex.: 150.00; vazio remove); roda com "
+        "DATABASE_OPS_URL (a aplicação não tem GRANT na coluna)",
+    )
+    teto.add_argument("--slug", required=True)
+    teto.add_argument("--teto", required=True)
 
 
 def _provision_parser(commands: Any) -> None:
@@ -321,6 +331,44 @@ async def set_commercial_mode(
                      "responsavel_alterado": responsavel is not None},
         )  # fmt: skip
     return f"Modo de {slug}: {values['tenant_mode']}."
+
+
+def parse_teto(raw: str) -> Decimal | None:
+    """`150`, `150.00` ou `150,00` → Decimal com 2 casas; vazio → sem teto."""
+    texto = raw.strip().replace(",", ".")
+    if not texto:
+        return None
+    try:
+        valor = Decimal(texto)
+    except InvalidOperation as exc:
+        raise CliError(f"teto inválido: {raw!r} (use reais, ex.: 150.00)") from exc
+    if not valor.is_finite() or valor <= 0 or valor >= TETO_MAXIMO:
+        raise CliError(f"teto fora da faixa: use um valor entre 0,01 e {TETO_MAXIMO - 1}")
+    return valor.quantize(Decimal("0.01"))
+
+
+async def definir_teto_custo(service: AuthService, ops_url: str, slug: str, raw: str) -> str:
+    """D135: o teto só muda aqui, com o papel de operações, e fica na trilha da imobiliária."""
+    teto = parse_teto(raw)
+    tenant_id = await existing_tenant(service.db, slug.strip().lower())
+    if tenant_id is None:
+        raise CliError(f"imobiliária {slug!r} não encontrada")
+    engine = create_async_engine(async_url(ops_url), poolclass=NullPool)
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(
+                update(Tenant).where(Tenant.id == tenant_id).values(cost_cap_monthly_brl=teto)
+            )
+    finally:
+        await engine.dispose()
+    async with tenant_session(service.db, tenant_id) as session:
+        await append_audit(
+            session, tenant_id=tenant_id, event_type="settings_changed",
+            payload={"cost_cap_monthly_brl": None if teto is None else str(teto), "via": "cli"},
+        )  # fmt: skip
+    if teto is None:
+        return f"Teto de custo de {slug}: removido (sem limite)."
+    return f"Teto de custo de {slug}: R$ {teto} por mês."
 
 
 async def ativar_plano(
@@ -515,22 +563,25 @@ def local(moment: datetime) -> str:
     return moment.astimezone(TIMEZONE).strftime("%d/%m/%Y %H:%M")
 
 
-async def _admin(service: AuthService, args: argparse.Namespace) -> str:
+async def _ops(service: AuthService, args: argparse.Namespace) -> str:
+    """Comandos que gravam colunas sem GRANT para a aplicação: só com o papel de operações."""
+    settings = get_settings()
+    if settings.database_ops_url is None:
+        raise CliError("rode no contêiner do scheduler (precisa de DATABASE_OPS_URL)")
+    ops_url = str(settings.database_ops_url)
     if args.command == "set-commercial-mode":
-        ops_url = get_settings().database_ops_url
-        if ops_url is None:
-            raise CliError("rode no contêiner do scheduler (precisa de DATABASE_OPS_URL)")
-        return await set_commercial_mode(
-            service, str(ops_url), args.slug, args.mode, args.responsavel
-        )
-    if args.command == "ativar-plano":
-        settings = get_settings()
-        if settings.database_ops_url is None:
-            raise CliError("rode no contêiner do scheduler (precisa de DATABASE_OPS_URL)")
-        return await ativar_plano(
-            service, str(settings.database_ops_url), args.slug, args.plano, args.checkout,
-            livro=settings.decision_ledger_enabled,
-        )  # fmt: skip
+        return await set_commercial_mode(service, ops_url, args.slug, args.mode, args.responsavel)
+    if args.command == "definir-teto-custo":
+        return await definir_teto_custo(service, ops_url, args.slug, args.teto)
+    return await ativar_plano(
+        service, ops_url, args.slug, args.plano, args.checkout,
+        livro=settings.decision_ledger_enabled,
+    )  # fmt: skip
+
+
+async def _admin(service: AuthService, args: argparse.Namespace) -> str:
+    if args.command in {"set-commercial-mode", "ativar-plano", "definir-teto-custo"}:
+        return await _ops(service, args)
     if args.command == "convert-demo-listings":
         return await convert_listings(service, args.slug, args.mode, dry_run=args.dry_run)
     if args.command == "set-modalities":
@@ -576,6 +627,7 @@ async def _run(args: argparse.Namespace) -> str:
         if args.command in {
             "set-modalities", "create-operator", "convert-demo-listings",
             "set-institutional-profile", "set-commercial-mode", "ativar-plano",
+            "definir-teto-custo",
         }:  # fmt: skip
             return await _admin(service, args)
         await reset_totp(service, args.email)

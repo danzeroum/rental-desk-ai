@@ -413,9 +413,13 @@
         "Takeover ativo": (p.conversas || {}).takeover_ativo || 0,
         "Passagens abertas": (p.passagens || {}).abertas || 0
       })));
-      [["propostas", "Propostas (P-02)"], ["kit_pedidos", "Pedidos do Kit Físico"], ["expedicoes", "Expedições Correios"], ["interessados", "Interessados (Tenant Zero)"]].forEach(function (par) {
+      [["propostas", "Propostas (P-02)"], ["kit_pedidos", "Pedidos do Kit Físico"], ["expedicoes", "Expedições Correios"], ["interessados", "Interessados (Tenant Zero)"], ["unidades", "Unidades do quarto (D135)"], ["telemetria_qr_30d", "QR: Utilidade vs Descoberta (30 dias)"], ["parceiros", "Parceiros: 3 travas"]].forEach(function (par) {
         grade.appendChild(cartaoMetrica(par[1], Object.keys(p[par[0]] || {}).length ? itens(p[par[0]]) : document.createTextNode("Nenhuma instância ainda.")));
       });
+      var custo = Object.assign({}, p.custos_llm_mes || {});
+      Object.keys(p.teto_custo || {}).forEach(function (k) { custo["teto " + k] = p.teto_custo[k]; });
+      if (!p.custo_preco_configurado) custo["Lacuna"] = "tabela de preço do LLM não configurada";
+      grade.appendChild(cartaoMetrica("Custo do LLM no mês (D135)", itens(custo)));
       grade.appendChild(cartaoMetrica("Banco", itens({ "Tabelas com FORCE RLS": p.tabelas_force_rls })));
     }
     corpo.appendChild(grade);

@@ -374,10 +374,14 @@
         <ul>{% for k, v in pulso.imobiliarias.por_status.items() %}<li>{{ k }}: {{ v }}</li>{% endfor %}{% for k, v in pulso.imobiliarias.por_modo.items() %}<li>modo {{ k }}: {{ v }}</li>{% endfor %}</ul></article>
       <article class="metrica"><h3>Conversas e passagens</h3>
         <ul><li>Takeover ativo (muted_until &gt; agora): {{ pulso.conversas.takeover_ativo or 0 }}</li><li>Passagens abertas: {{ pulso.passagens.abertas or 0 }}</li></ul></article>
-      {%- for chave, titulo in [("propostas", "Propostas (P-02)"), ("kit_pedidos", "Pedidos do Kit Físico"), ("expedicoes", "Expedições Correios"), ("interessados", "Interessados (Tenant Zero)")] %}
+      {%- for chave, titulo in [("propostas", "Propostas (P-02)"), ("kit_pedidos", "Pedidos do Kit Físico"), ("expedicoes", "Expedições Correios"), ("interessados", "Interessados (Tenant Zero)"), ("unidades", "Unidades do quarto (D135)"), ("telemetria_qr_30d", "QR: Utilidade vs Descoberta (30 dias)"), ("parceiros", "Parceiros: 3 travas")] %}
       <article class="metrica"><h3>{{ titulo }}</h3>
         {%- if pulso[chave] %}<ul>{% for k, v in pulso[chave].items() %}<li>{{ k }}: {{ v }}</li>{% endfor %}</ul>{% else %}<p class="nota">Nenhuma instância ainda.</p>{% endif %}</article>
       {%- endfor %}
+      <article class="metrica"><h3>Custo do LLM no mês (D135)</h3>
+        <ul>{% for k, v in (pulso.custos_llm_mes or {}).items() %}<li>{{ k }}: {{ v }}</li>{% endfor %}{% for k, v in (pulso.teto_custo or {}).items() %}<li>teto {{ k }}: {{ v }}</li>{% endfor %}</ul>
+        {%- if not pulso.custo_preco_configurado %}<p class="nota">⚠️ Lacuna: tabela de preço do LLM não configurada neste ambiente; custo em reais fica em branco e o teto mensal não pausa.</p>{% endif %}
+        <p class="nota">Pausa por teto de custo é contada à parte de falha do provedor (IA fora).</p></article>
       <article class="metrica"><h3>Banco</h3><ul><li>Tabelas com FORCE RLS: {{ pulso.tabelas_force_rls if pulso.tabelas_force_rls is not none else '—' }}</li><li>Migração esperada pelo código: {{ c.migracao_head }} (head)</li></ul>
         <p class="nota">A versão aplicada no banco (<code>alembic_version</code>) só é lida pelo papel dono: <code>make check-piloto</code>.</p></article>
       {%- endif %}
