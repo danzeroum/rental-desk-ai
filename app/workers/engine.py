@@ -266,6 +266,9 @@ class TurnContext:
     """D138: canal do contato (`whatsapp`, `telegram`, `web`)."""
     trace_id: str | None = None
     """D138: liga o log `normalizacao_entrada` à linha do livro de decisões (`correlation_id`)."""
+    session_age_turns: int | None = None
+    """D139: mensagens do cliente já recebidas nesta conversa (no chat da ficha web, uma conversa
+    por sessão: os turnos da sessão). Sem ela, a guarda usa o tamanho do histórico."""
 
 
 INTENT_CATEGORIES: Final = {
@@ -435,7 +438,9 @@ class ConversationEngine:
             return ctx, None
         entrada = self.guard(
             ctx.new_text, ctx.tenant_id, ctx.channel, ctx.trace_id,
-            session_age_turns=len(ctx.history),
+            session_age_turns=(
+                len(ctx.history) if ctx.session_age_turns is None else ctx.session_age_turns
+            ),
         )  # fmt: skip
         if entrada.texto == ctx.new_text:
             return ctx, entrada

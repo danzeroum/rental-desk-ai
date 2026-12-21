@@ -2,7 +2,7 @@
 
 - `off`: a Tela-Ponte da D129 exatamente como era (sem galeria e sem selo de agenda).
 - `galeria`: fotos do painel, selo de agenda por anúncio (DMN-07) e `og:image` próprio.
-- `galeria_chat`: o mesmo, mais o chat embutido (PR-C2; até lá, igual a `galeria`).
+- `galeria_chat`: o mesmo, mais o chat embutido (D139): rotas `/i/.../chat/*` e o JS da ficha.
 
 Só a operação muda o modo (`definir-ficha-web`, papel de operações): a aplicação não tem GRANT
 de UPDATE na coluna, então nem o painel nem uma requisição forjada conseguem ligar a ficha.

@@ -7,6 +7,8 @@
   o custo fica nulo (lacuna honesta no Pulso) e o disjuntor não dispara: nada é inventado.
 - Disjuntor: gasto do mês (America/Sao_Paulo) ≥ `cost_cap_monthly_brl` → só o LLM pausa; a
   Tela-Ponte não chama IA e nunca sai do ar.
+- Alerta preventivo (D139): a partir de 70% do teto, o Pulso mostra `alerta_70`. Sem tabela de
+  preço, o estado é `sem_preco` (nem alerta nem pausa: o gasto em reais é desconhecido).
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
+from enum import StrEnum
 from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -23,6 +26,7 @@ from app.core.config import TIMEZONE
 RULE_VERSION: Final = "custo-llm-v1"
 SEIS_CASAS: Final = Decimal("0.000001")
 MILHAO: Final = Decimal(1_000_000)
+ALERTA_FRACAO: Final = Decimal("0.70")
 MOTIVO_TETO: Final = "llm_cost_cap"
 """Marca do turno pausado por teto de custo (≠ `llm_unavailable`, que é falha do provedor)."""
 
@@ -76,3 +80,22 @@ def inicio_do_mes(agora: datetime) -> datetime:
 def teto_atingido(gasto_mes: Decimal, teto: Decimal | None) -> bool:
     """Sem teto configurado, nunca pausa. Atingir já pausa (≥)."""
     return teto is not None and gasto_mes >= teto
+
+
+class EstadoTeto(StrEnum):
+    SEM_TETO = "sem_teto"
+    SEM_PRECO = "sem_preco"
+    ABAIXO = "abaixo"
+    ALERTA_70 = "alerta_70"
+    ATINGIDO = "atingido"
+
+
+def estado_teto(gasto_mes: Decimal, teto: Decimal | None, *, preco_configurado: bool) -> EstadoTeto:
+    """Estado honesto do teto: sem preço, o gasto em reais é desconhecido (nunca estimado)."""
+    if teto is None:
+        return EstadoTeto.SEM_TETO
+    if not preco_configurado:
+        return EstadoTeto.SEM_PRECO
+    if teto_atingido(gasto_mes, teto):
+        return EstadoTeto.ATINGIDO
+    return EstadoTeto.ALERTA_70 if gasto_mes >= teto * ALERTA_FRACAO else EstadoTeto.ABAIXO

@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.config import TIMEZONE
 from app.core.db import ping_database
+from app.core.logging import get_logger
 from app.core.redis import ping_redis
 from app.core.rls import global_session, tenant_session
 from app.domain import custos
@@ -43,6 +44,8 @@ from app.models.proposal import Proposal
 from app.workers import resumo_quarto
 from app.workers.custos import gasto_do_mes
 from app.workers.operator_health import probe
+
+log = get_logger(__name__)
 
 FORMATO: Final = "atlas-pulso-v3"
 JANELA_QR: Final = timedelta(days=30)
@@ -145,12 +148,15 @@ def _trava(link: PartnerCuratedLink) -> str:
     return "visivel" if link.freshness_ok else "sob_consulta_sem_frescor"
 
 
-async def _teto(session: AsyncSession, tenant: Tenant, now: datetime) -> str:
-    """Estado do teto mensal da imobiliária: sem_teto, abaixo ou atingido."""
+async def _teto(session: AsyncSession, tenant: Tenant, now: datetime, *, preco: bool) -> str:
+    """Estado do teto mensal (D139): sem_teto, sem_preco, abaixo, alerta_70 ou atingido."""
     if tenant.cost_cap_monthly_brl is None:
-        return "sem_teto"
+        return custos.EstadoTeto.SEM_TETO.value
     gasto = await gasto_do_mes(session, tenant.id, now)
-    return "atingido" if custos.teto_atingido(gasto, tenant.cost_cap_monthly_brl) else "abaixo"
+    estado = custos.estado_teto(gasto, tenant.cost_cap_monthly_brl, preco_configurado=preco)
+    if estado is custos.EstadoTeto.ALERTA_70:
+        log.warning("custo_alerta_70", tenant_id=str(tenant.id), rule_version=custos.RULE_VERSION)
+    return estado.value
 
 
 async def _force_rls(session: AsyncSession) -> int:
@@ -196,7 +202,7 @@ async def coletar(
         async with tenant_session(sessions, tenant.id, user_id=user_id) as session:
             for chave, contagem in (await _da_imobiliaria(session, now)).items():
                 soma.setdefault(chave, Counter()).update(contagem)
-            tetos[await _teto(session, tenant, now)] += 1
+            tetos[await _teto(session, tenant, now, preco=preco_configurado)] += 1
     return {
         **base,
         "disponivel": True,

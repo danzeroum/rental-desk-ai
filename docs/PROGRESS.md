@@ -46,12 +46,39 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Atlas BPM do operador em `/operador/bpm` (D134) | ✅ concluído (sem migração; 17 lacunas reais listadas no próprio Atlas) | PR próprio | entra na próxima versão |
 | Modo `unidade_quarto`, DMN-07/08, telemetria e custo do LLM em BRL (D135) · PR-A | ✅ concluído (migração 0033; preço do LLM a definir) | PR próprio | entra na próxima versão |
 | Frescor por iCal/WhatsApp, webhook de atribuição do turismo e resumo de 4 linhas (D136) · PR-B | ✅ concluído (migração 0034; segredo e linha do turismo a configurar) | PR próprio | entra na próxima versão |
-| Ficha Web com fotos, agenda por anúncio e prévia própria (D137) · PR-C1 | ✅ concluído (migração 0035; desligada por padrão, liga por CLI; teste na VPS pendente) | PR próprio | entra na próxima versão |
+| Ficha Web com fotos, agenda por anúncio e prévia própria (D137) · PR-C1 | ✅ concluído (migração 0035; desligada por padrão, liga por CLI; teste na VPS pendente) | danzeroum/rental-desk-ai#87 | entra na próxima versão |
 | Normalização pt-BR, guardrails off/shadow/enforce e regressão adversária (D138) | ✅ concluído (sem migração; ligar `shadow` antes de `enforce` em produção) | danzeroum/rental-desk-ai#88 | entra na próxima versão |
-| BTV Guard: camada neutra, base64 só sinal, `guard_fail` e critérios de promoção (adendo D138) | ✅ concluído (sem migração; `off` por padrão) | PR próprio | entra na próxima versão |
+| BTV Guard: camada neutra, base64 só sinal, `guard_fail` e critérios de promoção (adendo D138) | ✅ concluído (sem migração; `off` por padrão) | danzeroum/rental-desk-ai#90 | entra na próxima versão |
+| Chat embutido na Ficha Web, chips, `session_ref` e alerta de custo a 70% (D139) · PR-C2 | ✅ concluído (migração 0036; só com `galeria_chat`; teste na VPS pendente) | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Chat embutido na Ficha Web (D139, PR-C2) — 21/12/2026
+
+- **Chat na própria ficha:** com o modo `galeria_chat`, a página `/i/{slug}/{ref}` ganha a seção
+  "Dúvidas sobre este imóvel".
+  - Chips com perguntas prontas, respondidas do cadastro aprovado e sem IA.
+  - Campo de pergunta livre, que entra no mesmo atendimento do WhatsApp (canal `web`).
+  - Mesma origem, um JS estático, sem CORS; o chat do site não muda.
+- **Sessão:** `session_ref` assinado (HMAC, 24 h), preso à imobiliária e ao imóvel; no Redis, só
+  o imóvel e os tópicos vistos, nunca o texto.
+- **Teto e degradação:** 12 mensagens digitadas por sessão (depois, convite para o WhatsApp com a
+  sessão ainda válida). Com o teto de custo atingido ou a imobiliária pausada, o chat mostra
+  uma frase fixa e o WhatsApp; fotos, dados e CTA seguem.
+- **Custo:** alerta preventivo a 70% do teto mensal no Pulso do Atlas; sem preço configurado
+  aparece "sem_preco" (nada é estimado).
+- **Telemetria:** `gallery_swiped`, `faq_chip_clicked` e `handoff_cta_clicked`, só de gente e
+  sem DNT/GPC (migração 0036).
+- **BTV Guard no chat (adendo à D138):** a guarda roda uma vez por turno, no motor, com
+  `channel="web"`, o `trace_id` do turno (= `correlation_id` do ledger) e `session_age_turns` =
+  mensagens já enviadas na sessão. `enviar()` não a chama de novo. Em `guard_fail` volta ao texto
+  original e chat, galeria e CTA seguem. Nenhum texto do visitante vai para os logs.
+- **Testes:** 35 de unidade e 25 de integração novos; migração 0036 descendo e subindo.
+- **Depende de humano:**
+  - teste na VPS `srv1351082` (operador);
+  - ligar o chat dos pilotos (`definir-ficha-web --modo galeria_chat`) depois do teste;
+  - definir o preço do LLM em BRL para o alerta de 70% valer.
 
 ## BTV Guard: adendo à D138 — 21/12/2026
 

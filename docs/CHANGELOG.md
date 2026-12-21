@@ -6,6 +6,17 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Chat embutido na Ficha Web (D139, PR-C2):
+  - só com o modo `galeria_chat`; rotas `/i/{slug}/{ref}/chat/*` na mesma origem;
+  - chips respondidos do cadastro aprovado, sem IA;
+  - pergunta livre pelo canal `web` do atendimento;
+  - `session_ref` assinado de 24 h;
+  - teto de 12 turnos e degradação graciosa;
+  - alerta de custo a 70% no Pulso;
+  - eventos `gallery_swiped`, `faq_chip_clicked` e `handoff_cta_clicked`;
+  - BTV Guard uma vez por turno com `channel="web"`, `trace_id` do turno e `session_age_turns`
+    real (mensagens da sessão);
+  - migração 0036.
 - BTV Guard (adendo à D138): guarda de entrada numa camada neutra (`app/services/`), chamada uma
   vez pelo motor e pronta para o chat da ficha web (`channel="web"`); telemetria com `trace_id`,
   `business_profile`, `btv_weight` e motivos de divergência no `shadow`; `guard_fail` em qualquer

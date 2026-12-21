@@ -27,7 +27,7 @@ from redis.exceptions import RedisError
 
 from app.adapters.media_storage import MediaStorageError
 from app.core.logging import get_logger
-from app.domain import ficha_midia, sharing
+from app.domain import ficha_chat, ficha_midia, sharing
 from app.web.common import static_url, templates
 from app.workers.sharing import ListingPage, count_event, foto_publica, load_listing_page
 
@@ -49,6 +49,11 @@ PUBLIC_HEADERS: Final = {
 }
 
 
+CHAT_CSP: Final = (
+    "default-src 'none'; style-src 'self'; img-src 'self' https:; script-src 'self'; "
+    "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+)
+"""D139: só a ficha com chat carrega o `ficha-chat.js` (mesma origem, sem inline)."""
 PHOTO_HEADERS: Final = {
     "Cache-Control": "public, max-age=31536000, immutable",
     "X-Content-Type-Options": "nosniff",
@@ -74,25 +79,33 @@ def _kind(request: Request, media: bool) -> tuple[str, int]:
     return "page", int(settings.share_rate_per_minute)
 
 
-async def _rate_limited(request: Request, *, media: bool = False) -> Response | None:
-    """Janela fixa por IP (INCR + EXPIRE). Redis fora do ar não derruba a placa (fail-open)."""
-    kind, limit = _kind(request, media)
+async def excedeu(
+    request: Request, kind: str, limit: int, window: int = WINDOW_SECONDS
+) -> int | None:
+    """Janela fixa por hash de IP (INCR + EXPIRE): segundos até liberar se estourou, senão
+    `None`. Redis fora do ar não derruba a página (fail-open)."""
     if limit == 0:
         return None
     now = int(datetime.now(UTC).timestamp())
-    window, elapsed = divmod(now, WINDOW_SECONDS)
-    key = RATE_KEY.format(kind=kind, ip=_ip_hash(request), window=window)
+    slot, elapsed = divmod(now, window)
+    key = RATE_KEY.format(kind=kind, ip=_ip_hash(request), window=slot)
     try:
         redis = request.app.state.redis
         count = int(await redis.incr(key))
         if count == 1:
-            await redis.expire(key, WINDOW_SECONDS)
+            await redis.expire(key, window)
     except RedisError as exc:
         log.warning("divulgacao_limite_indisponivel", error_type=type(exc).__name__)
         return None
-    if count <= limit:
+    return None if count <= limit else max(1, window - elapsed)
+
+
+async def _rate_limited(request: Request, *, media: bool = False) -> Response | None:
+    kind, limit = _kind(request, media)
+    retry = await excedeu(request, kind, limit)
+    if retry is None:
         return None
-    headers = {**PUBLIC_HEADERS, "Retry-After": str(max(1, WINDOW_SECONDS - elapsed))}
+    headers = {**PUBLIC_HEADERS, "Retry-After": str(retry)}
     return Response(
         "Muitos acessos em pouco tempo. Tente de novo em instantes.",
         status_code=status.HTTP_429_TOO_MANY_REQUESTS, headers=headers, media_type="text/plain",
@@ -153,6 +166,10 @@ def _context(
         "og_image": image, "og_url": _absolute(request, base_path), "seal": sharing.PUBLIC_SEAL,
         "notice": sharing.SUBJECT_NOTICE, "headline": sharing.WITHDRAWN_HEADLINE,
         "source": source.value, "ficha": page.ficha,
+        "chat": (
+            f"{base_path}/chat"
+            if listing and page.ficha and ficha_chat.chat_ligado(page.ficha.modo) else None
+        ),
     }  # fmt: skip
 
 
@@ -174,6 +191,8 @@ async def listing_page(request: Request, slug: str, ref: str, src: str | None = 
         request, "public/tela_ponte.html", _context(request, page, code, source)
     )
     response.headers.update(PUBLIC_HEADERS)
+    if page.ficha is not None and ficha_chat.chat_ligado(page.ficha.modo):
+        response.headers["Content-Security-Policy"] = CHAT_CSP
     return response
 
 
