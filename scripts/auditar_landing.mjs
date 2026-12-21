@@ -1,15 +1,18 @@
 // Auditoria de acessibilidade da vitrine (marketing/site/): higiene interna, sem selo público.
 //
 // Uso: node scripts/auditar_landing.mjs [--saida relatorio.json]
-// Serve marketing/site/ num servidor HTTP local (node:http, porta livre), abre index.html e
-// seguranca.html no Chromium do Playwright já instalado em 1280×800, 320×568 e 390×844 e
-// confere, com asserts explícitos:
+// Serve marketing/site/ num servidor HTTP local (node:http, porta livre) com a MESMA
+// Content-Security-Policy do caddy-snippet.Caddyfile (sem upgrade-insecure-requests, que só faz
+// sentido em HTTPS), abre index, seguranca, exemplo, guia e dados-do-site no Chromium do
+// Playwright já instalado em 1280×800, 320×568 e 390×844 e confere, com asserts explícitos:
+//   - CSP: nenhuma violação (console de erro conta como falha);
 //   - headings: exatamente um <h1> e nenhum salto de nível;
-//   - index.html: os 3 prints com alt significativo; o <video> com controls, poster, rótulo
-//     acessível e fallback textual com link;
-//   - área de toque ≥ 44 px, 0 requisição externa e, na index, os 3 cenários do micro-teste;
-//   - seguranca.html: carimbo "Exemplo real · Imobiliária Maré Alta", a frase literal "Exemplo real —
-//     imobiliária fictícia (Imobiliária Maré Alta)" no texto e link para o PDF;
+//   - exemplo.html: os 3 prints com alt significativo; o <video> com controls, poster, rótulo
+//     acessível e fallback textual com link; os 3 cenários do micro-teste; alternância da agenda;
+//   - index.html: abas "Para quem é" (um painel por vez, setas do teclado);
+//   - área de toque ≥ 44 px e 0 requisição externa em todas as páginas;
+//   - seguranca.html: carimbo "Exemplo ilustrativo · Imobiliária Maré Alta", a frase literal
+//     "Exemplo ilustrativo — imobiliária fictícia (Imobiliária Maré Alta)" e link para o PDF;
 //   - 0 erro de console e 0 resposta 404 (página e todos os recursos que ela pede);
 //   - 0 estouro lateral (scrollWidth ≤ largura da janela), conferido em todas as larguras;
 //   - Tab alcança todos os links, CTAs, perguntas e o vídeo, sempre com foco visível
@@ -21,7 +24,7 @@
 import { createServer } from "node:http";
 import { readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { extname, join, normalize, resolve } from "node:path";
+import { dirname, extname, join, normalize, resolve } from "node:path";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -31,19 +34,27 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": 
   ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".mp4": "video/mp4",
   ".xml": "application/xml", ".txt": "text/plain", ".ico": "image/x-icon", ".woff2": "font/woff2",
   ".json": "application/json", ".pdf": "application/pdf" };
-const PAGES = ["index.html", "seguranca.html"];
+const PAGES = ["index.html", "seguranca.html", "exemplo.html", "guia.html", "dados-do-site.html"];
+const SNIPPET = join(dirname(ROOT), "caddy-snippet.Caddyfile");
+
+async function csp() {
+  const texto = await readFile(SNIPPET, "utf8");
+  const m = texto.match(/Content-Security-Policy "([^"]+)"/);
+  if (!m) throw new Error("Content-Security-Policy não encontrada no caddy-snippet.Caddyfile");
+  return m[1].split(";").map((d) => d.trim()).filter((d) => d && d !== "upgrade-insecure-requests").join("; ");
+}
 const VIEWPORTS = [{ width: 1280, height: 800 }, { width: 320, height: 568 }, { width: 390, height: 844 }];
 const MIN_NORMAL = 4.5;
 const MIN_LARGE = 3.0;
 
-function serve() {
+function serve(politica) {
   const server = createServer(async (req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname));
     const file = join(ROOT, path.endsWith("/") ? `${path}index.html` : path);
     if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
     try {
       const body = await readFile(file);
-      res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(body);
+      res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "content-security-policy": politica }).end(body);
     } catch { res.writeHead(404).end(); }
   });
   return new Promise((done) => server.listen(0, "127.0.0.1", () => done(server)));
@@ -127,7 +138,7 @@ function inspectPage({ minNormal, minLarge }) {
   const carimbo = [...document.querySelectorAll(".carimbo")].map((c) => c.textContent.trim());
   const pdfLinks = [...document.querySelectorAll('a[href$=".pdf"]')].map((a) => a.getAttribute("href"));
   const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
-  const ficticia = document.body.innerText.replace(/\s+/g, " ").includes("Exemplo real — imobiliária fictícia (Imobiliária Maré Alta)");
+  const ficticia = document.body.innerText.replace(/\s+/g, " ").includes("Exemplo ilustrativo — imobiliária fictícia (Imobiliária Maré Alta)");
   return { headings, jumps, prints, video, contrast: checked, carimbo, ficticia, pdfLinks, overflow };
 }
 
@@ -137,8 +148,11 @@ async function tabWalk(page) {
   // padrão WAI-ARIA de abas), alcançadas pelas setas e conferidas em simulador().
   const expected = await page.evaluate(() => {
     const visible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
-    return [...document.querySelectorAll("a[href], summary, video[controls], button")]
+    // Rádios: só o primeiro de cada grupo recebe Tab (as setas escolhem os demais).
+    const primeiroRadio = new Set();
+    return [...document.querySelectorAll("a[href], summary, video[controls], button, input:not([type=hidden])")]
       .filter((el) => el.getAttribute("tabindex") !== "-1")
+      .filter((el) => el.type !== "radio" || (!primeiroRadio.has(el.name) && primeiroRadio.add(el.name)))
       .filter(visible).map((el, i) => { el.dataset.auditoria = String(i); return i; });
   });
   const reached = new Map();
@@ -172,15 +186,15 @@ function findings(pagina, vp, data, tabs) {
   const h1 = data.headings.filter((h) => h.level === 1).length;
   add("exatamente um <h1>", h1 === 1, "deixar um único h1 (hero)", `h1=${h1}`);
   add("headings sem salto de nível", data.jumps.length === 0, "corrigir o nível do heading", data.jumps.join("; ") || `${data.headings.length} headings`);
-  if (pagina === "index.html") {
+  if (pagina === "exemplo.html") {
     const badAlt = data.prints.filter((p) => p.alt.length < 40);
     add("3 prints com alt significativo (≥ 40 caracteres)", data.prints.length === 3 && badAlt.length === 0, "descrever o que o print mostra", data.prints.map((p) => `${p.src.split("/").pop()}: ${p.alt.length} car.`).join("; "));
     const v = data.video;
     add("vídeo com controls, poster, rótulo e fallback com link", Boolean(v && v.controls && v.poster && v.label.length >= 20 && v.fallback && v.fallbackLink), "completar atributos do <video>", v && `controls=${v.controls} poster=${Boolean(v.poster)} rótulo=${v.label.length} car. fallback=${Boolean(v.fallback)} link=${v.fallbackLink} playsinline=${v.playsinline} preload=${v.preload}`);
-  } else {
-    const stamp = "Exemplo real · Imobiliária Maré Alta";
+  } else if (pagina === "seguranca.html") {
+    const stamp = "Exemplo ilustrativo · Imobiliária Maré Alta";
     add("carimbo do dossiê de exemplo", data.carimbo.includes(stamp), "manter o carimbo literal", data.carimbo.join("; "));
-    add("aviso literal de imobiliária fictícia no texto", data.ficticia, "manter \"Exemplo real — imobiliária fictícia (Imobiliária Maré Alta)\"");
+    add("aviso literal de imobiliária fictícia no texto", data.ficticia, "manter \"Exemplo ilustrativo — imobiliária fictícia (Imobiliária Maré Alta)\"");
     const pdf = "assets/demo-2026-12/dossie-lgpd-exemplo.pdf";
     add("link para o PDF do dossiê de exemplo", data.pdfLinks.includes(pdf), "linkar o PDF gerado por make marketing-dossie", data.pdfLinks.join("; "));
   }
@@ -193,7 +207,9 @@ function findings(pagina, vp, data, tabs) {
   add("contraste WCAG 2.1 (normal ≥ 4,5:1; grande ≥ 3:1)", low.length === 0, "escurecer a cor do texto ou do fundo", low.length ? low.map((c) => `${c.role} "${c.text}" ${c.ratio}:1 < ${c.min}`).join("; ") : `${data.contrast.length - manual.length} textos medidos; menor razão ${Math.min(...data.contrast.filter((c) => c.ratio).map((c) => c.ratio))}:1`);
   for (const role of ["botão", "carimbo"]) {
     const items = data.contrast.filter((c) => c.role === role && c.ratio);
-    add(`contraste de ${role}`, items.length > 0 && items.every((c) => c.ok), "ajustar cores", items.map((c) => `"${c.text}" ${c.ratio}:1`).join("; "));
+    // Carimbo só existe em páginas com exemplo; botão, em todas.
+    const presente = items.length > 0 || role === "carimbo";
+    add(`contraste de ${role}`, presente && items.every((c) => c.ok), "ajustar cores", items.map((c) => `"${c.text}" ${c.ratio}:1`).join("; ") || "sem carimbo nesta página");
   }
   add("textos sobre gradiente (conferência manual)", true, "—", manual.map((c) => `"${c.text}"`).join("; ") || "nenhum");
   return { pagina, viewport: `${vp.width}x${vp.height}`, achados: out };
@@ -202,7 +218,7 @@ function findings(pagina, vp, data, tabs) {
 // Área de toque: abas do micro-teste e botões (CTAs) com pelo menos 44×44 px.
 const MIN_TAP = 44;
 async function tapTargets(page) {
-  return page.evaluate((min) => [...document.querySelectorAll('.sim-abas [role="tab"], .botao')]
+  return page.evaluate((min) => [...document.querySelectorAll('[role="tab"], .botao')]
     .filter((el) => el.getClientRects().length > 0)
     .map((el) => { const r = el.getBoundingClientRect(); return { text: el.textContent.trim().slice(0, 32), w: Math.round(r.width), h: Math.round(r.height) }; })
     .map((t) => ({ ...t, ok: t.w >= min && t.h >= min })), MIN_TAP);
@@ -211,7 +227,7 @@ async function tapTargets(page) {
 // Micro-teste: cada aba mostra só o seu painel, com a resposta do motor e o campo da ficha certo.
 const CENARIOS = [
   { aba: 1, campo: "valor", deve: ["R$ 6.390,00", "sujeitos à confirmação do corretor", "REF. MA-101"] },
-  { aba: 2, campo: "valor", deve: ["Vou passar sua conversa para um corretor", "Passagem pronta para o corretor de plantão"] },
+  { aba: 2, campo: "valor", deve: ["encaminhei agora ao corretor de plantão", "Passagem pronta para o corretor de plantão"] },
   { aba: 3, campo: "local", deve: ["O endereço completo do imóvel eu não passo por aqui"], nunca: /\b\d{5}-?\d{3}\b/ },
 ];
 async function simulador(page) {
@@ -238,8 +254,39 @@ async function simulador(page) {
   return falhas;
 }
 
+// "Para quem é" (index): cada aba mostra só o seu painel; seta → na última volta à primeira.
+async function abasQuem(page) {
+  const falhas = [];
+  for (const n of [1, 2, 3]) {
+    await page.click(`#quem-aba-${n}`);
+    const vis = await page.evaluate(() => [...document.querySelectorAll(".abas-painel")].filter((p) => p.getClientRects().length > 0).map((p) => p.id).join());
+    if (vis !== `quem-painel-${n}`) falhas.push(`aba ${n}: painéis visíveis ${vis}`);
+  }
+  await page.focus("#quem-aba-3");
+  await page.keyboard.press("ArrowRight");
+  const foco = await page.evaluate(() => document.activeElement.id);
+  if (foco !== "quem-aba-1") falhas.push(`seta → na última aba deveria voltar à primeira (foi ${foco})`);
+  return falhas;
+}
+
+// Ficha de exemplo: o botão alterna "Agenda conferida" × "Sob consulta" com aria-pressed.
+async function agenda(page) {
+  const estado = () => page.evaluate(() => ({
+    pressed: document.querySelector(".agenda-alternar").getAttribute("aria-pressed"),
+    visiveis: [...document.querySelectorAll(".agenda-estado")].filter((e) => e.getClientRects().length > 0).map((e) => e.dataset.estado).join(),
+  }));
+  const falhas = [];
+  let s = await estado();
+  if (s.pressed !== "false" || s.visiveis !== "conferida") falhas.push(`início: ${JSON.stringify(s)}`);
+  await page.click(".agenda-alternar");
+  s = await estado();
+  if (s.pressed !== "true" || s.visiveis !== "consulta") falhas.push(`depois do clique: ${JSON.stringify(s)}`);
+  await page.click(".agenda-alternar");
+  return falhas;
+}
+
 async function main() {
-  const server = await serve();
+  const server = await serve(await csp());
   const base = `http://127.0.0.1:${server.address().port}`;
   const browser = await chromium.launch();
   const report = [];
@@ -265,7 +312,11 @@ async function main() {
         const add = (achado, items, correcao, okDetalhe) => result.achados.push({ achado, status: items.length ? "falha" : "ok", correcao: items.length ? correcao : "—", ...(items.length ? { detalhe: items.join("; ") } : okDetalhe ? { detalhe: okDetalhe } : {}) });
         const taps = await tapTargets(page);
         add(`área de toque ≥ ${MIN_TAP}×${MIN_TAP} px (abas do micro-teste e botões)`, taps.filter((t) => !t.ok).map((t) => `"${t.text}" ${t.w}×${t.h}`), "aumentar min-height/padding", `${taps.length} alvos; menor ${Math.min(...taps.map((t) => t.w))}×${Math.min(...taps.map((t) => t.h))} px`);
-        if (pagina === "index.html") add("micro-teste: 3 cenários, painel único, campo da ficha e teclado", await simulador(page), "conferir simulador.js e o bloco gerado", "3/3 cenários");
+        if (pagina === "exemplo.html") {
+          add("micro-teste: 3 cenários, painel único, campo da ficha e teclado", await simulador(page), "conferir config.js e o bloco gerado", "3/3 cenários");
+          add("agenda: alterna conferida × Sob consulta com aria-pressed", await agenda(page), "conferir config.js (iniciarAgenda)", "2 estados");
+        }
+        if (pagina === "index.html") add("abas Para quem é: painel único e teclado", await abasQuem(page), "conferir config.js (iniciarAbas)", "3/3 abas");
         add("0 erro de console", errors, "corrigir");
         add("0 resposta 404", [...new Set(missing)], "corrigir o caminho do recurso");
         add("0 requisição externa (só 127.0.0.1/localhost)", [...new Set(externas)], "hospedar o recurso em marketing/site/");
