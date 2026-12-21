@@ -237,11 +237,18 @@ async def preview(request: Request, snapshot_id: uuid.UUID, ctx: ManagerCtx) -> 
         )
         current = await _codes(session, tenant.active_snapshot_id if tenant else None)
     codes = {p.code for p in properties}
+    colunas_ignoradas = [
+        w
+        for w in (snapshot.warnings or [])
+        if "desconhecida"
+        in (w.get("message", "") if isinstance(w, dict) else getattr(w, "message", ""))
+    ]
     return render(
         request, "panel/data_preview.html",
         {
             "snapshot": snapshot, "properties": properties, "ranges": _rate_ranges(rates),
             "added": sorted(codes - current) if current else [], "removed": sorted(current - codes),
+            "colunas_ignoradas": colunas_ignoradas,
             "is_draft": snapshot.status == SnapshotStatus.DRAFT, "ctx": ctx,
         },
     )  # fmt: skip
