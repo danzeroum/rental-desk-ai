@@ -49,6 +49,10 @@ class EventType(StrEnum):
     CLICK_WHATSAPP = "click_whatsapp"
     CLICK_SITE = "click_site"
     FALLBACK_VIEW = "fallback_view"
+    GALLERY_SWIPED = "gallery_swiped"
+    """D139: os três eventos da Ficha Web (galeria e chat), agregados como os demais."""
+    FAQ_CHIP_CLICKED = "faq_chip_clicked"
+    HANDOFF_CTA_CLICKED = "handoff_cta_clicked"
 
 
 class Destination(StrEnum):

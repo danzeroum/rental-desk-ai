@@ -25,8 +25,8 @@ from app.core.audit import append_audit
 from app.core.crypto import Keyring
 from app.core.logging import get_logger
 from app.core.rls import global_session, tenant_session
-from app.domain import webchat
-from app.models import Contact, TenantChannel, TenantRoute, WhatsAppAccount
+from app.domain import ficha_chat, ficha_web, session_ref, webchat
+from app.models import Contact, Tenant, TenantChannel, TenantRoute, WhatsAppAccount
 
 log = get_logger(__name__)
 
@@ -411,6 +411,10 @@ async def contact_channel_enabled(session: AsyncSession, contact: Contact) -> bo
     if contact.channel == TELEGRAM:
         row = await session.get(TenantChannel, contact.channel_id) if contact.channel_id else None
         return row is not None and row.enabled and row.credentials_enc is not None
+    if contact.channel == WEB and session_ref.eh_visitante_da_ficha(contact.external_user_id):
+        # D139: visitante da Ficha Web responde pelo modo da ficha, não pelo chat do site.
+        modo = await session.scalar(select(Tenant.ficha_web).where(Tenant.id == contact.tenant_id))
+        return ficha_chat.chat_ligado(ficha_web.parse(modo))
     if contact.channel == WEB:
         row = await session.get(TenantChannel, contact.channel_id) if contact.channel_id else None
         return row is not None and row.enabled and row.external_account_id is not None

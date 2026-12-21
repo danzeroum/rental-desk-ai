@@ -31,6 +31,10 @@ origem autorizada por canal, sessão no cabeçalho e limites por IP (conferido a
 BEACON = "/ev/"
 """Beacon do QR do quarto (D135): `POST /a/{slug}/{token}/ev/{evento}` anônimo, sem cookie nem
 sessão, corpo nunca lido e evento em lista fechada; não há o que forjar com CSRF."""
+FICHA_CHAT = "/chat/"
+"""Chat da Ficha Web (D139): `POST /i/{slug}/{ref}/chat/*`, mesma origem e sem cookie. A sessão
+é um `session_ref` HMAC no cabeçalho `X-Ficha-Sessao` (cabeçalho próprio exige preflight, que não
+é respondido), então não há credencial ambiente para um CSRF usar; conferido abaixo."""
 APP_API = "/api/v1/app/"
 """API do app móvel (D098): Bearer (JWT), sem cookie, logo sem CSRF; conferida abaixo."""
 APP_PUBLIC = {
@@ -110,6 +114,8 @@ def test_every_post_requires_csrf(panel: PanelClient) -> None:
             continue
         if path.startswith("/a/") and BEACON in path:
             continue
+        if path.startswith("/i/") and FICHA_CHAT in path:
+            continue
         response = panel.http.post(path, data={"x": "1"}, follow_redirects=False)
         assert response.status_code in {303, 403}, (path, response.status_code)
         if response.status_code == 303:
@@ -128,6 +134,22 @@ def test_every_app_api_route_requires_bearer(panel: PanelClient) -> None:
         response = panel.http.request(method, path, follow_redirects=False)
         assert response.status_code == 401, (method, path, response.status_code)
         assert response.json()["error"]["code"] == "UNAUTHENTICATED", (method, path)
+
+
+def test_ficha_chat_refuses_without_mode_and_never_opens_cors(panel: PanelClient) -> None:
+    """A exceção do chat da Ficha Web não abre nada: slug/imóvel desconhecido (ou modo fora de
+    `galeria_chat`) é 404 em toda rota, e nenhuma responde CORS (nem ao preflight)."""
+    routes = [(m, p) for m, p in _routes(panel) if p.startswith("/i/") and FICHA_CHAT in p]
+    assert {p.rsplit("/", 1)[-1] for _, p in routes} >= {"sessao", "mensagens", "chip", "evento"}
+    origin = {"origin": "https://atacante.example.com"}
+    for method, path in routes:
+        response = panel.http.request(method, path, headers=origin, follow_redirects=False)
+        assert response.status_code == 404, (method, path, response.status_code)
+        assert "access-control-allow-origin" not in response.headers
+        preflight = panel.http.options(
+            path, headers={**origin, "access-control-request-method": "POST"}
+        )
+        assert "access-control-allow-origin" not in preflight.headers
 
 
 def test_webchat_api_refuses_requests_without_an_authorized_origin(panel: PanelClient) -> None:

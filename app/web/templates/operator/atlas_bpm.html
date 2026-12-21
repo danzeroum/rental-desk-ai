@@ -381,7 +381,8 @@
       <article class="metrica"><h3>Custo do LLM no mês (D135)</h3>
         <ul>{% for k, v in (pulso.custos_llm_mes or {}).items() %}<li>{{ k }}: {{ v }}</li>{% endfor %}{% for k, v in (pulso.teto_custo or {}).items() %}<li>teto {{ k }}: {{ v }}</li>{% endfor %}</ul>
         {%- if not pulso.custo_preco_configurado %}<p class="nota">⚠️ Lacuna: tabela de preço do LLM não configurada neste ambiente; custo em reais fica em branco e o teto mensal não pausa.</p>{% endif %}
-        <p class="nota">Pausa por teto de custo é contada à parte de falha do provedor (IA fora).</p></article>
+        {%- if (pulso.teto_custo or {}).get('alerta_70') %}<p class="nota">⚠️ Alerta preventivo: {{ pulso.teto_custo.alerta_70 }} imobiliária(s) já gastaram 70% ou mais do teto mensal do LLM.</p>{% endif %}
+        <p class="nota">Pausa por teto de custo é contada à parte de falha do provedor (IA fora). Sem preço configurado, o teto aparece como "sem_preco": nem alerta nem pausa.</p></article>
       <article class="metrica"><h3>Banco</h3><ul><li>Tabelas com FORCE RLS: {{ pulso.tabelas_force_rls if pulso.tabelas_force_rls is not none else '—' }}</li><li>Migração esperada pelo código: {{ c.migracao_head }} (head)</li></ul>
         <p class="nota">A versão aplicada no banco (<code>alembic_version</code>) só é lida pelo papel dono: <code>make check-piloto</code>.</p></article>
       {%- endif %}

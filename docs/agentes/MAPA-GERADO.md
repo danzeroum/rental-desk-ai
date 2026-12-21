@@ -151,6 +151,8 @@
 | `app/domain/dmn08_seguranca.py` | DMN-08 · Segurança, perfil sensível e fail-closed contra injeção (D135). Puro, sem I/O. |
 | `app/domain/expedicao.py` | Expedição do Kit Físico pelos Correios (D130/D131): máquina de estados pura. |
 | `app/domain/extraction.py` | Esquema da saída do LLM na extração (SPEC, seção 6, "Esquema da extração"). |
+| `app/domain/ficha_chat.py` | Regras do chat embutido na Ficha Web (D138). Puro, sem I/O. |
+| `app/domain/ficha_chips.py` | Chips do chat da Ficha Web (D138): perguntas prontas respondidas sem LLM. Puro, sem I/O. |
 | `app/domain/ficha_frescor.py` | DMN-07 por anúncio na Ficha Web (D137, PR-C1): a "leitura congelada" de cada imóvel. |
 | `app/domain/ficha_midia.py` | Fotos da Ficha Web (D137, PR-C1): conferência, redimensionamento e legenda, sem I/O. |
 | `app/domain/ficha_web.py` | Modo da Ficha Web por imobiliária (D137): a *feature flag* do PR-C. |
@@ -194,6 +196,7 @@
 | `app/domain/search.py` | Busca e ranking de casas (SPEC, seção 6). Puro, sem I/O. |
 | `app/domain/season.py` | Política da temporada respondida com o catálogo (D080, bateria L5-L7). Puro, sem I/O. |
 | `app/domain/segment.py` | Vocabulário do segmento (D072): a casca do painel é neutra de setor e as palavras do ramo |
+| `app/domain/session_ref.py` | `session_ref` do chat da Ficha Web (D138). Puro, sem I/O. |
 | `app/domain/sharing.py` | Divulgação do imóvel: Tela-Ponte `/i/{slug}/{ref}` e redirect fechado (D129). Puro, sem I/O. |
 | `app/domain/simulation.py` | Simulador comercial do operador (`/operador/simulador`): regras puras, sem I/O. |
 | `app/domain/state.py` | Estado da conversa (`conversation.state_json`, SPEC seção 6) e mescla da extração. |
@@ -305,6 +308,7 @@
 | `app/web/routes_divulgacao.py` | Central "Divulgar este imóvel" no painel (D129, P-05/P-06): kit por imóvel aprovado, placa A4 |
 | `app/web/routes_dossier.py` | Dossiê LGPD & Governança (D120): HTML imprimível (A4) e JSON auditável. |
 | `app/web/routes_expedicao.py` | Fila "Expedição Correios" do painel (D130/D131). |
+| `app/web/routes_ficha_chat.py` | Chat embutido na Ficha Web (D138): rotas `/i/{slug}/{ref}/chat/*`, mesma origem, sem CORS. |
 | `app/web/routes_ficha_fotos.py` | Fotos da Ficha Web no painel (D137, PR-C1): **Painel → Divulgar imóveis → Fotos**. |
 | `app/web/routes_kit.py` | Tela "Meu Kit Físico" do painel (D131): cota do plano, seleção, sede, trava, avulso e pareamento. |
 | `app/web/routes_onboarding.py` | Assistente de implantação (RF28) e simulador de conversa no painel. |
@@ -350,6 +354,7 @@
 | `app/workers/divulgacao.py` | Leitura da Central "Divulgar este imóvel" no painel (D129, DMN-05). |
 | `app/workers/engine.py` | Motor de uma volta da conversa (SPEC, seção 3, passos 5 a 10), sem banco. |
 | `app/workers/expedicao.py` | Fila "Expedição Correios" (D130/D131): leitura e transições do envelope do Kit Físico. |
+| `app/workers/ficha_chat.py` | Chat embutido na Ficha Web (D138): o serviço único entre a rota e o pipeline. |
 | `app/workers/ficha_web.py` | Ficha Web com fotos (D137, PR-C1): leitura pública, conferência da foto e painel do gestor. |
 | `app/workers/frescor_parceiro.py` | Alimentação sem atrito da DMN-07: iCal do parceiro e comando `OK HOJE` / `AGENDA OK` (D136). |
 | `app/workers/handoff_views.py` | Leituras de passagem usadas pelo painel e pelo app móvel (D098, D100), na mesma conta. |
@@ -413,6 +418,12 @@
 | GET | `/health` | `app/api/health.py:ready` |
 | GET | `/health/live` | `app/api/health.py:live` |
 | GET | `/i/{slug}/{ref}` | `app/web/routes_share.py:listing_page` |
+| POST | `/i/{slug}/{ref}/chat/chip` | `app/web/routes_ficha_chat.py:chip` |
+| POST | `/i/{slug}/{ref}/chat/evento` | `app/web/routes_ficha_chat.py:evento` |
+| GET | `/i/{slug}/{ref}/chat/mensagens` | `app/web/routes_ficha_chat.py:listar` |
+| POST | `/i/{slug}/{ref}/chat/mensagens` | `app/web/routes_ficha_chat.py:enviar` |
+| POST | `/i/{slug}/{ref}/chat/sessao` | `app/web/routes_ficha_chat.py:abrir_sessao` |
+| GET | `/i/{slug}/{ref}/chat/whatsapp` | `app/web/routes_ficha_chat.py:whatsapp` |
 | GET | `/i/{slug}/{ref}/go/{destino}` | `app/web/routes_share.py:go` |
 | GET | `/login` | `app/web/routes_auth.py:login_page` |
 | POST | `/login` | `app/web/routes_auth.py:login` |
@@ -625,6 +636,7 @@
 | `migrations/versions/20261224_0033_unidade_quarto.py` | Modo unidade_quarto, curadoria de parceiros, telemetria limpa e custos do LLM (D135) |
 | `migrations/versions/20261225_0034_frescor_atribuicao.py` | Frescor do parceiro (iCal e comando), atribuição cross-container e rota do placement (D136) |
 | `migrations/versions/20261226_0035_ficha_web_fotos.py` | Ficha Web com fotos (D137, PR-C1) |
+| `migrations/versions/20261227_0036_ficha_chat_telemetria.py` | Chat embutido na Ficha Web: telemetria (D138, PR-C2) |
 
 ## Testes
 
@@ -713,6 +725,7 @@
 | `tests/unit/test_entrada_nul.py` | Bug achado pela bateria do piloto: byte nulo (`\x00`) no texto virava erro 500 (o Postgres |
 | `tests/unit/test_factories_slug.py` | O slug de teste não pode carregar dígitos: ele vai no link do aviso de privacidade da 1ª |
 | `tests/unit/test_fcm_push.py` | FCM HTTP v1 (D099): OAuth2 da conta de serviço, cache do token, payload sem PII, aparelho |
+| `tests/unit/test_ficha_chat_dominio.py` | Chat embutido da Ficha Web (D138): `session_ref`, chips, teto de turnos, alerta de 70% e |
 | `tests/unit/test_ficha_web_dominio.py` | Ficha Web com fotos (D137, PR-C1): domínio puro. |
 | `tests/unit/test_frescor_atribuicao_dominio.py` | Domínio puro do PR-B (D136): comando de frescor, contrato de atribuição, trava de linha |
 | `tests/unit/test_google_calendar.py` | Cliente HTTP do Google Agenda (D089) com transporte de mentira: free/busy, erros de |
@@ -807,6 +820,7 @@
 | `tests/integration/test_demo.py` | Modo demonstração (RF25): criar, renovar e ligar o número de teste. |
 | `tests/integration/test_demo_summary.py` | Resumo executivo do test-drive (D119), portões 4 a 6: precisão contra as tabelas, link sem |
 | `tests/integration/test_divulgacao_painel.py` | Central "Divulgar este imóvel" no painel (D129, DMN-05), contra o banco real. |
+| `tests/integration/test_ficha_chat.py` | Chat embutido na Ficha Web (D138, PR-C2), contra o banco e o Redis reais. |
 | `tests/integration/test_ficha_web.py` | Ficha Web com fotos (D137, PR-C1), contra o banco real. |
 | `tests/integration/test_fluxo.py` | Página pública /fluxo (D094, D095): os processos em níveis (BPMN e DMN) explicados para quem |
 | `tests/integration/test_frescor_atribuicao.py` | PR-B (D136) ponta a ponta contra o banco real. |

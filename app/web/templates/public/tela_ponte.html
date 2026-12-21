@@ -1,6 +1,8 @@
 {#- Tela-Ponte pública (D129): server-side, sem cookie, sem formulário, sem script, sem fonte
     externa. Só bairro/região e atributos aprovados (D101). Ficha Web (D137): galeria só em CSS
-    (rolagem com scroll-snap), 1ª foto imediata e as demais `lazy`, selo de agenda por anúncio. -#}
+    (rolagem com scroll-snap), 1ª foto imediata e as demais `lazy`, selo de agenda por anúncio.
+    Chat embutido (D139, só `galeria_chat`): um JS estático da mesma origem, dados em `data-*`;
+    sem JS a seção fica escondida e a ficha funciona igual. -#}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -23,6 +25,7 @@
 <meta name="twitter:image" content="{{ og_image }}">
 <meta name="theme-color" content="#22304A">
 <link rel="stylesheet" href="{{ static_url('divulgacao/tela-ponte.css') }}">
+{% if chat %}<script src="{{ static_url('divulgacao/ficha-chat.js') }}" defer></script>{% endif %}
 </head>
 <body>
 <main class="tp">
@@ -91,6 +94,21 @@
     </ul>
     {% endif %}
   </article>
+{% endif %}
+{% if chat %}
+  <section class="tp-chat" id="tp-chat" data-base="{{ chat }}" data-src="{{ source }}" aria-labelledby="tp-chat-titulo" hidden>
+    <h2 id="tp-chat-titulo" class="tp-chat-titulo">Dúvidas sobre este imóvel</h2>
+    <p class="tp-chat-nota">Respostas do cadastro aprovado. Valores e datas, só com a equipe.</p>
+    <div class="tp-chips" role="group" aria-label="Perguntas rápidas"></div>
+    <ol class="tp-chat-lista" aria-live="polite"></ol>
+    <p class="tp-chat-aviso" hidden></p>
+    <form class="tp-chat-form" autocomplete="off">
+      <label class="tp-oculto" for="tp-chat-texto">Sua pergunta</label>
+      <input id="tp-chat-texto" class="tp-chat-texto" name="texto" maxlength="1000" placeholder="Escreva sua pergunta" required>
+      <button class="tp-botao tp-chat-enviar" type="submit">Enviar</button>
+    </form>
+    <p class="tp-chat-rodape">Não informe CPF, cartão ou senhas. Para fechar negócio, use o WhatsApp.</p>
+  </section>
 {% endif %}
   <nav class="tp-acoes" aria-label="Contato">
     {% if go_whatsapp %}<a class="tp-botao" href="{{ go_whatsapp }}" rel="nofollow">Consultar ou enviar proposta no WhatsApp</a>{% endif %}

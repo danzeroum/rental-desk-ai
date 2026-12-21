@@ -4618,3 +4618,93 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   `mask_pii` (permanecem intactos).
 - **Fora deste adendo:** cartão em `/operador/bpm`, guarda de saída, roteamento de escalonamento
   por score, política de retenção e migrações.
+## D139 · Chat embutido na Ficha Web: chips sem LLM, `session_ref` assinado, teto de turnos e alerta de custo (PR-C2)
+
+- **Contexto:** a Fase 0 do PR-C (nota aprovada) deixou para o PR-C2 o chat dentro da Ficha Web
+  (`/i/{slug}/{ref}`) com o modo `galeria_chat`. Travas pedidas: mesma origem, sem tocar no chat
+  do site (D082, `app/api/webchat.py`); fail-closed pela chave da imobiliária; chips só do
+  cadastro aprovado; sessão assinada de 24 h e zero-PII; teto de 12 turnos; limite por hash de
+  IP; alerta a 70% do teto mensal; degradação graciosa; três eventos de telemetria.
+- **Escolha:**
+  - **Rotas `/i/{slug}/{ref}/chat/*` (mesma origem, sem CORS):** `sessao`, `mensagens` (enviar e
+    listar), `chip`, `evento` (beacon) e `whatsapp` (CTA).
+    - Fora de `galeria_chat`, com a imobiliária fora de serviço ou com o imóvel fora do catálogo
+      ativo aprovado, todas dão o mesmo 404.
+    - Só a ficha com chat carrega um JS estático (`static/divulgacao/ficha-chat.js`, só
+      `textContent`) e ganha `script-src 'self'; connect-src 'self'` na CSP; as demais seguem sem
+      script.
+    - Sem JS, a seção fica escondida e a ficha é a mesma.
+  - **Entrada única:** todo texto digitado passa por `FichaChatService.enviar` →
+    `ficha_chat.entrada()` → `ingest_channel_message` com o canal `web`. Isso mantém
+    idempotência, debounce, RF20, cota D066 e `cost_events` no worker, e é o ponto onde a
+    normalização e os guardrails de entrada do próximo PR se acoplam.
+  - **Visitante da ficha = contato `web` com `external_user_id` `fw-` + hash da sessão:** o hífen
+    não existe em hash hexadecimal, então o worker o distingue do chat do site sem coluna nova.
+    - A resposta só sai com a imobiliária em `galeria_chat` (`contact_channel_enabled`),
+      independente do chat do site.
+    - O canal `web` da imobiliária é criado **desligado e sem chave** se não existir; o chat do
+      site continua como estava.
+    - Na 1ª mensagem, o imóvel da ficha vira o foco da conversa (`active_listing_code`), sem
+      mexer no texto do visitante.
+    - No painel e no pedido do titular, o visitante aparece como `site:fw-…` (mesmo caminho da
+      D082).
+  - **`session_ref`:** token `base64url(carga).hmac_sha256` com a chave derivada do `SECRET_KEY`
+    (rótulo próprio; nenhum segredo novo).
+    - A carga (`v`, `t` = tenant, `r` = imóvel, `s` = id aleatório, `e` = prazo de 24 h) é
+      validada por Pydantic `extra="forbid"`.
+    - Conferência com `hmac.compare_digest`. Assinatura errada, carga trocada, prazo vencido
+      (24 h exatas já vencem) ou outro tenant/imóvel valem o mesmo 401.
+    - O contexto da sessão fica no Redis com o mesmo TTL e é fechado em `ref_imovel`,
+      `filtros_vistos` e `topico_pendente`, só com tópicos da lista fechada. Nenhum trecho da
+      conversa entra nele.
+  - **Chips sem LLM:** um tópico por campo estruturado preenchido (capacidade, quartos, vagas,
+    pet, piscina, Wi-Fi, ar, churrasqueira, festa, praia, mobiliado).
+    - Nunca vêm de texto livre (título, observações, endereço, CEP), então a D101 não tem por
+      onde sair.
+    - Nunca falam de preço, data ou disponibilidade.
+    - Cada resposta grava `audit_log` `ficha_chip_answered` (ref, tópico, versão da regra) e o
+      evento `faq_chip_clicked`. Não vira mensagem da conversa nem conta turno.
+  - **Teto de 12 turnos digitados por sessão (contador no Redis):** o 12º é aceito e já devolve
+    o estado `limite`; o 13º é recusado com frase fixa e o CTA do WhatsApp. A sessão segue
+    válida: chips e histórico continuam.
+  - **Degradação graciosa:** teto de custo atingido (`CustosService.pausado`) ou imobiliária
+    pausada → estado `pausado`, com frase fixa e WhatsApp; a mensagem não entra no pipeline. A
+    página, as fotos, os dados travados ("Sob consulta" quando vencido) e o CTA não dependem do
+    chat. Redis fora → 503 só no chat.
+  - **Limites por hash de IP (zero-PII):** os mesmos números do chat do site
+    (`WEBCHAT_SESSIONS_PER_IP_PER_HOUR`, `WEBCHAT_MESSAGES_PER_IP_PER_MINUTE`), no mesmo esquema
+    de chave da Tela-Ponte (`share:` + SHA-256 truncado). Nenhuma variável de ambiente nova.
+  - **Alerta preventivo de 70%:** `custos.estado_teto` → `sem_teto`, `sem_preco`, `abaixo`,
+    `alerta_70` ou `atingido`.
+    - Sem tabela de preço do LLM, o estado é `sem_preco`: nem alerta nem pausa, porque o gasto em
+      reais é desconhecido e não é estimado.
+    - O Pulso do Atlas mostra o aviso e o log `custo_alerta_70` (sem PII).
+  - **Telemetria:** `gallery_swiped` (beacon, uma vez por página), `faq_chip_clicked` e
+    `handoff_cta_clicked` (contados no servidor). Só visitante humano (`classify_visitor`) e sem
+    `DNT`/`Sec-GPC`, no `share_counter` agregado por dia, sem IP, texto ou sessão.
+    - Migração 0036: amplia o CHECK de `event_type` e reafirma o FORCE RLS.
+    - O downgrade apaga só as linhas dos três eventos (com `NO FORCE` e `FORCE` de volta dentro
+      da mesma transação, como na 0023).
+  - **CSRF:** as rotas `/chat/*` ficam fora do teste de CSRF do painel, porque não há cookie nem
+    credencial ambiente: a sessão vai em cabeçalho próprio, que exige preflight, e nenhum
+    preflight é respondido. Um teste confere 404 sem modo e nenhum CORS.
+- **Alternativas descartadas:**
+  - reaproveitar `app/api/webchat.py` com a origem da ficha na lista (CORS, TTL de 30 dias e
+    chave pública pensados para o site da imobiliária);
+  - coluna nova em `contact` para marcar o visitante da ficha (o prefixo resolve sem migração de
+    tabela grande);
+  - chips respondidos pelo LLM (custo e risco de fato inventado);
+  - texto da conversa no contexto da sessão;
+  - limites novos no ambiente (os do chat do site já são os combinados);
+  - alerta de 70% calculado sem preço.
+- **Testes:**
+  - `tests/unit/test_ficha_chat_dominio.py`: HMAC válido, adulterado, outra chave, carga trocada
+    e campo extra; 24 h exatas; escopo; contexto `extra="forbid"`; chips só com dado e sem D101;
+    teto, pausa, entrada única, beacon, DNT; estados do teto (70% exato).
+  - `tests/integration/test_ficha_chat.py`: flag `off`/`galeria` (404 e sem script) vs.
+    `galeria_chat`; IDOR e tenant cruzado; rascunho, retirado e suspensa; HMAC adulterado e
+    vencido; D101 nos chips; 12 turnos; teto de custo e imobiliária pausada; alerta de 70% e
+    "sem preço" no Pulso; limite por hash de IP; os três eventos; pipeline `web` com o imóvel em
+    foco e o chat do site intacto; migração 0036 descendo e subindo.
+  - `tests/integration/test_public_and_security.py`: exceção de CSRF conferida (404 sem modo,
+    sem CORS).

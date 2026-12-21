@@ -38,6 +38,13 @@ próprio em JPEG 1200 x 630 e o selo de agenda por anúncio (DMN-07: "Agenda con
 24 h" ou "Sob consulta — confirmar com a equipe", mantendo o preço de referência do catálogo, as
 características e o botão de atendimento humano). Com o modo `off`, a página é a da D129.
 
+**Evolução (D139), chat embutido:** com o modo `galeria_chat`, a ficha ganha a seção "Dúvidas
+sobre este imóvel" (rotas `/i/{slug}/{ref}/chat/*`, mesma origem, sem CORS). Os chips respondem do
+cadastro aprovado, sem IA e sem preço, data ou endereço. A pergunta livre entra no atendimento pelo
+canal `web`, com o imóvel em foco, sob o `session_ref` assinado de 24 h. Após 12 mensagens
+digitadas, ou com o teto de custo atingido, o chat convida para o WhatsApp; a ficha, as fotos e o
+CTA nunca dependem dele. Em `off` ou `galeria`, toda rota do chat é 404.
+
 ## 2. Atores
 
 Interessado (rua, grupo social) · Sistema (rota pública, tela-ponte, contador anônimo) · Gestor ou
@@ -76,12 +83,15 @@ link vai impresso. O link não é consentimento para mensagem ativa.
 [DMN-07](../L2/DMN-07-frescor-disponibilidade-24h.md) e
 [DMN-08](../L2/DMN-08-seguranca-perfil-sensivel-fail-closed.md) no modo `unidade_quarto` (D135);
 fontes do frescor e SLA pela ponte assinada com o turismo (D136); DMN-07 por anúncio na Ficha Web
-(D137).
+(D137); chips só do cadastro aprovado, teto de 12 turnos e alerta de custo a 70% no chat da ficha
+(D139).
 
 ## 6. KPIs
 
 Visitas de pessoas e cliques no WhatsApp e no site por origem (placa, redes sociais, ficha PDF,
 bio, portal, direto), visitas de imóvel retirado e prévias de link à parte, em `/painel/atividade`.
+Com o chat (D139): galeria deslizada, chips usados e cliques no WhatsApp a partir do chat, só de
+gente e sem DNT/GPC.
 
 ## 7. Exceções e rastreabilidade
 
@@ -110,4 +120,9 @@ bio, portal, direto), visitas de imóvel retirado e prévias de link à parte, e
   `app/web/routes_ficha_fotos.py`, `app/web/templates/panel/ficha_fotos.html`,
   `migrations/versions/20261226_0035_ficha_web_fotos.py`; testes
   `tests/unit/test_ficha_web_dominio.py`, `tests/integration/test_ficha_web.py`.
-- Decisões: D129, D131, D135, D136, D137.
+- Chat embutido (D139): `app/domain/session_ref.py`, `app/domain/ficha_chips.py`,
+  `app/domain/ficha_chat.py`, `app/workers/ficha_chat.py`, `app/web/routes_ficha_chat.py`,
+  `app/web/static/divulgacao/ficha-chat.js`,
+  `migrations/versions/20261227_0036_ficha_chat_telemetria.py`; testes
+  `tests/unit/test_ficha_chat_dominio.py`, `tests/integration/test_ficha_chat.py`.
+- Decisões: D129, D131, D135, D136, D137, D139.

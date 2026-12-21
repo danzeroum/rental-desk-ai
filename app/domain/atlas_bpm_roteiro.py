@@ -165,6 +165,11 @@ EVOLUCAO: Final = [
      "resumo": "Migração 0035; até 8 fotos sem EXIF, cache imutável, prévia própria e DMN-07 "
                "por anúncio, ligada por imobiliária só pela operação. Chat embutido no PR-C2.",
      "fonte": "app/workers/ficha_web.py"},
+    {"marco": "D139", "ref": "D139", "estado": "implantacao",
+     "titulo": "Chat embutido na Ficha Web (PR-C2)",
+     "resumo": "Migração 0036; chips sem LLM, session_ref HMAC de 24 h, teto de 12 turnos, "
+               "alerta de custo a 70% e degradação graciosa, só com galeria_chat.",
+     "fonte": "app/workers/ficha_chat.py"},
 ]  # fmt: skip
 
 AS_IS_TO_BE: Final = [
