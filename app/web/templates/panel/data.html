@@ -9,6 +9,18 @@
 {% block content %}
 <header class="cabecalho"><div><h1>Planilha</h1><p class="dica">O catálogo que o assistente usa. Nada vai ao ar sem a sua aprovação.</p></div>
   <a class="botao secundario" href="/painel/dados/modelo">Baixar a planilha modelo</a></header>
+{% if ok == "aprovada" %}
+<section class="cartao destaque" role="status">
+  <h2>Versão aprovada — o catálogo novo já está no ar</h2>
+  <p class="dica">O assistente passou a responder com esse cadastro. Próximo passo natural:</p>
+  <p class="acoes">
+    <a class="botao" href="/painel/imoveis">Abrir Divulgar imóveis e imprimir a 1ª Placa A4</a>
+    {% if implantacao_pendente %}<a class="botao secundario" href="/painel/implantacao">Continuar a implantação</a>{% endif %}
+  </p>
+</section>
+{% elif ok == "recusada" %}
+<p class="aviso alerta" role="status">Versão recusada — o catálogo anterior continua no ar. Corrija a planilha e envie uma nova versão quando quiser.</p>
+{% endif %}
 <div class="resumo">
   <div class="tile"><p class="dica">No ar</p>
     {% if no_ar %}<p class="numero">Versão {{ no_ar.version }}</p><p class="dica">desde {{ no_ar.approved_at | local("%d/%m") }}</p>

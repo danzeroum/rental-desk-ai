@@ -122,6 +122,9 @@ async def test_upload_preview_and_approve(
     )
     approved = panel.post(f"{response.headers['location']}/aprovar")
     assert approved.status_code == 303
+    pagina_aprovada = panel.get("/painel/dados?ok=aprovada")
+    assert "Versão aprovada — o catálogo novo já está no ar" in pagina_aprovada.text
+    assert "Abrir Divulgar imóveis e imprimir a 1ª Placa A4" in pagina_aprovada.text
     home = panel.get("/painel")
     assert "na versão 1, no ar desde" in home.text and not DATES_PENDING.search(home.text)
     again = panel.post(f"{response.headers['location']}/aprovar")

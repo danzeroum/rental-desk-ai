@@ -16,6 +16,13 @@
   <div class="tile"><p class="dica">Avisos</p><p class="numero">{{ snapshot.warnings | length }}</p>
     <p class="dica">{{ "não impedem aprovar" if snapshot.warnings else "nenhum" }}</p></div>
 </div>
+{% if colunas_ignoradas %}
+<section class="cartao" role="status">
+  <h2>Atenção: {{ colunas_ignoradas | length }} coluna{{ "s" if colunas_ignoradas | length != 1 }} desconhecida{{ "s" if colunas_ignoradas | length != 1 }} ignorada{{ "s" if colunas_ignoradas | length != 1 }}</h2>
+  <p class="aviso alerta">Estas colunas não fazem parte do modelo e ficaram fora desta versão. Se vieram do Kenlo ou de outro CRM, renomeie conforme a <a href="/painel/dados/modelo">planilha modelo</a> e envie de novo para que elas entrem.</p>
+  <ul>{% for w in colunas_ignoradas %}<li>{{ w.sheet }}{% if w.row %}, linha {{ w.row }}{% endif %}: {{ w.message }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
 {% if snapshot.warnings %}
 <section class="cartao">
   <h2>Avisos</h2>

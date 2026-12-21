@@ -7,9 +7,11 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Ficha · {{ f.ref }} · {{ f.agency }}</title>
 <link rel="stylesheet" href="{{ static_url('divulgacao/impressos.css') }}">
+<script src="{{ static_url('divulgacao/impressos.js') }}" defer></script>
 </head>
 <body class="impresso">
-<p class="impresso-barra nao-imprimir"><a href="/painel/imoveis">Voltar</a> · Use “Imprimir” do navegador (A4, retrato) ou salve em PDF.</p>
+<p class="impresso-barra nao-imprimir"><a href="/painel/imoveis">Voltar</a> · Ficha Oficial A4: imprima ou salve em PDF pelo navegador (A4, retrato).</p>
+<p class="barra-acoes nao-imprimir"><button type="button" class="botao-imprimir" data-imprimir>Imprimir / Salvar em PDF</button><span class="dica-impressao">O QR é permanente e vale para sempre — mudanças no cadastro aparecem na hora, sem reimprimir.</span></p>
 <main class="folha ficha">
   <header class="ficha-topo">
     <div>

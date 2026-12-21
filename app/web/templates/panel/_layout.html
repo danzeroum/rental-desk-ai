@@ -44,13 +44,21 @@
     <p class="grupo">Atendimento</p>
     {% if nav and nav.comercial %}{{ item("interessados", "/painel/interessados", "Interessados", nav.interessados_pendentes) }}{% endif %}
     {{ item("passagens", "/painel/passagens", "Passagens", nav.passagens_abertas if nav else 0) }}
-    {{ item("agenda", "/painel/agenda", "Agenda de visitas") }}
-    {{ item("datas", "/painel/bloqueios", "Datas e calendários", tipo="alerta" if nav and nav.datas_alerta else "") }}
-    {{ item("propostas", "/painel/propostas", "Propostas e lances") }}
+    <details class="nav-sub" open>
+      <summary>Agenda e datas</summary>
+      {{ item("agenda", "/painel/agenda", "Agenda de visitas") }}
+      {{ item("datas", "/painel/bloqueios", "Datas e calendários", tipo="alerta" if nav and nav.datas_alerta else "") }}
+      {{ item("propostas", "/painel/propostas", "Propostas e lances") }}
+    </details>
     {{ item("divulgar", "/painel/imoveis", "Divulgar imóveis") }}
-    {% if nav and nav.kit %}{{ item("kit", "/painel/kit", "Meu Kit Físico") }}{% endif %}
-    {% if gestor and not (nav and nav.comercial) %}{{ item("unidades", "/painel/unidades", "QR do quarto") }}{% endif %}
-    {% if nav and nav.expedicao %}{{ item("expedicao", "/painel/expedicao", "Expedição Correios", nav.expedicoes_abertas) }}{% endif %}
+    {% if (nav and nav.kit) or (gestor and not (nav and nav.comercial)) %}
+    <details class="nav-sub">
+      <summary>Kit físico e quartos</summary>
+      {% if nav and nav.kit %}{{ item("kit", "/painel/kit", "Meu Kit Físico") }}{% endif %}
+      {% if gestor and not (nav and nav.comercial) %}{{ item("unidades", "/painel/unidades", "QR do quarto") }}{% endif %}
+    </details>
+    {% endif %}
+    {% if session.is_operator or session.role == "operador" %}{{ item("expedicao", "/painel/expedicao", "Expedição Correios", nav.expedicoes_abertas) }}{% endif %}
     {% if gestor %}
       {{ item("simulador", "/painel/simulador", "Simulador") }}
       <p class="grupo">Catálogo</p>
@@ -59,10 +67,13 @@
       {{ item("resultados", "/painel/resultados", "Resultados") }}
       {{ item("atividade", "/painel/atividade", "Atividade do Atendimento") }}
       <p class="grupo">Configurações</p>
-      {{ item("assistente", "/painel/configuracoes", "Assistente e horário") }}
-      {{ item("equipe", "/painel/equipe", "Equipe e plantão") }}
-      {{ item("canais", "/painel/canais", "Canais", tipo="erro" if nav and nav.canais_erro else "") }}
-      {{ item("privacidade", "/painel/titular", "Privacidade") }}
+      <details class="nav-sub">
+        <summary>Conta, equipe e canais</summary>
+        {{ item("assistente", "/painel/configuracoes", "Assistente e horário") }}
+        {{ item("equipe", "/painel/equipe", "Equipe e plantão") }}
+        {{ item("canais", "/painel/canais", "Canais", tipo="erro" if nav and nav.canais_erro else "") }}
+        {{ item("privacidade", "/painel/titular", "Privacidade") }}
+      </details>
       {% if nav and nav.implantacao_concluida %}{{ item("implantacao", "/painel/implantacao", "Implantação") }}{% endif %}
     {% endif %}
     <div class="rodape">

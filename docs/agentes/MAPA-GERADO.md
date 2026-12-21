@@ -735,6 +735,7 @@
 | `tests/unit/test_health.py` | — |
 | `tests/unit/test_http_fetch.py` | — |
 | `tests/unit/test_ical.py` | — |
+| `tests/unit/test_impressos_sem_inline.py` | Botões de impressão das folhas A4 e regras CSP (polimento fundador v1.0.1). |
 | `tests/unit/test_kit_fisico.py` | Kit Físico (D131): lote vetorial de adesivos com sangria, romaneio A4 e trava D101. |
 | `tests/unit/test_landing_seo.py` | SEO técnico da vitrine (`marketing/site/`, gerada por `make site`): JSON-LD fiel ao FAQ, |
 | `tests/unit/test_lifecycle.py` | — |

@@ -134,6 +134,11 @@ h3 { font-size: var(--t-lg); margin: 0 0 var(--e-2); }
         padding: 0 var(--e-3); border-radius: var(--r-md); color: var(--lateral-texto); text-decoration: none; }
 .item:hover { background: var(--lateral-hover); }
 .item[aria-current="page"] { background: var(--lateral-ativo); color: #fff; font-weight: 600; box-shadow: inset 3px 0 0 var(--marca); }
+/* Subgrupos recolhíveis da barra lateral (polimento fundador v1.0.1): sem JS, só <details>. */
+nav.lateral details.nav-sub { margin: var(--e-1) 0 var(--e-2) var(--e-1); }
+nav.lateral details.nav-sub > summary { min-height: 40px; padding-left: var(--e-2); font-size: 14px; color: var(--lateral-suave); }
+nav.lateral details.nav-sub[open] > summary { margin-bottom: 0; }
+nav.lateral details.nav-sub .item { padding-left: calc(var(--e-3) + 6px); }
 .contagem { min-width: 22px; height: 22px; padding: 0 7px; border-radius: var(--r-pilula); display: inline-flex;
             align-items: center; justify-content: center; font-size: var(--t-xs); font-weight: 700;
             background: var(--acento); color: var(--acento-contraste); }
