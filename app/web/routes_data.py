@@ -31,7 +31,7 @@ from app.importer.vrsync import VRSyncError
 from app.importer.vrsync_service import VRSyncImport, prepare_feed_import
 from app.importer.workbook import build_workbook
 from app.models import Block, DataSnapshot, Property, Rate, Tenant
-from app.models.enums import BlockSource, SnapshotStatus
+from app.models.enums import BlockSource, SnapshotStatus, TenantStatus
 from app.web.common import local_time, redirect, render, verify_csrf
 from app.web.context import ManagerCtx, TenantContext, TenantCtx
 from app.web.routes_sync import sheet_context
@@ -55,7 +55,7 @@ def _today(ctx: TenantContext) -> date:
 
 
 @router.get("/dados", response_class=HTMLResponse)
-async def data_page(request: Request, ctx: ManagerCtx) -> Response:
+async def data_page(request: Request, ctx: ManagerCtx, ok: str = "") -> Response:
     async with ctx.db() as session:
         snapshots = list(
             (
@@ -64,8 +64,19 @@ async def data_page(request: Request, ctx: ManagerCtx) -> Response:
                 )
             ).scalars()
         )
+        tenant = await session.get(Tenant, ctx.tenant_id)
     sheet = await sheet_context(request, ctx)
-    return render(request, "panel/data.html", {"snapshots": snapshots, "ctx": ctx, **sheet})
+    return render(
+        request,
+        "panel/data.html",
+        {
+            "snapshots": snapshots,
+            "ctx": ctx,
+            "ok": ok[:32],
+            "implantacao_pendente": tenant is None or tenant.status != TenantStatus.ACTIVE,
+            **sheet,
+        },
+    )
 
 
 @router.get("/dados/modelo")
@@ -259,7 +270,7 @@ async def decide(
                 )
     except SnapshotStateError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
-    return redirect("/painel/dados")
+    return redirect("/painel/dados?ok=" + ("aprovada" if action == "aprovar" else "recusada"))
 
 
 # --- Datas (bloqueios) ------------------------------------------------------------------
