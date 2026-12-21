@@ -58,6 +58,9 @@ ignore = ["PLR0913"]
 "app/**/__main__.py" = ["T201"]  # comandos de terminal
 "app/domain/render.py" = ["E501"]  # linhas de template Jinja
 "app/domain/atlas_bpm_roteiro.py" = ["E501", "RUF001", "PLR0917"]  # roteiro editorial do Atlas BPM (D134): frases longas, "×" e "–" tipográficos, passo em tupla
+"app/domain/normalizacao_ptbr.py" = ["RUF001", "RUF002", "RUF003"]  # tabela de homóglifos (D138): confusáveis cirílicos/gregos de propósito
+"tests/unit/test_normalizacao_ptbr.py" = ["RUF001", "RUF002", "RUF003"]  # ataques com homóglifos (D138)
+"scripts/converter_fixtures_btv.py" = ["RUF001", "RUF002", "RUF003"]  # gera as mutações com homóglifos (D138)
 "app/adapters/fake_llm.py" = ["E501", "PLR2004"]  # tabelas de padrões do dublê de teste  # ferramentas de linha de comando escrevem no terminal
 
 [tool.mypy]

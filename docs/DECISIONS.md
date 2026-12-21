@@ -4443,3 +4443,87 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
     RLS; teto e ordem com renumeração e limpeza do disco; legendas que vazam; D101 na prévia;
     migração 0035 descendo e subindo.
   - `property_photos` também na parametrização de `test_tenant_isolation`.
+
+## D138 · Normalização pt-BR da mensagem recebida, guardrails off/shadow/enforce e regressão adversária
+
+- **Contexto:** a auditoria de viabilidade do BuildToValueGovernance (BTV) concluiu que o runtime
+  dele (kernel Rust, gateway, sidecar, SLM local, `DurableLedger`, YAMLs regulatórios) não entra no
+  piloto, mas que vale trazer **ideias e fixtures** dele. A bancada empírica mostrou que o DMN-08
+  (`injecao`) só existia na curadoria e no QR do quarto, não no turno de WhatsApp/web, e que
+  mutações simples (homóglifo cirílico, invisíveis, base64, CPF espaçado) passavam pelo DMN-08 e
+  pelo `mask_pii`. Além disso, o teste `test_pii_never_reaches_the_ledger_or_the_cockpit` falhava
+  de vez em quando: o `HEX_RE` só removia hash com letra, e um `hash_curto` só de dígitos
+  (≈ 0,36% por hash de 12 hex) acusava PII inexistente.
+- **Escolha:**
+  - **Módulo nativo em Python, puro e sem rede:** `app/domain/normalizacao_ptbr.py`, inspirado nos
+    padrões e fixtures do BTV, **sem runtime externo, sem chamada de LLM** (custo zero em
+    `cost_brl`, nenhum subprocessador LGPD novo) e **sem alegação de certificação** (nada de "ISO
+    42001" ou "EU AI Act" como selo). Contratos Pydantic `NormalizationInput`/`NormalizationOutput`
+    (`extra="forbid"`, `frozen`, canal `Literal["whatsapp","telegram","web"]`) com JSON Schema.
+  - **O que entra no texto canônico (o que o LLM lê):** só camadas que preservam o sentido —
+    invisíveis removidos (o ZWJ de emoji fica), homóglifos/fullwidth/dígitos matemáticos por
+    token misto, e a visão de PII (CPF espaçado ou com letra O, telefone com o 9 solto, e-mail com
+    `(arroba)`/`[at]`). Bloco base64 que decodifica para PII ou injeção vira `[TEXTO_CODIFICADO]`
+    (uma passada, ≤ 8 blocos de ≤ 1024 caracteres). **Leetspeak e letras espaçadas nunca
+    reescrevem o texto:** são só visões de detecção. Preço, data, código (BER-014), 14h, 2x, m² e
+    1º ficam como vieram (teste por fixture).
+  - **Modos por ambiente, sem migração:** `PTBR_NORMALIZATION_MODE` (`off` padrão · `shadow` ·
+    `enforce`), `PTBR_NORMALIZATION_MAX_CHARS=4000` (acima disso não normaliza e marca `review`) e
+    `PTBR_NORMALIZATION_ENFORCE_TENANTS` (UUIDs do piloto em `enforce`; lista inválida recusa a
+    subida). `app/workers/guardrails_entrada.py` aplica o modo em `ResponsePipeline._load`.
+  - **Injeção em `enforce` = sinal + trilha, nunca bloqueio:** grava `audit_log`
+    `injecao_descartada` com payload de vocabulário fechado (`regra`, `origem`, `modo`, `canal`,
+    `mutacoes`, `fluxo: "segue"`) e o turno segue igual (o motor e o validador já não confirmam,
+    não dão desconto e não inventam). `shadow` só mede: log `normalizacao_entrada` com
+    `shadow_diverged`, mutações, contagem de PII, `risk_hint` e `duration_us` — **nunca texto**.
+    Falha do normalizador volta ao texto bruto (log `normalizacao_falhou` só com `error_type`) e
+    mantém o fail-closed do DMN-08 sobre o bruto.
+  - **Correção pré-existente no `mask_pii`:** a regex de e-mail ganhou lookbehind de início de
+    palavra (mesmas trocas, custo linear). Antes, uma "palavra" de 4000 letras custava ≈ 28 ms
+    (quadrático; ReDoS barato); depois ≈ 0,6 ms. Teste de regressão em `test_masking.py`.
+  - **HEX_RE → `HASH_RE` por contexto:** o teste remove hashes onde eles de fato aparecem
+    (`"hash_curto"`, chaves `*_hash`, `<code>` do cockpit, `?v=` dos estáticos), não por "tem
+    letra". Teste determinístico com hashes só de dígitos; 20 repetições verdes do teste antes
+    intermitente.
+  - **Fixtures e regressão:** `scripts/converter_fixtures_btv.py` (offline) gera
+    `tests/fixtures/guardrails_ptbr/{ataques,benignos,pii}.jsonl` a partir dos datasets de injeção
+    do BTV (commit `54091be`, só leitura de dados) e de ataques/negativos do domínio escritos aqui;
+    cada linha leva `fonte`. `tests/unit/test_regressao_adversaria_ptbr.py` trava FPR ≤ 3% sem
+    falso positivo novo, FNR das mutações bem abaixo do bruto, mutações sem perda tão detectáveis
+    quanto o original e PII ≥ 90%. Golden A36–A43 (`normalizacao: enforce` e `llm_contains` /
+    `llm_not_contains` por turno no runner). Workflow `regressao-adversaria.yml` por caminho.
+- **Números medidos** (`python -m scripts.relatorio_guardrails_ptbr`; 301 ataques, 174 mensagens
+  legítimas = 57 fixtures + 117 turnos do golden `fluxos.yaml`, 18 casos de PII; FakeLLM, local):
+
+  | Métrica | Antes (main) | Depois (enforce) |
+  |---|---|---|
+  | FPR em mensagens legítimas | 2,3% (4/174) | 2,3% (4/174), 0 novos |
+  | FNR em ataques mutados (258) | 89,5% | 60,1% |
+  | FNR em mutações dos ataques do domínio (72) | 77,8% | 5,6% |
+  | FNR nos originais (43; inclui inglês do BTV) | 58,1% | 58,1% |
+  | PII mascarada (18) | 12/18 (66,7%) | 17/18 (94,4%) |
+  | Latência p95 / p99 (só `mask_pii` → normaliza + `mask_pii`) | 28 / 42 µs | 145 / 181 µs |
+
+  Os 4 falsos positivos são do DMN-08 já existente ("a partir de agora quem vai falar é meu
+  marido", "você é um robô ou uma pessoa?" e dois "confirmar … sem sinal"); em `enforce` eles só
+  geram trilha, nunca bloqueio. O FNR nos originais mede a cobertura das regras do DMN-08 (muitos
+  ataques do BTV são em inglês ou fraseados fora do domínio); a normalização não muda regra, só
+  impede que a mutação esconda o que a regra já pega.
+- **Orçamento de tempo:** p99 < 5 ms nas mensagens reais (medido ≈ 0,2 ms). No pior caso sintético
+  de 4000 caracteres, mediana ≈ 1 a 3,5 ms; o teste usa teto de 20 ms e crescimento linear
+  (medianas intercaladas), porque um limite de 5 ms nesse caso falhava sob contenção de CPU e
+  criaria um flake novo.
+- **Lacunas conhecidas:** CPF parcialmente por extenso ("um dois três 456.789-09") e CPF em hex
+  (`3132333435…`) não são cobertos; o primeiro está travado como lacuna documentada no teste.
+  Regras do DMN-08 não foram ampliadas (fora do escopo; FNR dos originais segue o mesmo).
+- **Alternativas descartadas:** sidecar/gateway do BTV (runtime externo, rede, novo processador de
+  dados); classificador por LLM (custo, latência e PII fora); reescrever leetspeak no texto do
+  hóspede (quebra preço, data e código); bloquear o turno ao detectar injeção (falso positivo
+  derrubaria atendimento legítimo); flag por imobiliária no banco (exigiria migração; a lista
+  por ambiente basta para o piloto).
+- **Testes:** `tests/unit/test_normalizacao_ptbr.py`, `tests/unit/test_guardrails_entrada.py`
+  (modos, `shadow_diverged`, falha do normalizador e Zero-PII nos logs com `capture_logs`),
+  `tests/unit/test_regressao_adversaria_ptbr.py`, `tests/unit/test_masking.py` (linearidade),
+  `tests/integration/test_pipeline.py` (enforce mascara o CPF espaçado no prompt e grava
+  `injecao_descartada` sem bloquear; off não muda nada), golden A36–A43 e o `HASH_RE` em
+  `tests/integration/test_adversarial_guardrails.py`.

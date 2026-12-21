@@ -174,6 +174,7 @@
 | `app/domain/meta_errors.py` | Erros de envio da Meta (WhatsApp Cloud API) em português, com o que fazer (UX-1). Puro. |
 | `app/domain/metering.py` | Consumo (metering) do Cockpit `/operador/saude` (D124), só a partir do livro de decisões. |
 | `app/domain/modality.py` | Modalidades de negócio: temporada, locação anual e venda (D052). Puro, sem I/O. |
+| `app/domain/normalizacao_ptbr.py` | Normalização pt-BR da mensagem que entra (D138). Puro, sem I/O. |
 | `app/domain/notices.py` | Avisos ativos por WhatsApp (templates aprovados na Meta) e textos ao hóspede da passagem. |
 | `app/domain/onboarding.py` | Assistente de implantação (RF28): os 7 passos e quanto já foi feito. Puro. |
 | `app/domain/operator_health.py` | Cockpit do operador `/operador/saude` (D122): semáforo por imobiliária e bloco global. |
@@ -344,6 +345,7 @@
 | `app/workers/expedicao.py` | Fila "Expedição Correios" (D130/D131): leitura e transições do envelope do Kit Físico. |
 | `app/workers/ficha_web.py` | Ficha Web com fotos (D137, PR-C1): leitura pública, conferência da foto e painel do gestor. |
 | `app/workers/frescor_parceiro.py` | Alimentação sem atrito da DMN-07: iCal do parceiro e comando `OK HOJE` / `AGENDA OK` (D136). |
+| `app/workers/guardrails_entrada.py` | Normalização pt-BR no turno recebido (D138): modos off/shadow/enforce, telemetria e auditoria. |
 | `app/workers/handoff_views.py` | Leituras de passagem usadas pelo painel e pelo app móvel (D098, D100), na mesma conta. |
 | `app/workers/handoffs.py` | Passagem ao corretor: aviso, assumir, escalonamento, pausa e desfecho (RF10-RF12, RF17, RF19). |
 | `app/workers/health.py` | Coleta da saúde de cada imobiliária (RF23), usada pelo painel do operador e pelos alertas. |
@@ -708,6 +710,7 @@
 | `tests/unit/test_frescor_atribuicao_dominio.py` | Domínio puro do PR-B (D136): comando de frescor, contrato de atribuição, trava de linha |
 | `tests/unit/test_google_calendar.py` | Cliente HTTP do Google Agenda (D089) com transporte de mentira: free/busy, erros de |
 | `tests/unit/test_google_sheet.py` | — |
+| `tests/unit/test_guardrails_entrada.py` | Modos off/shadow/enforce da normalização pt-BR no turno (D138), telemetria e Zero-PII. |
 | `tests/unit/test_health.py` | — |
 | `tests/unit/test_http_fetch.py` | — |
 | `tests/unit/test_ical.py` | — |
@@ -727,6 +730,7 @@
 | `tests/unit/test_midia_recebida.py` | D102: imagem recebida do cliente — leitura da foto do Telegram, download pela Bot API sem |
 | `tests/unit/test_module_boundaries.py` | Fronteira do pacote `app/domain/` (CLAUDE.md, D121): puro, sem I/O nem camada de fora. |
 | `tests/unit/test_navegacao.py` | D072: vocabulário do segmento, contagem do Início no menu e rótulos do modo suporte. |
+| `tests/unit/test_normalizacao_ptbr.py` | Normalização pt-BR de entrada (D138): estratégias puras, fachada, limites e orçamento. |
 | `tests/unit/test_onboarding.py` | — |
 | `tests/unit/test_openai_compatible_llm.py` | D077: cliente openai_compatible (Maritaca) com transporte simulado: nada sai para a rede. |
 | `tests/unit/test_painel_acessibilidade.py` | Fase 0 do redesenho (WCAG 2.1 AA): contraste dos tokens do painel nos temas claro e escuro e |
@@ -739,6 +743,7 @@
 | `tests/unit/test_pse_gate.py` | Portão da pse-suite (scripts/pse_gate.py): achado novo e triagem velha reprovam. |
 | `tests/unit/test_pse_provas.py` | Provas objetivas da triagem da pse-suite (docs/pse/TRIAGEM-PSE.md). |
 | `tests/unit/test_publicar_landing.py` | `scripts/publicar_landing.sh`: travas de entrada, destino protegido e portão anti-marcador. |
+| `tests/unit/test_regressao_adversaria_ptbr.py` | Regressão adversária pt-BR (D138): travas de FPR, FNR e cobertura de PII nas fixtures. |
 | `tests/unit/test_reminder.py` | — |
 | `tests/unit/test_report.py` | — |
 | `tests/unit/test_retention.py` | — |

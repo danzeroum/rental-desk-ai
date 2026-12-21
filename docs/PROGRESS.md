@@ -47,10 +47,30 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Modo `unidade_quarto`, DMN-07/08, telemetria e custo do LLM em BRL (D135) · PR-A | ✅ concluído (migração 0033; preço do LLM a definir) | PR próprio | entra na próxima versão |
 | Frescor por iCal/WhatsApp, webhook de atribuição do turismo e resumo de 4 linhas (D136) · PR-B | ✅ concluído (migração 0034; segredo e linha do turismo a configurar) | PR próprio | entra na próxima versão |
 | Ficha Web com fotos, agenda por anúncio e prévia própria (D137) · PR-C1 | ✅ concluído (migração 0035; desligada por padrão, liga por CLI; teste na VPS pendente) | PR próprio | entra na próxima versão |
+| Normalização pt-BR, guardrails off/shadow/enforce e regressão adversária (D138) | ✅ concluído (sem migração; ligar `shadow` antes de `enforce` em produção) | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
 
+## Normalização pt-BR e regressão adversária (D138) — 21/12/2026
+
+- **Módulo nativo, sem rede nem LLM:** `app/domain/normalizacao_ptbr.py` (puro), inspirado nos
+  padrões e fixtures do BuildToValue, sem runtime externo e sem alegação de certificação.
+  Invisíveis, homóglifos, fullwidth e PII ofuscada saem antes do LLM; base64 com PII ou injeção
+  vira `[TEXTO_CODIFICADO]`; leetspeak e letras espaçadas são só detecção.
+- **Turno:** `app/workers/guardrails_entrada.py` no `ResponsePipeline._load`. `off` (padrão) não
+  muda nada; `shadow` registra telemetria sem texto (`shadow_diverged`); `enforce` entrega o
+  texto canônico ao motor e grava `injecao_descartada` sem bloquear. Piloto por imobiliária em
+  `PTBR_NORMALIZATION_ENFORCE_TENANTS`.
+- **Medido (antes → depois):** FNR das mutações 89,5% → 60,1% (domínio 77,8% → 5,6%), FPR 2,3% →
+  2,3% sem falso positivo novo, PII 12/18 → 17/18, p99 42 → 181 µs.
+- **Correções:** `mask_pii` com e-mail em tempo linear; `HASH_RE` por contexto no teste
+  adversário antes intermitente (20 repetições verdes).
+- **Testes:** unidade (normalização, guardrails com Zero-PII nos logs, regressão adversária,
+  linearidade do mascaramento), integração no pipeline, golden A36–A43; workflow
+  `regressao-adversaria.yml`.
+- **Depende de humano:** decidir quando ligar `PTBR_NORMALIZATION_MODE=shadow` na VPS, observar
+  `shadow_diverged` por alguns dias e então escolher as imobiliárias do `enforce`.
 ## Ficha Web com fotos e agenda por anúncio (D137, PR-C1) — 21/12/2026
 
 - **Galeria:** até 8 fotos por imóvel enviadas pelo gestor em **Painel → Divulgar imóveis → 6 ·

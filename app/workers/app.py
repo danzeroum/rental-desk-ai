@@ -32,6 +32,7 @@ from app.workers.custos import CustosService
 from app.workers.decision_ledger import DecisionLedgerWriter
 from app.workers.engine import ConversationEngine
 from app.workers.frescor_parceiro import FrescorCommands, FrescorParceiroService
+from app.workers.guardrails_entrada import GuardrailsConfig
 from app.workers.handoffs import HandoffService
 from app.workers.inbound_media import InboundMediaReceiver
 from app.workers.pipeline import ResponsePipeline
@@ -98,6 +99,7 @@ async def run_worker(
             public_base_url=settings.public_base_url,
             handoffs=handoffs,
             telegram=telegram,
+            guardrails=GuardrailsConfig.from_settings(settings),
         ),
         members=MemberCommands(
             ReminderService(
