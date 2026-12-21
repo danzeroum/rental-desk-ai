@@ -47,10 +47,30 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Modo `unidade_quarto`, DMN-07/08, telemetria e custo do LLM em BRL (D135) · PR-A | ✅ concluído (migração 0033; preço do LLM a definir) | PR próprio | entra na próxima versão |
 | Frescor por iCal/WhatsApp, webhook de atribuição do turismo e resumo de 4 linhas (D136) · PR-B | ✅ concluído (migração 0034; segredo e linha do turismo a configurar) | PR próprio | entra na próxima versão |
 | Ficha Web com fotos, agenda por anúncio e prévia própria (D137) · PR-C1 | ✅ concluído (migração 0035; desligada por padrão, liga por CLI; teste na VPS pendente) | PR próprio | entra na próxima versão |
-| Normalização pt-BR, guardrails off/shadow/enforce e regressão adversária (D138) | ✅ concluído (sem migração; ligar `shadow` antes de `enforce` em produção) | PR próprio | entra na próxima versão |
+| Normalização pt-BR, guardrails off/shadow/enforce e regressão adversária (D138) | ✅ concluído (sem migração; ligar `shadow` antes de `enforce` em produção) | danzeroum/rental-desk-ai#88 | entra na próxima versão |
+| BTV Guard: camada neutra, base64 só sinal, `guard_fail` e critérios de promoção (adendo D138) | ✅ concluído (sem migração; `off` por padrão) | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## BTV Guard: adendo à D138 — 21/12/2026
+
+- **Camada neutra:** `app/services/guardrails_entrada.py` com `aplicar_guardrails_entrada(raw_text,
+  tenant_id, channel, trace_id, …)`; o motor a chama uma vez em `_body`, logo depois de
+  `strip_forward_stamps`, e o chat da ficha web (PR-C2) usa a mesma função com `channel="web"`.
+  `app/workers/guardrails_entrada.py` saiu.
+- **v1 conservadora:** base64 e leetspeak só como sinal (sem `[TEXTO_CODIFICADO]`); PIX, REF,
+  código do Airbnb/Booking e link curto passam intactos e sem sinal.
+- **Telemetria:** `trace_id` (= `correlation_id` do livro de decisões), `business_profile`,
+  `btv_weight`, `shadow_divergence_reasons`; `guard_fail` em qualquer exceção. `off` é kill switch.
+- **Medido:** FNR das mutações 78,1% → 12,5%, FPR 2,2% sem falso positivo novo, PII 12/18 →
+  17/18, base64/leet em legítimas 0/0; 4000 caracteres patológicos p99 5,3 ms (`main`) → 2,4 ms.
+- **Testes:** domínio (benignos de hospitalidade, base64 aninhado, truncamento, benchmark
+  p95/p99/p99,9), serviço (modos, kill switch, boot, `guard_fail`, motivos do shadow, canal web,
+  Zero-PII), motor (chamada única), fronteira de `app/services/`, pipeline (`trace_id` no ledger),
+  regressão com fixtures sintéticas e mínimo por categoria, golden A44–A45.
+- **Depende de humano:** ligar `shadow` na VPS e cumprir os critérios de saída da D138 (7–14 dias,
+  ≥ 500 turnos, fatia por canal, FPR ≤ 1,5%, ensaio do kill switch < 1 min).
 
 ## Normalização pt-BR e regressão adversária (D138) — 21/12/2026
 

@@ -24,6 +24,7 @@ from app.core.redis import create_redis
 from app.core.rls import scoped_session_factory
 from app.domain.messages import rate_limit_notice
 from app.main import build_queue
+from app.services.guardrails_entrada import GuardrailsConfig, guarda_configurada
 from app.workers.app_push import configure_app_events
 from app.workers.calendar_sync import CalendarSync
 from app.workers.checkout import CheckoutService
@@ -32,7 +33,6 @@ from app.workers.custos import CustosService
 from app.workers.decision_ledger import DecisionLedgerWriter
 from app.workers.engine import ConversationEngine
 from app.workers.frescor_parceiro import FrescorCommands, FrescorParceiroService
-from app.workers.guardrails_entrada import GuardrailsConfig
 from app.workers.handoffs import HandoffService
 from app.workers.inbound_media import InboundMediaReceiver
 from app.workers.pipeline import ResponsePipeline
@@ -93,13 +93,15 @@ async def run_worker(
         handler=handler
         or ResponsePipeline(
             sessions=sessions,
-            engine=ConversationEngine(build_llm(settings)),
+            engine=ConversationEngine(
+                build_llm(settings),
+                guard=guarda_configurada(GuardrailsConfig.from_settings(settings)),
+            ),
             gateway=gateway,
             keyring=keyring,
             public_base_url=settings.public_base_url,
             handoffs=handoffs,
             telegram=telegram,
-            guardrails=GuardrailsConfig.from_settings(settings),
         ),
         members=MemberCommands(
             ReminderService(

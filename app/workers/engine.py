@@ -106,6 +106,7 @@ from app.domain.state import (
 )
 from app.domain.validator import validate_phrase
 from app.domain.visit_chat import VisitAgenda
+from app.services.guardrails_entrada import GuardaEntrada, ResultadoEntrada
 
 MAX_WRITER_ATTEMPTS: Final = 2
 log = get_logger(__name__)
@@ -259,6 +260,12 @@ class TurnContext:
     in_business_hours: bool = True
     """D129: horário comercial para a proposta: plantão da imobiliária aberto **e** dentro da
     régua nacional da D127 (DMN-03). Escolhe o template e a flag do livro de decisões."""
+    tenant_id: uuid.UUID | None = None
+    """D138: imobiliária do turno, para o modo da guarda de entrada (sem ela, guarda desligada)."""
+    channel: str | None = None
+    """D138: canal do contato (`whatsapp`, `telegram`, `web`)."""
+    trace_id: str | None = None
+    """D138: liga o log `normalizacao_entrada` à linha do livro de decisões (`correlation_id`)."""
 
 
 INTENT_CATEGORIES: Final = {
@@ -357,6 +364,8 @@ class TurnResult:
     """D129: lance/proposta detectado sem IA; vira linha na fila de propostas (RLS)."""
     offer_ref: str | None = None
     """Código do imóvel da proposta (do catálogo), quando há um em foco."""
+    entrada: ResultadoEntrada | None = None
+    """D138: resultado da guarda de entrada; `injecao_descartada` é gravada por quem tem sessão."""
 
     @property
     def refusal_fallbacks(self) -> list[dict[str, Any]]:
@@ -387,9 +396,11 @@ def _loose_attribute_question(
 
 
 class ConversationEngine:
-    def __init__(self, llm: LLMClient) -> None:
+    def __init__(self, llm: LLMClient, guard: GuardaEntrada | None = None) -> None:
         # D135: o invólucro do teto mensal de custo; sem teto atingido, repassa a chamada.
         self.llm: LLMClient = OrcamentoLLM(llm)
+        self.guard = guard
+        """D138: guarda de entrada pt-BR (`aplicar_guardrails_entrada`); `None` = desligada."""
 
     async def run(self, ctx: TurnContext) -> TurnResult:
         calls: list[dict[str, Any]] = []
@@ -409,8 +420,28 @@ class ConversationEngine:
     async def _body(self, ctx: TurnContext, calls: list[dict[str, Any]]) -> TurnResult:
         if ctx.audio_not_understood and not ctx.new_text:
             return self._audio_fallback(ctx)
+        entrada: ResultadoEntrada | None = None
         if ctx.new_text:  # D110: carimbo de encaminhada não é pedido (nem a data dele)
             ctx = replace(ctx, new_text=strip_forward_stamps(ctx.new_text))
+            ctx, entrada = self._guardar(ctx)
+        result = await self._turn(ctx, calls)
+        result.entrada = entrada
+        return result
+
+    def _guardar(self, ctx: TurnContext) -> tuple[TurnContext, ResultadoEntrada | None]:
+        """D138: guarda de entrada pt-BR, uma vez por turno. Em `enforce` o motor lê o canônico;
+        a injeção só vira trilha (quem tem a sessão grava), o fluxo segue igual."""
+        if self.guard is None or ctx.tenant_id is None:
+            return ctx, None
+        entrada = self.guard(
+            ctx.new_text, ctx.tenant_id, ctx.channel, ctx.trace_id,
+            session_age_turns=len(ctx.history),
+        )  # fmt: skip
+        if entrada.texto == ctx.new_text:
+            return ctx, entrada
+        return replace(ctx, new_text=entrada.texto), entrada
+
+    async def _turn(self, ctx: TurnContext, calls: list[dict[str, Any]]) -> TurnResult:
         text, started = strip_start_command(ctx.new_text or "")
         if started and not text:
             welcome = render.START_WELCOME if ctx.first_response else render.START_AGAIN

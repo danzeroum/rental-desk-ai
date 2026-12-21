@@ -11,12 +11,13 @@ on:
       - app/domain/dmn08_seguranca.py
       - app/domain/prompts.py
       - app/core/masking.py
-      - app/workers/guardrails_entrada.py
+      - app/services/guardrails_entrada.py
       - tests/golden/cases/adversarios.yaml
       - tests/golden/runner.py
       - tests/fixtures/guardrails_ptbr/**
       - tests/unit/test_normalizacao_ptbr.py
       - tests/unit/test_guardrails_entrada.py
+      - tests/unit/test_engine_guarda_entrada.py
       - tests/unit/test_regressao_adversaria_ptbr.py
       - tests/unit/test_masking.py
       - scripts/relatorio_guardrails_ptbr.py
@@ -37,7 +38,7 @@ env:
 
 jobs:
   regressao:
-    name: FPR ≤ 3%, FNR, PII e conjunto de ouro (FakeLLM)
+    name: FPR ≤ 3% (portão de merge), FNR, PII e conjunto de ouro (FakeLLM)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -53,12 +54,14 @@ jobs:
           uv run pytest -q
           tests/unit/test_normalizacao_ptbr.py
           tests/unit/test_guardrails_entrada.py
+          tests/unit/test_engine_guarda_entrada.py
+          tests/unit/test_module_boundaries.py
           tests/unit/test_regressao_adversaria_ptbr.py
           tests/unit/test_masking.py
           tests/unit/test_unidade_quarto_dominio.py
           tests/unit/domain/test_d080.py
           tests/unit/domain/test_quem_e_voce.py
-      - name: Conjunto de ouro (inclui os adversários A01–A43)
+      - name: Conjunto de ouro (inclui os adversários A01–A45)
         run: uv run pytest -q tests/golden/test_golden.py
       - name: Antes × depois no resumo do job
         run: |
