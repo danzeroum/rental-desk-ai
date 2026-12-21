@@ -5,10 +5,14 @@ Toda frase comercial da landing (`site/index.html`), do one-pager (`one-pager/`)
 **Se não está aqui, não vai para o material.** Conferido contra `main` em `b43cdec` (D118); as
 linhas C37–C42 (página `site/seguranca.html`) foram conferidas contra `4bf07fb` (D126) e a C43
 (Atividade do Atendimento, D127) contra o branch `claude/seguranca-atividade`; C44 e C45
-(redesenho editorial da vitrine) contra `e2eb946`.
+(redesenho editorial da vitrine) contra `e2eb946`; C52–C60 (redesenho territorial da vitrine,
+D140) contra `50b543b`.
 
 Legenda de onde aparece: **L** = landing · **O** = one-pager · **P** = playbook.
 Legenda de status: **Disponível agora** · **[DEPENDE DO MERGE/DEPLOY DO DIA 2 / D119]**.
+Na vitrine (D140), cada promessa que não é "Disponível agora" sai com selo: **Em implantação
+controlada** (código pronto, ligado só em piloto ou atrás de chave) ou **Disponível na próxima
+versão** (código pronto, desligado por padrão ou aguardando teste na VPS).
 
 ## Matriz `Promessa → Fonte`
 
@@ -64,12 +68,22 @@ Legenda de status: **Disponível agora** · **[DEPENDE DO MERGE/DEPLOY DO DIA 2 
 | C49 | Atividade do Atendimento mostra propostas (pendentes × retornadas) e visitas/cliques por origem rastreável (placa, redes, ficha PDF, bio, portal com link, direto); contatos dos portais pelo número **não** têm atribuição automática | — (lastro pronto) | `docs/DECISIONS.md` (D129); `app/workers/proposals.py` (`proposal_stats`, `share_stats`) | Disponível no código |
 | C50 | Kit Físico: adesivos UV numerados com QR para as placas dos imóveis aprovados, cota por plano liberada só depois do pagamento, PDF em lote para a gráfica e romaneio, envio pelos Correios com frete e prazo que dependem do CEP | — (não vai para o material até o deploy) | `app/domain/kit_fisico.py`, `app/workers/kit_fisico.py`, `docs/DECISIONS.md` (D131) | Disponível no código; depende do deploy da migração 0032 e da ativação do plano pela operação |
 | C51 | Mensalidade fixa por plano: o Assistente Certo não cobra por conversa, por contato atendido nem por curioso que só pergunta (o valor de cada plano é dado pelo responsável comercial ou pela tabela configurada) | — (atendimento comercial do Tenant Zero; ainda não usado no material) | Compromisso comercial do fundador sobre o modelo de cobrança, pedido no briefing do PR de fechamento do Ciclo 3 (não é função do software); `docs/DECISIONS.md` (D132); `app/domain/comercial/catalogo_comercial.yaml` (`mensalidade_fixa`) | Compromisso comercial |
+| C52 | Ficha Web com até 8 fotos enviadas pelo gestor (sem EXIF/GPS, sem número da casa na legenda), regras e características do catálogo aprovado; nunca endereço, porta ou senha | L (`site/index.html`, `site/exemplo.html`, `site/guia.html`), com selo "Disponível na próxima versão" | `docs/DECISIONS.md` (D137); `app/domain/ficha_web.py`; `app/web/routes_share.py` | Disponível no código; desligado por padrão (`tenant.ficha_web=off`) e aguardando teste na VPS |
+| C53 | Agenda conferida por anúncio ou parceiro: `OK HOJE`, `AGENDA OK` e `AGENDA OK 2` no WhatsApp cadastrado ou iCal; passou de 24 h, "Sob consulta — confirmar com a equipe" e nada de cotação por data | L (`index.html`, `exemplo.html`, `guia.html`), selo "Disponível na próxima versão" | `docs/DECISIONS.md` (D136, D137); `app/domain/ficha_frescor.py` (`EstadoAgenda`); `app/domain/dmn07_frescor.py` | Disponível no código; aguardando deploy e teste na VPS |
+| C54 | QR do quarto da pousada: Wi-Fi para copiar, check-out e regras, até 3 passeios locais como indicação explícita; senha de fechadura, porta e CEP recusados no cadastro | L (`index.html`, aba Pousada), selo "Disponível na próxima versão" | `docs/DECISIONS.md` (D135); `app/domain/unidade_quarto.py`; `app/domain/curadoria.py` | Disponível no código; depende do deploy da migração 0033 |
+| C55 | Resumo semanal em 4 linhas, sem dado pessoal e com estado zero honesto (escaneamentos, alívio na recepção, descoberta local, resultado atribuído) | L (`index.html`, bloco 5 como **Exemplo ilustrativo**; `guia.html`) | `docs/DECISIONS.md` (D136); `app/domain/resumo_quarto.py` (`linhas`) | Disponível no código; depende do deploy da migração 0034 |
+| C56 | Chat dentro da ficha, com perguntas prontas montadas só do cadastro aprovado e teto de turnos | L (`exemplo.html`, "chat dentro da ficha em implantação controlada") | `docs/DECISIONS.md` (D139); `app/domain/ficha_chat.py`; `app/web/static/divulgacao/ficha-chat.js` | Disponível no código; em implantação controlada (chave por imobiliária, padrão desligado) |
+| C57 | Camada de proteção de dados e textos na entrada (normalização pt-BR e conferência de texto) | L (`index.html`, "Para TI / DPO"), sem alegar certificação | `docs/DECISIONS.md` (D138); `app/domain/normalizacao_ptbr.py`; modo em `app/core/config.py` | Disponível no código; em implantação controlada (modo de observação antes de bloquear) |
+| C58 | Planos Básico, Carro-Chefe e Escala com mensalidade fixa de R$ 297, R$ 497 e R$ 897; faixa de carteira indicativa, confirmada na conversa | L (`index.html`, `#planos`) | `docs/DECISIONS.md` (D140, preços aprovados pelo dono); `marketing/content/comercial.json`; nomes em `app/domain/comercial/catalogo_comercial.yaml` (`kit_fisico_politica.planos`) | Compromisso comercial; faixa e espelho em `planos_tabela` pendentes (`docs/PENDENCIAS-HUMANAS.md`) |
+| C59 | Passagem consolidada: o cliente fica com o resumo oficial e o link da ficha salvos no WhatsApp; a equipe responde pelo painel ou recebe o resumo pronto no próprio WhatsApp | L (`index.html`, `exemplo.html`), selo "Disponível na próxima versão" para o resumo no WhatsApp da equipe | `docs/DECISIONS.md` (D136, consolidação em dois modos); `app/domain/contexto_linha.py` | Disponível no código; aguardando teste na VPS (o painel, C08/C34, já funciona) |
+| C60 | Degradação graciosa: se o chat automático pausar (teto de custo ou falha da IA), fotos, regras e botão do WhatsApp continuam no ar | L (`index.html`, pilar 04; `exemplo.html`) | `docs/DECISIONS.md` (D135, teto com degradação graciosa; D139, "sem JS, a ficha é a mesma"); `app/adapters/llm_orcamento.py` | Disponível no código; em implantação controlada junto com C52/C56 |
 | C32 | Ativação no WhatsApp oficial **com resumo objetivo do test-drive** (relatório / resumo executivo pós-test-drive) | L, O, P | `docs/DECISIONS.md:3396` (D119, na `main` desde o PR 71); `app/web/routes_demo.py:209` (`/operador/demo/{link_id}/resumo`); `app/domain/demo_summary.py` | Disponível no código; **confirme o deploy na VPS** antes de divulgar (veja abaixo) |
 
 ### Como C32 está marcado no material
 
-- **Landing:** o trecho fica dentro de `<span data-depende="D119">` com o comentário
-  `<!-- [DEPENDE DO DIA 2 / D119] -->`, nos 3 passos e no bloco "Veja na prática".
+- **Vitrine:** desde a D140, só o print 3 do bloco "Veja na prática" de `exemplo.html` leva
+  `data-depende="D119"` com o comentário `<!-- [DEPENDE DO DIA 2 / D119] -->` (template
+  `content/templates/exemplo.html.j2`); a home não cita mais o resumo do test-drive.
 - **One-pager:** mesmo atributo `data-depende="D119"` no passo 3 e no espaço do resumo.
 - **Playbook:** os trechos vêm com a etiqueta **[DEPENDE DO DIA 2 / D119]** e a alternativa para
   usar enquanto o resumo não estiver no ar.
@@ -86,7 +100,9 @@ Legenda de status: **Disponível agora** · **[DEPENDE DO MERGE/DEPLOY DO DIA 2 
 | Que o XML traz casas de temporada | `docs/DECISIONS.md:3350-3353` (C16) |
 | Atendimento em inglês e espanhol | `docs/SPEC.md:61` (1.1); hoje há resposta fixa bilíngue + passagem (`docs/SPEC.md:132`) |
 | Atualização automática de calendário e de planilha Google | Existe na SPEC (RF26, RF27), mas está **fora do escopo deste kit** por decisão do briefing (termo proibido abaixo) |
-| Preço do produto | Sem lastro na SPEC (só meta de custo, `docs/SPEC.md:159`) |
+| Preço do produto fora da tabela da D140 | Desde a D140 a vitrine mostra só os 3 planos de C58 (R$ 297 / R$ 497 / R$ 897), lidos de `marketing/content/comercial.json`; desconto, condição de fundador sem `condicao_fundador_ativa`, vagas ou preço por conversa continuam fora |
+| Que Ficha Web com fotos, QR do quarto, `OK HOJE`, chat na ficha ou resumo semanal "já estão no ar" | C52–C60: código pronto, mas desligado por padrão ou aguardando a VPS; sempre com selo de maturidade (D140) |
+| Códigos internos (`D1xx`, `PR-C2`, `DMN-07`, nomes de modo e de chave) no texto visível | Só em comentários, JSON e `docs/`; o portão é `tests/unit/test_site_gerado.py` |
 | Que o painel atribui automaticamente os contatos vindos de OLX/ZAP pelo número | Modo Número não carrega origem; só `?src=` e eventos reais do livro contam (D129, C49) |
 | Que o assistente "recebe e analisa propostas" ou "negocia lances" | Ele só anota a intenção não vinculante e passa ao corretor (D129, C48) |
 

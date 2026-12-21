@@ -735,7 +735,7 @@
 | `tests/unit/test_http_fetch.py` | — |
 | `tests/unit/test_ical.py` | — |
 | `tests/unit/test_kit_fisico.py` | Kit Físico (D131): lote vetorial de adesivos com sangria, romaneio A4 e trava D101. |
-| `tests/unit/test_landing_seo.py` | SEO técnico da vitrine (`marketing/site/`): JSON-LD fiel ao FAQ, seguranca.html e sitemap. |
+| `tests/unit/test_landing_seo.py` | SEO técnico da vitrine (`marketing/site/`, gerada por `make site`): JSON-LD fiel ao FAQ, |
 | `tests/unit/test_lifecycle.py` | — |
 | `tests/unit/test_link_checker.py` | — |
 | `tests/unit/test_llm_client.py` | — |
@@ -771,6 +771,7 @@
 | `tests/unit/test_sharing.py` | Domínio da Tela-Ponte (D129): DMN-04, origem, tipo de visitante, destinos e vista pública. |
 | `tests/unit/test_simulacao_vitrine.py` | O micro-teste da vitrine (marketing/site/index.html) é o que o motor responde hoje (C45). |
 | `tests/unit/test_simulation.py` | Regras puras do simulador comercial do operador. |
+| `tests/unit/test_site_gerado.py` | Portão da vitrine gerada (D140): `make site` em dia, fontes 1:1, texto visível limpo e higiene. |
 | `tests/unit/test_telegram_adapter.py` | Adaptador do Telegram (D061): leitura do update, segredo do webhook, chats do piloto, |
 | `tests/unit/test_test_restore_script.py` | scripts/test-restore.sh (D121) com um `docker` falso: isolamento e limpeza no trap EXIT. |
 | `tests/unit/test_trace_domain.py` | Regras do rastreio sem banco (app/domain/trace.py). |
@@ -947,9 +948,11 @@
 | `make shellcheck` | — |
 | `make marketing-media` | Mídia da landing (vídeo e prints) do produto real com catálogo fictício, em ambiente descartável (OUT=marketing/site/assets/demo-AAAA-MM) |
 | `make marketing-fontes` | Fontes .woff2 da vitrine (OFL, versões pinadas) em marketing/site/assets/fonts/ |
-| `make marketing-og` | og-card.png (1200×630) e ícones da vitrine, renderizados de HTML local com as fontes do site (sem rede) |
+| `make marketing-og` | og-card-v4.jpg (1200×630, < 300 KB) da vitrine (--icones refaz os ícones -v3), renderizados de HTML local com as fontes do site (sem rede) |
 | `make divulgacao-og` | Imagem de reserva do Open Graph da Tela-Ponte /i/... (1200×630, neutra, fontes locais, sem rede; D129) |
-| `make marketing-simulacao` | Micro-teste da vitrine: respostas do motor real (FakeLLM, catálogo fictício) em index.html e simulacao.json |
+| `make site` | Vitrine estática (D140): HTML de marketing/site/ a partir do catálogo comercial (YAML), de marketing/content/*.json e dos templates |
+| `make site-conferir` | Confere se marketing/site/ está em dia com as fontes (sai com 1 se precisar de make site) |
+| `make marketing-simulacao` | Micro-teste da vitrine: respostas do motor real (FakeLLM, catálogo fictício) em exemplo.html e simulacao.json (rode make site depois) |
 | `make marketing-demo-presencial` | PDFs A4 sintéticos do kit de demo presencial (placa e ficha da Maré Alta, MA-101), sem banco e sem rede |
 | `make marketing-dossie` | PDF do Dossiê LGPD de exemplo (seguranca.html) do produto real com imobiliária fictícia, em ambiente descartável |
 | `make test` | Testes de unidade e integração, com cobertura (precisa de make test-deps-up) |

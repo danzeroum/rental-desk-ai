@@ -1,6 +1,9 @@
 # Sistema visual da vitrine (`marketing/site/`)
 
-Vale para `index.html`, `seguranca.html` e o `og-card-v3.png`. O conteúdo continua preso a
+Vale para as páginas geradas por `make site` (`index.html`, `exemplo.html`, `guia.html`,
+`dados-do-site.html`, `seguranca.html`; D140) e o `og-card-v4.jpg`. O HTML sai dos templates de
+`marketing/content/templates/` e dos JSON de `marketing/content/`: mude lá, nunca no HTML gerado.
+O conteúdo continua preso a
 [`CAPACIDADES.md`](CAPACIDADES.md): este arquivo diz **como** a página se apresenta, nunca **o que** ela
 promete.
 
@@ -27,13 +30,14 @@ vale para a Tela-Ponte e os impressos (`app/web/static/divulgacao/`).
 | Token | Valor | Uso | Contraste medido |
 |---|---|---|---|
 | `--paper` | `#F6F4EF` | fundo principal (creme Farol) | — |
-| `--paper-alt` | `#EEEBE4` | seções alternadas, bloco de autoria | — |
+| `--paper-alt` | `#EEEBE4` | seções alternadas | — |
 | `--ink` | `#161D2B` | texto principal | 15,35:1 em `--paper` · 14,17:1 em `--paper-alt` |
 | `--muted` | `#545B68` | texto de apoio, legendas, metadados | 6,22:1 · 5,74:1 (meta: ≥ 5,0:1) |
 | `--rule` | `#DEDAD1` | linhas e bordas de 1 px (decorativas) | 1,27:1 (não carrega informação sozinha) |
 | `--accent` | `#22304A` | botão primário, links, numeração (navy Farol) | 12,02:1 em `--paper`; texto `--paper` sobre ele 12,02:1 |
 | `--accent-hover` | `#131B2C` | hover do botão primário | 15,65:1 com texto `--paper` |
-| `--stamp` | `#B3470F` | carimbo ("Exemplo real", "Simulação"), um por seção | 4,99:1 · 4,61:1 |
+| `--stamp` | `#B3470F` | carimbo ("Exemplo ilustrativo", "Simulação"), um por seção | 4,99:1 · 4,61:1 |
+| `--ok` | `#2C6A4A` | selo "Funciona hoje" e "Agenda conferida" (mesmo verde do produto, D096) | 5,85:1 em `--paper` · 5,40:1 em `--paper-alt` |
 
 Terracota: `#B3470F` é a versão de texto (carimbo, botão com texto branco: 5,49:1). A cor de marca
 `#BD4E1C` fica só no símbolo, decorativa. Uma vez por bloco, no destaque principal.
@@ -77,7 +81,9 @@ fonte primária. Lista do que é proibido: `CAPACIDADES.md`, "Termos proibidos".
 ### Léxico de balcão (contrato editorial)
 
 Vale para texto visível, títulos, legendas, `aria-label`, `alt`, `description` e `og:description` de
-`index.html` e `seguranca.html`, e para o `og-card`. O portão é o `grep` do README (zero ocorrência
+todas as páginas geradas, e para o `og-card`. Além do léxico abaixo, o texto visível nunca traz
+código interno (`Dxxx`, `PR-C2`, `DMN-07`, nomes de modo ou de chave): o portão é
+`tests/unit/test_site_gerado.py`. O portão é o `grep` do README (zero ocorrência
 do lado esquerdo em `site/*.html`).
 
 | Em vez de (jargão de TI/SaaS) | Escreva (balcão de imobiliária) |
@@ -88,51 +94,47 @@ do lado esquerdo em `site/*.html`).
 | dashboard, métricas | acompanhamento do plantão |
 | base de conhecimento, ingestão | carteira de imóveis, carga pelo XML dos portais |
 | compliance, privacy by design | proteção dos dados e relatório LGPD |
-| robô, agente inteligente, chatbot (posicionamento) | atendimento automático da imobiliária |
+| robô, agente inteligente, chatbot (posicionamento) | atendimento automático da imobiliária (exceção: o comparativo genérico "Chatbot comum × Assistente Certo", sem nome de concorrente) |
 
-Exceções conscientes: a citação do fundador fica literal ("passa para um humano"), porque é a fala
-assinada do fundador ("lead" virou "interessado" a pedido); e o FAQ só muda junto com o `FAQPage` do JSON-LD, palavra por palavra
+Exceções conscientes: o FAQ visível e o `FAQPage` do JSON-LD saem da mesma lista
+(`marketing/content/comercial.json`, `faq`), então mudam juntos, palavra por palavra
 (`tests/unit/test_landing_seo.py`). Os códigos crus do livro de decisões (`handoff`, `quote`…)
 ficam em `simulacao.json`; na página, o registro sai com rótulos de balcão do gerador.
 
-## Temperamento de cada página
+## Temperamento de cada página (D140)
 
-- **`index.html` · Editorial Arquitetônico + autoria.** Hero assimétrico (título serifado à esquerda,
-  explicação e CTA à direita), micro-simulação com respostas reais do sistema, blocos numerados
-  `01 · 02 · 03` com título à esquerda e texto à direita, prints reais em moldura fina, nota do
-  fundador em primeira pessoa e FAQ em estilo livro.
-- **`seguranca.html` · Ficha Técnica / Planta Baixa.** Cabeçalho de ficha em monospace com `+` nos
-  cantos, blocos `01`–`04` separados por divisórias finas, tabela de retenção sem bordas pesadas e o
-  dossiê apresentado como documento anexado com carimbo `--stamp`.
+- **`index.html` · 7 blocos lineares.** Hero com promessa e mockup leve (ficha + cartão de resumo),
+  "Como funciona" em 3 passos, "Para quem é" em 3 abas (imobiliária, pousada, passeios),
+  "Confiança prática" com 4 pilares, comparativo genérico e `<details>` "Para TI / DPO", resumo
+  semanal como **Exemplo ilustrativo**, planos, FAQ, pedido de piloto e rodapé. Cabeçalho com 4
+  links: Como funciona · Para quem é · Planos · Ver demonstração.
+- **`exemplo.html` · ficha do parceiro.** Faixa navy "Demonstração · Exemplo ilustrativo", a marca
+  fictícia (Imobiliária Maré Alta) em destaque, galeria de 3 desenhos SVG (`aspect-ratio` 3:2,
+  espelhando a `.tp-foto` da Tela-Ponte), dados e regras, agenda que alterna "Agenda conferida nas
+  últimas 24 h" × "Sob consulta — confirmar com a equipe", perguntas prontas, prévia do resumo
+  consolidado, micro-teste do motor real e o vídeo. `noindex` fixo.
+- **`guia.html` · leitura no celular e impressão.** Escada de maturidade em 3 degraus, 3 lições com
+  passos e mensagem pronta com botão de copiar; `@media print` sem navegação, botões e rodapé.
+- **`dados-do-site.html`** e **`seguranca.html` · ficha técnica.** Listas secas com régua fina;
+  a segurança mantém a folha com `+` nos cantos e o dossiê como anexo carimbado.
 
-## Micro-simulação (`index.html`, `simulador.js`)
+## Selos de maturidade (D140)
+
+Toda promessa que não é "Disponível agora" em `CAPACIDADES.md` sai com selo em monospace:
+**Funciona hoje** (contorno `--ok`), **Em implantação controlada** (contorno `--accent`) e
+**Disponível na próxima versão** (contorno tracejado `--muted`). O selo nunca é a única pista: o
+texto ao lado diz o mesmo. Macro `selo()` em `marketing/content/templates/_macros.html.j2`.
+
+## Micro-simulação (`exemplo.html`, `config.js`)
 
 - Rótulo fixo no topo: "Simulação com respostas reais do sistema — catálogo fictício (Imobiliária
   Maré Alta)".
-- As respostas são **capturadas do motor real** (`scripts/gerar_simulacao_vitrine.py`, FakeLLM, catálogo
-  Maré Alta) e gravadas em `marketing/site/simulacao.json`. Não edite as respostas à mão: rode o
-  gerador de novo.
-- Abas acessíveis (`role="tablist"`, `aria-selected`, setas do teclado); sem JavaScript, os três
-  cenários aparecem um abaixo do outro.
-- À esquerda, a **ficha do imóvel** `REF. MA-101` montada do catálogo fictício (valor da diária e
-  condição, tipologia, bairro e região, comodidades cadastradas; nunca rua, número nem CEP). À
-  direita, o balão "Atendimento automático · Imobiliária Maré Alta". O campo da ficha que sustentou
-  a resposta ganha filete `--stamp` e a marca "Sustentou a resposta"; o balão é o texto literal do
-  motor e a linha "Campo da ficha" diz de onde ele saiu.
+- As respostas são **capturadas do motor real** (`scripts/gerar_simulacao_vitrine.py`, FakeLLM,
+  catálogo Maré Alta) e gravadas em `marketing/site/simulacao.json` e no bloco de `exemplo.html`.
+  Não edite à mão: rode `make marketing-simulacao` e depois `make site`.
+- Abas acessíveis (`role="tablist"`, `aria-selected`, setas do teclado) pelo mesmo código das abas
+  "Para quem é" (`config.js`, `iniciarAbas`); sem JavaScript, os painéis aparecem empilhados.
 - Abas, CTAs e botões com área de toque de pelo menos 44×44 px (conferido pelo auditor).
-
-## Foto do fundador (drop-in)
-
-O bloco de autoria está acabado **sem foto**: nada de caixa cinza nem imagem gerada por IA. Quando houver
-uma foto natural:
-
-1. Recorte em 4:5 (por exemplo 800×1000), exporte em WebP com até 300 KB e salve como
-   `marketing/site/assets/fundador.webp`.
-2. Em `index.html`, no bloco `<section id="autoria">`, acrescente a classe `com-foto` à
-   `<div class="autoria">` e descomente o `<figure class="autoria-foto">` que já está lá (com `alt`
-   descrevendo a pessoa e o lugar).
-3. O CSS pronto (`.autoria.com-foto`, `.autoria-foto`) põe a foto à esquerda no desktop e acima do
-   texto no celular, com moldura de 1 px `--rule`. Rode `node scripts/auditar_landing.mjs`.
 
 ## Símbolo
 
@@ -140,9 +142,9 @@ O símbolo é o A-Z (D133), lido em Z do código ao corretor. `assets/logo-simbo
 completa, para 32 px ou mais; `assets/favicon-v3.svg` é a versão desenhada na grade de pixels para
 16 e 32 px. Os arquivos `-v2` e sem sufixo continuam no repositório pelo cache e pelo one-pager.
 
-## `og-card-v3.png`
+## `og-card-v4.jpg`
 
 Gerado por `make marketing-og` (`scripts/gerar_og_card.mjs`): HTML local com as mesmas fontes e
-tokens, exportado em 1200×630 (≤ 150 KB). Conferir sempre a miniatura de ~320 px (largura da prévia
-no WhatsApp). Trocou a arte? Troque também o nome do arquivo (cache `immutable` de 30 dias em
-`/assets/*`).
+tokens, exportado em JPEG 1200×630 (< 300 KB, sem EXIF). Conferir sempre a miniatura de ~320 px
+(largura da prévia no WhatsApp). Trocou a arte? Troque também o nome do arquivo (cache `immutable`
+de 30 dias em `/assets/*`). O `og-card-v3.png` fica no repositório para links antigos.

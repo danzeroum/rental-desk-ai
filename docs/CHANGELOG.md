@@ -6,6 +6,19 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Vitrine territorial (D140): home em 7 blocos para imobiliárias, pousadas e passeios de
+  Bertioga; `/exemplo.html` (demonstração sem login, `noindex` fixo), `/guia.html` (3 lições de
+  2 minutos com mensagens copiáveis) e `/dados-do-site.html`; planos R$ 297 / R$ 497 / R$ 897;
+  pedido de piloto em 3 campos que monta a mensagem no aparelho; selos de maturidade.
+  - `make site` / `make site-conferir` (`scripts/gerar_site.py`): HTML gerado do catálogo
+    comercial (YAML, lido como arquivo), `marketing/content/comercial.json` e `guia.json`.
+  - CSP estrita no `marketing/caddy-snippet.Caddyfile`; `X-Robots-Tag` fixo em `/exemplo.html`.
+  - `og-card-v4.jpg` (JPEG 1200×630, sem EXIF); `og-card-v3.png` preservado.
+  - `scripts/publicar_landing.sh`: `APP_ORIGIN` obrigatório (links de Termos e Política do
+    produto) e `noindex` preservado nas páginas marcadas `NOINDEX FIXO`.
+  - `tests/unit/test_site_gerado.py`: portão 1:1, termos proibidos e códigos internos no texto
+    visível, higiene de script/estilo, links, `og-card-v4.jpg` e mensagens do guia.
+  - `docs/PENDENCIAS-HUMANAS.md` e `docs/VALIDACAO-CAMPO.md`.
 - Chat embutido na Ficha Web (D139, PR-C2):
   - só com o modo `galeria_chat`; rotas `/i/{slug}/{ref}/chat/*` na mesma origem;
   - chips respondidos do cadastro aprovado, sem IA;
@@ -132,11 +145,15 @@ versionamento semântico (veja `DECISIONS.md`, D007).
   A/B/C em `scripts/diagnostico_massa_imobiliaria.py`.
 
 ### Mudado
+- Vitrine (D140): o micro-teste do motor, o vídeo e os prints saíram da home para `/exemplo.html`
+  (âncora `#veja-na-pratica` preservada nas duas páginas); "Exemplo real" virou "Exemplo
+  ilustrativo"; a D130 deixa de proibir preço na vitrine (só os 3 planos aprovados).
 - Base64 e leetspeak passam a ser só sinal (v1): o texto do hóspede não recebe mais
   `[TEXTO_CODIFICADO]`. PIX copia-e-cola, códigos de reserva e de imóvel e links curtos passam
   intactos e sem sinal.
 
 ### Removido
+- `marketing/site/simulador.js` (D140): as abas passaram para o único JS, `config.js`.
 - `scripts/converter_fixtures_btv.py` (as fixtures agora são curadas e versionadas).
 - Kit de demonstração com imobiliárias fictícias (D045): telas, `DemoGateway`, `create-demo-link`
   e `make demo-link`. Os links antigos vencem na migração 0026, sem apagar dados.
