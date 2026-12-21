@@ -10,6 +10,14 @@
 <header class="cabecalho"><div><h1>Unidades e parceiros</h1>
   <p class="dica">Um QR por casa ou quarto: o hóspede abre e vê o Wi-Fi, o check-out, as regras e até 3 sugestões locais curadas por você. O código do QR não muda quando você edita.</p></div></header>
 
+{% if resumo %}
+<section class="cartao" aria-labelledby="h-resumo-quarto">
+  <h2 id="h-resumo-quarto">Resumo da semana do QR do quarto</h2>
+  <p class="dica">Semana de {{ semana }}. Só contagens anônimas: sem robôs, sem quem pediu para não ser rastreado e uma pessoa a cada 30 min. Indicação local, separada da demanda própria do assistente.</p>
+  <ol class="resumo-quarto">{% for linha in resumo %}<li>{{ linha }}</li>{% endfor %}</ol>
+</section>
+{% endif %}
+
 <section class="cartao" aria-labelledby="h-unidades">
   <h2 id="h-unidades">Unidades</h2>
   {% if not unidades %}<div class="vazio">{{ icone("vazio") }}<strong>Nenhuma unidade ainda</strong><span class="dica">Crie a primeira abaixo e imprima o QR.</span></div>{% endif %}
@@ -45,12 +53,14 @@
 <section class="cartao" aria-labelledby="h-parceiros">
   <h2 id="h-parceiros">Parceiros curados</h2>
   <p class="dica">Sem ranking pago: aparecem até 3, na ordem que você definir. Três travas decidem: <strong>ativo</strong> (você liga e desliga), <strong>agenda conferida em 24 h</strong> (sem isso o cartão diz "sob consulta humana" e nada é cotado sozinho) e <strong>pausa automática</strong> depois de atendimentos não assumidos seguidos.</p>
+  <p class="dica">Agenda conferida sem esforço: o link iCal do parceiro confere sozinho, ou o parceiro (do WhatsApp cadastrado) manda <span class="codigo">OK HOJE</span> para o número da hospedagem. O gestor também pode mandar <span class="codigo">AGENDA OK</span> e o número do parceiro (ex.: <span class="codigo">AGENDA OK 2</span>).</p>
   {% for p in parceiros %}
   <details class="parceiro">
-    <summary><strong>{{ p.nome }}</strong>
+    <summary><span class="codigo">Nº {{ p.numero }}</span> <strong>{{ p.nome }}</strong>
       <span class="selo {{ 'ok' if p.active else 'info' }}">{{ 'ativo' if p.active else 'desligado' }}</span>
       <span class="selo {{ 'ok' if fresco(p) else 'alerta' }}">{{ 'agenda conferida' if fresco(p) else 'sob consulta humana' }}</span>
       {% if p.sla_auto_paused %}<span class="selo alerta">pausado por SLA ({{ p.missed_handoffs_streak }} seguidos)</span>{% endif %}
+      {% if p.ical_url_hint %}<span class="selo {{ 'alerta' if p.ical_consecutive_failures else 'info' }}">{{ 'iCal falhando' if p.ical_consecutive_failures else 'iCal conectado' }}</span>{% endif %}
     </summary>
     {% if gestor %}{% set acao = "/painel/unidades/parceiros/" ~ p.id %}{% include "panel/_parceiro_form.html" %}{% endif %}
   </details>

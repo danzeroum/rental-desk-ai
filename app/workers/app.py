@@ -31,6 +31,7 @@ from app.workers.comercial import ComercialService, carregar_catalogo
 from app.workers.custos import CustosService
 from app.workers.decision_ledger import DecisionLedgerWriter
 from app.workers.engine import ConversationEngine
+from app.workers.frescor_parceiro import FrescorCommands, FrescorParceiroService
 from app.workers.handoffs import HandoffService
 from app.workers.inbound_media import InboundMediaReceiver
 from app.workers.pipeline import ResponsePipeline
@@ -106,6 +107,10 @@ async def run_worker(
                 public_base_url=settings.public_base_url,
             ),
             handoffs,
+            FrescorCommands(
+                FrescorParceiroService(sessions=sessions, keyring=keyring),
+                gateway=gateway, telegram=telegram,
+            ),
         ),
         telegram=telegram,
         admin_chat_ids=settings.telegram_admin_chat_id_set,

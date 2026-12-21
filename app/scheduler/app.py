@@ -42,6 +42,8 @@ from app.workers.comercial import AVISOS_EVERY_SECONDS, ComercialService
 from app.workers.decision_ledger import PURGE_EVERY_SECONDS as LEDGER_PURGE_SECONDS
 from app.workers.decision_ledger import purge_expired
 from app.workers.demo_purge import purge_demo_tenants
+from app.workers.frescor_parceiro import SYNC_EVERY_SECONDS as FRESCOR_ICAL_EVERY_SECONDS
+from app.workers.frescor_parceiro import FrescorParceiroService
 from app.workers.handoffs import HandoffService
 from app.workers.media_purge import PURGE_EVERY_SECONDS, run_media_purge
 from app.workers.reminders import ReminderService, reminder_due
@@ -91,6 +93,16 @@ def unidade_quarto_jobs(ops_engine: AsyncEngine, settings: Settings) -> list[Job
         Job("expurgo_unidade_quarto", manutencao_unidade.PURGE_EVERY_SECONDS, purge),
         Job("frescor_parceiros", manutencao_unidade.FRESHNESS_EVERY_SECONDS, freshness),
     ]
+
+
+def frescor_ical_job(ops_engine: AsyncEngine, frescor: FrescorParceiroService) -> Job:
+    """D136: iCal do parceiro curado alimenta a DMN-07 (frescor de 24 h)."""
+
+    async def sync() -> int:
+        tenants = await tenants_with(ops_engine, "partner_curated_links")
+        return sum([await frescor.sync_tenant(t) for t in tenants])
+
+    return Job("frescor_parceiros_ical", FRESCOR_ICAL_EVERY_SECONDS, sync)
 
 
 def comercial_job(ops_engine: AsyncEngine, service: ComercialService) -> Job:
@@ -253,6 +265,12 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
         Job("recuperacao", RECOVERY_EVERY_SECONDS, recover),
         Job("calendarios", SYNC_EVERY_SECONDS, sync_calendars),
         Job("planilha_google", SYNC_EVERY_SECONDS, sync_sheets),
+        frescor_ical_job(
+            ops_engine,
+            FrescorParceiroService(
+                sessions=sessions, keyring=keyring, fetcher=build_fetcher(settings)
+            ),
+        ),
         Job("limpeza_demo", DEMO_PURGE_CHECK_SECONDS, purge_demos),
         Job("expurgo_test_drive", TEST_DRIVE_PURGE_SECONDS, purge_test_drives),
         Job("retencao", RETENTION_CHECK_SECONDS, retain),

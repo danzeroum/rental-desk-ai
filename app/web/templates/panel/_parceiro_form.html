@@ -11,6 +11,11 @@
   </fieldset>
   <label>Ordem (0 = primeiro)<input name="ordem" inputmode="numeric" maxlength="2" value="{{ p.ordem if p else 0 }}"></label>
   <label>Pausar depois de quantos atendimentos não assumidos seguidos<input name="sla" inputmode="numeric" maxlength="2" value="{{ p.sla_miss_threshold if p else 3 }}"></label>
+  <label>Para onde vai o hóspede ao tocar no cartão<select name="handoff_mode">
+    {% for modo, rotulo in modos.items() %}<option value="{{ modo.value }}"{% if p and p.handoff_mode == modo.value %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+  </select></label>
+  <label>Link iCal da agenda do parceiro (opcional; confere a agenda sozinho a cada 15 min)<input name="ical_url" type="url" maxlength="500" autocomplete="off" placeholder="{{ 'Conectado: ' ~ p.ical_url_hint ~ ' (cole outro para trocar)' if p and p.ical_url_hint else 'https://…' }}"></label>
+  {% if p and p.ical_url_hint %}<label class="checkbox"><input type="checkbox" name="ical_remover" value="1"> Remover o link iCal</label>{% endif %}
   {% if p %}
   <label class="checkbox"><input type="checkbox" name="active" value="1"{% if p.active %} checked{% endif %}> Ativo</label>
   {% if p.sla_auto_paused %}<label class="checkbox"><input type="checkbox" name="retomar" value="1"> Retomar depois da pausa automática (zera a sequência)</label>{% endif %}

@@ -6,6 +6,11 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 ## [Não lançado]
 
 ### Adicionado
+- Frescor do parceiro e atribuição do turismo (D136): feed iCal e comandos `OK HOJE` /
+  `AGENDA OK <n>` no WhatsApp (sem LLM), webhook HMAC `POST /api/webhooks/atribuicao-turismo`
+  idempotente com pausa automática por SLA, modos de passagem `whatsapp_externo` e
+  `painel_takeover`, ficha pública `/o/{origem}` e resumo semanal de 4 linhas no e-mail, no
+  painel e no Pulso do Atlas. Migração 0034.
 - Modo `unidade_quarto` do QR (D135): página do quarto em `/a/{slug}/{token}` (Wi-Fi, check-out,
   regras, recepção e até 3 parceiros curados), **Painel → QR do quarto** (página "Unidades e parceiros"), DMN-07 (frescor
   24 h) e DMN-08 (segurança fail-closed), telemetria anônima Utilidade vs Descoberta, migração

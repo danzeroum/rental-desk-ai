@@ -32,9 +32,11 @@ from app.domain.report import (
     week_before,
     whatsapp_params,
 )
+from app.domain.resumo_quarto import texto as texto_resumo
 from app.domain.simulation import SIMULATED_PREFIX
 from app.models import AuditLog, Contact, Conversation, Handoff, Tenant, WeeklyReport
 from app.models.enums import ConsentPurpose
+from app.workers import resumo_quarto
 from app.workers.brokers import manager_emails, managers_with_consent
 from app.workers.channel import ChannelMissingError, channel_for
 from app.workers.handoffs import hours_of
@@ -96,10 +98,14 @@ class ReportService:
                 return None
             metrics = (await collect_period(session, tenant, period)).metrics
             accesses = await support_accesses(session, period)
+            quarto = await resumo_quarto.contagem(session, period)
+            dados = metrics.to_json()
+            if quarto is not None:  # D136: 4 linhas do QR do quarto, separadas do RF18
+                dados["resumo_quarto"] = resumo_quarto.para_json(quarto)
             session.add(
                 WeeklyReport(
                     tenant_id=tenant_id, period_start=period[0], period_end=period[1],
-                    metrics=metrics.to_json(),
+                    metrics=dados,
                 )
             )  # fmt: skip
             emails = await manager_emails(session, weekly_report=True)
@@ -109,6 +115,9 @@ class ReportService:
             )  # fmt: skip
             tenant_name = tenant.name
         subject, body = email_text(tenant_name, metrics, self.panel_url, support_accesses=accesses)
+        if quarto is not None:
+            body += "\nQR do quarto (indicação local, separada da demanda própria acima):\n"
+            body += texto_resumo(quarto) + "\n"
         for email in emails:
             try:
                 await self.mailer.send(email, subject, body)

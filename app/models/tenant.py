@@ -122,7 +122,8 @@ class TenantRoute(Base):
     __table_args__ = (
         UniqueConstraint("channel", "external_id"),
         CheckConstraint(
-            check_in("channel", ("whatsapp", "slug", "telegram", "web", "ical")), name="channel"
+            check_in("channel", ("whatsapp", "slug", "telegram", "web", "ical", "placement")),
+            name="channel",
         ),
     )
 

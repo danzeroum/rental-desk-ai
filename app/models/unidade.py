@@ -25,13 +25,15 @@ from sqlalchemy import (
     Integer,
     LargeBinary,
     Numeric,
+    SmallInteger,
     String,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.domain.curadoria import Tag
+from app.domain.atribuicao import TipoEvento
+from app.domain.curadoria import ModoPassagem, Tag
 from app.domain.telemetria_qr import EventoQR, Funil
 from app.models.base import Base, CreatedAt, TenantScoped, Timestamped, UuidPk, check_in
 from app.models.enums import values
@@ -74,9 +76,17 @@ class PartnerCuratedLink(TenantScoped, Timestamped, Base):
         CheckConstraint("missed_handoffs_streak >= 0", name="streak"),
         CheckConstraint("sla_miss_threshold BETWEEN 1 AND 20", name="sla_threshold"),
         CheckConstraint("whatsapp ~ '^[0-9]{10,13}$'", name="whatsapp_formato"),
+        CheckConstraint("numero BETWEEN 1 AND 99", name="numero_faixa"),
+        CheckConstraint(check_in("handoff_mode", values(ModoPassagem)), name="handoff_mode"),
+        CheckConstraint("ical_consecutive_failures >= 0", name="ical_falhas"),
         Index(
             "uq_partner_curated_links_nome_ativo", "tenant_id", text("lower(nome)"), unique=True,
             postgresql_where=text("active"),
+        ),
+        Index("uq_partner_curated_links_numero", "tenant_id", "numero", unique=True),
+        Index(
+            "ix_partner_curated_links_ical", "tenant_id",
+            postgresql_where=text("ical_url_enc IS NOT NULL"),
         ),
     )  # fmt: skip
 
@@ -95,6 +105,17 @@ class PartnerCuratedLink(TenantScoped, Timestamped, Base):
     sla_auto_paused: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     missed_handoffs_streak: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     sla_miss_threshold: Mapped[int] = mapped_column(Integer, server_default=text("3"))
+    numero: Mapped[int] = mapped_column(SmallInteger)
+    """Número do parceiro no painel e no comando `AGENDA OK <n>` (D136); não muda ao editar."""
+    handoff_mode: Mapped[str] = mapped_column(
+        String(20), server_default=ModoPassagem.WHATSAPP_EXTERNO.value
+    )
+    ical_url_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
+    """Link iCal do parceiro, cifrado (costuma ter token); nunca vai para log nem para a tela."""
+    ical_url_hint: Mapped[str | None] = mapped_column(String(80))
+    ical_last_attempt_at: Mapped[datetime | None]
+    ical_last_success_at: Mapped[datetime | None]
+    ical_consecutive_failures: Mapped[int] = mapped_column(Integer, server_default=text("0"))
 
     def tags_validas(self) -> tuple[Tag, ...]:
         return tuple(Tag(t) for t in self.tags if t in {x.value for x in Tag})
@@ -146,8 +167,45 @@ class CostEvent(TenantScoped, Base):
     rule_version: Mapped[str] = mapped_column(String(32))
 
 
+class AtribuicaoEvento(TenantScoped, Base):
+    """Livro de idempotência do webhook `AtribuicaoTurismoV1` (D136): append-only, Zero-PII."""
+
+    __tablename__ = "atribuicao_eventos"
+    __table_args__ = (
+        CheckConstraint(check_in("event_type", values(TipoEvento)), name="tipo"),
+        CheckConstraint(
+            "estimated_value_cents IS NULL OR estimated_value_cents >= 0", name="valor_nao_negativo"
+        ),
+        Index("uq_atribuicao_eventos_idem", "tenant_id", "event_id", unique=True),
+        Index("ix_atribuicao_eventos_tenant_quando", "tenant_id", "occurred_at"),
+        Index("ix_atribuicao_eventos_recebido", "created_at"),
+        Index(
+            "ix_atribuicao_eventos_resultado", "tenant_id", "occurred_at",
+            postgresql_where=text("event_type IN ('partner_claimed', 'booking_confirmed')"),
+        ),
+    )  # fmt: skip
+
+    id: Mapped[UuidPk]
+    created_at: Mapped[CreatedAt]
+    occurred_at: Mapped[datetime]
+    event_id: Mapped[str] = mapped_column(String(64))
+    event_type: Mapped[str] = mapped_column(String(32))
+    unidade_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    partner_link_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    trace_id: Mapped[str] = mapped_column(String(64))
+    estimated_value_cents: Mapped[int | None] = mapped_column(Integer)
+    rule_version: Mapped[str] = mapped_column(String(32))
+
+
 def tags_json(tags: tuple[Tag, ...]) -> list[Any]:
     return [t.value for t in tags]
 
 
-__all__ = ["CostEvent", "PartnerCuratedLink", "QrTelemetryEvent", "Unidade", "tags_json"]
+__all__ = [
+    "AtribuicaoEvento",
+    "CostEvent",
+    "PartnerCuratedLink",
+    "QrTelemetryEvent",
+    "Unidade",
+    "tags_json",
+]

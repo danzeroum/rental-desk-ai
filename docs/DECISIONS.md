@@ -4305,3 +4305,66 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   `tests/integration/test_unidade_quarto.py` (página, 404 igual, RLS, dedup, robôs, DNT/GPC,
   beacon, Redis fora, redirects, painel e RBAC, append-only e expurgo, frescor, migração 0033
   descendo e subindo, teto de custo ponta a ponta).
+
+## D136 · Frescor do parceiro por iCal e WhatsApp, webhook de atribuição do turismo, consolidação da passagem e resumo semanal de 4 linhas
+
+- **Contexto:** a D135 (PR-A) entregou a curadoria com 3 travas, mas o frescor de 24 h dependia
+  só do painel, a passagem ao parceiro não voltava ao `rental-desk-ai` (o turismo roda em outro
+  contêiner, `assistente-certo-turismo`) e a hospedagem não via, em linguagem simples, o que o QR
+  do quarto rendeu na semana.
+- **Escolha:**
+  - **Frescor por três vias, sem LLM:** feed iCal do parceiro (URL cifrada no keyring, só a dica
+    aparece no painel; sincronizado no scheduler a cada `FRESCOR_ICAL_EVERY_SECONDS`, padrão
+    900 s) e os comandos `OK HOJE` / `AGENDA OK` no WhatsApp, reconhecidos por expressão regular
+    fechada antes do pipeline do hóspede. Só vale de parceiro autenticado pelo número cadastrado
+    num vínculo ativo, ou de gestor; frase de hóspede nunca é comando. Cada confirmação grava
+    `audit_log` (`partner_freshness_confirmed`) e a resposta fixa passa por `send_reply`.
+  - **`AGENDA OK <n>` (D2):** cada parceiro ganha `numero` 1–99, único por imobiliária. Sem
+    número só vale com um parceiro ativo; com mais de um, resposta fixa com os números válidos.
+  - **Falha do iCal rebaixa, confirmação humana mais nova vence:** falha incrementa
+    `ical_consecutive_failures` e derruba o selo, a menos que exista confirmação humana posterior
+    ao último sucesso. A regra é a mesma na escrita (`FrescorParceiroService`) e no recálculo do
+    scheduler (`manutencao_unidade._FRESCO`). Passou de 24 h sem nenhuma fonte, rebaixa (DMN-07).
+  - **Webhook HMAC cross-container:** `POST /api/webhooks/atribuicao-turismo`, mesma assinatura
+    do webhook de cobrança (HMAC-SHA256 sobre `timestamp.corpo`, `compare_digest`, janela de
+    5 min), agora num módulo único `app/core/webhook_hmac.py` usado pelos dois. Segredo
+    `ATRIBUICAO_TURISMO_WEBHOOK_SECRET`, vazio no `.env.example`: sem segredo, tudo 401.
+    Contrato `AtribuicaoTurismoV1` (`extra="forbid"`, sem campo de pessoa), idempotente por
+    `event_id`, documentado em `docs/integracao/emissor-atribuicao-turismo.md`.
+  - **Rota global `placement`:** o turismo só conhece o `placement_id` (12 hex da unidade); o
+    `tenant_route` ganha o canal `placement` (backfill idempotente com `ON CONFLICT DO NOTHING`)
+    e resolve a imobiliária sem papel com `BYPASSRLS` no caminho de requisição.
+  - **Valor em centavos (D4):** `estimated_value_cents: int`, nunca `estimated_value_brl`.
+  - **Sem contagem dupla (D5):** `whatsapp_handoff_started` vai só para o livro de idempotência
+    (`atribuicao_eventos`); a telemetria já conta o clique em `/go`. `partner_claimed` e
+    `booking_confirmed` viram telemetria com `idempotency_key` `atr:{event_id}`.
+  - **SLA por streak:** `handoff_missed` soma a sequência e pausa (`sla_auto_paused`) no limite
+    do parceiro, com `audit_log` `partner_sla_paused`; `partner_claimed` zera a sequência.
+  - **Consolidação em dois modos:** `whatsapp_externo` (padrão, conversa direta com o parceiro)
+    e `painel_takeover` (o hóspede vai para a linha do turismo, `ATRIBUICAO_TURISMO_WHATSAPP`;
+    sem a linha configurada o painel recusa o modo). A mensagem pré-preenchida leva o link da
+    ficha `/o/{origem}`: hospedagem, parceiro, selo de frescor, perfis e faixa. A ficha não tem
+    script, tem `noindex, nofollow` no cabeçalho e no `<meta>`, CSP estrita e nunca mostra token
+    do QR, endereço, porta (D101) nem senha. Nenhuma promoção fria.
+  - **Linha compartilhada (D1):** a regra "origem primeiro" (contexto da linha de 24 h, pergunta
+    de uma linha sem números, troca só com `TROCAR`) está pura e testada em
+    `app/domain/contexto_linha.py`; o runtime dela é obrigação do `assistente-certo-turismo`,
+    descrita no contrato do emissor. O `tenant_route` de WhatsApp fica intocado.
+  - **Resumo semanal de 4 linhas (D3):** determinístico, sem dado pessoal, com estado zero
+    honesto ("ainda sem escaneamentos nesta semana"). Sai no JSON do `weekly_report`, no e-mail,
+    em **Painel → QR do quarto** e no Pulso do Atlas (`atlas-pulso-v3`). WhatsApp por template
+    novo da Meta fica pendente de humano.
+  - **Append-only × expurgo (D048):** `atribuicao_eventos` com RLS forçado e `REVOKE UPDATE,
+    DELETE, TRUNCATE` só de `rentaldesk_app`; o expurgo de 180 dias roda com `rentaldesk_ops` em
+    `_PURGES`.
+- **Alternativas descartadas:** LLM para entender "ok hoje" (fato de disponibilidade não passa
+  pelo LLM); consultar a imobiliária pelo `origin_tenant_id` do corpo (o emissor não decide o
+  tenant; ele só confere); papel de operações no webhook (proibido no caminho de requisição);
+  valor em reais com casas decimais; contar `whatsapp_handoff_started` também na telemetria;
+  fundir os repositórios ou mexer no roteamento de WhatsApp agora (fora de escopo).
+- **Testes:** `tests/unit/test_frescor_atribuicao_dominio.py` (comandos, escolha por número,
+  contrato e JSON Schema, futuro, SLA, contexto da linha, resumo e estado zero) e
+  `tests/integration/test_frescor_atribuicao.py` (comandos sem LLM, frase de hóspede, iCal e
+  confirmação humana, webhook com HMAC/idempotência/SLA e rejeições 401/400/404/413,
+  consolidação nos dois modos e ficha sem D101, painel sem vazar a URL do iCal, resumo em
+  e-mail/relatório/painel/Pulso, append-only e expurgo, migração 0034 descendo e subindo).

@@ -374,7 +374,7 @@
         <ul>{% for k, v in pulso.imobiliarias.por_status.items() %}<li>{{ k }}: {{ v }}</li>{% endfor %}{% for k, v in pulso.imobiliarias.por_modo.items() %}<li>modo {{ k }}: {{ v }}</li>{% endfor %}</ul></article>
       <article class="metrica"><h3>Conversas e passagens</h3>
         <ul><li>Takeover ativo (muted_until &gt; agora): {{ pulso.conversas.takeover_ativo or 0 }}</li><li>Passagens abertas: {{ pulso.passagens.abertas or 0 }}</li></ul></article>
-      {%- for chave, titulo in [("propostas", "Propostas (P-02)"), ("kit_pedidos", "Pedidos do Kit Físico"), ("expedicoes", "Expedições Correios"), ("interessados", "Interessados (Tenant Zero)"), ("unidades", "Unidades do quarto (D135)"), ("telemetria_qr_30d", "QR: Utilidade vs Descoberta (30 dias)"), ("parceiros", "Parceiros: 3 travas")] %}
+      {%- for chave, titulo in [("propostas", "Propostas (P-02)"), ("kit_pedidos", "Pedidos do Kit Físico"), ("expedicoes", "Expedições Correios"), ("interessados", "Interessados (Tenant Zero)"), ("unidades", "Unidades do quarto (D135)"), ("telemetria_qr_30d", "QR: Utilidade vs Descoberta (30 dias)"), ("parceiros", "Parceiros: 3 travas"), ("parceiros_ical", "Frescor por iCal (D136)"), ("ponte_turismo_30d", "Ponte com o turismo (30 dias, D136)"), ("resumo_quarto_semana", "Resumo de 4 linhas: semana anterior (D136)")] %}
       <article class="metrica"><h3>{{ titulo }}</h3>
         {%- if pulso[chave] %}<ul>{% for k, v in pulso[chave].items() %}<li>{{ k }}: {{ v }}</li>{% endfor %}</ul>{% else %}<p class="nota">Nenhuma instância ainda.</p>{% endif %}</article>
       {%- endfor %}

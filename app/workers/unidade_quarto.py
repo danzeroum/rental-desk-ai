@@ -21,7 +21,7 @@ from typing import Any, Final
 from pydantic import ValidationError
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -29,23 +29,29 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import TIMEZONE
 from app.core.crypto import CryptoError, Keyring
 from app.core.logging import get_logger
-from app.core.rls import tenant_session
+from app.core.rls import global_session, tenant_session
 from app.domain import curadoria
 from app.domain import telemetria_qr as tq
 from app.domain import unidade_quarto as uq
 from app.domain.lifecycle import OUT_OF_SERVICE
-from app.models import PartnerCuratedLink, QrTelemetryEvent, Tenant, Unidade
+from app.models import PartnerCuratedLink, QrTelemetryEvent, Tenant, TenantRoute, Unidade
 from app.models.unidade import tags_json
 from app.workers.sharing import Storefront, storefront, tenant_by_slug
 
 log = get_logger(__name__)
 
+PLACEMENT_CHANNEL: Final = "placement"
 SAL_KEY: Final = "rd:qr_sal:{dia}"
 DEDUP_KEY: Final = "rd:qr_dedup:{tenant}:{chave}"
 
 
 def contexto_wifi(unidade_id: uuid.UUID) -> str:
     return f"unidade-wifi:{unidade_id}"
+
+
+def contexto_ical(vinculo_id: uuid.UUID) -> str:
+    """Contexto do link iCal cifrado do parceiro (D136): preso ao vínculo."""
+    return f"parceiro-ical:{vinculo_id}"
 
 
 @dataclass(frozen=True)
@@ -64,7 +70,8 @@ def _vinculo(row: PartnerCuratedLink) -> curadoria.Vinculo:
         faixa_max_cents=row.faixa_max_cents, whatsapp=row.whatsapp, active=row.active,
         freshness_ok=row.freshness_ok, last_freshness_at=row.last_freshness_at,
         sla_auto_paused=row.sla_auto_paused, missed_handoffs_streak=row.missed_handoffs_streak,
-        sla_miss_threshold=row.sla_miss_threshold, ordem=row.ordem,
+        sla_miss_threshold=row.sla_miss_threshold, ordem=row.ordem, numero=row.numero,
+        handoff_mode=curadoria.ModoPassagem(row.handoff_mode),
     )  # fmt: skip
 
 
@@ -145,6 +152,56 @@ async def vinculo_visivel(
             return None
         vinculo = _vinculo(row)
     return vinculo if curadoria.visivel(vinculo) else None
+
+
+async def tenant_do_placement(
+    sessions: async_sessionmaker[AsyncSession], placement_id: str
+) -> uuid.UUID | None:
+    """`placement_id` (12 hex) → imobiliária, pela rota global (D136), como o slug."""
+    async with global_session(sessions) as session:
+        tenant_id: uuid.UUID | None = await session.scalar(
+            select(TenantRoute.tenant_id).where(
+                TenantRoute.channel == PLACEMENT_CHANNEL, TenantRoute.external_id == placement_id
+            )
+        )
+    return tenant_id
+
+
+@dataclass(frozen=True)
+class FichaOrigem:
+    """O que o parceiro vê ao abrir a ficha da indicação: nada de endereço, porta, quarto,
+    Wi-Fi, token do QR ou dado do hóspede (D101)."""
+
+    hospedagem: str
+    cartao: curadoria.Cartao
+
+
+async def ficha_da_origem(
+    sessions: async_sessionmaker[AsyncSession], chave: bytes, token: str, agora: datetime
+) -> FichaOrigem:
+    """Origem assinada válida, unidade e vínculo visíveis; senão `LookupError` (404 público)."""
+    partes = curadoria.verificar_origem(chave, token)
+    if partes is None:
+        raise LookupError("origem")
+    placement, prefixo = partes
+    tenant_id = await tenant_do_placement(sessions, placement)
+    if tenant_id is None:
+        raise LookupError("placement")
+    async with tenant_session(sessions, tenant_id) as session:
+        tenant = await session.get(Tenant, tenant_id)
+        unidades = await session.scalars(select(Unidade.id).where(Unidade.ativo.is_(True)))
+        if (
+            tenant is None
+            or tenant.status in OUT_OF_SERVICE
+            or not any(u.hex[:12] == placement for u in unidades)
+        ):
+            raise LookupError("unidade")
+        todos = await vinculos(session, tenant_id)
+    vinculo = next((v for v in todos if v.id.hex[:8] == prefixo and curadoria.visivel(v)), None)
+    if vinculo is None:
+        raise LookupError("parceiro")
+    cartao = curadoria.cartoes([vinculo], agora)[0]
+    return FichaOrigem(tenant.name, cartao)
 
 
 async def nome_hospedagem(sessions: async_sessionmaker[AsyncSession], tenant_id: uuid.UUID) -> str:
@@ -273,6 +330,20 @@ def _aplicar(keyring: Keyring, u: Unidade, campos: uq.CamposPublicos) -> None:
     u.telefone_recepcao = campos.telefone_recepcao or None
 
 
+async def _id_de_placement_livre(session: AsyncSession) -> uuid.UUID:
+    """O `placement_id` (12 hex) vira rota global (D136): sorteia de novo se já estiver em uso."""
+    while True:
+        candidato = uuid.uuid4()
+        usado = await session.scalar(
+            select(TenantRoute.id).where(
+                TenantRoute.channel == PLACEMENT_CHANNEL,
+                TenantRoute.external_id == curadoria.placement_id(candidato),
+            )
+        )
+        if usado is None:
+            return candidato
+
+
 async def criar_unidade(
     session: AsyncSession, tenant_id: uuid.UUID, nome: str, property_ref: str | None
 ) -> Unidade:
@@ -283,10 +354,16 @@ async def criar_unidade(
     if ref is not None and not re.fullmatch(r"[A-Z0-9][A-Z0-9_-]{0,19}", ref):
         raise UnidadeError("ref_invalida")
     unidade = Unidade(
-        id=uuid.uuid4(), tenant_id=tenant_id, nome_interno=nome, property_ref=ref,
-        token=uq.novo_token(), regras_json=[],
+        id=await _id_de_placement_livre(session), tenant_id=tenant_id, nome_interno=nome,
+        property_ref=ref, token=uq.novo_token(), regras_json=[],
     )  # fmt: skip
     session.add(unidade)
+    session.add(
+        TenantRoute(
+            channel=PLACEMENT_CHANNEL, external_id=curadoria.placement_id(unidade.id),
+            tenant_id=tenant_id,
+        )
+    )  # fmt: skip
     return unidade
 
 
@@ -313,17 +390,53 @@ def validar_parceiro(dados: dict[str, Any]) -> curadoria.DadosParceiro:
         raise UnidadeError(codigo) from exc
 
 
+@dataclass(frozen=True)
+class IcalParceiro:
+    """Mudança do link iCal no formulário: `url` novo (já conferido) ou `remover`."""
+
+    url: str = ""
+    dica: str = ""
+    remover: bool = False
+
+
+async def _novo_vinculo(session: AsyncSession, tenant_id: uuid.UUID) -> PartnerCuratedLink:
+    linhas = (await session.execute(select(PartnerCuratedLink.id, PartnerCuratedLink.numero))).all()
+    if len(linhas) >= curadoria.MAX_PARCEIROS:
+        raise UnidadeError("parceiros_demais")
+    numero = curadoria.numero_livre(n for _, n in linhas)
+    if numero is None:
+        raise UnidadeError("parceiros_demais")
+    prefixos = {i.hex[:8] for i, _ in linhas}
+    novo = uuid.uuid4()
+    while novo.hex[:8] in prefixos:  # o prefixo vai na origem assinada: único na hospedagem
+        novo = uuid.uuid4()
+    row = PartnerCuratedLink(id=novo, tenant_id=tenant_id, numero=numero)
+    session.add(row)
+    return row
+
+
+def _aplicar_ical(keyring: Keyring, row: PartnerCuratedLink, ical: IcalParceiro | None) -> None:
+    if ical is None:
+        return
+    if ical.remover:
+        row.ical_url_enc = row.ical_url_hint = None
+    elif ical.url:
+        row.ical_url_enc = keyring.encrypt(ical.url, context=contexto_ical(row.id))
+        row.ical_url_hint = ical.dica[:80]
+    else:
+        return
+    row.ical_last_attempt_at = row.ical_last_success_at = None
+    row.ical_consecutive_failures = 0
+
+
 async def salvar_parceiro(
     session: AsyncSession, tenant_id: uuid.UUID, dados: curadoria.DadosParceiro,
     vinculo_id: uuid.UUID | None, *, active: bool, retomar: bool = False,
+    keyring: Keyring | None = None, ical: IcalParceiro | None = None,
 ) -> PartnerCuratedLink:  # fmt: skip
     """Grava o vínculo. `retomar`: o gestor tira a pausa automática de SLA (zera a sequência)."""
     if vinculo_id is None:
-        total = await session.scalar(select(func.count()).select_from(PartnerCuratedLink))
-        if int(total or 0) >= curadoria.MAX_PARCEIROS:
-            raise UnidadeError("parceiros_demais")
-        row = PartnerCuratedLink(id=uuid.uuid4(), tenant_id=tenant_id)
-        session.add(row)
+        row = await _novo_vinculo(session, tenant_id)
     else:
         found = await session.get(PartnerCuratedLink, vinculo_id)
         if found is None or found.tenant_id != tenant_id:
@@ -334,9 +447,12 @@ async def salvar_parceiro(
     row.faixa_min_cents, row.faixa_max_cents = dados.faixa_min_cents, dados.faixa_max_cents
     row.whatsapp, row.ordem = dados.whatsapp, dados.ordem
     row.sla_miss_threshold = dados.sla_miss_threshold
+    row.handoff_mode = dados.handoff_mode.value
     row.active = active
     if retomar:
         row.missed_handoffs_streak, row.sla_auto_paused = 0, False
+    if keyring is not None:
+        _aplicar_ical(keyring, row, ical)
     return row
 
 
@@ -347,6 +463,6 @@ async def listar_parceiros(
         await session.scalars(
             select(PartnerCuratedLink)
             .where(PartnerCuratedLink.tenant_id == tenant_id)
-            .order_by(PartnerCuratedLink.ordem, PartnerCuratedLink.nome)
+            .order_by(PartnerCuratedLink.numero)
         )
     )

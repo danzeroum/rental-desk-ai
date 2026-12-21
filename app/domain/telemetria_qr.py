@@ -54,7 +54,8 @@ FUNIL: Final = {
 }
 BEACON: Final = frozenset({EventoQR.WIFI_COPIED, EventoQR.RULES_VIEWED, EventoQR.TOUR_CARD_CLICKED})
 """Únicos eventos que a página pode mandar pelo beacon; o resto nasce no servidor (abertura e
-redirects) ou no webhook assinado do PR-B (`partner_claimed`, `booking_confirmed`)."""
+redirects) ou no webhook assinado da ponte com o turismo, D136 (`partner_claimed`,
+`booking_confirmed`)."""
 COM_VINCULO: Final = frozenset(
     {EventoQR.TOUR_CARD_CLICKED, EventoQR.WHATSAPP_HANDOFF_STARTED,
      EventoQR.PARTNER_CLAIMED, EventoQR.BOOKING_CONFIRMED}

@@ -14,8 +14,6 @@ Idempotente: a mesma confirmação reenviada responde `ja_processado` sem efeito
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 import json
 import time
 from typing import Any, Final
@@ -24,28 +22,19 @@ from fastapi import APIRouter, HTTPException, Request, status
 
 from app.core.config import Settings
 from app.core.logging import get_logger
+from app.core.webhook_hmac import TOLERANCIA_SEGUNDOS, assinatura_valida, no_prazo
 from app.workers.checkout import ResultadoEvento, TipoEvento, ler_referencia
 from app.workers.comercial import ComercialService
 
 MAX_BODY_BYTES: Final = 64_000
-TOLERANCIA_SEGUNDOS: Final = 300
 
 router = APIRouter(prefix="/webhooks/cobranca", tags=["webhook"])
 log = get_logger(__name__)
-
-
-def assinatura_valida(segredo: str, timestamp: str, corpo: bytes, cabecalho: str | None) -> bool:
-    if not segredo or not cabecalho or not cabecalho.startswith("sha256="):
-        return False
-    esperado = hmac.new(segredo.encode(), timestamp.encode() + b"." + corpo, hashlib.sha256)
-    return hmac.compare_digest(esperado.hexdigest(), cabecalho.removeprefix("sha256="))
+__all__ = ["TOLERANCIA_SEGUNDOS", "assinatura_valida", "router"]
 
 
 def _no_prazo(timestamp: str, agora: float) -> bool:
-    try:
-        return abs(agora - int(timestamp)) <= TOLERANCIA_SEGUNDOS
-    except ValueError:
-        return False
+    return no_prazo(timestamp, agora)
 
 
 def _campos(payload: Any) -> tuple[TipoEvento, str, str, str | None, int | None]:

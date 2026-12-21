@@ -27,6 +27,7 @@ from urllib.parse import quote
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.domain import atribuicao
 from app.domain import dmn07_frescor as dmn07
 from app.domain import dmn08_seguranca as dmn08
 
@@ -45,6 +46,22 @@ class Tag(StrEnum):
     FAMILIA = "familia"
     NATUREZA = "natureza"
     LEVE_ACESSIVEL = "leve_acessivel"
+
+
+class ModoPassagem(StrEnum):
+    """Para onde o hóspede vai ao tocar no cartão (D136). Nos dois, quem escreve primeiro é o
+    hóspede: a janela de 24 h da Meta é aberta por ele e nada é disparado a frio."""
+
+    WHATSAPP_EXTERNO = "whatsapp_externo"
+    """WhatsApp do próprio parceiro (`wa.me`), como na D135."""
+    PAINEL_TAKEOVER = "painel_takeover"
+    """Linha do `assistente-certo-turismo`, onde o parceiro assume pelo painel de lá."""
+
+
+MODO_ROTULO: Final = {
+    ModoPassagem.WHATSAPP_EXTERNO: "WhatsApp do próprio parceiro",
+    ModoPassagem.PAINEL_TAKEOVER: "Linha do turismo (parceiro assume pelo painel)",
+}
 
 
 TAG_ROTULO: Final = {
@@ -76,6 +93,7 @@ class DadosParceiro(BaseModel):
     whatsapp: str
     ordem: int = Field(default=0, ge=0, le=99)
     sla_miss_threshold: int = Field(default=SLA_PADRAO, ge=1, le=SLA_MAXIMO)
+    handoff_mode: ModoPassagem = ModoPassagem.WHATSAPP_EXTERNO
 
     @field_validator("whatsapp")
     @classmethod
@@ -118,6 +136,8 @@ class Vinculo:
     missed_handoffs_streak: int = 0
     sla_miss_threshold: int = SLA_PADRAO
     ordem: int = 0
+    numero: int = 0
+    handoff_mode: ModoPassagem = ModoPassagem.WHATSAPP_EXTERNO
 
 
 @dataclass(frozen=True)
@@ -159,18 +179,22 @@ def cartoes(vinculos: Iterable[Vinculo], agora: datetime, tag: Tag | None = None
     return escolhidos[:MAX_CARTOES]
 
 
+def _sla(v: Vinculo, tipo: atribuicao.TipoEvento) -> Vinculo:
+    estado = atribuicao.sla_apos(
+        tipo, atribuicao.EstadoSla(v.missed_handoffs_streak, v.sla_auto_paused),
+        v.sla_miss_threshold,
+    )  # fmt: skip
+    return replace(v, missed_handoffs_streak=estado.streak, sla_auto_paused=estado.pausado)
+
+
 def handoff_perdido(v: Vinculo) -> Vinculo:
     """`handoff_missed`: +1 na sequência; no limite, pausa automática (trava 3)."""
-    sequencia = v.missed_handoffs_streak + 1
-    return replace(
-        v, missed_handoffs_streak=sequencia,
-        sla_auto_paused=v.sla_auto_paused or sequencia >= v.sla_miss_threshold,
-    )  # fmt: skip
+    return _sla(v, atribuicao.TipoEvento.HANDOFF_MISSED)
 
 
 def handoff_assumido(v: Vinculo) -> Vinculo:
     """`partner_claimed`: zera a sequência de falhas. Despausar é decisão do gestor."""
-    return replace(v, missed_handoffs_streak=0)
+    return _sla(v, atribuicao.TipoEvento.PARTNER_CLAIMED)
 
 
 def faixa_texto(v: Vinculo) -> str:
@@ -218,8 +242,27 @@ def verificar_origem(chave: bytes, token: str) -> tuple[str, str] | None:
     return (placement, vinculo) if hmac.compare_digest(esperado, assinatura) else None
 
 
-def mensagem_whatsapp(nome_hospedagem: str, token: str) -> str:
-    return f"Olá! Vim pelo QR da hospedagem {nome_hospedagem} e quero consultar. Origem: {token}"
+def mensagem_whatsapp(nome_hospedagem: str, token: str, ficha_url: str = "") -> str:
+    """Resumo travado da passagem (D136): texto fixo, sem dado do hóspede. A ficha tem só o que
+    o parceiro precisa para atender (sem endereço exato, porta, Wi-Fi ou token do QR)."""
+    texto = f"Olá! Vim pelo QR da hospedagem {nome_hospedagem} e quero consultar."
+    if ficha_url:
+        texto += f" Ficha: {ficha_url}"
+    return f"{texto} Origem: {token}"
+
+
+def numero_livre(usados: Iterable[int]) -> int | None:
+    """Menor número de 1 a 99 ainda não usado na hospedagem (o número não muda ao editar)."""
+    ocupados = set(usados)
+    return next((n for n in range(1, 100) if n not in ocupados), None)
+
+
+def destino_whatsapp(v: Vinculo, linha_turismo: str) -> str:
+    """Número que recebe o hóspede: a linha do turismo no `painel_takeover` (se configurada),
+    senão o WhatsApp do próprio parceiro."""
+    if v.handoff_mode is ModoPassagem.PAINEL_TAKEOVER and linha_turismo:
+        return linha_turismo
+    return v.whatsapp
 
 
 def link_whatsapp(digitos: str, mensagem: str) -> str:

@@ -19,8 +19,11 @@ PUBLIC = {
     "/politica-de-privacidade", "/status", "/fluxo", "/health", "/health/live",
 }  # fmt: skip
 PUBLIC_PREFIXES = (
-    "/i/", "/a/", "/convite/", "/senha/nova/", "/privacidade/", "/ajuda/", "/webhooks/", "/static",
+    "/i/", "/a/", "/o/", "/convite/", "/senha/nova/", "/privacidade/", "/ajuda/", "/webhooks/",
+    "/static", "/api/webhooks/",
 )  # fmt: skip
+"""`/o/` é a ficha pública da indicação (D136); `/api/webhooks/` é o webhook assinado da ponte com
+o turismo (HMAC + janela de 5 min, sem sessão por desenho)."""
 WEBCHAT_API = "/api/webchat/"
 """API pública do chat do site (D082): sem login nem CSRF de painel por desenho; protegida por
 origem autorizada por canal, sessão no cabeçalho e limites por IP (conferido abaixo)."""
@@ -100,7 +103,9 @@ def test_every_private_route_requires_login(panel: PanelClient) -> None:
 
 def test_every_post_requires_csrf(panel: PanelClient) -> None:
     for method, path in _routes(panel):
-        if method != "POST" or path.startswith(("/webhooks/", WEBCHAT_API, APP_API)):
+        if method != "POST" or path.startswith(
+            ("/webhooks/", "/api/webhooks/", WEBCHAT_API, APP_API)
+        ):
             continue
         if path.startswith("/a/") and BEACON in path:
             continue

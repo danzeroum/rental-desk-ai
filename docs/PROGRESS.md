@@ -45,9 +45,33 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 | Símbolo A-Z e vitrine na paleta Farol (D133) | ✅ concluído (sem migração; publicar a vitrine com os ativos `-v3`) | PR próprio | entra na próxima versão |
 | Atlas BPM do operador em `/operador/bpm` (D134) | ✅ concluído (sem migração; 17 lacunas reais listadas no próprio Atlas) | PR próprio | entra na próxima versão |
 | Modo `unidade_quarto`, DMN-07/08, telemetria e custo do LLM em BRL (D135) · PR-A | ✅ concluído (migração 0033; preço do LLM a definir) | PR próprio | entra na próxima versão |
+| Frescor por iCal/WhatsApp, webhook de atribuição do turismo e resumo de 4 linhas (D136) · PR-B | ✅ concluído (migração 0034; segredo e linha do turismo a configurar) | PR próprio | entra na próxima versão |
 | M12 · Tenant próprio e demos por segmento | ⏸ só depois da `v1.0.0` | — | — |
 
 ---
+
+## Frescor, atribuição do turismo e resumo semanal (D136, PR-B) — 21/12/2026
+
+- **Frescor sem LLM:** feed iCal do parceiro (URL cifrada, sincronização a cada 15 min) e os
+  comandos `OK HOJE` / `AGENDA OK <n>` no WhatsApp, só de parceiro cadastrado ou gestor. Falha
+  do iCal rebaixa o selo, salvo confirmação humana mais nova; cada parceiro tem número 1–99.
+- **Webhook `POST /api/webhooks/atribuicao-turismo`:** HMAC-SHA256 com janela de 5 min (módulo
+  comum com o webhook de cobrança), contrato `AtribuicaoTurismoV1` sem dado pessoal,
+  idempotência por `event_id`, SLA por sequência de passagens perdidas. Contrato do emissor em
+  `docs/integracao/emissor-atribuicao-turismo.md`.
+- **Consolidação da passagem:** modos `whatsapp_externo` e `painel_takeover`; ficha `/o/{origem}`
+  sem script, `noindex`, sem token, endereço, porta ou senha.
+- **Resumo de 4 linhas:** relatório semanal (JSON e e-mail), **Painel → QR do quarto** e Pulso do
+  Atlas, com estado zero honesto.
+- **Migração 0034:** número, modo e iCal do parceiro; `atribuicao_eventos` append-only (expurgo
+  de 180 dias com o papel de operações); canal `placement` no `tenant_route` com backfill
+  idempotente.
+- **Testes:** 54 de unidade e 10 de integração novos.
+- **Depende de humano:** gerar o segredo `ATRIBUICAO_TURISMO_WEBHOOK_SECRET` e o mesmo valor no
+  `assistente-certo-turismo`; definir `ATRIBUICAO_TURISMO_WHATSAPP` para o modo
+  `painel_takeover`; aprovar na Meta um template para mandar o resumo por WhatsApp.
+- **Obrigação do `assistente-certo-turismo`:** emitir os 4 eventos e aplicar a regra "origem
+  primeiro" da linha compartilhada (`app/domain/contexto_linha.py` é a referência testada).
 
 ## Modo `unidade_quarto`, DMN-07/08, telemetria e custo do LLM (D135, PR-A) — 21/12/2026
 

@@ -21,6 +21,16 @@ casa, a recepção no WhatsApp e até 3 parceiros curados, cada um com 3 travas 
 DMN-08 (fail-closed). A telemetria separa Utilidade (Wi-Fi, regras, recepção) de Descoberta
 (parceiros), sem IP bruto nem cookie, com deduplicação de 30 min por sal diário.
 
+**Evolução (D136), ponte com o turismo:** o frescor do parceiro chega sem atrito (iCal a cada
+15 min ou `OK HOJE`/`AGENDA OK <n>` no WhatsApp, sem LLM). Ao tocar no cartão, o hóspede leva um
+resumo travado com o link da ficha da indicação (`/o/{origem}`, sem endereço, porta ou Wi-Fi) para
+o WhatsApp do parceiro (`whatsapp_externo`) ou para a linha do turismo (`painel_takeover`). O
+`assistente-certo-turismo` devolve `partner_claimed`, `booking_confirmed`, `handoff_missed` e
+`whatsapp_handoff_started` pelo webhook assinado `POST /api/webhooks/atribuicao-turismo`
+(contrato em `docs/integracao/emissor-atribuicao-turismo.md`), que alimenta a 3ª trava (SLA) e o
+resumo semanal de 4 linhas (escaneamentos, alívio na recepção, descoberta local, resultado
+atribuído).
+
 ## 2. Atores
 
 Interessado (rua, grupo social) · Sistema (rota pública, tela-ponte, contador anônimo) · Gestor ou
@@ -57,7 +67,8 @@ link vai impresso. O link não é consentimento para mensagem ativa.
 
 [DMN-04](../L2/DMN-04-roteamento-link-placa-fallback.md) · D101 (só bairro e atributos aprovados) ·
 [DMN-07](../L2/DMN-07-frescor-disponibilidade-24h.md) e
-[DMN-08](../L2/DMN-08-seguranca-perfil-sensivel-fail-closed.md) no modo `unidade_quarto` (D135).
+[DMN-08](../L2/DMN-08-seguranca-perfil-sensivel-fail-closed.md) no modo `unidade_quarto` (D135);
+fontes do frescor e SLA pela ponte assinada com o turismo (D136).
 
 ## 6. KPIs
 
@@ -80,4 +91,10 @@ bio, portal, direto), visitas de imóvel retirado e prévias de link à parte, e
   `app/web/templates/public/unidade_quarto.html`,
   `migrations/versions/20261224_0033_unidade_quarto.py`; testes
   `tests/unit/test_unidade_quarto_dominio.py`, `tests/integration/test_unidade_quarto.py`.
-- Decisões: D129, D131, D135.
+- Ponte com o turismo (D136): `app/domain/atribuicao.py`, `app/domain/frescor_comando.py`,
+  `app/domain/contexto_linha.py`, `app/domain/resumo_quarto.py`, `app/api/atribuicao_webhook.py`,
+  `app/workers/atribuicao.py`, `app/workers/frescor_parceiro.py`, `app/workers/resumo_quarto.py`,
+  `app/web/templates/public/ficha_origem.html`,
+  `migrations/versions/20261225_0034_frescor_atribuicao.py`; testes
+  `tests/unit/test_frescor_atribuicao_dominio.py`, `tests/integration/test_frescor_atribuicao.py`.
+- Decisões: D129, D131, D135, D136.
