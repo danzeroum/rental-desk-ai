@@ -184,6 +184,7 @@
 | `app/domain/phones.py` | Telefone digitado no painel → E.164 (`+5511988887777`). Puro, sem I/O. |
 | `app/domain/places.py` | Bairros pedidos pelo cliente comparados ao bairro do cadastro (D054, D079). Puro, sem I/O. |
 | `app/domain/pricing.py` | Valor estimado de uma estadia (SPEC, seção 6). Puro, sem I/O. |
+| `app/domain/privacidade.py` | Saneamento público do imóvel (D101): a função ÚNICA que toda superfície visível ao |
 | `app/domain/privacy.py` | Aviso de privacidade padrão (RF02, SPEC seção 9). Puro, sem I/O. |
 | `app/domain/prompts.py` | Prompts e esquemas JSON enviados ao LLM (SPEC, seção 3, passos 5 e 9). Puro. |
 | `app/domain/proposal.py` | Captura estruturada de lance/proposta (DMN-02, D129). Puro, sem I/O. |
@@ -659,6 +660,7 @@
 | `tests/unit/domain/test_catalog_citation.py` | D060: visita/proposta citando um código do catálogo aprovado sem busca antes. |
 | `tests/unit/domain/test_chat_format.py` | Formatação segura da conversa (D107): negrito, itálico, links https e XSS. |
 | `tests/unit/domain/test_d080.py` | D080: desvios da bateria de 65 blocos com IA real (Maritaca S5-br-sp). |
+| `tests/unit/domain/test_d101_chat_web.py` | D101 ponta-a-ponta no chat web e nos textos ao cliente (regressão com dados sintéticos). |
 | `tests/unit/domain/test_decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7, e seção 7, item 6). |
 | `tests/unit/domain/test_decision_ledger.py` | Livro de decisões (D123): saneamento puro, resultado do validador e detalhes elevados. |
 | `tests/unit/domain/test_demo_summary.py` | Agregação pura do resumo do test-drive (D119): mesma entrada, mesmo JSON. |
@@ -719,6 +721,7 @@
 | `tests/unit/test_cobranca_webhook.py` | Assinatura e corpo do webhook de cobrança; referência e fake do provedor (D130). |
 | `tests/unit/test_compose.py` | O docker-compose leva ao contêiner as variáveis de que a aplicação depende (D061/D062). |
 | `tests/unit/test_config.py` | — |
+| `tests/unit/test_convert_higiene.py` | Bloco C — higiene do conversor de catálogo de demonstração (D053/D101). |
 | `tests/unit/test_crypto.py` | — |
 | `tests/unit/test_db_url.py` | — |
 | `tests/unit/test_divulgacao.py` | DMN-05 (D129): textos de divulgação, placa e ficha, a partir só do cadastro aprovado. |
@@ -727,6 +730,7 @@
 | `tests/unit/test_factories_slug.py` | O slug de teste não pode carregar dígitos: ele vai no link do aviso de privacidade da 1ª |
 | `tests/unit/test_fcm_push.py` | FCM HTTP v1 (D099): OAuth2 da conta de serviço, cache do token, payload sem PII, aparelho |
 | `tests/unit/test_ficha_chat_dominio.py` | Chat embutido da Ficha Web (D139): `session_ref`, chips, teto de turnos, alerta de 70% e |
+| `tests/unit/test_ficha_chat_guard_web.py` | BTV Guard no turno web / ficha chat (Bloco B): o canal web percorre a MESMA entrada, |
 | `tests/unit/test_ficha_web_dominio.py` | Ficha Web com fotos (D137, PR-C1): domínio puro. |
 | `tests/unit/test_frescor_atribuicao_dominio.py` | Domínio puro do PR-B (D136): comando de frescor, contrato de atribuição, trava de linha |
 | `tests/unit/test_google_calendar.py` | Cliente HTTP do Google Agenda (D089) com transporte de mentira: free/busy, erros de |

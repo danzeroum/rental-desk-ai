@@ -65,7 +65,8 @@ def test_br_date() -> None:
 def test_card_has_code_title_capacity_value_photos_and_notice() -> None:
     text = render_offers(outcome(offer()), IN, OUT)
     assert "1) *Casa Azul* (CASA12)" in text
-    assert "Até 12 pessoas · Módulo 5" in text
+    # D101: bairro com forma de módulo/código interno não sai para o cliente.
+    assert "Até 12 pessoas" in text and "Módulo" not in text
     assert "Estimativa: R$ 15.300,00 (5 noites, 28/12/2026 a 02/01/2027)" in text
     assert "Fotos: https://f/casa12" in text
     assert text.endswith(LEGAL_NOTICE)

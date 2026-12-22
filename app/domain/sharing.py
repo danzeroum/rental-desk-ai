@@ -12,15 +12,18 @@
 from __future__ import annotations
 
 import re
-import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 from urllib.parse import quote, urlsplit
 
-from app.domain.catalog import TYPE_LABELS, PropertyData
+from app.domain.catalog import PropertyData
 from app.domain.modality import Modality
+from app.domain.privacidade import fold as _fold
+from app.domain.privacidade import has_private_shape as _has_private_shape
+from app.domain.privacidade import leaks_private, public_title
+from app.domain.privacidade import type_label as _type_label
 from app.domain.render import brl, plural
 
 
@@ -241,77 +244,9 @@ class PublicListing:
         return self.price_lines[0] if self.price_lines else None
 
 
-def _fold(text: str) -> str:
-    decomposed = unicodedata.normalize("NFKD", text.casefold())
-    return " ".join("".join(c for c in decomposed if not unicodedata.combining(c)).split())
-
-
-def _private_terms(prop: PropertyData) -> list[str]:
-    """Pedaços do endereço privado (D101) que não podem aparecer em texto público."""
-    terms = []
-    if prop.address and prop.address.strip():
-        terms.append(_fold(prop.address))
-        street = re.split(r"[,\d]", prop.address, maxsplit=1)[0].strip()
-        if len(street) >= 6:  # noqa: PLR2004 - "Rua A" sozinho não identifica nada
-            terms.append(_fold(street))
-    if prop.postal_code:
-        digits = re.sub(r"\D", "", prop.postal_code)
-        terms.extend([prop.postal_code, digits, f"{digits[:5]}-{digits[5:]}"])
-    terms.extend(_mixed_code_tokens(prop.address))
-    return [t for t in terms if t]
-
-
-_PRIVATE_SHAPE_RE: Final = re.compile(
-    r"(?i)\b(passeio|alameda|estrada|rodovia|travessa|servid[ãa]o|pra[çc]a|largo|"
-    r"boulevard|caminho|quadra|qd\.?|lote|lt\.?|loteamento|m[óo]dulo)\b"
-)
-_CODE_TOKEN_MIN_LEN: Final = 4
-
-
-def _mixed_code_tokens(text: str | None) -> list[str]:
-    """Tokens alfanuméricos mistos (códigos internos tipo IVV14L ou AP00059), em minúsculas."""
-    return [
-        tok.lower()
-        for tok in re.findall(r"[A-Za-z0-9]+", text or "")
-        if len(tok) >= _CODE_TOKEN_MIN_LEN
-        and any(c.isdigit() for c in tok)
-        and any(c.isalpha() for c in tok)
-    ]
-
-
-def _has_private_shape(text: str | None) -> bool:
-    """Formato com cheiro de logradouro/parcelamento ou código interno (IVV14L, AP00059…)."""
-    if not text:
-        return False
-    if _PRIVATE_SHAPE_RE.search(text):
-        return True
-    return bool(_mixed_code_tokens(text))
-
-
-def leaks_private(text: str, prop: PropertyData) -> bool:
-    """O texto repete rua/número ou CEP do cadastro? (trava D101 da vitrine e dos posts)."""
-    folded, digits = _fold(text), re.sub(r"\D", "", text)
-    for term in _private_terms(prop):
-        if term.isdigit() and term in digits:
-            return True
-        if not term.isdigit() and _fold(term) in folded:
-            return True
-    return False
-
-
-def _type_label(prop: PropertyData) -> str:
-    return TYPE_LABELS[prop.property_type] if prop.property_type else "Imóvel"
-
-
-def public_title(prop: PropertyData) -> str:
-    """O título aprovado; se ele repetir o endereço privado, "Casa · Bairro" no lugar (D101)."""
-    if not leaks_private(prop.title, prop) and not _has_private_shape(prop.title):
-        return prop.title
-    parts = [_type_label(prop)]
-    hood = prop.neighborhood or ""
-    if hood and not leaks_private(hood, prop) and not _has_private_shape(hood):
-        parts.append(hood)
-    return " · ".join(parts)
+# O saneamento D101 (logradouro, códigos internos, bairro seguro) vive em `privacidade`;
+# página e assistente consomem AS MESMAS funções (sem duplicar regex).
+# Aliases importados mantêm os nomes históricos usados neste módulo.
 
 
 def _deals(prop: PropertyData, enabled: Sequence[Modality]) -> tuple[Modality, ...]:

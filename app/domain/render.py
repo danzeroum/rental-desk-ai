@@ -20,6 +20,7 @@ from app.domain.institutional import institutional_lines
 from app.domain.listing import ListingOffer, ListingOutcome, monthly_total_cents
 from app.domain.modality import CLIENT_WORDS, LABELS, Modality, join_options
 from app.domain.pricing import Flag, Quote, Stay
+from app.domain.privacidade import public_bairro, public_title
 from app.domain.search import Offer, SearchOutcome
 from app.domain.state import Slots
 from app.domain.visit_chat import long_label, slot_label
@@ -52,8 +53,8 @@ def plural(count: int, singular: str, plural_form: str) -> str:
 _env.filters.update(brl=brl, br_date=br_date)
 
 _CARD = _env.from_string(
-    """*{{ p.title }}* ({{ p.code }})
-Até {{ p.max_guests }} pessoas{% if p.neighborhood %} · {{ p.neighborhood }}{% endif %}
+    """*{{ titulo }}* ({{ p.code }})
+Até {{ p.max_guests }} pessoas{% if bairro %} · {{ bairro }}{% endif %}
 
 {% if pkg and full_package %}
 Esta casa só aluga o pacote {{ pkg.name }} completo: {{ pkg.start_date | br_date }} a {{ pkg.end_date | br_date }}, {{ pkg.total_cents | brl }}.
@@ -82,6 +83,8 @@ def render_card(offer: Offer, check_in: date, check_out: date) -> str:
     q = offer.quote
     return _CARD.render(
         p=offer.property,
+        titulo=public_title(offer.property),
+        bairro=public_bairro(offer.property) or "",
         q=q,
         pkg=q.package,
         full_package=Flag.REQUIRES_FULL_PACKAGE in q.flags,
@@ -109,7 +112,7 @@ def render_offers(outcome: SearchOutcome, check_in: date, check_out: date) -> st
 
 
 _QUOTE_CARD = _env.from_string(
-    """*{{ p.title }}* ({{ p.code }})
+    """*{{ titulo }}* ({{ p.code }})
 {{ details }}
 
 {% if pkg %}
@@ -143,6 +146,8 @@ def render_quote_card(
         details = f"{details} · {capacity}" if details else capacity
     text = _QUOTE_CARD.render(
         p=prop,
+        titulo=public_title(prop),
+        bairro=public_bairro(prop) or "",
         q=quote_,
         pkg=quote_.package,
         min_nights=quote_.min_nights_required,
@@ -159,7 +164,7 @@ def render_quote_card(
 # --- Venda e locação anual (D052) ----------------------------------------------------
 
 _LISTING_CARD = _env.from_string(
-    """*{{ p.title }}* ({{ p.code }})
+    """*{{ titulo }}* ({{ p.code }})
 {{ details }}
 {% if venda %}
 Valor de venda: {{ o.price_cents | brl }}
@@ -189,8 +194,9 @@ def _listing_details(prop: PropertyData) -> str:
         parts.append(plural(prop.bedrooms, "quarto", "quartos"))
     if prop.parking_spots:
         parts.append(plural(prop.parking_spots, "vaga", "vagas"))
-    if prop.neighborhood:
-        parts.append(prop.neighborhood)
+    hood = public_bairro(prop)
+    if hood:
+        parts.append(hood)
     return " · ".join(parts)
 
 
@@ -206,13 +212,13 @@ def _fees(prop: PropertyData) -> str:
 def render_listing_card(offer: ListingOffer) -> str:
     prop = offer.property
     return _LISTING_CARD.render(
-        p=prop, o=offer, venda=offer.modality is Modality.VENDA, details=_listing_details(prop),
+        p=prop, titulo=public_title(prop), bairro=public_bairro(prop) or "", o=offer, venda=offer.modality is Modality.VENDA, details=_listing_details(prop),
         fees=_fees(prop), total=monthly_total_cents(offer),
     ).strip()  # fmt: skip
 
 
 _BRIEF = _env.from_string(
-    """*{{ p.title }}* ({{ p.code }})
+    """*{{ titulo }}* ({{ p.code }})
 {% if details %}
 {{ details }}
 {% endif %}
@@ -258,7 +264,10 @@ def render_brief(prop: PropertyData, enabled: Sequence[Modality]) -> str:
     """Imóvel citado pelo código, sem busca antes (D060): título, tipo/bairro e o preço de cada
     modalidade atendida, todos do cadastro aprovado, + aviso legal."""
     card = _BRIEF.render(
-        p=prop, details=_listing_details(prop), prices=_brief_prices(prop, enabled)
+        p=prop,
+        titulo=public_title(prop),
+        details=_listing_details(prop),
+        prices=_brief_prices(prop, enabled),
     ).strip()
     return f"{card}\n\n{LEGAL_NOTICE}"
 
@@ -359,12 +368,13 @@ def offer_groups(properties: Sequence[PropertyData]) -> list[str]:
     catálogo, agrupados por tipo (sem tipo cadastrado: "opções")."""
     by_kind: dict[str, list[str]] = {}
     for prop in properties:
-        if not prop.neighborhood:
+        hood = public_bairro(prop)
+        if not hood:
             continue
         kind = (KIND_TERMS.get(prop.property_type) if prop.property_type else None) or "opções"
         places = by_kind.setdefault(kind, [])
-        if prop.neighborhood not in places:
-            places.append(prop.neighborhood)
+        if hood not in places:
+            places.append(hood)
     return [f"{kind} em {join_options(places, 'e')}" for kind, places in by_kind.items()]
 
 
@@ -827,7 +837,9 @@ def answer_attribute(prop: PropertyData, asked: str | None) -> str | None:
     value = getattr(prop, spec.field)
     if value is None:
         return None
-    subject = f"{prop.title} ({prop.code})"  # sem artigo: o título pode ser "Sobrado", "Chalé"…
+    subject = (
+        f"{public_title(prop)} ({prop.code})"  # sem artigo: o título pode ser "Sobrado", "Chalé"…
+    )
     return _ANSWERS[spec.kind](subject, spec, value)
 
 
@@ -885,17 +897,17 @@ def _capacity_answer(prop: PropertyData, text: str | None) -> str | None:
             f"{capacity_exceeded(prop.code, prop.max_guests)} A lotação vem do cadastro do "
             "imóvel e não dá para passar dela. Se quiser, procuro opções para o seu grupo."
         )
-    return f"{prop.title} ({prop.code}) recebe até {plural(prop.max_guests, 'pessoa', 'pessoas')}."
+    return f"{public_title(prop)} ({prop.code}) recebe até {plural(prop.max_guests, 'pessoa', 'pessoas')}."
 
 
 def _area_answer(prop: PropertyData) -> str | None:
     area = area_from_title(prop)
-    return f"Pelo anúncio, {prop.title} ({prop.code}) tem {area}." if area else None
+    return f"Pelo anúncio, {public_title(prop)} ({prop.code}) tem {area}." if area else None
 
 
 def _prices_answer(prop: PropertyData, enabled: Sequence[Modality]) -> str | None:
     lines = [line for line in _brief_prices(prop, enabled) if line != SEASON_PRICE_LINE]
-    return "\n".join([f"*{prop.title}* ({prop.code})", *lines]) if lines else None
+    return "\n".join([f"*{public_title(prop)}* ({prop.code})", *lines]) if lines else None
 
 
 def answer_topic(

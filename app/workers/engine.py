@@ -85,6 +85,7 @@ from app.domain.modality import (
 )
 from app.domain.places import catalog_name, neighborhood_terms
 from app.domain.pricing import InvalidStayError, Stay, quote
+from app.domain.privacidade import public_title
 from app.domain.prompts import (
     EXTRACTION_SCHEMA,
     EXTRACTION_SYSTEM,
@@ -789,7 +790,7 @@ class ConversationEngine:
         lines = []
         for code in codes[:3]:
             prop = ctx.catalog.property(code)
-            lines.append(f"- {prop.title if prop else code} ({code})")
+            lines.append(f"- {public_title(prop) if prop else code} ({code})")
         return "\n".join(["Estas foram as últimas opções que mostrei:", *lines])
 
     @staticmethod
