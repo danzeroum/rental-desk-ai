@@ -186,7 +186,9 @@ async def test_galeria_chat_carrega_so_js_estatico_e_abre_sessao(
     assert sessao["estado"] == "ativo" and sessao["restantes"] == 12 and sessao["teto"] == 12
     assert {c["topico"] for c in sessao["chips"]} >= {"capacidade", "quartos", "vagas", "piscina"}
     assert sessao["whatsapp"] == f"/i/{mare.slug}/MA-101/chat/whatsapp"
-    _sem_privado(str(sessao))
+    # O token é opaco e aleatório (`secrets.token_urlsafe`); pode conter "999" por acaso.
+    # Varre tudo menos o campo opaco, que não é dado privado do imóvel/hóspede.
+    _sem_privado(str({**sessao, "sessao": "<token>"}))
     resposta = client.http.post(f"{_base(mare)}/sessao", headers=HUMAN)
     assert resposta.headers["cache-control"] == "no-store"
     assert "access-control-allow-origin" not in resposta.headers  # mesma origem, sem CORS
