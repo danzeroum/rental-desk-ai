@@ -84,10 +84,14 @@ def test_mesmo_lote_mesmos_bytes() -> None:
     assert kf.gerar_lote(_lote(2)) == kf.gerar_lote(_lote(2))
 
 
-def test_d101_bloqueia_o_lote_inteiro() -> None:
+def test_d101_saneia_bairro_sujo_sem_vazar_nem_bloquear_o_lote() -> None:
+    # D101 pós-saneamento: logradouro/código interno no bairro NÃO vaza no material
+    # impresso e não bloqueia mais o lote inteiro (o bloqueio fica só p/ dado crú em linha).
     vazado = season(code="MA-200", neighborhood="Rua Privada D101, 999")
-    with pytest.raises(PrivateLeakError):
-        kf.adesivos_do_lote(_itens(season(), vazado), MARE, PREFIXO)
+    lote = kf.adesivos_do_lote(_itens(season(), vazado), MARE, PREFIXO)
+    textos = " ".join(kf.textos_do_pdf(kf.gerar_lote(lote)))
+    for privado in ("Privada", "999"):
+        assert privado not in textos, privado
 
 
 def test_romaneio_a4_com_conferencia_e_sem_endereco() -> None:

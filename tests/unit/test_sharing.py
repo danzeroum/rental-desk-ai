@@ -198,6 +198,50 @@ def test_title_repeating_address_is_replaced() -> None:
     assert sharing.public_title(cep) == "Casa · Praia da Enseada"
 
 
+def test_neighborhood_with_street_and_module_code_is_scrubbed() -> None:
+    # Caso real (HZL0007): bairro carregado com logradouro/código interno vazava pela janela.
+    sujo = "Passeio do Pontal, Riviera de São Lourenço, Bertioga, SP / IVV14L | Módulo 02"
+    leaked = prop(
+        title="Apartamento para locação em Riviera de São Lourenço, Bertioga, com 5 dorm.",
+        neighborhood=sujo,
+        address=sujo,
+        postal_code="",
+    )
+    view = sharing.public_listing(leaked, ALL)
+    text = _all_text(view)
+    for secret in ("Passeio", "IVV14L", "Módulo"):
+        assert secret not in text
+    assert view.location is None
+
+
+def test_has_private_shape_detects_logradouro_tokens() -> None:
+    leaked_samples = (
+        "Passeio do Pontal",
+        "Alameda do Remo",
+        "Estrada da Barra",
+        "Praça Central",
+        "Largo do Mercado",
+        "Quadra 7",
+        "Lote 12",
+        "Módulo 08",
+    )
+    for sample in leaked_samples:
+        assert sharing._has_private_shape(sample), sample
+    clean_samples = ("Riviera de São Lourenço", "Centro", "Praia da Enseada", "Litoral Norte")
+    for sample in clean_samples:
+        assert not sharing._has_private_shape(sample), sample
+
+
+def test_public_title_keeps_clean_even_if_bairro_is_dirty() -> None:
+    sujo = "Passeio do Pontal / Módulo 02"
+    clean_title = "Casa em Riviera de São Lourenço"
+    dirty = prop(title=clean_title, neighborhood=sujo)
+    assert sharing.public_title(dirty) == clean_title
+    both = prop(title="Casa na Rua Privada D101, 999", neighborhood=sujo)
+    assert sharing.public_title(both) == "Casa"
+    assert sharing.public_title(prop()) == "Casa Maré Alta"
+
+
 def test_sale_and_rent_with_fees() -> None:
     listing = prop(
         modalities=(Modality.VENDA, Modality.LOCACAO_ANUAL), property_type=PropertyType.APARTAMENTO,
