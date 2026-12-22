@@ -202,6 +202,17 @@ async def test_so_a_cli_de_operacao_muda_o_modo(mare: Agency, app_sessions: Sess
         assert await session.scalar(select(Tenant.ficha_web)) == "galeria"
         trilha = (await session.scalars(select(AuditLog.payload))).all()
     assert {"ficha_web": "galeria", "via": "cli"} in trilha
+    # Os três modos documentados (off, galeria, galeria_chat) precisam persistir.
+    for modo in ("off", "galeria_chat"):
+        saida = await definir_ficha_web(servico, TEST_DATABASE_OPS_URL, mare.slug, modo)
+        assert saida.endswith(f": {modo}.")
+    async with tenant_session(app_sessions, mare.tenant_id) as session:
+        assert await session.scalar(select(Tenant.ficha_web)) == "galeria_chat"
+        trilha = (await session.scalars(select(AuditLog.payload))).all()
+    assert {"ficha_web": "galeria_chat", "via": "cli"} in trilha
+    # Slug inexistente devolve erro limpo, sem quebrar na frente do usuário.
+    with pytest.raises(CliError, match="não encontrada"):
+        await definir_ficha_web(servico, TEST_DATABASE_OPS_URL, "slug-que-nao-existe", "off")
 
 
 # --- galeria ligada: página, cabeçalhos, prévia (9, 11) --------------------------------------

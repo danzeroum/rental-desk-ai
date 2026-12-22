@@ -609,10 +609,12 @@ async def _ops(service: AuthService, args: argparse.Namespace) -> str:
         return await definir_teto_custo(service, ops_url, args.slug, args.teto)
     if args.command == "definir-ficha-web":
         return await definir_ficha_web(service, ops_url, args.slug, args.modo)
-    return await ativar_plano(
-        service, ops_url, args.slug, args.plano, args.checkout,
-        livro=settings.decision_ledger_enabled,
-    )  # fmt: skip
+    if args.command == "ativar-plano":
+        return await ativar_plano(
+            service, ops_url, args.slug, args.plano, args.checkout,
+            livro=settings.decision_ledger_enabled,
+        )  # fmt: skip
+    raise ValueError(f"Comando desconhecido: {args.command}")
 
 
 async def _admin(service: AuthService, args: argparse.Namespace) -> str:
@@ -630,8 +632,10 @@ async def _admin(service: AuthService, args: argparse.Namespace) -> str:
     if args.command == "set-institutional-profile":
         changes = {t.field: getattr(args, t.field) for t in INFO_TOPICS}
         return await set_institutional_profile(service, args.slug, changes)
-    link = await create_operator(service, args.email, args.name)
-    return f"Operador pronto. Convite (vale 72 h):\n{link}"
+    if args.command == "create-operator":
+        link = await create_operator(service, args.email, args.name)
+        return f"Operador pronto. Convite (vale 72 h):\n{link}"
+    raise ValueError(f"Comando desconhecido: {args.command}")
 
 
 async def _run(args: argparse.Namespace) -> str:
@@ -668,11 +672,13 @@ async def _run(args: argparse.Namespace) -> str:
         if args.command in {
             "set-modalities", "create-operator", "convert-demo-listings",
             "set-institutional-profile", "set-commercial-mode", "ativar-plano",
-            "definir-teto-custo",
+            "definir-teto-custo", "definir-ficha-web",
         }:  # fmt: skip
             return await _admin(service, args)
-        await reset_totp(service, args.email)
-        return "Autenticador apagado; no próximo login a pessoa cadastra um novo."
+        if args.command == "reset-totp":
+            await reset_totp(service, args.email)
+            return "Autenticador apagado; no próximo login a pessoa cadastra um novo."
+        raise ValueError(f"Comando desconhecido: {args.command}")
 
 
 async def verify_audit_chain(tenant_id: uuid.UUID | None) -> ChainReport:

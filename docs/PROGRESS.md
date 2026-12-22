@@ -55,6 +55,24 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Hotfix v1.0.2 · CLI `definir-ficha-web` corrigida e Ficha Web validada ponta a ponta — 21/12/2026
+
+- **O que mudou:** corrigido o dispatch de `app/cli.py` — `definir-ficha-web` estava registrado no parser mas sem ramo em
+  `_run(args)`, caindo no fallback silencioso que chamava `reset_totp(service, args.email)` e quebrava com
+  `AttributeError` (bug de produção na v1.0.1). Todo subcomando passou a ter ramo explícito (`if`/conjunto →
+  `_admin`/`_ops`) e o fim de `_run`/`_admin`/`_ops` lança `ValueError("Comando desconhecido: …")` (fail-closed).
+- **Testes:** criado `tests/unit/test_cli_dispatch.py` (verificação estática de que 100% dos subcomandos registrados têm handler,
+  roteamento real via `_run` com dublês e fail-closed); ampliado `tests/integration/test_ficha_web.py`
+  (modos `off`/`galeria_chat` persistidos com trilha de auditoria; slug inexistente devolve erro limpo).
+- **Ficha Web (`galeria_chat`) ponta a ponta:** ativação pela CLI valida persistência; página pública responde 200 com
+  `noindex, nofollow`, `no-store` e CSP própria do chat; turno digitado entra no pipeline pelo canal `web` e grava
+  `decision_ledger` quando `DECISION_LEDGER_ENABLED=true` (mesmo processador de todos os canais, gancho
+  `processor._record_decision`); reversão para `off` remove script/formulário.
+- **Release/infra:** versão `1.0.2` em `pyproject.toml`, `app/__init__.py` e `uv.lock`; `deploy/docker-compose.yml` com
+  contextos/volumes `${PWD}` (resolve idêntico com ou sem `--project-directory`, desde a raiz do repositório).
+- **Depende de humano:** merge do PR, tag `v1.0.2`, deploy na VPS (`srv1351082`) e reativação de `galeria_chat` em
+  `lindo-imoveis-litoral` e `demo-rodrigues`.
+
 ## Vitrine territorial com fonte única (D140) — 21/12/2026
 
 - **O que mudou:** a vitrine (`marketing/site/`) virou "infraestrutura de atendimento" para
