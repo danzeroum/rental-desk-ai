@@ -27,7 +27,7 @@ from app.domain import dmn08_seguranca as dmn08
 from app.domain import media
 from app.domain.catalog import PropertyData
 from app.domain.cues import fold
-from app.domain.sharing import leaks_private
+from app.domain.privacidade import leaks_private
 from app.domain.unidade_quarto import acesso_fisico
 
 MAX_FOTOS: Final = 8
