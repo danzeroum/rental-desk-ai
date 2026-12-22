@@ -257,7 +257,35 @@ def _private_terms(prop: PropertyData) -> list[str]:
     if prop.postal_code:
         digits = re.sub(r"\D", "", prop.postal_code)
         terms.extend([prop.postal_code, digits, f"{digits[:5]}-{digits[5:]}"])
+    terms.extend(_mixed_code_tokens(prop.address))
     return [t for t in terms if t]
+
+
+_PRIVATE_SHAPE_RE: Final = re.compile(
+    r"(?i)\b(passeio|alameda|estrada|rodovia|travessa|servid[ãa]o|pra[çc]a|largo|"
+    r"boulevard|caminho|quadra|qd\.?|lote|lt\.?|loteamento|m[óo]dulo)\b"
+)
+_CODE_TOKEN_MIN_LEN: Final = 4
+
+
+def _mixed_code_tokens(text: str | None) -> list[str]:
+    """Tokens alfanuméricos mistos (códigos internos tipo IVV14L ou AP00059), em minúsculas."""
+    return [
+        tok.lower()
+        for tok in re.findall(r"[A-Za-z0-9]+", text or "")
+        if len(tok) >= _CODE_TOKEN_MIN_LEN
+        and any(c.isdigit() for c in tok)
+        and any(c.isalpha() for c in tok)
+    ]
+
+
+def _has_private_shape(text: str | None) -> bool:
+    """Formato com cheiro de logradouro/parcelamento ou código interno (IVV14L, AP00059…)."""
+    if not text:
+        return False
+    if _PRIVATE_SHAPE_RE.search(text):
+        return True
+    return bool(_mixed_code_tokens(text))
 
 
 def leaks_private(text: str, prop: PropertyData) -> bool:
@@ -277,9 +305,13 @@ def _type_label(prop: PropertyData) -> str:
 
 def public_title(prop: PropertyData) -> str:
     """O título aprovado; se ele repetir o endereço privado, "Casa · Bairro" no lugar (D101)."""
-    if not leaks_private(prop.title, prop):
+    if not leaks_private(prop.title, prop) and not _has_private_shape(prop.title):
         return prop.title
-    return " · ".join(p for p in (_type_label(prop), prop.neighborhood) if p)
+    parts = [_type_label(prop)]
+    hood = prop.neighborhood or ""
+    if hood and not leaks_private(hood, prop) and not _has_private_shape(hood):
+        parts.append(hood)
+    return " · ".join(parts)
 
 
 def _deals(prop: PropertyData, enabled: Sequence[Modality]) -> tuple[Modality, ...]:
@@ -345,10 +377,16 @@ def amenities(prop: PropertyData) -> tuple[str, ...]:
 
 
 def location(prop: PropertyData, region: str | None) -> str | None:
-    """Bairro e região atendida; nunca rua, número ou CEP (D101)."""
-    parts = [p.strip() for p in (prop.neighborhood, region) if p and p.strip()]
-    text = " · ".join(dict.fromkeys(parts))
-    return text if text and not leaks_private(text, prop) else (prop.neighborhood or None)
+    """Bairro e região atendida; nunca rua, número, CEP ou código interno (D101)."""
+    parts: list[str] = []
+    for raw in (prop.neighborhood, region):
+        txt = (raw or "").strip()
+        if not txt or txt in parts:
+            continue
+        if leaks_private(txt, prop) or _has_private_shape(txt):
+            continue
+        parts.append(txt)
+    return " · ".join(parts) or None
 
 
 def public_listing(
