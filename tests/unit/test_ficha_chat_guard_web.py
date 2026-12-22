@@ -33,11 +33,14 @@ CPF_ESPACADO = "meu cpf é 1 2 3 . 4 5 6 . 7 8 9 - 0 9, casa para 4"
 
 
 def aplicar(
-    texto: str | None, modo: str = "enforce", canal: str | None = "web"
+    texto: str | None,
+    modo: str = "enforce",
+    canal: str | None = "web",
+    normalizar: typing.Callable[[NormalizationInput], NormalizationOutput] | None = None,
 ) -> ResultadoEntrada:
-    config = GuardrailsConfig()  # enforce padrão do módulo de entrada
+    config = GuardrailsConfig(mode=modo)  # tipo literal validado na fronteira
     return aplicar_guardrails_entrada(
-        texto, TENANT, canal, TRACE, session_age_turns=2, config=config
+        texto, TENANT, canal, TRACE, session_age_turns=2, config=config, normalizar=normalizar
     )
 
 

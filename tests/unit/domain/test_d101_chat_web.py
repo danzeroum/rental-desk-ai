@@ -5,6 +5,7 @@ mesmo saneamento de dados privados (logradouro, códigos internos tipo IVV14L/AP
 "Módulo NN"). Este arquivo reproduz o caso real (HZL0007) apenas com dados fabricados.
 """
 
+import typing
 from datetime import date
 
 from app.domain import render, sharing
@@ -19,6 +20,7 @@ SEGREDOES: tuple[str, ...] = ("Passeio", "IVV14L", "Módulo")
 IN, OUT = date(2026, 12, 28), date(2027, 1, 2)
 
 
+@typing.no_type_check
 def make_prop(**over: object) -> PropertyData:
     base: dict[str, object] = {
         "code": "CASA12",

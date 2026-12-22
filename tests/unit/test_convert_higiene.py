@@ -7,12 +7,15 @@ tocar em nomes legítimos.
 
 from __future__ import annotations
 
+import typing
+
 import structlog
 
 from app.domain.catalog import PropertyData
 from app.importer.convert import Conversion, Mode, convert_catalog, convert_property
 
 
+@typing.no_type_check
 def prop(**over: object) -> PropertyData:
     base: dict[str, object] = {
         "code": "DEMO01",
