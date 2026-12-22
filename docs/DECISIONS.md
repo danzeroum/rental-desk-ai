@@ -4801,3 +4801,20 @@ com teste; a IA continua só extraindo intenção e escrevendo frases sem númer
   - **Escopo explicitamente fora da v1.0 (para v1.1+):** as 5 lacunas de mineração (case_key, visão única, ator, canal, versão), os 11 diagramas .bpmn, as tabelas L2 de DMN-C01..C08, /fluxo, métricas seriadas (Prometheus) e o pen-test externo.
 - **Alternativas descartadas:** thresholds móveis para suprimir repetições sem janela temporal (continuaria registrando estados inúteis); remover o log permanentemente (perderíamos evidência); mover o sentinela para o worker (o AlertService já é o dono do ciclo e da deduplicação).
 - **Testes:** tests/unit/test_handoff_breaker.py e tests/unit/test_silent_ledger.py; suíte completa via scripts/verificar.sh.
+
+## D142 · Exceção pontual na auditoria de segurança para a pillow (CVE-2026-137940)
+
+- **Contexto:** em 22/12/2026 o job de Segurança do CI passou a reprovar com `pillow 13.0.0` afetada
+  pela CVE-2026-137940 (GHSA-rr9w-vmjp-9cg9): divisão/módulo inteira no `ImageMath` com `-1` sobre
+  pixels `INT32_MIN` causa SIGFPE. A correção existe apenas como commit/PR upstream — não há release
+  nova no PyPI (13.0.0 é a versão mais recente), logo não existe destino de upgrade imediato. O app
+  nunca chama `ImageMath`/`lambda_eval`: a exposição prática é nula no fluxo real (as fotos passam
+  pelo `media.sanitize` e pelo núcleo do PIL).
+- **Escolha:** exceção explícita e documentada no passo `pip-audit` do CI
+  (`--ignore-vuln CVE-2026-137940`), com comentário apontando esta decisão, rastreio do PR #95 e
+  critério de remoção: assim que existir release da pillow maior que 13.0.0, remover a flag e
+  atualizar a dependência.
+- **Alternativas descartadas:** downgrade da pillow (regressão conhecida, pior perfil de risco);
+  pin do commit corrigido com build de fonte (quebra a reprodutibilidade do wheel e encarece o
+  build no Docker); afrouxar o portão de segurança inteiro (inaceitável); aguardar a release sem
+  mergear o hotfix (bloquearia um bug real de produção por uma vulnerabilidade sem exposição prática).

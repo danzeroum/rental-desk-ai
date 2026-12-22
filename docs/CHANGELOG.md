@@ -167,6 +167,9 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 - `deploy/docker-compose.yml` (hotfix v1.0.2): contextos e volumes relativos duplicavam o diretório
   (`deploy/deploy/...`) quando o comando rodava sem `--project-directory`; os caminhos passaram a ser
   absolutos via `${PWD}`, resolvendo idênticos com ou sem a flag.
+- Auditoria de dependências (D142): exceção temporária para a CVE-2026-137940 da pillow 13.0.0 no
+  `pip-audit` do CI — não existe versão corrigida publicada (13.0.0 é a última release) e o app não
+  usa `ImageMath`/`lambda_eval`; remover assim que houver pillow > 13.0.0.
 - `mask_pii` (D138): a regex de e-mail tinha custo quadrático em "palavras" longas sem espaço
   (≈ 28 ms em 4000 letras); agora é linear, com as mesmas trocas.
 - Teste intermitente `test_pii_never_reaches_the_ledger_or_the_cockpit` (D138): hashes curtos só
