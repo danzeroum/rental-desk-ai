@@ -1,11 +1,12 @@
 # Uso: make up (equivale a docker compose --project-directory . -f deploy/docker-compose.yml --env-file .env ...)
-# Caminhos relativos partem da raiz do repositório.
+# Os contextos de build são absolutos via ${PWD}: funcionam com ou sem --project-directory,
+# desde que o comando saia da raiz do repositório (a mesma premissa dos scripts e do Makefile).
 name: rental-desk-ai
 
 x-app-image: &app-image
   image: ${IMAGE_NAME:-rental-desk-ai}:${IMAGE_TAG:-${APP_VERSION:-dev}}
   build:
-    context: .
+    context: ${PWD}
     dockerfile: deploy/Dockerfile
     args:
       APP_VERSION: ${APP_VERSION:-dev}
@@ -107,7 +108,7 @@ x-app-common: &app-common
     - media:/var/lib/rentaldesk/media
     # Push (D099): conta de serviço do Firebase, só leitura e fora do Git. Com o arquivo em
     # deploy/secrets/fcm.json, use FCM_CREDENTIALS_FILE=/run/secrets/push/fcm.json.
-    - ${PUSH_SECRETS_DIR:-./deploy/secrets}:/run/secrets/push:ro
+    - ${PUSH_SECRETS_DIR:-${PWD}/deploy/secrets}:/run/secrets/push:ro
   security_opt: ["no-new-privileges:true"]
   cap_drop: [ALL]
   environment: *app-env
@@ -130,7 +131,7 @@ services:
     environment:
       DOMAIN: ${DOMAIN:-localhost}
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${PWD}/deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     healthcheck:
@@ -211,7 +212,7 @@ services:
       TZ: America/Sao_Paulo
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./deploy/postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
+      - ${PWD}/deploy/postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-init-roles.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d rentaldesk"]
       interval: 10s
@@ -239,7 +240,7 @@ services:
   backup:
     image: ${IMAGE_NAME:-rental-desk-ai}-backup:${IMAGE_TAG:-${APP_VERSION:-dev}}
     build:
-      context: deploy/backup
+      context: ${PWD}/deploy/backup
     restart: unless-stopped
     environment:
       PGHOST: postgres
