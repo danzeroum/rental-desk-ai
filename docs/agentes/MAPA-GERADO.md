@@ -715,6 +715,7 @@
 | `tests/unit/test_capture_webhook.py` | — |
 | `tests/unit/test_charts.py` | — |
 | `tests/unit/test_chat_js_sem_html.py` | D107: o JavaScript da conversa (webchat do site e test-drive) só cria nós DOM. |
+| `tests/unit/test_cli_dispatch.py` | Despacho dos comandos da CLI — regressão do bug de produção v1.0.1. |
 | `tests/unit/test_cobranca_webhook.py` | Assinatura e corpo do webhook de cobrança; referência e fake do provedor (D130). |
 | `tests/unit/test_compose.py` | O docker-compose leva ao contêiner as variáveis de que a aplicação depende (D061/D062). |
 | `tests/unit/test_config.py` | — |
