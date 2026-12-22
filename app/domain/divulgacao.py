@@ -18,7 +18,8 @@ from typing import Final
 from jinja2 import Environment, StrictUndefined, select_autoescape
 
 from app.domain.catalog import PropertyData
-from app.domain.sharing import PUBLIC_SEAL, SUBJECT_NOTICE, PublicListing, Source, leaks_private
+from app.domain.privacidade import leaks_private
+from app.domain.sharing import PUBLIC_SEAL, SUBJECT_NOTICE, PublicListing, Source
 
 TEMPLATE_VERSION: Final = "divulgacao-v1"
 D101_NOTICE: Final = "Endereço exato informado somente no atendimento direto."

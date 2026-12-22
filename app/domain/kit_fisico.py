@@ -36,7 +36,8 @@ from app.domain.divulgacao import (
     leaks_private_any,
     placa,
 )
-from app.domain.sharing import PublicListing, leaks_private
+from app.domain.privacidade import leaks_private
+from app.domain.sharing import PublicListing
 
 PT_POR_MM: Final = 72 / 25.4
 A4_MM: Final = (210.0, 297.0)

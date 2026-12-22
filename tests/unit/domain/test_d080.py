@@ -329,7 +329,10 @@ async def test_l2_season_type_filter_and_other_neighborhood() -> None:
     ])  # fmt: skip
     first = await chat.say("tem apartamento no Módulo 1 de 10/01 a 15/01 para 4 pessoas?")
     assert first.text.startswith("Não encontrei apartamentos disponíveis em Módulo 1")
-    assert "casas em" in first.text and first.search is None and first.handoff is None
+    # D101: bairros com forma "Módulo NN" do catálogo não são citados ao cliente;
+    # resta a saída honesta (datas/corretor), sem listar códigos internos.
+    assert "casas em" not in first.text and first.search is None and first.handoff is None
+    assert "corretor" in first.text
     second = await chat.say("pode ser outro bairro então, quais têm vaga?")
     assert second.search is not None and len(second.search.offers) > 1
     assert {o.property.neighborhood for o in second.search.offers} != {"Módulo 1"}

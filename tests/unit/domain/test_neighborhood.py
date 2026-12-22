@@ -62,7 +62,9 @@ async def test_engine_warns_instead_of_listing_another_neighborhood() -> None:
     engine = ConversationEngine(FakeLLM())
     asked = await engine.run(ctx)
     assert "disponíveis em Riviera para esse pedido" in asked.text  # D080: com o tipo pedido
-    assert "Módulo" in asked.text and asked.search is None and asked.handoff is None
+    # D101: bairros com forma de "Módulo NN"/código interno não são citados ao cliente;
+    # ficam só as saídas genéricas (datas/corretor).
+    assert "Módulo" not in asked.text and asked.search is None and asked.handoff is None
     assert asked.state.slots.neighborhood is None
 
 

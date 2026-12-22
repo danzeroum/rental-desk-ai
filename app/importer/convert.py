@@ -10,6 +10,11 @@ rodar de novo dá o mesmo resultado, e imóvel já com preço de venda/aluguel n
 - Venda: aluguel vezes 180 a 220, em milhares de reais, entre R$ 450.000 e R$ 3.500.000.
 - Condomínio (apartamento ou casa em condomínio): ~0,11% do valor de venda por mês.
 - IPTU por mês: 0,4% do valor de venda ao ano ÷ 12.
+- Valores gerados por heurística (aluguel/venda e os encargos acima) ganham **rastro**:
+  ficam marcados em `Conversion.estimados` e saem no log `conversao_valores_estimados`,
+  para a operação saber o que é estimado e não veio da planilha-fonte.
+- Higiene do texto de origem: sobras de planilha no fim do título/bairro (" - SP",
+  cidade+UF repetida) são removidas na conversão; nomes legítimos passam intactos.
 - Modalidades (`hybrid`): ~60% venda, ~25% locação anual, ~15% as duas.
 """
 
@@ -23,6 +28,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Final
+
+import structlog
 
 from app.domain.catalog import PropertyData, PropertyType, RateData
 from app.domain.modality import LISTING_MODALITIES, Modality
@@ -41,6 +48,34 @@ _TYPE_PATTERNS: Final = (
 )
 _CONDO: Final = re.compile(r"\bcondominio\b")
 
+# --- higiene de texto de origem (Bloco C) -----------------------------------------------
+_RABO_UF: Final = re.compile("(?:\\s*[-\u2013\u2014]\\s*[A-Z]{2})+\\s*$")
+_CIDADE_UF: Final = re.compile(r",(?:[^,]*?)\s*-\s*[A-Z]{2}\s*$")
+
+
+def limpar_ruidos(texto: str | None) -> str | None:
+    """Sobra de planilha sai; nome legítimo fica. Idempotente."""
+    if not texto:
+        return texto
+    limpo = _CIDADE_UF.sub("", texto.strip())
+    limpo = _RABO_UF.sub("", limpo).strip()
+    return limpo or texto
+
+
+ESTIMADOS_CAMPOS: Final = (
+    "monthly_rent_cents",
+    "sale_price_cents",
+    "condo_fee_cents",
+    "iptu_cents",
+)
+
+
+def campos_estimados(before: PropertyData, after: PropertyData) -> tuple[str, ...]:
+    """Campos preenchidos pela heurística (vinham vazios da fonte); rastro para a operação."""
+    return tuple(
+        c for c in ESTIMADOS_CAMPOS if getattr(before, c) is None and getattr(after, c) is not None
+    )
+
 
 class Mode(StrEnum):
     HYBRID = "hybrid"
@@ -56,6 +91,11 @@ class Conversion:
     @property
     def changed(self) -> bool:
         return self.before != self.after
+
+    @property
+    def estimados(self) -> tuple[str, ...]:
+        """Campos do imóvel que a heurística preencheu (vazios na fonte)."""
+        return campos_estimados(self.before, self.after)
 
 
 def _fold(text: str) -> str:
@@ -118,7 +158,14 @@ def convert_property(
     if any(m in LISTING_MODALITIES for m in prop.modalities):
         return prop
     code = prop.code
-    kind = infer_type(prop)
+    clean = replace(
+        prop,
+        title=limpar_ruidos(prop.title) or prop.title,
+        neighborhood=(limpar_ruidos(prop.neighborhood) or prop.neighborhood)
+        if prop.neighborhood
+        else None,
+    )
+    kind = infer_type(clean)
     daily = base_daily_cents(prop, rates, kind)
     rent = prop.monthly_rent_cents or min(
         RENT_MAX, max(RENT_MIN, _round(daily * _between(code, "aluguel", 18, 22), 100))
@@ -127,16 +174,20 @@ def convert_property(
         SALE_MAX, max(SALE_MIN, _round(rent * _between(code, "venda", 180, 220), 1000))
     )
     in_condo = kind is PropertyType.APARTAMENTO or bool(
-        _CONDO.search(_fold(f"{prop.title} {prop.neighborhood or ''} {prop.public_notes or ''}"))
+        _CONDO.search(_fold(f"{clean.title} {clean.neighborhood or ''} {clean.public_notes or ''}"))
     )
     condo = prop.condo_fee_cents
     if condo is None and in_condo:
         condo = _round(sale * 11 // 10_000, 10)
-    iptu = prop.iptu_cents or _round(sale * 4 // 1000 // 12, 10)
-    return replace(
-        prop, modalities=modalities_for(code, mode), property_type=kind,
+    iptu = clean.iptu_cents or _round(sale * 4 // 1000 // 12, 10)
+    base = replace(
+        clean, modalities=modalities_for(code, mode), property_type=kind,
         sale_price_cents=sale, monthly_rent_cents=rent, condo_fee_cents=condo, iptu_cents=iptu,
     )  # fmt: skip
+    est = campos_estimados(prop, base)
+    if est:
+        structlog.get_logger().info("conversao_valores_estimados", code=code, campos=list(est))
+    return base
 
 
 def convert_catalog(

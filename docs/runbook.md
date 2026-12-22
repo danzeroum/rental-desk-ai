@@ -399,6 +399,27 @@ ou telefone só para o retorno. O número aparece no cartão da passagem ("retor
 ao corretor e, depois de assumir, no botão "Abrir conversa no WhatsApp". Se o cliente não quiser
 informar, a passagem fica no painel sem contato.
 
+### Guardrail de entrada pt-BR no chat do site (v1.0.3)
+
+Cada mensagem do visitante no **chat da Ficha Web** passa pela MESMA guarda de entrada dos demais
+canais (`app/services/guardrails_entrada.py`), invocada pelo motor (`app/workers/engine.py`) com o
+canal do turno: os modos `off` (padrão), `shadow` e `enforce` vêm de `PTBR_NORMALIZATION_MODE`,
+com piloto por imobiliária em `PTBR_NORMALIZATION_ENFORCE_TENANTS`. No turno web a telemetria sai
+com `channel="web"` e o `trace_id` liga o evento à linha do livro de decisões daquela conversa.
+
+- **Rollout sugerido (ficha web):** subir `PTBR_NORMALIZATION_MODE=shadow` na VPS e acompanhar os
+  eventos `normalizacao_entrada` (`shadow_diverged`, `mutations_detected`, `btv_weight`) e a trilha
+  `injecao_descartada`; estável e sem divergências relevantes, promover as imobiliárias para
+  `enforce` na lista piloto. Kill switch (< 1 min): `PTBR_NORMALIZATION_MODE=off` e reinício do
+  `worker`.
+- **Zero-PII:** nem o texto do hóspede nem dado pessoal entram nos logs ou na trilha; só
+  vocabulário fechado (motivos, contagens). Verificação:
+  `tests/unit/test_ficha_chat_guard_web.py` (off/shadow/enforce/guard_fail + Zero-PII) e
+  `tests/unit/test_guardrails_entrada.py`.
+- **Latência:** o portão rígido p99 < 5 ms roda no runner dedicado do CI
+  (`.github/workflows/regressao-adversaria.yml`); fora do CI vale o teto folgado anti-colapso
+  descrito em `tests/unit/test_normalizacao_ptbr.py` (depende do hardware da máquina).
+
 ## Auditoria de isolamento entre imobiliárias
 
 ```
@@ -546,6 +567,12 @@ Ollama). Para a imobiliária responder, ela precisa estar **atendendo** (não em
 - **Backup:** `make backup` cobre o banco, não o volume `media` (as imagens são temporárias).
   Depois de restaurar um backup antigo, imagens sem arquivo aparecem como "não foi possível
   abrir" e o expurgo as marca no vencimento.
+- **Saneamento único (v1.0.3):** título e bairro exibidos ao cliente — página pública, cards,
+  cotações, briefs e alternativas de bairro nas respostas do assistente — consomem TODOS a mesma
+  função (`app/domain/privacidade.py`). Nomes com forma de código interno (“Módulo NN”), logradouro
+  ou sufixos de planilha (“- SP”, cidade+UF repetida) não vazam para o visitante; restam saídas
+  genéricas. Testes: `tests/unit/domain/test_d101_chat_web.py`.
+
 - **Endereço do imóvel:** colunas opcionais `endereco` e `cep` na aba Imóveis da planilha
   (planilhas antigas continuam valendo, sem nova aprovação). O endereço aparece só para a
   equipe, na agenda do painel e do app, e entra no link "Abrir no mapa". Fichas e respostas ao
