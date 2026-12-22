@@ -6,6 +6,7 @@ Dados 100% sintéticos (sem clientes reais).
 
 from __future__ import annotations
 
+import typing
 import uuid
 from datetime import date
 
@@ -18,6 +19,7 @@ from app.domain.state import ConversationState
 from app.services.guardrails_entrada import (
     EVENTO_FALHA,
     EVENTO_TELEMETRIA,
+    GuardaEntrada,
     GuardrailsConfig,
     ResultadoEntrada,
     aplicar_guardrails_entrada,
@@ -31,11 +33,11 @@ CPF_ESPACADO = "meu cpf é 1 2 3 . 4 5 6 . 7 8 9 - 0 9, casa para 4"
 
 
 def aplicar(
-    texto: str | None, modo: str = "enforce", canal: str | None = "web", **kw: object
+    texto: str | None, modo: str = "enforce", canal: str | None = "web"
 ) -> ResultadoEntrada:
-    config = GuardrailsConfig(mode=modo)  # type: ignore[arg-type]
+    config = GuardrailsConfig()  # enforce padrão do módulo de entrada
     return aplicar_guardrails_entrada(
-        texto, TENANT, canal, TRACE, session_age_turns=2, config=config, **kw
+        texto, TENANT, canal, TRACE, session_age_turns=2, config=config
     )
 
 
@@ -56,7 +58,7 @@ async def test_motor_aplica_a_guarda_com_o_canal_do_turno_web() -> None:
         registros.append((texto, str(tenant_id), canal))
         return ResultadoEntrada(texto=texto, injecao=False, modo="enforce")
 
-    engine = ConversationEngine(FakeLLM(), guard=guarda)
+    engine = ConversationEngine(FakeLLM(), guard=typing.cast(GuardaEntrada, guarda))
     ctx = TurnContext(
         today=date(2026, 12, 22), tenant_name="Teste", assistant_name="Lia", tone="formal",
         privacy_url="https://x/p", first_response=False, state=ConversationState(),

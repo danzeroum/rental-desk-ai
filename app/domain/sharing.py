@@ -22,7 +22,8 @@ from app.domain.catalog import PropertyData
 from app.domain.modality import Modality
 from app.domain.privacidade import fold as _fold
 from app.domain.privacidade import has_private_shape as _has_private_shape
-from app.domain.privacidade import leaks_private, public_title
+from app.domain.privacidade import leaks_private as leaks_private  # noqa: PLC0414  # re-export intencional (consumidores históricos via sharing)
+from app.domain.privacidade import public_title as public_title  # noqa: PLC0414  # idem
 from app.domain.privacidade import type_label as _type_label
 from app.domain.render import brl, plural
 

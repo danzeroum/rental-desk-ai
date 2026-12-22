@@ -14,7 +14,7 @@ from app.importer.convert import Conversion, Mode, convert_catalog, convert_prop
 
 
 def prop(**over: object) -> PropertyData:
-    base: dict = {
+    base: dict[str, object] = {
         "code": "DEMO01",
         "title": "Apartamento com 5 dormitórios- SP",
         "neighborhood": "Centro, Bertioga - SP",
@@ -33,7 +33,7 @@ def prop(**over: object) -> PropertyData:
         "beach_distance_m": None,
         "public_notes": "Imóvel em Condomínio Fechado de demostração",
     }
-    return PropertyData(**{**base, **over})  # type: ignore[arg-type]
+    return PropertyData(**{**base, **over})
 
 
 def test_titulo_perde_o_sufixo_de_uf_sem_trocar_o_resto() -> None:

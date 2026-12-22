@@ -20,7 +20,7 @@ IN, OUT = date(2026, 12, 28), date(2027, 1, 2)
 
 
 def make_prop(**over: object) -> PropertyData:
-    base: dict = {
+    base: dict[str, object] = {
         "code": "CASA12",
         "title": "Casa Azul",
         "neighborhood": SUJO,
@@ -39,7 +39,7 @@ def make_prop(**over: object) -> PropertyData:
         "beach_distance_m": 150,
         "public_notes": None,
     }
-    return PropertyData(**{**base, **over})  # type: ignore[arg-type]
+    return PropertyData(**{**base, **over})
 
 
 def sem_vazamento(texto: str) -> None:
