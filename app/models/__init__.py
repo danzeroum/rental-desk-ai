@@ -26,6 +26,7 @@ from app.models.ficha import PropertyPhoto
 from app.models.kit_fisico import KitAdesivo, KitFisicoOrder
 from app.models.proposal import Proposal
 from app.models.sharing import ShareCounter
+from app.models.sync import SyncRun, SyncSource
 from app.models.tenant import (
     AppUser,
     Tenant,
@@ -87,6 +88,8 @@ __all__ = [
     "SearchResult",
     "ShareCounter",
     "SheetLink",
+    "SyncRun",
+    "SyncSource",
     "Tenant",
     "TenantChannel",
     "TenantMember",

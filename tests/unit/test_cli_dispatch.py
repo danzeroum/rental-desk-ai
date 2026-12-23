@@ -34,6 +34,8 @@ EXPECTED_COMMANDS = {
     "set-institutional-profile",
     "reset-totp",
     "verify-audit-chain",
+    "sync-catalog",
+    "feed-push",
     "set-commercial-mode",
     "ativar-plano",
     "definir-teto-custo",

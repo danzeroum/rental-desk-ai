@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListingDataFeed>
+  <Listing>
+    <ListingID>CASA001</ListingID>
+    <Type>sale</Type>
+    <Title>Casa à venda no Centro</Title>
+    <Neighborhood>Centro</Neighborhood>
+    <Zone>Zona Sul</Zone>
+    <PropertyType>casa</PropertyType>
+    <Bedrooms>3</Bedrooms>
+    <Suites>1</Suites>
+    <Bathrooms>2</Bathrooms>
+    <ParkingSpaces>2</ParkingSpaces>
+    <MaxAccommodations>8</MaxAccommodations>
+    <ListPrice>450000</ListPrice>
+    <CondoFee>800</CondoFee>
+    <MonthlyIPTU>150</MonthlyIPTU>
+    <PhotoURL>https://fotos.exemplo.com/casa001.jpg</PhotoURL>
+  </Listing>
+</ListingDataFeed>

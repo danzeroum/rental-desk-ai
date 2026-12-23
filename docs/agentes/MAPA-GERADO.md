@@ -225,6 +225,7 @@
 | `app/importer/service.py` | Importação e aprovação da planilha (RF14, RF15). |
 | `app/importer/validate.py` | Validação da planilha: linhas brutas → dados normalizados + erros e avisos. |
 | `app/importer/vrsync.py` | Feed XML VRSync / CanalPro (ZAP, VivaReal, OLX e CRMs) → planilha oficial (D118). |
+| `app/importer/vrsync_engine.py` | Motor de sincronização de catálogo (Fase N+2). |
 | `app/importer/vrsync_service.py` | Feed VRSync pela rota única da planilha (D118): conversão → `.xlsx` oficial em memória → |
 | `app/importer/workbook.py` | Arquivo .xlsx: gerar o modelo (com validação de células) e ler o enviado. |
 
@@ -252,6 +253,7 @@
 | `app/models/kit_fisico.py` | Pedido do Kit Físico e pareamento de adesivos (D131), no tenant da imobiliária dona do kit. |
 | `app/models/proposal.py` | Fila de propostas/lances (D129, P-02 subfluxo de lance, DMN-02). |
 | `app/models/sharing.py` | Divulgação do imóvel (D129): contadores anônimos da Tela-Ponte `/i/{slug}/{ref}`. |
+| `app/models/sync.py` | Tabelas do conector btv-sync (Fase N+2). |
 | `app/models/tenant.py` | Imobiliária (tenant), identidade de usuários e roteamento de canais. |
 | `app/models/unidade.py` | Modo `unidade_quarto`, curadoria de parceiros, telemetria limpa e custos do LLM (D135). |
 
@@ -282,6 +284,14 @@
 |---|---|
 | `app/services/__init__.py` | Camada neutra de serviços (D138): consumida pelos workers e pela web, sem depender de nenhuma |
 | `app/services/guardrails_entrada.py` | Guarda de entrada pt-BR (D138): modos off/shadow/enforce, telemetria e trilha de auditoria. |
+
+### `app/services/vrsync/`
+
+| Arquivo | O que é (docstring) |
+|---|---|
+| `app/services/vrsync/__init__.py` | Conector Universal VRSync sobre btv-sync (Fase N+2). |
+| `app/services/vrsync/adapter.py` | Extração streaming do feed VRSync (Fase N+2). |
+| `app/services/vrsync/catalogo.py` | Estado por item do catálogo VRSync (Fase N+2). |
 
 ### `app/web/`
 
@@ -638,6 +648,7 @@
 | `migrations/versions/20261225_0034_frescor_atribuicao.py` | Frescor do parceiro (iCal e comando), atribuição cross-container e rota do placement (D136) |
 | `migrations/versions/20261226_0035_ficha_web_fotos.py` | Ficha Web com fotos (D137, PR-C1) |
 | `migrations/versions/20261227_0036_ficha_chat_telemetria.py` | Chat embutido na Ficha Web: telemetria (D139, PR-C2) |
+| `migrations/versions/20261228_0037_conector_vrsync.py` | Conector Universal VRSync sobre btv-sync (Fase N+2). |
 
 ## Testes
 
@@ -705,6 +716,7 @@
 | `tests/unit/importer/test_validate.py` | — |
 | `tests/unit/importer/test_vrsync_importer.py` | Importador de feed XML VRSync / CanalPro (D118): portões 1 a 5. |
 | `tests/unit/importer/test_workbook.py` | — |
+| `tests/unit/services/vrsync/test_feed_vrsync.py` | Fase N+2 - conector VRSync: parser streaming e camada pura (S5/D101). |
 | `tests/unit/test_access.py` | — |
 | `tests/unit/test_activity.py` | Atividade do Atendimento (D127): régua de horário comercial e agregação, sem banco. |
 | `tests/unit/test_adversarial_guardrails.py` | Suíte adversarial, camada de unidade: o validador e o livro de decisões REAIS diante de saídas |
@@ -893,6 +905,7 @@
 | `tests/integration/test_trace.py` | Rastreio do operador: trilha por imobiliária, cadeia de hash conferida, CSV e linha do tempo. |
 | `tests/integration/test_turn_idempotency.py` | D057: a mesma mensagem nunca gera duas respostas nem duas passagens, mesmo com a IA lenta |
 | `tests/integration/test_unidade_quarto.py` | Modo `unidade_quarto`, telemetria e custos do LLM (D135) ponta a ponta, contra o banco real. |
+| `tests/integration/test_vrsync_engine.py` | Integração da Fase N+2 — motor VRSync contra o Postgres de teste real. |
 | `tests/integration/test_vrsync_web_and_cli.py` | Portão 6 (D118): feed VRSync ponta a ponta no painel e na linha de comando. |
 | `tests/integration/test_webchat_channel.py` | Chat do site ponta a ponta (D082): painel (sites autorizados, código, troca de chave) → |
 | `tests/integration/test_webhook_flow.py` | Fluxo do M4 de ponta a ponta: webhook → banco → debounce → worker. |

@@ -73,6 +73,18 @@ IMPORTER_MAX_FEED_BYTES_CEILING = 100 * 1024 * 1024
 """Teto rígido: o XML inteiro vira árvore em memória na conversão."""
 
 
+# Fase N+2 · Conector Universal VRSync sobre btv-sync (BTV-SYNC-STD-001 v0.1.0):
+# sincronização incremental de catálogo. Padrões seguros — a sincronização nasce desligada.
+FEED_SYNC_ENABLED_DEFAULT = False
+FEED_XML_MAX_BYTES_DEFAULT = 30 * 1024 * 1024
+FEED_XML_MAX_BYTES_FLOOR = 1024 * 1024
+FEED_XML_MAX_BYTES_CEILING = 100 * 1024 * 1024
+FEED_CIRCUIT_BREAKER_DROP_PCT_DEFAULT = 0.30
+FEED_CIRCUIT_BREAKER_MIN_DROP_COUNT_DEFAULT = 5
+FEED_CATALOG_MAX_AGE_SECONDS_DEFAULT = 172_800
+FEED_HTTP_TIMEOUT_S_DEFAULT = 30.0
+
+
 class ImporterSettings(BaseSettings):
     """O que o importador lê do ambiente. Sozinha, serve ao `python -m app.importer check`,
     que roda sem banco nem segredos; o app e o worker leem o mesmo campo por `Settings`."""
@@ -89,6 +101,37 @@ class ImporterSettings(BaseSettings):
         ge=IMPORTER_MAX_FEED_BYTES_FLOOR,
         le=IMPORTER_MAX_FEED_BYTES_CEILING,
     )
+
+    # --- Fase N+2 · Conector Universal VRSync sobre btv-sync -------------------
+    feed_sync_enabled: bool = FEED_SYNC_ENABLED_DEFAULT
+    """Liga a sincronização incremental de catálogo por feed XML (Fase N+2).
+    Desligado por padrão seguro; ligar só após o dry-run e o piloto validado."""
+    feed_xml_max_bytes: int = Field(
+        default=FEED_XML_MAX_BYTES_DEFAULT,
+        ge=FEED_XML_MAX_BYTES_FLOOR,
+        le=FEED_XML_MAX_BYTES_CEILING,
+    )
+    """Teto rígido aplicado à leitura em streaming E ao payload descomprimido (gzip bomb)."""
+    feed_circuit_breaker_drop_pct: float = Field(
+        default=FEED_CIRCUIT_BREAKER_DROP_PCT_DEFAULT, gt=0, le=1
+    )
+    """Fração do catálogo anterior que, junto com o piso abaixo, abre o disjuntor (S4)."""
+    feed_circuit_breaker_min_drop_count: int = Field(
+        default=FEED_CIRCUIT_BREAKER_MIN_DROP_COUNT_DEFAULT, ge=0
+    )
+    """Piso absoluto de imóveis perdidos para abrir o disjuntor (evita falso alarme)."""
+    feed_catalog_max_age_seconds: int = Field(
+        default=FEED_CATALOG_MAX_AGE_SECONDS_DEFAULT, ge=60, le=604_800
+    )
+    """Janela máxima, em segundos, para o frescor do catálogo seguir `fresh` na leitura (S2)."""
+    feed_http_timeout_s: float = Field(default=FEED_HTTP_TIMEOUT_S_DEFAULT, gt=0, le=120)
+    """Tempo máximo, em segundos, de cada requisição HTTP do feed (conexão + leitura)."""
+
+    @property
+    def feed_circuit_breaker_drop_pct_points(self) -> float:
+        """Conversão única fração do `.env` → pontos percentuais (contrato `SyncPolicy`).
+        O pacote `btv-sync` compara `drop_pct` em pontos percentuais (50 = 50%)."""
+        return self.feed_circuit_breaker_drop_pct * 100.0
 
 
 class Settings(ImporterSettings):
