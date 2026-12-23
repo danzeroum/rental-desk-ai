@@ -502,6 +502,9 @@ Ollama). Para a imobiliária responder, ela precisa estar **atendendo** (não em
 | `make down` | Para tudo (dados preservados nos volumes) |
 | `make migrate` | Aplica migrações |
 | `make backup` | Backup cifrado imediato (fica no volume `backups`) |
+| `make pre-push` | Checagem rápida antes do push (ruff, mypy, shellcheck e drift de mapa/atlas) |
+
+**Caddy opcional na stack padrão:** o serviço `caddy` só sobe com perfil — `UP_PROFILES=caddy make up` (ou `docker compose ... --profile caddy up -d`). Em instalações standalone é assim que o HTTPS público entra; na infra BTV (VPS com o gateway `btv-nginx-prod` nas portas 80/443) o `make up` padrão permanece sem ele, sem conflito.
 
 ## Passagens ao corretor
 

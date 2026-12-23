@@ -935,7 +935,7 @@
 | Alvo | Para quê |
 |---|---|
 | `make help` | Lista os comandos |
-| `make up` | Sobe tudo (gera .env com segredos na primeira vez) |
+| `make up` | Sobe tudo (gera .env com segredos na primeira vez; UP_PROFILES=caddy inclui o Caddy standalone) |
 | `make stamp-git-sha` | Registra o commit atual (APP_GIT_SHA) no .env antes do build/up |
 | `make down` | Para tudo (mantém os dados) |
 | `make logs` | Acompanha os logs |
@@ -957,6 +957,7 @@
 | `make fmt` | Formata o código |
 | `make lint` | ruff + mypy + shellcheck |
 | `make shellcheck` | — |
+| `make pre-push` | Checagem rápida pré-push (ruff + mypy + shellcheck + drift de mapa/atlas; mesma lógica do CI) |
 | `make marketing-media` | Mídia da landing (vídeo e prints) do produto real com catálogo fictício, em ambiente descartável (OUT=marketing/site/assets/demo-AAAA-MM) |
 | `make marketing-fontes` | Fontes .woff2 da vitrine (OFL, versões pinadas) em marketing/site/assets/fonts/ |
 | `make marketing-og` | og-card-v4.jpg (1200×630, < 300 KB) da vitrine (--icones refaz os ícones -v3), renderizados de HTML local com as fontes do site (sem rede) |

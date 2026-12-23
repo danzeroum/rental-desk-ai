@@ -18,10 +18,10 @@ help: ## Lista os comandos
 	@deploy/gen-env.sh .env
 
 # --- Sistema -----------------------------------------------------------------
-.PHONY: up down logs ps migrate operator tenant provision-demo reset-totp seed-demo template backup restore restore-drill test-restore check-isolation check-piloto stamp-git-sha
-up: .env ## Sobe tudo (gera .env com segredos na primeira vez)
+.PHONY: up down logs ps migrate operator tenant provision-demo reset-totp seed-demo template backup restore restore-drill test-restore check-isolation check-piloto stamp-git-sha pre-push
+up: .env ## Sobe tudo (gera .env com segredos na primeira vez; UP_PROFILES=caddy inclui o Caddy standalone)
 	@deploy/stamp-git-sha.sh
-	$(COMPOSE) up -d --build --wait
+	$(COMPOSE) $(if $(UP_PROFILES),--profile $(UP_PROFILES),) up -d --build --wait
 
 stamp-git-sha: ## Registra o commit atual (APP_GIT_SHA) no .env antes do build/up
 	@deploy/stamp-git-sha.sh
@@ -104,6 +104,14 @@ lint: ## ruff + mypy + shellcheck
 
 shellcheck:
 	uvx --from shellcheck-py==0.11.0.1 shellcheck $(SCRIPTS)
+
+pre-push: ## Checagem rápida pré-push (ruff + mypy + shellcheck + drift de mapa/atlas; mesma lógica do CI)
+	$(UV) ruff format --check .
+	$(UV) ruff check .
+	$(UV) mypy app tests
+	@$(MAKE) --no-print-directory shellcheck
+	$(UV) python -m scripts.mapa_do_repositorio --check
+	$(UV) python -m scripts.gerar_atlas_bpm --verificar
 
 marketing-media: ## Mídia da landing (vídeo e prints) do produto real com catálogo fictício, em ambiente descartável (OUT=marketing/site/assets/demo-AAAA-MM)
 	bash scripts/gerar_midia_marketing.sh $(OUT)

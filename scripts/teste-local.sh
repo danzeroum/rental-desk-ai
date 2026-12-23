@@ -102,11 +102,11 @@ step "4/8 Construindo a imagem e subindo os serviços (a primeira vez leva algun
 COMPOSE=(docker compose --project-directory . -f deploy/docker-compose.yml --env-file .env)
 run "${COMPOSE[@]}" build
 info "imagem construída"
-run "${COMPOSE[@]}" up -d --wait postgres redis
+run "${COMPOSE[@]}" --profile caddy up -d --wait postgres redis
 info "Postgres e Redis no ar"
 run "${COMPOSE[@]}" run --rm migrate
 info "migrações aplicadas (alembic upgrade head)"
-run "${COMPOSE[@]}" up -d --wait
+run "${COMPOSE[@]}" --profile caddy up -d --wait
 info "todos os serviços saudáveis"
 for _ in $(seq 1 30); do
   curl -skf "${BASE_URL}/health" > /dev/null 2>&1 && break
