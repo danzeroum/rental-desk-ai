@@ -55,7 +55,7 @@ _POST_COMPLETO = _env.from_string(
 {% for line in l.price_lines %}
 {{ line }}
 {% endfor %}
-{% if l.fees %}
+{% if l.fees and 'Não informado' not in l.fees %}
 {{ l.fees }}
 {% endif %}
 {% if l.amenities %}
@@ -213,7 +213,8 @@ def ficha(listing: PublicListing, agency: Agency) -> Ficha:
     if listing.deals:
         rows.append(("Negócio", " · ".join(listing.deals)))
     rows.extend(("Valor", line) for line in listing.price_lines)
-    if listing.fees:
+    # N+1: encargos incompletos (com "Não informado") não entram em material de divulgação.
+    if listing.fees and "Não informado" not in listing.fees:
         rows.append(("Taxas", listing.fees))
     if listing.typology:
         rows.append(("Tipologia", listing.typology))

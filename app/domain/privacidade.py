@@ -24,6 +24,34 @@ _PRIVATE_SHAPE_RE: Final = re.compile(
     r"boulevard|caminho|quadra|qd\.?|lote|lt\.?|loteamento|m[óo]dulo)\b"
 )
 _CODE_TOKEN_MIN_LEN: Final = 4
+# Frase privada completa (logradouro + descritores colados, ex.: "Alameda das
+# Conchas", "Rua Largo do Maracai", "Módulo 06"). Mesmo vocabulário de
+# `has_private_shape`, acrescido dos sinônimos genéricos usuais nas bases-fonte.
+_PRIVATE_PHRASE_RE: Final = re.compile(
+    r"(?i)\b(passeio|alameda|estrada|rodovia|travessa|servid[ãa]o|pra[çc]a|largo|"
+    r"boulevard|caminho|quadra|qd\.?|lote|lt\.?|loteamento|m[óo]dulo|rua|avenida|av\.)"
+    r"[^,;/|]*"
+)
+
+
+def limpar_frases_privadas(texto: str | None) -> str | None:
+    """Saneia contaminação estrutural de um campo geográfico (bairro/endereço).
+
+    Remove frases com forma privada (logradouro, módulo, lote…) junto com os
+    descritores colados e normaliza os separadores; é a variante de higienização da
+    D101 para dados sujos de planilha. O vocabulário vem da mesma regra de
+    `has_private_shape` (+ sinônimos genéricos de logradouro), sem duplicar listas.
+    """
+    if not texto:
+        return texto
+    base = _PRIVATE_PHRASE_RE.sub("", texto)
+    base = re.sub(r"\s+", " ", base.replace("/", ",").replace("|", ",")).strip()
+    guardados: list[str] = []
+    for seg in re.split(r"[,;,]+", base):
+        trecho = seg.strip().strip("-").strip()
+        if trecho:
+            guardados.append(trecho)
+    return ", ".join(guardados) or None
 
 
 def fold(text: str) -> str:

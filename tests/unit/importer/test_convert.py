@@ -32,11 +32,12 @@ def test_values_are_realistic_rounded_and_deterministic() -> None:
     assert converted == convert_property(HOUSE, SAMPLE.rates)  # mesmo resultado sempre
     assert Modality.TEMPORADA not in converted.modalities
     rent, sale = converted.monthly_rent_cents, converted.sale_price_cents
-    assert rent is not None and sale is not None and converted.iptu_cents is not None
+    assert rent is not None and sale is not None
     assert RENT_MIN <= rent <= RENT_MAX and rent % 10_000 == 0  # centenas de reais
     assert SALE_MIN <= sale <= SALE_MAX and sale % 100_000 == 0  # milhares de reais
-    assert converted.iptu_cents % 1000 == 0 and converted.iptu_cents < rent
-    assert converted.property_type is PropertyType.CASA and converted.condo_fee_cents is None
+    # Política zero-estimativa: encargos nunca são gerados na conversão
+    assert converted.iptu_cents is None and converted.condo_fee_cents is None
+    assert converted.property_type is PropertyType.CASA
     assert (converted.code, converted.title, converted.max_guests) == (
         HOUSE.code, HOUSE.title, HOUSE.max_guests,
     )  # fmt: skip
@@ -54,16 +55,18 @@ def test_rent_follows_the_daily_rate() -> None:
     assert base_daily_cents(no_rates, [], PropertyType.APARTAMENTO) == 60_000
 
 
-def test_type_inferred_from_title_and_condo_for_apartments() -> None:
+def test_type_inferred_from_title_sem_estimar_encargos() -> None:
     flat = replace(HOUSE, code="AP1", title="Apartamento Frente Mar")
     assert infer_type(flat) is PropertyType.APARTAMENTO
     assert infer_type(replace(HOUSE, title="Cobertura Duplex")) is PropertyType.APARTAMENTO
     assert infer_type(replace(HOUSE, title="Lote no Centro")) is PropertyType.TERRENO
     assert infer_type(replace(HOUSE, title="Refúgio Azul")) is PropertyType.CASA  # sem pista
+    # Apartamento e imóvel em condomínio: tipo detectado, nenhum encargo inventado
     converted = convert_property(flat, [])
-    assert converted.condo_fee_cents is not None and converted.condo_fee_cents > 0
+    assert converted.property_type is PropertyType.APARTAMENTO
+    assert converted.condo_fee_cents is None and converted.iptu_cents is None
     in_condo = convert_property(replace(HOUSE, code="C1", neighborhood="Condomínio Morada"), [])
-    assert in_condo.condo_fee_cents is not None
+    assert in_condo.condo_fee_cents is None
 
 
 def test_hybrid_split_and_fixed_modes() -> None:

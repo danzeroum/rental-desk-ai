@@ -104,11 +104,11 @@ def test_price_and_capacity_labels_and_criteria() -> None:
     )
     margin = {"price_cents": 85_000_000, "iptu_cents": 18_000, "within_margin": True}
     assert sim.price_label("venda", margin, {}) == (
-        "Venda: R$ 850.000,00 · IPTU R$ 180,00/mês · até 10% acima do valor"
+        "Venda: R$ 850.000,00 · Cond. Não informado · IPTU R$ 180,00/mês · até 10% acima do valor"
     )
     rent = {"price_cents": 380_000, "condo_fee_cents": None, "iptu_cents": 26_000}
     assert sim.price_label("locacao_anual", rent, {}) == (
-        "Aluguel: R$ 3.800,00/mês · IPTU R$ 260,00/mês"
+        "Aluguel: R$ 3.800,00/mês · Cond. Não informado · IPTU R$ 260,00/mês"
     )
     season = {"total_cents": 480_000}
     stay = {"check_in": "2026-12-20", "check_out": "2026-12-24"}

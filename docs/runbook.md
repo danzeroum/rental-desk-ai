@@ -747,8 +747,10 @@ minuto: ele avisa se a VPS inteira cair, coisa que o próprio sistema não conse
 
 ## Atualizar e voltar versão
 
-1. `git fetch --tags && git checkout v<nova versão>`, ajuste `APP_VERSION=<nova versão>` no `.env`,
-   depois `make migrate` e `make up`.
+1. `git fetch --tags && git checkout v<nova versão>`, ajuste `APP_VERSION=<nova versão>` no `.env`
+   (mesma tag da imagem) e rode `make migrate` e `make up`. O `make up` grava o commit atual em
+   `APP_GIT_SHA` no `.env` antes de subir; `/health` e o cockpit mostram então exatamente a
+   versão e o commit que estão rodando.
 2. Rollback: `git checkout v<versão anterior>`, volte `APP_VERSION` e rode `make up`. A imagem da
    versão anterior continua no Docker com a sua tag. As migrações são sempre compatíveis com a versão
    anterior (SPEC, seção 10), então não é preciso desfazê-las.

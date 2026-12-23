@@ -16,10 +16,13 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 FROM ${PYTHON_IMAGE} AS runtime
 ARG APP_VERSION=dev
+ARG APP_GIT_SHA=unknown
 LABEL org.opencontainers.image.title="rental-desk-ai" \
-      org.opencontainers.image.version="${APP_VERSION}"
+      org.opencontainers.image.version="${APP_VERSION}" \
+      org.opencontainers.image.revision="${APP_GIT_SHA}"
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-    PATH="/srv/.venv/bin:${PATH}" TZ=America/Sao_Paulo
+    PATH="/srv/.venv/bin:${PATH}" TZ=America/Sao_Paulo \
+    APP_VERSION=${APP_VERSION} APP_GIT_SHA=${APP_GIT_SHA}
 RUN groupadd --system --gid 10001 app \
  && useradd --system --uid 10001 --gid app --home-dir /srv --shell /usr/sbin/nologin app \
  && install -d -o app -g app -m 0755 /var/lib/rentaldesk/erasures \

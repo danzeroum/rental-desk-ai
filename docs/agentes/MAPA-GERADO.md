@@ -664,6 +664,7 @@
 | `tests/unit/domain/test_decision.py` | Decisão do próximo passo (SPEC, seção 3, passo 7, e seção 7, item 6). |
 | `tests/unit/domain/test_decision_ledger.py` | Livro de decisões (D123): saneamento puro, resultado do validador e detalhes elevados. |
 | `tests/unit/domain/test_demo_summary.py` | Agregação pura do resumo do test-drive (D119): mesma entrada, mesmo JSON. |
+| `tests/unit/domain/test_encargos_exibicao.py` | Exibição dos encargos na Ficha Web e nas respostas do assistente (N+1). |
 | `tests/unit/domain/test_expedicao.py` | Máquina de estados do envelope do Kit Físico pelos Correios (D130/D131). |
 | `tests/unit/domain/test_extraction.py` | — |
 | `tests/unit/domain/test_f1_fixes.py` | D064 (F1): regressões fixadas — áudio sem transcrição, reação curta nunca abre |
@@ -712,6 +713,7 @@
 | `tests/unit/test_app_events.py` | Eventos do app móvel (D098): formato, só depois do commit e o laço dono do Redis. |
 | `tests/unit/test_app_rules.py` | Regras do app móvel (D098): janela de 24 h, quem responde, quem vê. |
 | `tests/unit/test_app_tokens.py` | Tokens do app móvel (D098): JWT HS256 de 15 min, etapas de 5 min e refresh com prefixo. |
+| `tests/unit/test_app_version.py` | Fonte única de versão (N+1): APP_VERSION manda em produção; fallback só para dev. |
 | `tests/unit/test_atlas_bpm.py` | Atlas BPM do operador (D134): inventário fiel ao repositório, página compatível com a CSP. |
 | `tests/unit/test_canais_selo.py` | D074: selo do cartão do Telegram em Canais (mesmo critério de "parado" do menu e do Início). |
 | `tests/unit/test_capture_webhook.py` | — |
@@ -721,7 +723,7 @@
 | `tests/unit/test_cobranca_webhook.py` | Assinatura e corpo do webhook de cobrança; referência e fake do provedor (D130). |
 | `tests/unit/test_compose.py` | O docker-compose leva ao contêiner as variáveis de que a aplicação depende (D061/D062). |
 | `tests/unit/test_config.py` | — |
-| `tests/unit/test_convert_higiene.py` | Bloco C — higiene do conversor de catálogo de demonstração (D053/D101). |
+| `tests/unit/test_convert_higiene.py` | Bloco N+1 — política zero-estimativa e higiene do conversor de catálogo (D053/D101). |
 | `tests/unit/test_crypto.py` | — |
 | `tests/unit/test_db_url.py` | — |
 | `tests/unit/test_divulgacao.py` | DMN-05 (D129): textos de divulgação, placa e ficha, a partir só do cadastro aprovado. |
@@ -934,6 +936,7 @@
 |---|---|
 | `make help` | Lista os comandos |
 | `make up` | Sobe tudo (gera .env com segredos na primeira vez) |
+| `make stamp-git-sha` | Registra o commit atual (APP_GIT_SHA) no .env antes do build/up |
 | `make down` | Para tudo (mantém os dados) |
 | `make logs` | Acompanha os logs |
 | `make ps` | Estado dos serviços |

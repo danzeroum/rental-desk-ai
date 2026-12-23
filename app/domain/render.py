@@ -201,11 +201,13 @@ def _listing_details(prop: PropertyData) -> str:
 
 
 def _fees(prop: PropertyData) -> str:
+    # Política zero-estimativa: encargo ausente é exibido como "Não informado"; nunca é inventado.
     parts = []
-    if prop.condo_fee_cents is not None:
-        parts.append(f"Condomínio: {brl(prop.condo_fee_cents)} por mês")
-    if prop.iptu_cents is not None:
-        parts.append(f"IPTU: {brl(prop.iptu_cents)} por mês")
+    for label, cents in (("Condomínio", prop.condo_fee_cents), ("IPTU", prop.iptu_cents)):
+        if cents is not None:
+            parts.append(f"{label}: {brl(cents)} por mês")
+        else:
+            parts.append(f"{label}: Não informado")
     return " · ".join(parts)
 
 

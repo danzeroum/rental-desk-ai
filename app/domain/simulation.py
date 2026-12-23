@@ -518,11 +518,14 @@ def search_criteria(query: dict[str, Any]) -> str:
 
 
 def _fee_parts(result: dict[str, Any]) -> list[str]:
-    return [
-        f"{name} {brl(int(result[key]))}" + suffix
-        for key, name, suffix in (("condo_fee_cents", "Cond.", ""), ("iptu_cents", "IPTU", "/mês"))
-        if result.get(key) is not None
-    ]
+    # N+1 (zero-estimativa): encargo ausente vira "Não informado"; nunca valor inventado.
+    partes: list[str] = []
+    for key, name, suffix in (("condo_fee_cents", "Cond.", ""), ("iptu_cents", "IPTU", "/mês")):
+        if result.get(key) is not None:
+            partes.append(f"{name} {brl(int(result[key]))}" + suffix)
+        else:
+            partes.append(f"{name} Não informado" + suffix)
+    return partes
 
 
 def price_label(modality: Any, result: dict[str, Any], query: dict[str, Any]) -> str:

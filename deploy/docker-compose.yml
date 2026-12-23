@@ -10,11 +10,13 @@ x-app-image: &app-image
     dockerfile: deploy/Dockerfile
     args:
       APP_VERSION: ${APP_VERSION:-dev}
+      APP_GIT_SHA: ${APP_GIT_SHA:-unknown}
 
 # Cada processo recebe só as variáveis de que precisa (menor privilégio).
 x-app-env: &app-env
   ENV: ${ENV:-development}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  APP_VERSION: ${APP_VERSION:-dev}
   APP_GIT_SHA: ${APP_GIT_SHA:-}
   WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-40}
   TENANT_RATE_LIMIT_PER_MINUTE: ${TENANT_RATE_LIMIT_PER_MINUTE:-0}

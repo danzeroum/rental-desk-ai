@@ -278,12 +278,15 @@ def _price_lines(
 def _fees(prop: PropertyData, deals: Sequence[Modality]) -> str | None:
     if not any(m is not Modality.TEMPORADA for m in deals):
         return None
+    # Política zero-estimativa: encargo ausente é exibido como "Não informado";
+    # nunca é inventado e nunca vira valor zerado enganoso.
     parts = []
-    if prop.condo_fee_cents is not None:
-        parts.append(f"Condomínio {brl(prop.condo_fee_cents)}/mês")
-    if prop.iptu_cents is not None:
-        parts.append(f"IPTU {brl(prop.iptu_cents)}/mês")
-    return " · ".join(parts) or None
+    for label, cents in (("Condomínio", prop.condo_fee_cents), ("IPTU", prop.iptu_cents)):
+        if cents is not None:
+            parts.append(f"{label} {brl(cents)}/mês")
+        else:
+            parts.append(f"{label} Não informado")
+    return " · ".join(parts)
 
 
 def typology(prop: PropertyData) -> str:
