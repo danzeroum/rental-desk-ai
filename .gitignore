@@ -21,6 +21,7 @@ lindo-imoveis-litoral*.xlsx
 *.rdb
 ACESSO-LOCAL.md
 teste-local.log
+# Saídas locais de diagnóstico, operação e dry-run (inclui tmp/diag/ e tmp/ops/)
 tmp/
 
 # Credenciais montadas nos contêineres (conta de serviço do Firebase etc.): nunca versionar
@@ -32,3 +33,9 @@ var/
 
 # Rascunhos e logs locais (sessoes de agentes, fora do versionamento)
 _scratch/
+
+# Scripts locais de coleta/manutencao (dados reais e credenciais locais: nunca versionar;
+# mover para scripts/local/ caso queira compartilhar o codigo depois)
+scripts/extrair_lindo_locacao.py
+scripts/extrair_rita_imoveis.py
+scripts/mesclar_lindo.py
