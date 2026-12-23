@@ -295,3 +295,26 @@ def test_similar_same_neighborhood_first_then_price_band() -> None:
 
 def test_similar_without_base_is_empty() -> None:
     assert sharing.similar(None, [prop()]) == []
+
+
+# --- Política zero-estimativa na exibição dos encargos (N+1) -----------------
+
+
+def test_encargos_ausentes_aparecem_como_nao_informado() -> None:
+    listing = prop(
+        modalities=(Modality.LOCACAO_ANUAL,), property_type=PropertyType.CASA,
+        monthly_rent_cents=320_000, condo_fee_cents=None, iptu_cents=None, max_guests=None,
+    )  # fmt: skip
+    view = sharing.public_listing(listing, ALL)
+    assert view.fees == "Condomínio Não informado · IPTU Não informado"
+
+
+def test_encargo_parcial_preserva_o_que_existe() -> None:
+    listing = prop(
+        modalities=(Modality.VENDA,), property_type=PropertyType.CASA,
+        sale_price_cents=45_000_000, condo_fee_cents=None, iptu_cents=12_000, max_guests=None,
+    )  # fmt: skip
+    view = sharing.public_listing(listing, ALL)
+    assert view.fees is not None
+    assert "Condomínio Não informado" in view.fees
+    assert "IPTU" in view.fees

@@ -1,8 +1,9 @@
-"""Bloco C — higiene do conversor de catálogo de demonstração (D053/D101).
+"""Bloco N+1 — política zero-estimativa e higiene do conversor de catálogo (D053/D101).
 
-Dados 100% sintéticos: cobre (a) rastro dos valores estimados para a operação, (b) remoção de
-sobras de planilha no fim do título/bairro (lixo de UF tipo "- SP" e cidade repetida), sem
-tocar em nomes legítimos.
+Dados 100% sintéticos: cobre (a) o fim dos valores sintéticos de IPTU e condomínio (campos
+ausentes ficam nulos, nunca inventados), (b) preservação fiel dos valores literais da origem,
+(c) remoção de sobras de planilha no fim do título/bairro (lixo de UF tipo "- SP" e cidade
+repetida), sem tocar em nomes legítimos.
 """
 
 from __future__ import annotations
@@ -56,27 +57,58 @@ def test_nomes_legitimos_nao_sao_truncados() -> None:
     assert saida.neighborhood == "Riviera de São Lourenço"
 
 
-def test_rastro_de_valores_estimados_para_a_operacao() -> None:
+def test_iptu_e_condominio_ausentes_ficam_nulos() -> None:
+    p = prop(monthly_rent_cents=None, sale_price_cents=None, condo_fee_cents=None, iptu_cents=None)
+    saida = convert_property(p, (), mode=Mode.HYBRID)
+    assert saida.condo_fee_cents is None, "condomínio não pode ser gerado por heurística"
+    assert saida.iptu_cents is None, "IPTU não pode ser gerado por heurística"
+
+
+def test_encargos_nao_entram_no_rastro_de_estimados() -> None:
     p = prop(monthly_rent_cents=None, sale_price_cents=None, condo_fee_cents=None, iptu_cents=None)
     saida = convert_property(p, (), mode=Mode.HYBRID)
     conv = Conversion(p, saida)
-    assert conv.estimados  # condomínio/IPITU gerados por heurística
-    for campo in conv.estimados:
-        assert getattr(p, campo) is None and getattr(saida, campo) is not None
+    assert "iptu_cents" not in conv.estimados
+    assert "condo_fee_cents" not in conv.estimados
 
 
-def test_campos_da_fonte_nao_sao_marcaados_como_estimados() -> None:
+def test_valor_literal_da_fonte_preservado() -> None:
+    """Verdade da origem: valores literais permanecem exatamente como cadastrados."""
     p = prop(
         monthly_rent_cents=500_000,
         sale_price_cents=1_000_000_00,
-        condo_fee_cents=1_500,
-        iptu_cents=400,
+        condo_fee_cents=10_000,
+        iptu_cents=10_000,
     )
-    conv = Conversion(p, p)
+    saida = convert_property(p, (), mode=Mode.HYBRID)
+    assert saida.condo_fee_cents == 10_000
+    assert saida.iptu_cents == 10_000
+    conv = Conversion(p, saida)
     assert conv.estimados == ()
 
 
-def test_lote_de_conversao_registra_os_campos_estimados() -> None:
+# --- higienização fiel do bairro contaminado (hauz-riviera, D101/N+1) --------
+
+
+def test_bairro_contaminado_perde_logradouro_modulo_e_codigo() -> None:
+    casos = {
+        # sai logradouro, módulo e código interno; fica o trecho legítimo + cidade
+        "Passeio Maracá, Riviera de São Lourenço, Bertioga, SP / 16M4URB | Módulo 07": (
+            "Riviera de São Lourenço, Bertioga"
+        ),
+        "Alameda das Conchas, Riviera Módulo 06": "Riviera",
+        "Rua Largo do Maracai, Riviera de São Lourenço | Módulo 08": "Riviera de São Lourenço",
+        # ruidos cosméticos continuam removidos como antes
+        "Centro, Bertioga - SP": "Centro",
+        "Jardim Indaiá": "Jardim Indaiá",  # nome legítimo intacto
+    }
+    for bruto, esperado in casos.items():
+        p = prop(neighborhood=bruto, title="Casa")
+        saida = convert_property(p, (), mode=Mode.HYBRID)
+        assert saida.neighborhood == esperado
+
+
+def test_lote_de_conversao_nao_estima_encargos() -> None:
     itens = [
         prop(
             code="DEMO01",
@@ -91,4 +123,6 @@ def test_lote_de_conversao_registra_os_campos_estimados() -> None:
     assert len(out) == 1
     eventos = [e for e in logs if e.get("event") == "conversao_valores_estimados"]
     assert eventos, "rastro para a operação não foi emitido"
-    assert "iptu_cents" in eventos[0]["campos"]
+    campos = eventos[0]["campos"]
+    assert "iptu_cents" not in campos
+    assert "condo_fee_cents" not in campos

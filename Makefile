@@ -18,9 +18,13 @@ help: ## Lista os comandos
 	@deploy/gen-env.sh .env
 
 # --- Sistema -----------------------------------------------------------------
-.PHONY: up down logs ps migrate operator tenant provision-demo reset-totp seed-demo template backup restore restore-drill test-restore check-isolation check-piloto
+.PHONY: up down logs ps migrate operator tenant provision-demo reset-totp seed-demo template backup restore restore-drill test-restore check-isolation check-piloto stamp-git-sha
 up: .env ## Sobe tudo (gera .env com segredos na primeira vez)
+	@deploy/stamp-git-sha.sh
 	$(COMPOSE) up -d --build --wait
+
+stamp-git-sha: ## Registra o commit atual (APP_GIT_SHA) no .env antes do build/up
+	@deploy/stamp-git-sha.sh
 
 down: ## Para tudo (mantém os dados)
 	$(COMPOSE) down

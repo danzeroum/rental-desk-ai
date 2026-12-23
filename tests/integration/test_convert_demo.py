@@ -111,9 +111,11 @@ async def test_dry_run_then_convert_then_nothing_left(
     assert {tuple(p.modalities) for p in props} == {
         ("venda",), ("locacao_anual",), ("locacao_anual", "venda"),
     }  # fmt: skip
-    assert all(p.sale_price_cents and p.monthly_rent_cents and p.iptu_cents for p in props)
+    # N+1 (zero-estimativa): preco de aluguel/venda segue sintetico;
+    # encargos apenas quando existem na fonte.
+    assert all(p.sale_price_cents and p.monthly_rent_cents for p in props)
     flats = [p for p in props if p.property_type == "apartamento"]
-    assert len(flats) == 15 and all(p.condo_fee_cents for p in flats)
+    assert len(flats) == 15
     async with tenant_session(app_sessions, tenant_id) as session:
         approvals = await session.scalar(
             select(func.count()).select_from(AuditLog)
@@ -182,10 +184,13 @@ async def test_simulator_four_scenarios_on_converted_catalog(
                  .split(",")[0])
              for c in cards]  # fmt: skip
     assert [p * 100 for p in shown] == eligible
-    assert all("Cond. R$" in c["price_label"] and "IPTU R$" in c["price_label"] for c in cards)
+    etiqueta_esperada = "Cond. Não informado"
+    assert all(etiqueta_esperada in c["price_label"] for c in cards)
+    assert all("IPTU Não informado" in c["price_label"] for c in cards)
     text = state["messages"][-1]["text"]
     assert text.count("Valor de venda: R$") == len(eligible)
-    assert "Condomínio: R$" in text and "IPTU: R$" in text and "datas" not in text
+    assert "Condomínio: Não informado" in text and "IPTU: Não informado" in text
+    assert "datas" not in text
     assert state["search"]["criteria"].startswith("Venda · Apartamento · Maitinga")
 
     # 2b. "em Bertioga" é a cidade, não um bairro: busca em todos os bairros.

@@ -17,7 +17,7 @@ planilha-modelo.xlsx
 exemplo-demo-riviera.xlsx
 # Planilha completa de cliente (a bateria E2E usa só o recorte em tests/e2e) e relatórios gerados
 lindo-imoveis-litoral*.xlsx
-relatorios/
+/relatorios/
 *.rdb
 ACESSO-LOCAL.md
 teste-local.log
@@ -29,3 +29,6 @@ deploy/secrets/*
 var/
 .pse-venv/
 .pse-suite/
+
+# Rascunhos e logs locais (sessoes de agentes, fora do versionamento)
+_scratch/

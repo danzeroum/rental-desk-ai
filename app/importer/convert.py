@@ -8,9 +8,10 @@ rodar de novo dá o mesmo resultado, e imóvel já com preço de venda/aluguel n
 - Diária base: mediana das diárias do imóvel; sem tarifa, estimativa por tipo e quartos.
 - Aluguel mensal: diária vezes 18 a 22, em centenas de reais, entre R$ 2.800 e R$ 12.000.
 - Venda: aluguel vezes 180 a 220, em milhares de reais, entre R$ 450.000 e R$ 3.500.000.
-- Condomínio (apartamento ou casa em condomínio): ~0,11% do valor de venda por mês.
-- IPTU por mês: 0,4% do valor de venda ao ano ÷ 12.
-- Valores gerados por heurística (aluguel/venda e os encargos acima) ganham **rastro**:
+- Encargos (`condo_fee_cents`, `iptu_cents`) NUNCA são estimados: campo ausente na origem
+  fica nulo e é exibido como "Não informado" na Ficha Web e nas respostas do assistente.
+  Valor literal da fonte permanece exatamente como foi cadastrado.
+- Preços de aluguel/venda gerados por heurística ganham **rastro**:
   ficam marcados em `Conversion.estimados` e saem no log `conversao_valores_estimados`,
   para a operação saber o que é estimado e não veio da planilha-fonte.
 - Higiene do texto de origem: sobras de planilha no fim do título/bairro (" - SP",
@@ -33,6 +34,11 @@ import structlog
 
 from app.domain.catalog import PropertyData, PropertyType, RateData
 from app.domain.modality import LISTING_MODALITIES, Modality
+from app.domain.privacidade import (
+    has_private_shape,
+    limpar_frases_privadas,
+    mixed_code_tokens,
+)
 
 RENT_MIN, RENT_MAX = 280_000, 1_200_000
 SALE_MIN, SALE_MAX = 45_000_000, 350_000_000
@@ -46,8 +52,6 @@ _TYPE_PATTERNS: Final = (
     (_COMMERCIAL, PropertyType.COMERCIAL),
     (_HOUSE, PropertyType.CASA),
 )
-_CONDO: Final = re.compile(r"\bcondominio\b")
-
 # --- higiene de texto de origem (Bloco C) -----------------------------------------------
 _RABO_UF: Final = re.compile("(?:\\s*[-\u2013\u2014]\\s*[A-Z]{2})+\\s*$")
 _CIDADE_UF: Final = re.compile(r",(?:[^,]*?)\s*-\s*[A-Z]{2}\s*$")
@@ -62,11 +66,52 @@ def limpar_ruidos(texto: str | None) -> str | None:
     return limpo or texto
 
 
+# --- higienização estrutural de bairro/cidade (N+1, D101) ---------------------
+_SEGMENTS_RE = re.compile(r"[,;|]+")
+_UF_TOKEN_RE = re.compile(r"^[A-Z]{2}$")
+_CODE_TOKEN_RE = re.compile(r"[A-Za-z0-9]+")
+
+
+def limpar_contaminacao(texto: str | None) -> str | None:
+    """Remove contaminação estrutural de um campo geográfico: logradouro/módulo/lote
+    com seus descritores (regra canônica em `privacidade.limpar_frases_privadas`),
+    códigos internos mistos tipo IVV14L e sufixos de UF.
+    """
+    if not texto:
+        return texto
+    base = limpar_frases_privadas(texto) or texto
+    guardados: list[str] = []
+    for seg in _SEGMENTS_RE.split(base):
+        # tira códigos mistos embutidos (IVV14L, RM0URB…); mantém palavras comuns
+        tokens = [
+            t for t in seg.split() if not (_CODE_TOKEN_RE.fullmatch(t) and mixed_code_tokens(t))
+        ]
+        seg_limpo = " ".join(tokens).strip().strip("-+").strip()
+        if not seg_limpo:
+            continue
+        if _UF_TOKEN_RE.fullmatch(seg_limpo):  # "SP", "RJ"...
+            continue
+        guardados.append(seg_limpo)
+    limpo = ", ".join(guardados).strip().rstrip(",").strip()
+    return limpo or texto
+
+
+def _campo_limpo(texto: str | None) -> str | None:
+    """Saneamento combinado de um campo geográfico: contaminação estrutural + ruídos.
+    Vazio/nada aproveitável vira None (fail-closed); se sobrar forma privada, some tudo."""
+    if not texto:
+        return None
+    limpo = limpar_ruidos(limpar_contaminacao(texto))
+    limpo = (limpo or "").strip() or None
+    if limpo and has_private_shape(limpo):
+        return None  # cinto-e-suspensórios (D101): nada privado escapa para exibição
+    return limpo
+
+
+# Política zero-estimativa: só os preços de aluguel/venda podem ser estimados.
 ESTIMADOS_CAMPOS: Final = (
     "monthly_rent_cents",
     "sale_price_cents",
-    "condo_fee_cents",
-    "iptu_cents",
 )
 
 
@@ -161,9 +206,8 @@ def convert_property(
     clean = replace(
         prop,
         title=limpar_ruidos(prop.title) or prop.title,
-        neighborhood=(limpar_ruidos(prop.neighborhood) or prop.neighborhood)
-        if prop.neighborhood
-        else None,
+        neighborhood=_campo_limpo(prop.neighborhood),
+        address=_campo_limpo(prop.address) if prop.address else None,
     )
     kind = infer_type(clean)
     daily = base_daily_cents(prop, rates, kind)
@@ -173,13 +217,10 @@ def convert_property(
     sale = prop.sale_price_cents or min(
         SALE_MAX, max(SALE_MIN, _round(rent * _between(code, "venda", 180, 220), 1000))
     )
-    in_condo = kind is PropertyType.APARTAMENTO or bool(
-        _CONDO.search(_fold(f"{clean.title} {clean.neighborhood or ''} {clean.public_notes or ''}"))
-    )
+    # Política zero-estimativa: encargos ausentes na origem ficam nulos ("Não informado");
+    # valores literais da fonte são preservados como estão.
     condo = prop.condo_fee_cents
-    if condo is None and in_condo:
-        condo = _round(sale * 11 // 10_000, 10)
-    iptu = clean.iptu_cents or _round(sale * 4 // 1000 // 12, 10)
+    iptu = clean.iptu_cents
     base = replace(
         clean, modalities=modalities_for(code, mode), property_type=kind,
         sale_price_cents=sale, monthly_rent_cents=rent, condo_fee_cents=condo, iptu_cents=iptu,
