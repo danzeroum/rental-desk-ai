@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture sintetico: mantenha sincronizados os dois dialetos VRSync - campos planos (motor de sincronizacao) e esquema canonico TransactionType/Details/Location (check-vrsync). -->
 <ListingDataFeed>
+  <Header/>
+  <Listings>
   <Listing>
     <ListingID>CASA001</ListingID>
     <Type>sale</Type>
+    <TransactionType>For Sale</TransactionType>
     <Title>Casa à venda no Centro</Title>
     <Neighborhood>Centro</Neighborhood>
     <Zone>Zona Sul</Zone>
@@ -16,5 +20,14 @@
     <CondoFee>800</CondoFee>
     <MonthlyIPTU>150</MonthlyIPTU>
     <PhotoURL>https://fotos.exemplo.com/casa001.jpg</PhotoURL>
+    <DetailViewUrl>https://anuncios.exemplo.com/casa001</DetailViewUrl>
+    <Details>
+      <PropertyType>Residential / House</PropertyType>
+      <ListPrice currency="BRL">450000</ListPrice>
+      <PropertyAdministrationFee>800</PropertyAdministrationFee>
+      <Iptu>150</Iptu>
+    </Details>
+    <Location><Neighborhood>Centro</Neighborhood></Location>
   </Listing>
+  </Listings>
 </ListingDataFeed>

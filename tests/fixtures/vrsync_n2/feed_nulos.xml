@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture sintetico de NEGATIVO: sem preco valido no dialeto canonico (check-vrsync reprova por SEM_PRECO); o motor de sincronizacao ainda deve ler o item com precos ausentes. -->
 <ListingDataFeed>
+  <Header/>
+  <Listings>
   <Listing>
     <ListingID>CASA003</ListingID>
     <Type>seasonal rental</Type>
+    <TransactionType>For Rent</TransactionType>
     <Title>Casa simples para temporada</Title>
     <Neighborhood>Ponta da Praia</Neighborhood>
     <PhotoURL>https://fotos.exemplo.com/casa003.jpg</PhotoURL>
+    <DetailViewUrl>https://anuncios.exemplo.com/casa003</DetailViewUrl>
+    <Details>
+      <PropertyType>Residential / House</PropertyType>
+    </Details>
   </Listing>
+  </Listings>
 </ListingDataFeed>

@@ -803,6 +803,7 @@
 | `tests/unit/test_visit_escalation.py` | Motivo dado ao corretor quando a equipe combina a visita (D089, ajustado na D090). |
 | `tests/unit/test_whatsapp_gateway.py` | — |
 | `tests/unit/test_whatsapp_webhook.py` | — |
+| `tests/unit/web/test_formularios_autenticacao.py` | Garantia dos templates de autenticação: envio pelo teclado e tipos explicitos. |
 
 ### `tests/integration/`
 

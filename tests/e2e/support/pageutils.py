@@ -56,8 +56,8 @@ def attach_collectors(page: Page, report: PageReport) -> None:
 def _submit_form(page: Page) -> None:
     """Clique no botão real do formulário.
 
-    O layout dos formulários autenticados usa `button.largo` sem `type=submit`, então
-    pressionar Enter em campo qualquer não submetia nada na página de login.
+    O layout dos formulários autenticados usa `button.largo` com `type=submit`, então a
+    submissão pelo teclado (Enter) também funciona nas páginas de login e TOTP.
     """
     for seletor in ("form button.largo", "form button[type=submit]", "button.largo"):
         botao = page.locator(seletor)
