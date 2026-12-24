@@ -2,7 +2,7 @@
 --
 -- Roda como `rentaldesk_app` (o mesmo papel do caminho de requisição, sem BYPASSRLS):
 --   1. sem contexto de imobiliária, toda tabela com `tenant_id` devolve 0 linhas (fail-closed);
---   2. para cada imobiliária (todas têm rota em `tenant_route`), numa transação com
+--   2. para cada imobiliária (enumeração via helper SECURITY DEFINER, revisão 0040), numa transação com
 --      `set_config('app.current_tenant_id', <uuid>, true)` — o mesmo que `SET LOCAL` —, conta
 --      as próprias linhas de cada tabela e confere que nenhuma linha de outra aparece;
 --   3. mostra o resumo: perfil institucional, imóveis aprovados, conversas, mensagens, passagens
@@ -17,7 +17,7 @@ DO $audit$
 DECLARE
   bypass boolean;
   tbl text;
-  agency record;
+  aid uuid;
   label text;
   own bigint;
   foreign_rows bigint;
@@ -58,21 +58,23 @@ BEGIN
   RAISE NOTICE 'OK sem contexto: % tabelas com tenant_id devolvem 0 linhas', array_length(tables, 1);
 
   -- 2. Cada imobiliária enxerga só o que é dela.
-  -- O papel da aplicação não lista `tenant` sem contexto; toda imobiliária criada pelo produto
-  -- tem rota pública (`slug`), então `tenant_route` (global, sem segredo) dá a lista completa.
-  FOR agency IN SELECT DISTINCT tenant_id AS id FROM tenant_route ORDER BY 1
+  -- Sob FORCE ROW LEVEL SECURITY nem o dono lista linhas sem contexto; por isso a lista de
+  -- imobiliárias chega injetada pelo script invólucro (check_isolation.sh), obtida numa
+  -- conexão administrativa à parte. O token abaixo vira um literal "id1,id2,..." ANTES da
+  -- execução; toda a verificação roda como rentaldesk_app, tabela por tabela.
+  FOREACH aid IN ARRAY (SELECT coalesce(string_to_array('__AGENCY_LIST__', ','), '{}')::uuid[])
   LOOP
-    PERFORM set_config('app.current_tenant_id', agency.id::text, true);
+    PERFORM set_config('app.current_tenant_id', aid::text, true);
     SELECT t.slug INTO label FROM tenant t;
     SELECT count(*) INTO visible_tenants FROM tenant;
-    IF visible_tenants <> 1 OR NOT EXISTS (SELECT 1 FROM tenant t WHERE t.id = agency.id) THEN
+    IF visible_tenants <> 1 OR NOT EXISTS (SELECT 1 FROM tenant t WHERE t.id = aid) THEN
       RAISE EXCEPTION 'FALHA: % enxerga % imobiliária(s)', label, visible_tenants;
     END IF;
     FOREACH tbl IN ARRAY tables LOOP
       EXECUTE format('SELECT count(*) FILTER (WHERE tenant_id = $1),
                              count(*) FILTER (WHERE tenant_id IS DISTINCT FROM $1)
                         FROM public.%I', tbl)
-        INTO own, foreign_rows USING agency.id;
+        INTO own, foreign_rows USING aid;
       IF foreign_rows > 0 THEN
         RAISE EXCEPTION 'FALHA: % enxerga % linha(s) de outra imobiliária em %',
           label, foreign_rows, tbl;

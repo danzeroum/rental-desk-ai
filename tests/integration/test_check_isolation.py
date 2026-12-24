@@ -21,9 +21,12 @@ BASH = shutil.which("bash") or "/bin/bash"
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "check_isolation.sh"
 
 
-def run(url: str) -> subprocess.CompletedProcess[str]:
+def run(app_url: str, adm_url: str | None = None) -> subprocess.CompletedProcess[str]:
+    env = {"CHECK_DATABASE_URL": app_url, "PATH": "/usr/bin:/bin"}
+    if adm_url is not None:
+        env["CHECK_DATABASE_ADM_URL"] = adm_url
     return subprocess.run(  # noqa: S603 - script do próprio repositório
-        [BASH, str(SCRIPT)], env={"CHECK_DATABASE_URL": url, "PATH": "/usr/bin:/bin"},
+        [BASH, str(SCRIPT)], env=env,
         capture_output=True, text=True, timeout=60, check=False,
     )  # fmt: skip
 
@@ -36,7 +39,7 @@ async def test_each_tenant_sees_only_its_rows(
         tenant = await create_tenant(ops_sessions, name)
         await seed_tenant_data(app_sessions, tenant, await create_user(app_sessions))
         slugs.append(tenant_slug(tenant))
-    result = run(TEST_DATABASE_URL)
+    result = run(TEST_DATABASE_URL, TEST_DATABASE_OPS_URL)
     assert result.returncode == 0, result.stderr
     assert "OK sem contexto" in result.stderr
     for slug in slugs:
@@ -46,6 +49,6 @@ async def test_each_tenant_sees_only_its_rows(
 
 
 def test_role_that_bypasses_rls_is_refused() -> None:
-    result = run(TEST_DATABASE_OPS_URL)
+    result = run(TEST_DATABASE_OPS_URL, TEST_DATABASE_OPS_URL)
     assert result.returncode != 0
     assert "ignora RLS" in result.stderr

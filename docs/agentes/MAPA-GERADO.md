@@ -649,6 +649,8 @@
 | `migrations/versions/20261226_0035_ficha_web_fotos.py` | Ficha Web com fotos (D137, PR-C1) |
 | `migrations/versions/20261227_0036_ficha_chat_telemetria.py` | Chat embutido na Ficha Web: telemetria (D139, PR-C2) |
 | `migrations/versions/20261228_0037_conector_vrsync.py` | Conector Universal VRSync sobre btv-sync (Fase N+2). |
+| `migrations/versions/20261229_0038_rls_hardening_lookup_role.py` | Hardening real de RLS: política de rota sem wildcard, gatilhos append-only. |
+| `migrations/versions/20261229_0039_rls_expurgo_ops_contexto_estrito.py` | Correções pós-primeira rodada de CI do hardening de RLS (follow-up imediato). |
 
 ## Testes
 
