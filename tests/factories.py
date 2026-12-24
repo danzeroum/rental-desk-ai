@@ -49,6 +49,8 @@ from app.models import (
     SearchResult,
     ShareCounter,
     SheetLink,
+    SyncRun,
+    SyncSource,
     Tenant,
     TenantChannel,
     TenantMember,
@@ -332,5 +334,20 @@ async def seed_tenant_data(
         s.add(PropertyPhoto(tenant_id=tenant_id, property_code="CASA-01", position=1,
                             webp_hash="0" * 16, jpg_hash="1" * 16, og_hash="2" * 16,
                             width=1600, height=1067))  # fmt: skip
+        # Conector VRSync (D143): a fonte configurada e um ciclo registrado.
+        s.add(
+            SyncSource(
+                tenant_id=tenant_id,
+                connector_id="vrsync-principal",
+                sync_domain="catalog",
+                source_kind="xml_feed",
+                feed_url="https://feed.exemplo.com/feed.xml",
+            )
+        )
+        s.add(SyncRun(
+            tenant_id=tenant_id, connector_id="vrsync-principal",
+            sync_domain="catalog", source_kind="xml_feed", status="ok",
+            started_at=now, finished_at=now,
+        ))  # fmt: skip
         ids.update(resource_id=resource.id)
     return ids

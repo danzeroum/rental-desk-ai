@@ -17,6 +17,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Date,
+    DateTime,
     ForeignKey,
     Index,
     Integer,
@@ -105,6 +106,12 @@ class Property(TenantScoped, Base):
             "coalesce(condo_fee_cents, 0) >= 0 AND coalesce(iptu_cents, 0) >= 0",
             name="money_non_negative",
         ),
+        # Fase N+2 · btv-sync: proveniência escopada por domínio (catálogo).
+        CheckConstraint(
+            "catalog_source_kind IS NULL OR catalog_source_kind IN "
+            "('crm', 'erp', 'manual', 'registry', 'sensor', 'xml_feed', 'ical')",
+            name="catalog_source_kind",
+        ),
     )
 
     id: Mapped[UuidPk]
@@ -145,6 +152,15 @@ class Property(TenantScoped, Base):
     usa; ficha e respostas ao cliente seguem só com o bairro."""
     postal_code: Mapped[str | None] = mapped_column(String(9))
     """D101: CEP opcional (`00000-000`), só para a equipe e o mapa da visita."""
+
+    # --- Fase N+2 · contrato btv.sync.item-state.v1 escopado por domínio --------
+    catalog_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    """UTC do último item confirmado no catálogo; renova também em ciclo `not_modified`.
+    Não confundir com iCal/tarifas, que terão seus próprios domínios e colunas."""
+    catalog_source_kind: Mapped[str | None] = mapped_column(String(20))
+    """Proveniência do dado (vocabulário btv-sync); `manual` fica exempt quando permitido."""
+    catalog_content_hash: Mapped[str | None] = mapped_column(String(64))
+    """sha256 canônico do payload do imóvel (sem float, NFC, distinção 0/None/"" — S5)."""
 
     def to_data(self) -> PropertyData:
         """Linha do banco → dado puro do domínio (busca, cartões, hash do catálogo)."""

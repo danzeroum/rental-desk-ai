@@ -1,6 +1,6 @@
 {
  "formato": "atlas-bpm-v1",
- "impressao_digital": "4dcfdae12247b0eb",
+ "impressao_digital": "f453191ea778a1e8",
  "status_rotulo": {
   "em_producao": "Em produção",
   "planejado_ciclo_2": "Planejado (Ciclo 2)",
@@ -6690,16 +6690,16 @@
   ],
   "rede_externa": "btv-prod-net",
   "migracoes": {
-   "head": "0036",
-   "total": 36,
+   "head": "0037",
+   "total": 37,
    "ultimas": [
-    "20261223_0032_kit_fisico.py",
     "20261224_0033_unidade_quarto.py",
     "20261225_0034_frescor_atribuicao.py",
     "20261226_0035_ficha_web_fotos.py",
-    "20261227_0036_ficha_chat_telemetria.py"
+    "20261227_0036_ficha_chat_telemetria.py",
+    "20261228_0037_conector_vrsync.py"
    ],
-   "com_force_rls": 21
+   "com_force_rls": 22
   }
  },
  "comercial": {
@@ -6839,7 +6839,7 @@
   "ac_total": 16,
   "ac_com_modelo": 14,
   "fluxo_svgs": 14,
-  "migracao_head": "0036",
+  "migracao_head": "0037",
   "servicos": 8,
   "decisoes": 28
  },

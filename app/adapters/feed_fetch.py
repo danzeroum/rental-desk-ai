@@ -32,6 +32,7 @@ CONNECT_SECONDS: Final = 5.0
 READ_SECONDS: Final = 20.0
 TOTAL_SECONDS: Final = 30.0
 SNIFF_BYTES: Final = 512
+_HTTP_NOT_MODIFIED: Final = 304
 _NAT64: Final = ipaddress.ip_network("64:ff9b::/96")
 _XML_TYPES: Final = frozenset(
     {"application/xml", "text/xml", "application/octet-stream", "text/plain", ""}
@@ -45,6 +46,9 @@ class FeedFetchError(Exception):
 
 class FeedFetcher(Protocol):
     async def fetch(self, url: str) -> bytes: ...
+    async def fetch_conditional(
+        self, url: str, *, conditional: ConditionalGet | None = None
+    ) -> FetchOk | FetchNotModified: ...
 
 
 def is_public_ip(address: str) -> bool:
@@ -70,6 +74,43 @@ class Target:
     @property
     def extensions(self) -> dict[str, str]:
         return {"sni_hostname": self.hostname} if self.https else {}
+
+
+@dataclass(frozen=True)
+class ConditionalGet:
+    """Ponteiros condicionais que renovam um cache HTTP correto (Fase N+2).
+
+    Enviados como `If-None-Match`/`If-Modified-Since`; quando o servidor responde 304,
+    o ciclo é registrado como `not_modified` **sem** novo download.
+    """
+
+    etag: str | None = None
+    last_modified: str | None = None
+
+
+def _headers_for(conditional: ConditionalGet | None) -> dict[str, str]:
+    """Cabeçalhos condicionais para GET com cache HTTP correto."""
+    h: dict[str, str] = {}
+    if conditional is not None:
+        if conditional.etag:
+            h["If-None-Match"] = conditional.etag
+        if conditional.last_modified:
+            h["If-Modified-Since"] = conditional.last_modified
+    return h
+
+
+@dataclass(frozen=True)
+class FetchOk:
+    """Download concluído com os ponteiros condicionais para o próximo ciclo."""
+
+    content: bytes
+    etag: str | None = None
+    last_modified: str | None = None
+
+
+@dataclass(frozen=True)
+class FetchNotModified:
+    """HTTP 304: nada foi transferido além dos cabeçalhos."""
 
 
 async def resolve_public_target(url: str, resolve: Resolver = _system_resolver) -> Target:
@@ -141,14 +182,27 @@ class HttpFeedFetcher:
         resolver: Resolver = _system_resolver,
         max_bytes: int = IMPORTER_MAX_FEED_BYTES_DEFAULT,
         total_seconds: float = TOTAL_SECONDS,
+        connect_seconds: float = CONNECT_SECONDS,
+        read_seconds: float = READ_SECONDS,
     ) -> None:
         self._transport, self._resolve = transport, resolver
         self.max_bytes, self.total_seconds = max_bytes, total_seconds
+        self.connect_seconds, self.read_seconds = connect_seconds, read_seconds
 
     async def fetch(self, url: str) -> bytes:
+        """Caminho legado: devolve o corpo direto (o importador de planilha usa assim)."""
+        result = await self.fetch_conditional(url)
+        if isinstance(result, FetchNotModified):
+            raise FeedFetchError("o link disse 304 sem ter sido consultado antes")
+        return result.content
+
+    async def fetch_conditional(
+        self, url: str, *, conditional: ConditionalGet | None = None
+    ) -> FetchOk | FetchNotModified:
+        """GET condicional da Fase N+2: aceita 304 e devolve os ponteiros do próximo ciclo."""
         try:
             async with asyncio.timeout(self.total_seconds):
-                return await self._follow(url)
+                return await self._follow(url, conditional)
         except TimeoutError as exc:
             raise FeedFetchError("o link não respondeu a tempo") from exc
         except httpx2.TimeoutException as exc:
@@ -157,20 +211,23 @@ class HttpFeedFetcher:
             raise FeedFetchError("não foi possível acessar o link") from exc
 
     def _client(self) -> httpx2.AsyncClient:
-        timeout = httpx2.Timeout(READ_SECONDS, connect=CONNECT_SECONDS)
+        timeout = httpx2.Timeout(self.read_seconds, connect=self.connect_seconds)
         return httpx2.AsyncClient(
             transport=self._transport, timeout=timeout, follow_redirects=False,
             trust_env=False, headers={"User-Agent": USER_AGENT},
         )  # fmt: skip
 
-    async def _follow(self, url: str) -> bytes:
+    async def _follow(
+        self, url: str, conditional: ConditionalGet | None
+    ) -> FetchOk | FetchNotModified:
         current = url
+        extra_headers = _headers_for(conditional)
         async with self._client() as client:
             for _ in range(MAX_REDIRECTS + 1):
                 target = await resolve_public_target(current, self._resolve)
+                headers = {"Host": target.hostname, **extra_headers}
                 request = client.build_request(
-                    "GET", target.url, headers={"Host": target.hostname},
-                    extensions=target.extensions,
+                    "GET", target.url, headers=headers, extensions=target.extensions,
                 )  # fmt: skip
                 response = await client.send(request, stream=True)
                 try:
@@ -180,11 +237,18 @@ class HttpFeedFetcher:
                             raise FeedFetchError("o link redirecionou sem destino")
                         current = urljoin(current, location)
                         continue
+                    if response.status_code == _HTTP_NOT_MODIFIED:
+                        return FetchNotModified()
                     if response.is_error:
                         raise FeedFetchError(f"o link respondeu com erro {response.status_code}")
                     _check_content_type(response)
                     _check_length(response, self.max_bytes)
-                    return await self._read(response)
+                    content = await self._read(response)
+                    return FetchOk(
+                        content=content,
+                        etag=response.headers.get("etag"),
+                        last_modified=response.headers.get("last-modified"),
+                    )
                 finally:
                     await response.aclose()
         raise FeedFetchError(f"redirecionamentos demais (mais de {MAX_REDIRECTS})")
@@ -216,6 +280,12 @@ class FakeFeedFetcher:
 
     pages: dict[str, bytes | Exception] = field(default_factory=dict)
     calls: list[str] = field(default_factory=list)
+
+    async def fetch_conditional(
+        self, url: str, *, conditional: ConditionalGet | None = None
+    ) -> FetchOk | FetchNotModified:
+        content = await self.fetch(url)
+        return FetchOk(content=content)
 
     async def fetch(self, url: str) -> bytes:
         self.calls.append(url)

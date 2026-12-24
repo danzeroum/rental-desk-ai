@@ -8,6 +8,12 @@ COPY --from=ghcr.io/astral-sh/uv:0.11.32 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /srv
 COPY pyproject.toml uv.lock ./
+# O pacote `btv-sync` chega de git+https (repositório público, Apache-2.0): o resgate
+# precisa do binário `git`, mas apenas neste estágio intermediário — a imagem final
+# (runtime) não herda o git, só o `.venv` já resolvido.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git \
+ && rm -rf /var/lib/apt/lists/*
 # Segredo opcional "extra_ca": só para builds atrás de proxy corporativo com TLS próprio.
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=secret,id=extra_ca,required=false \

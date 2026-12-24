@@ -25,6 +25,10 @@ dependencies = [
     "python-multipart>=0.0.34,<0.1",
     "pillow>=13,<14",
     "pyyaml>=6.0,<7",
+    "lxml>=6.0,<7",
+    # Fase N+2: conector universal VRSync sobre btv-sync (contratos, frescor, disjuntor,
+    # hash canônico e redação S6) — pinado em tag Git imutável, sem merge em main.
+    "btv-sync @ git+https://github.com/danzeroum/btv-sync.git@v0.1.1#subdirectory=reference/python",
 ]
 
 [dependency-groups]
@@ -63,12 +67,18 @@ ignore = ["PLR0913"]
 "tests/unit/test_guardrails_entrada.py" = ["RUF001", "RUF002", "RUF003"]  # ataques com homóglifos (D138)
 "scripts/relatorio_guardrails_ptbr.py" = ["RUF001"]  # entrada patológica com homóglifo (D138)
 "app/adapters/fake_llm.py" = ["E501", "PLR2004"]  # tabelas de padrões do dublê de teste  # ferramentas de linha de comando escrevem no terminal
+"app/importer/vrsync_engine.py" = ["PLR0912", "PLR0915", "PLR0917"]  # orquestração do ciclo: disjuntor, dry-run e exceções num único fluxo largo
+"app/cli.py" = ["PLR0911"]  # despacho de comandos administrativos é uma cadeia legível de escolhas
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["app", "tests", "scripts", "migrations/env.py"]
+
+[[tool.mypy.overrides]]
+module = ["lxml.*"]
+ignore_missing_imports = true  # a biblioteca C não traz tipos e não há stub público mantido
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

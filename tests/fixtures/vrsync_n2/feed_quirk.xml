@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="windows-1252"?>
+<ns:ListingDataFeed xmlns:ns="http://exemplo.com/ns">
+  <ns:Listing>
+    <ns:ListingID>CASA004</ns:ListingID>
+    <ns:Type>sale</ns:Type>
+    <ns:Title>Casa IVV14L em São Pedro</ns:Title>
+    <ns:Neighborhood>São Pedro</ns:Neighborhood>
+    <ns:Bedrooms>4</ns:Bedrooms>
+    <ns:ListPrice>980000</ns:ListPrice>
+    <ns:CondoFee>1.234,56</ns:CondoFee>
+    <ns:AnnualIPTU>1000</ns:AnnualIPTU>
+    <ns:PhotoURL>https://fotos.exemplo.com/casa004.jpg</ns:PhotoURL>
+  </ns:Listing>
+</ns:ListingDataFeed>

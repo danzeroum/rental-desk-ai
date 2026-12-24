@@ -15,6 +15,8 @@
     python -m app.cli verify-audit-chain [--tenant-id UUID] [--json]   # saída 0 íntegra, 1 quebrada
     python -m app.cli definir-teto-custo --slug demo-rodrigues --teto 150.00   # "" remove o teto
     python -m app.cli definir-ficha-web --slug demo-rodrigues --modo galeria   # off | galeria_chat
+    python -m app.cli sync-catalog --slug demo-rodrigues [--dry-run] [--force] [--reason "..."]
+    python -m app.cli feed-push --slug demo-rodrigues --url https://feed.exemplo.com/x.xml
 
 `create-tenant` e `seed-demo` precisam de `DATABASE_OPS_URL` (só no contêiner do scheduler):
 inserir imobiliária é tarefa global do operador, fora do caminho de requisição.
@@ -80,8 +82,13 @@ from app.domain.institutional import (
 from app.domain.modality import InvalidModalityError, labels, parse_list
 from app.domain.render import brl
 from app.importer.convert import Mode
+from app.importer.vrsync_engine import (
+    DEFAULT_CONNECTOR_ID,
+    sincronizar_catalogo,
+)
 from app.models import AppUser, Tenant
 from app.models.comercial import TenantMode
+from app.models.sync import SyncSource
 from app.onboarding import OnboardingError, create_tenant
 from app.web.auth import AuthService
 from app.workers import audit_integrity, kit_fisico
@@ -194,6 +201,27 @@ def _parser() -> argparse.ArgumentParser:
     )
     chain.add_argument("--tenant-id", type=uuid.UUID, default=None, help="só esta imobiliária")
     chain.add_argument("--json", action="store_true", help="diagnóstico em JSON")
+    sync = commands.add_parser(
+        "sync-catalog",
+        help="Fase N+2: roda UM ciclo de sincronização do catálogo VRSync (btv-sync); saída JSON",
+    )
+    sync.add_argument("--slug", required=True, help="imobiliária dona da fonte")
+    sync.add_argument("--connector", default=DEFAULT_CONNECTOR_ID, help="id da fonte configurada")
+    sync.add_argument("--dry-run", action="store_true", help="só decide; nada grava")
+    sync.add_argument(
+        "--force", action="store_true", help="override humano do disjuntor (auditável)"
+    )
+    sync.add_argument(
+        "--reason", default=None,
+        help="motivo do override, gravado junto da decisão do ciclo",
+    )  # fmt: skip
+    push = commands.add_parser(
+        "feed-push",
+        help="cadastra/atualiza o endereço do feed VRSync de uma imobiliária (sem credenciais)",
+    )
+    push.add_argument("--slug", required=True)
+    push.add_argument("--url", required=True, help="URL HTTPS pública do feed XML")
+    push.add_argument("--connector", default=DEFAULT_CONNECTOR_ID)
     _commercial_parser(commands)
     _provision_parser(commands)
     return parser
@@ -618,6 +646,17 @@ async def _ops(service: AuthService, args: argparse.Namespace) -> str:
 
 
 async def _admin(service: AuthService, args: argparse.Namespace) -> str:
+    if args.command == "sync-catalog":
+        return await sync_catalog_cli(
+            service,
+            args.slug,
+            args.connector,
+            dry_run=args.dry_run,
+            force=args.force,
+            reason=args.reason,
+        )  # fmt: skip
+    if args.command == "feed-push":
+        return await feed_push_cli(service, args.slug, args.url, args.connector)
     if args.command in {
         "set-commercial-mode",
         "ativar-plano",
@@ -672,13 +711,72 @@ async def _run(args: argparse.Namespace) -> str:
         if args.command in {
             "set-modalities", "create-operator", "convert-demo-listings",
             "set-institutional-profile", "set-commercial-mode", "ativar-plano",
-            "definir-teto-custo", "definir-ficha-web",
+            "definir-teto-custo", "definir-ficha-web", "sync-catalog", "feed-push",
         }:  # fmt: skip
             return await _admin(service, args)
         if args.command == "reset-totp":
             await reset_totp(service, args.email)
             return "Autenticador apagado; no próximo login a pessoa cadastra um novo."
         raise ValueError(f"Comando desconhecido: {args.command}")
+
+
+async def _slug_para_tenant(service: AuthService, slug: str) -> uuid.UUID:
+    tenant_id = await existing_tenant(service.db, slug.strip().lower())
+    if tenant_id is None:
+        raise CliError(f"imobiliária {slug!r} não encontrada")
+    return tenant_id
+
+
+async def sync_catalog_cli(
+    service: AuthService,
+    slug: str,
+    connector_id: str,
+    *,
+    dry_run: bool = False,
+    force: bool = False,
+    reason: str | None = None,
+) -> str:
+    """UM ciclo de sincronização do catálogo VRSync (Fase N+2); saída JSON."""
+    tenant_id = await _slug_para_tenant(service, slug)
+    resultado = await sincronizar_catalogo(
+        service.db,
+        tenant_id,
+        connector_id=connector_id,
+        dry_run=dry_run,
+        force=force,
+        reason=reason,
+    )  # fmt: skip
+    return json.dumps(resultado, ensure_ascii=False, indent=2)
+
+
+async def feed_push_cli(service: AuthService, slug: str, url: str, connector_id: str) -> str:
+    """Cria/atualiza a fonte de feed da imobiliária (URL pública HTTPS, sem credenciais)."""
+    tenant_id = await _slug_para_tenant(service, slug)
+    async with tenant_session(service.db, tenant_id) as session:
+        row = await session.get(SyncSource, (tenant_id, connector_id, "catalog"))
+        criado = row is None
+        if row is None:
+            row = SyncSource(
+                tenant_id=tenant_id,
+                connector_id=connector_id,
+                sync_domain="catalog",
+                source_kind="xml_feed",
+                feed_url=url,
+            )
+            session.add(row)
+        else:
+            row.feed_url = url
+        await session.flush()
+    return json.dumps(
+        {
+            "criado": criado,
+            "connector_id": connector_id,
+            "dominio": "catalog",
+            "origem": "xml_feed",
+        },
+        ensure_ascii=False,
+        indent=2,
+    )  # fmt: skip
 
 
 async def verify_audit_chain(tenant_id: uuid.UUID | None) -> ChainReport:

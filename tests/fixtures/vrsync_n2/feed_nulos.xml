@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListingDataFeed>
+  <Listing>
+    <ListingID>CASA003</ListingID>
+    <Type>seasonal rental</Type>
+    <Title>Casa simples para temporada</Title>
+    <Neighborhood>Ponta da Praia</Neighborhood>
+    <PhotoURL>https://fotos.exemplo.com/casa003.jpg</PhotoURL>
+  </Listing>
+</ListingDataFeed>
