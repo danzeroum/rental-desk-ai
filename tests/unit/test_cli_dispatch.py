@@ -17,8 +17,12 @@ import argparse
 import ast
 import asyncio
 import inspect
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -169,3 +173,90 @@ def test_grupo_admin_recebe_os_comandos_do_painel(
     args = cli._parser().parse_args([comando, *params])
     asyncio.run(cli._run(args))
     assert roteados == [comando]
+
+
+# ---- Regressões da rodada E2E N+2 (S4): auditoria do override e sessão de operação ---
+
+
+def test_sync_catalog_force_exige_motivo_e_ator() -> None:
+    """O override humano so passa com motivo E ator; recusa antes de tocar qualquer banco."""
+    service: Any = object()
+    casos = (
+        {"force": True},
+        {"force": True, "actor": "op"},
+        {"force": True, "reason": "r"},
+    )
+    for kwargs in casos:
+        with pytest.raises(cli.CliError, match="exige"):
+            asyncio.run(cli.sync_catalog_cli(service, "acme", "btv-sync", **kwargs))
+
+
+def test_slug_sem_database_ops_url_recusa(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Sem DATABASE_OPS_URL a busca por slug recusa cedo - nunca usa a sessao do app."""
+    monkeypatch.setattr(cli, "get_settings", lambda: SimpleNamespace(database_ops_url=None))
+    service: Any = object()
+    with pytest.raises(cli.CliError, match="DATABASE_OPS_URL"):
+        asyncio.run(cli._slug_para_tenant(service, "acme"))
+
+
+def test_slug_resolve_pelo_fluxo_de_operacao(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Com DATABASE_OPS_URL configurado, o slug e resolvido em sessao propria de operacao."""
+    tenant_id = uuid.uuid4()
+    eng: Any = MagicMock()
+    eng.dispose = AsyncMock(return_value=None)
+    criados: list[Any] = []
+
+    def _fake_engine(*args: Any, **kwargs: Any) -> Any:
+        criados.append((args, kwargs))
+        return eng
+
+    monkeypatch.setattr(cli, "create_async_engine", _fake_engine)
+    monkeypatch.setattr(cli, "async_sessionmaker", MagicMock(return_value=MagicMock()))
+    monkeypatch.setattr(cli, "async_url", str)
+    monkeypatch.setattr(cli, "existing_tenant", AsyncMock(return_value=tenant_id))
+    monkeypatch.setattr(
+        cli, "get_settings", lambda: SimpleNamespace(database_ops_url="postgresql://ops/db")
+    )
+    service: Any = object()
+    resultado = asyncio.run(cli._slug_para_tenant(service, " Acme "))
+    assert resultado == tenant_id
+    assert criados, "nenhum engine foi criado"
+
+
+def test_slug_nao_encontrada_recusa(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Slug sem correspondencia vira erro claro - nunca inventa um tenant."""
+    eng: Any = MagicMock()
+    eng.dispose = AsyncMock(return_value=None)
+    monkeypatch.setattr(cli, "create_async_engine", MagicMock(return_value=eng))
+    monkeypatch.setattr(cli, "async_sessionmaker", MagicMock(return_value=MagicMock()))
+    monkeypatch.setattr(cli, "async_url", str)
+    monkeypatch.setattr(cli, "existing_tenant", AsyncMock(return_value=None))
+    monkeypatch.setattr(
+        cli, "get_settings", lambda: SimpleNamespace(database_ops_url="postgresql://ops/db")
+    )
+    service: Any = object()
+    with pytest.raises(cli.CliError, match="não encontrada"):
+        asyncio.run(cli._slug_para_tenant(service, "desconhecida"))
+
+
+def test_parser_sync_catalog_expoe_ator_auditavel() -> None:
+    """O parser registra o parametro auditavel do override (--actor)."""
+    base = ["sync-catalog", "--slug", "x", "--connector", "c"]
+    args = cli._parser().parse_args(base)
+    assert args.actor is None
+    args_forcado = cli._parser().parse_args([*base, "--force", "--reason", "r", "--actor", "ana"])
+    assert args_forcado.actor == "ana"
+
+
+def test_sync_catalog_completo_valida_ciclo(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Com motivo E ator, o ciclo roda ate o motor e devolve a decisao em JSON."""
+    tenant_id = uuid.uuid4()
+    monkeypatch.setattr(cli, "_slug_para_tenant", AsyncMock(return_value=tenant_id))
+    motor = AsyncMock(return_value={"decisao": {"action": "apply"}, "aplicados": 1})
+    monkeypatch.setattr(cli, "sincronizar_catalogo", motor)
+    service: Any = SimpleNamespace(db=MagicMock())
+    out = asyncio.run(
+        cli.sync_catalog_cli(service, "acme", "btv-sync", force=True, reason="queda", actor="op")
+    )
+    assert "apply" in out
+    motor.assert_awaited_once()

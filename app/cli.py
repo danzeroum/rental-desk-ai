@@ -215,6 +215,10 @@ def _parser() -> argparse.ArgumentParser:
         "--reason", default=None,
         help="motivo do override, gravado junto da decisão do ciclo",
     )  # fmt: skip
+    sync.add_argument(
+        "--actor", default=None,
+        help="quem autoriza o override (auditável), gravado junto da decisão",
+    )  # fmt: skip
     push = commands.add_parser(
         "feed-push",
         help="cadastra/atualiza o endereço do feed VRSync de uma imobiliária (sem credenciais)",
@@ -654,6 +658,7 @@ async def _admin(service: AuthService, args: argparse.Namespace) -> str:
             dry_run=args.dry_run,
             force=args.force,
             reason=args.reason,
+            actor=args.actor,
         )  # fmt: skip
     if args.command == "feed-push":
         return await feed_push_cli(service, args.slug, args.url, args.connector)
@@ -721,10 +726,24 @@ async def _run(args: argparse.Namespace) -> str:
 
 
 async def _slug_para_tenant(service: AuthService, slug: str) -> uuid.UUID:
-    tenant_id = await existing_tenant(service.db, slug.strip().lower())
-    if tenant_id is None:
-        raise CliError(f"imobiliária {slug!r} não encontrada")
-    return tenant_id
+    """Resolve a imobiliária numa sessão de OPERAÇÃO.
+
+    A busca por slug é administrativa: a sessão de aplicação, sob RLS, enxerga apenas o
+    próprio tenant — nunca este slug "de fora". Exige DATABASE_OPS_URL como os demais
+    comandos administrativos.
+    """
+    settings = get_settings()
+    if settings.database_ops_url is None:
+        raise CliError("rode no contêiner do scheduler (precisa de DATABASE_OPS_URL)")
+    engine = create_async_engine(async_url(str(settings.database_ops_url)), poolclass=NullPool)
+    try:
+        maker = async_sessionmaker(engine, expire_on_commit=False)
+        tenant_id = await existing_tenant(maker, slug.strip().lower())
+        if tenant_id is None:
+            raise CliError(f"imobiliária {slug!r} não encontrada")
+        return tenant_id
+    finally:
+        await engine.dispose()
 
 
 async def sync_catalog_cli(
@@ -735,8 +754,13 @@ async def sync_catalog_cli(
     dry_run: bool = False,
     force: bool = False,
     reason: str | None = None,
+    actor: str | None = None,
 ) -> str:
     """UM ciclo de sincronização do catálogo VRSync (Fase N+2); saída JSON."""
+    if force and (not reason or not actor):
+        raise CliError(
+            "--force exige motivo (--reason) e ator (--actor) para a trilha de auditoria (S4)"
+        )
     tenant_id = await _slug_para_tenant(service, slug)
     resultado = await sincronizar_catalogo(
         service.db,
@@ -745,6 +769,7 @@ async def sync_catalog_cli(
         dry_run=dry_run,
         force=force,
         reason=reason,
+        actor_id=actor,
     )  # fmt: skip
     return json.dumps(resultado, ensure_ascii=False, indent=2)
 
