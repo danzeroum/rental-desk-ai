@@ -281,6 +281,12 @@ class FakeFeedFetcher:
     pages: dict[str, bytes | Exception] = field(default_factory=dict)
     calls: list[str] = field(default_factory=list)
 
+    async def fetch_conditional(
+        self, url: str, *, conditional: ConditionalGet | None = None
+    ) -> FetchOk | FetchNotModified:
+        content = await self.fetch(url)
+        return FetchOk(content=content)
+
     async def fetch(self, url: str) -> bytes:
         self.calls.append(url)
         page = self.pages.get(url, FeedFetchError("o link respondeu com erro 404"))
