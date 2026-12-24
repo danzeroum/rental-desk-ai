@@ -1,0 +1,60 @@
+"""Pacote de utilitários da suíte E2E (reexporta o que os testes usam direto)."""
+
+from .dbops import ensure_user, reset_redis, with_app, with_ops, with_tenant
+from .members import (
+    append_member,
+    clean_session_state,
+    gestor_email_for,
+    login_as_corretor,
+    login_as_gestor,
+    new_imobiliaria,
+)
+from .pageutils import PageReport, attach_collectors, screenshot, ui_login
+from .runtime import (
+    ARTIFACTS,
+    GESTOR_EMAIL,
+    OPERATOR_EMAIL,
+    PASSWORD,
+    REPO,
+    TEST_DATABASE_OPS_URL,
+    TEST_DATABASE_URL,
+    TEST_REDIS_URL,
+    ServerProcess,
+    app_env,
+    free_port,
+    run_cli,
+    run_cli_local_feed,
+    run_importer,
+)
+
+__all__ = [
+    "ARTIFACTS",
+    "GESTOR_EMAIL",
+    "OPERATOR_EMAIL",
+    "PASSWORD",
+    "REPO",
+    "TEST_DATABASE_OPS_URL",
+    "TEST_DATABASE_URL",
+    "TEST_REDIS_URL",
+    "PageReport",
+    "ServerProcess",
+    "app_env",
+    "append_member",
+    "attach_collectors",
+    "clean_session_state",
+    "ensure_user",
+    "free_port",
+    "gestor_email_for",
+    "login_as_corretor",
+    "login_as_gestor",
+    "new_imobiliaria",
+    "reset_redis",
+    "run_cli",
+    "run_cli_local_feed",
+    "run_importer",
+    "screenshot",
+    "ui_login",
+    "with_app",
+    "with_ops",
+    "with_tenant",
+]

@@ -39,3 +39,8 @@ _scratch/
 scripts/extrair_lindo_locacao.py
 scripts/extrair_rita_imoveis.py
 scripts/mesclar_lindo.py
+
+# Artefatos locais da suíte E2E (logs de execucao e screenshots; cobertos por /relatorios/)
+relatorios/e2e/run-*.log
+relatorios/e2e/ruff-*.txt
+relatorios/e2e/screenshots/
