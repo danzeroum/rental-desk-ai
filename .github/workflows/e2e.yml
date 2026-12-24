@@ -1,0 +1,84 @@
+# E2E manual sob demanda: suíte Playwright (Chromium) contra o back-end real.
+# NAO roda em push/pull_request (o job padrao de PR segue leve, sem navegador).
+name: E2E (navegador real)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: "0.11.32"
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  e2e:
+    name: Suíte Playwright contra o back-end real
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rentaldesk_test
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s
+          --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports: ["56379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 2s
+          --health-timeout 3s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://rentaldesk_app:app_pw@localhost:55432/rentaldesk_test
+      TEST_DATABASE_MIGRATION_URL: postgresql://rentaldesk_owner:owner_pw@localhost:55432/rentaldesk_test
+      TEST_DATABASE_OPS_URL: postgresql://rentaldesk_ops:ops_pw@localhost:55432/rentaldesk_test
+      TEST_REDIS_URL: redis://localhost:56379/15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Chromium para o Playwright (com dependências do sistema)
+        run: uv run playwright install --with-deps chromium
+      - name: Cria os papéis do banco
+        env:
+          PGHOST: localhost
+          PGPORT: "55432"
+          PGPASSWORD: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_DB: rentaldesk_test
+          DB_OWNER_PASSWORD: owner_pw
+          DB_APP_PASSWORD: app_pw
+          DB_OPS_PASSWORD: ops_pw
+        run: ./deploy/postgres/init-roles.sh
+      - name: Migrações Alembic até o topo (0037)
+        env:
+          DATABASE_MIGRATION_URL: ${{ env.TEST_DATABASE_MIGRATION_URL }}
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+      - name: Suíte E2E (execução sequencial)
+        run: uv run pytest tests/e2e -q
+      - name: Artefatos em caso de falha (dados sintéticos de teste — Zero-PII)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-relatorios
+          path: |
+            relatorios/e2e/screenshots/
+            relatorios/e2e/server.log
+          retention-days: 7
+          if-no-files-found: warn
