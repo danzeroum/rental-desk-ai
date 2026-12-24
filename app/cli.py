@@ -749,9 +749,7 @@ async def sync_catalog_cli(
     return json.dumps(resultado, ensure_ascii=False, indent=2)
 
 
-async def feed_push_cli(
-    service: AuthService, slug: str, url: str, connector_id: str
-) -> str:
+async def feed_push_cli(service: AuthService, slug: str, url: str, connector_id: str) -> str:
     """Cria/atualiza a fonte de feed da imobiliária (URL pública HTTPS, sem credenciais)."""
     tenant_id = await _slug_para_tenant(service, slug)
     async with tenant_session(service.db, tenant_id) as session:
