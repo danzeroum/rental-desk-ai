@@ -91,10 +91,10 @@ compose() {
 start_services() {
   log "Construindo imagens e subindo serviços"
   compose build
-  compose up -d --wait postgres redis
+  compose --profile caddy up -d --wait postgres redis
   log "Aplicando migrações"
   compose run --rm migrate
-  compose up -d --wait
+  compose --profile caddy up -d --wait
 }
 
 check_health() {
