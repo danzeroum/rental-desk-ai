@@ -21,7 +21,7 @@ from app.core import app_events
 from app.core.audit import append_audit
 from app.core.logging import bind_context, get_logger
 from app.core.masking import mask_pii
-from app.core.rls import global_session, tenant_session
+from app.core.rls import route_session, tenant_session
 from app.domain.privacy import default_notice, notice_hash
 from app.models import Contact, Conversation, Handoff, Message, PrivacyNotice, Tenant, TenantRoute
 from app.models.enums import ConversationStatus, Direction, HandoffStatus, MessageOrigin
@@ -52,7 +52,7 @@ def e164(wa_id: str) -> str:
 async def _route(
     sessions: async_sessionmaker[AsyncSession], phone_number_id: str
 ) -> uuid.UUID | None:
-    async with global_session(sessions) as session:
+    async with route_session(sessions, "whatsapp", phone_number_id) as session:
         tenant_id: uuid.UUID | None = await session.scalar(
             select(TenantRoute.tenant_id).where(
                 TenantRoute.channel == "whatsapp", TenantRoute.external_id == phone_number_id

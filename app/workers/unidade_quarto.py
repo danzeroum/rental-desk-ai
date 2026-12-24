@@ -29,7 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import TIMEZONE
 from app.core.crypto import CryptoError, Keyring
 from app.core.logging import get_logger
-from app.core.rls import global_session, tenant_session
+from app.core.rls import route_session, tenant_session
 from app.domain import curadoria
 from app.domain import telemetria_qr as tq
 from app.domain import unidade_quarto as uq
@@ -158,7 +158,7 @@ async def tenant_do_placement(
     sessions: async_sessionmaker[AsyncSession], placement_id: str
 ) -> uuid.UUID | None:
     """`placement_id` (12 hex) → imobiliária, pela rota global (D136), como o slug."""
-    async with global_session(sessions) as session:
+    async with route_session(sessions, PLACEMENT_CHANNEL, placement_id) as session:
         tenant_id: uuid.UUID | None = await session.scalar(
             select(TenantRoute.tenant_id).where(
                 TenantRoute.channel == PLACEMENT_CHANNEL, TenantRoute.external_id == placement_id

@@ -107,3 +107,21 @@ async def token_session(
     async with global_session(factory) as session:
         await session.execute(_SET_CONFIG, {"name": "app.demo_token_hash", "value": token_hash})
         yield session
+
+
+@asynccontextmanager
+async def route_session(
+    factory: async_sessionmaker[AsyncSession], channel: str, external_id: str
+) -> AsyncIterator[AsyncSession]:
+    """Transação sem tenant que enxerga apenas a rota do par (canal, identificador).
+
+    A resolução de roteamento chega de um webhook antes de saber a imobiliária: a política
+    `route_read` exige ou o tenant da sessão ou a chave exata em `app.route_lookup_key`
+    (`SET LOCAL`, mesmo padrão de falha fechada já auditado em `token_session`). Sem a
+    chave (ou com valor errado), a consulta devolve zero linhas.
+    """
+    async with global_session(factory) as session:
+        await session.execute(
+            _SET_CONFIG, {"name": "app.route_lookup_key", "value": f"{channel}|{external_id}"}
+        )
+        yield session

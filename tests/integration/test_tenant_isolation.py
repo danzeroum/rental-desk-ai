@@ -14,7 +14,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError, ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
-from app.core.rls import TENANT_KEY, global_session, tenant_session
+from app.core.rls import TENANT_KEY, global_session, route_session, tenant_session
 from app.models import GLOBAL_TABLES, Base, Contact, Property, Tenant
 from tests.factories import create_tenant, create_user, seed_tenant_data
 
@@ -251,20 +251,54 @@ async def test_member_links_visible_to_logged_user_across_tenants(
     assert sorted(visible) == sorted(tenants)
 
 
-async def test_route_lookup_is_global_but_writes_are_scoped(
+async def test_route_lookup_is_keyed_and_writes_are_scoped(
     app_sessions: async_sessionmaker[AsyncSession], two_tenants: tuple[uuid.UUID, uuid.UUID]
 ) -> None:
+    """Leitura de rota é chaveada (revisão 0038): sem a chave exata nada aparece; com ela,
+    somente o par (canal, identificador); a escrita segue restrita ao tenant (D011)."""
     tenant_a, tenant_b = two_tenants
+    suffixo = uuid.uuid4().hex[:8]
+    ext_a, ext_b = f"chave-{suffixo}-a", f"chave-{suffixo}-b"
+    key_a, key_b = f"web|{ext_a}", f"web|{ext_b}"
+    for tid, chave in ((tenant_a, key_a), (tenant_b, key_b)):
+        canal, ext = chave.split("|", 1)
+        async with tenant_session(app_sessions, tid) as session:
+            await session.execute(
+                text(
+                    "INSERT INTO tenant_route (channel, external_id, tenant_id) "
+                    "VALUES (:c, :e, :t) ON CONFLICT DO NOTHING"
+                ),
+                {"c": canal, "e": ext, "t": str(tid)},
+            )
+    # Sem contexto nem chave, nenhuma das duas rotas aparece (falha fechada).
     async with global_session(app_sessions) as session:
-        routed = (
+        visible = (
+            await session.execute(
+                text("SELECT count(*) FROM tenant_route WHERE external_id = ANY(:keys)"),
+                {"keys": [ext_a, ext_b]},
+            )
+        ).scalar_one()
+    assert visible == 0
+    # Com a chave exata de A, só A aparece; trocando a chave, só B.
+    async with route_session(app_sessions, "web", ext_a) as session:
+        seen_a = set(
             (await session.execute(text("SELECT DISTINCT tenant_id FROM tenant_route")))
             .scalars()
             .all()
         )
-    assert {tenant_a, tenant_b} <= set(routed)
+    assert tenant_a in seen_a and tenant_b not in seen_a
+    async with route_session(app_sessions, "web", ext_b) as session:
+        seen_b = set(
+            (await session.execute(text("SELECT DISTINCT tenant_id FROM tenant_route")))
+            .scalars()
+            .all()
+        )
+    assert tenant_b in seen_b and tenant_a not in seen_b
+    # A escrita continua escopada: A não apaga a rota de B.
     async with tenant_session(app_sessions, tenant_a) as session:
         conn = await session.connection()
         result = await conn.execute(
-            text("DELETE FROM tenant_route WHERE tenant_id = :b"), {"b": str(tenant_b)}
+            text("DELETE FROM tenant_route WHERE channel = :c AND external_id = :e"),
+            {"c": "web", "e": ext_b},
         )
         assert result.rowcount == 0

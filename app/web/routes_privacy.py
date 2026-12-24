@@ -16,7 +16,7 @@ from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import select
 
-from app.core.rls import global_session, tenant_session
+from app.core.rls import route_session, tenant_session
 from app.domain import webchat
 from app.domain.access import ACCESS_ACTIONS, ACCESS_EVENTS, describe_payload
 from app.domain.phones import InvalidPhoneError, to_e164
@@ -149,7 +149,7 @@ def _user_id(payload: dict[str, Any]) -> uuid.UUID | None:
 @router.get("/privacidade/{slug}/v{version}", response_class=HTMLResponse)
 async def privacy_notice(request: Request, slug: str, version: int | None = None) -> Response:
     sessions = request.app.state.sessions
-    async with global_session(sessions) as session:
+    async with route_session(sessions, SLUG_CHANNEL, slug) as session:
         tenant_id = await session.scalar(
             select(TenantRoute.tenant_id).where(
                 TenantRoute.channel == SLUG_CHANNEL, TenantRoute.external_id == slug
