@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.adapters.ficha_storage import foto_key
 from app.core.config import TIMEZONE
 from app.core.logging import get_logger
-from app.core.rls import global_session, tenant_session
+from app.core.rls import route_session, tenant_session
 from app.domain import ficha_web as ficha_dominio
 from app.domain import sharing
 from app.domain.catalog import PropertyData
@@ -73,7 +73,7 @@ class ListingPage:
 
 
 async def tenant_by_slug(sessions: async_sessionmaker[AsyncSession], slug: str) -> uuid.UUID | None:
-    async with global_session(sessions) as session:
+    async with route_session(sessions, SLUG_CHANNEL, slug) as session:
         tenant_id: uuid.UUID | None = await session.scalar(
             select(TenantRoute.tenant_id).where(
                 TenantRoute.channel == SLUG_CHANNEL, TenantRoute.external_id == slug

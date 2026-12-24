@@ -43,7 +43,8 @@
         "findings_count": 8,
         "critical_or_high_count": 4,
         "probes_executed": false,
-        "environment": "local test database, read-only session"
+        "environment": "local test database, read-only session",
+        "post_remediation_note": "Rodada de 2026-12-24 (fix/rls-hardening-and-pse-ci): wildcard da route_read trocado por politica chaveada com falha fechada; SET search_path travado nas funcoes de contexto; gatilhos append-only nos 5 alvos + sync_runs; REVOKE DELETE de app_user para o papel de aplicacao; scram-sha-256 nos ambientes de teste; papel rentaldesk_lookup provisionado sem login/bypass. Excecoes documentadas: ROLE_BYPASSRLS de rentaldesk_ops (administrativo interno) e app_user como diretorio global sem coluna de tenant."
       }
     },
     "btv-guard": {
@@ -83,19 +84,19 @@
   "gaps": [
     {
       "id": "pse-ruler-skipped",
-      "detail": "CI job Regua PSE passes with the ruler steps skipped when the PSE_SUITE_TOKEN secret is absent; only a notice is emitted. The ruler runs locally via make pse-check."
+      "detail": "Reavaliado em 2026-12-24: o gate rodou de fato com a suite fixada b5ed2a6 e revelou backlog grande fora de RLS (41 pendencias, incluindo E-10/P-06/P-19/S-04 novos); regra de corte acionada por decisao documentada - este PR fica focado em RLS, o job condicional ao token segue como esta e a régua dedicada vira PR separado."
     },
     {
       "id": "rls-audit-critical",
-      "detail": "Baseline audit: PERMISSIVE_WILDCARD_POLICY on tenant_route; ROLE_BYPASSRLS on the service role; WEAK_AUTH_METHOD on the app role (test environment host rule)."
+      "detail": "Corrigido na rodada de 2026-12-24: PERMISSIVE_WILDCARD_POLICY resolvida via politica chaveada (app.route_lookup_key); ROLE_BYPASSRLS mantido APENAS para rentaldesk_ops como excecao documentada (uso administrativo/interno); WEAK_AUTH_METHOD substituido por scram-sha-256 nos ambientes de teste."
     },
     {
       "id": "rls-audit-high",
-      "detail": "MISSING_CONTEXT_FUNCTION: the btv_rls context function template is not installed; the host uses its own app_current_tenant function."
+      "detail": "Tratado no lado do host em 2026-12-24: public.app_current_tenant() declarada como context_function em docs/btv/rls-manifest.json (com search_path travado e parse tolerante); falta apenas a re-varredura com btv-rls-kit@v0.1.2 apos publicacao da tag."
     },
     {
       "id": "rls-audit-medium",
-      "detail": "APPEND_ONLY_MUTABLE on atribuicao_eventos, cost_events, decision_ledger and qr_telemetry_events: no append-only trigger installed."
+      "detail": "Corrigido em 2026-12-24: gatilhos BEFORE UPDATE OR DELETE (+ bloqueio de TRUNCATE) instalados em decision_ledger, cost_events, atribuicao_eventos, qr_telemetry_events e sync_runs, espelhando o padrao existente do audit_log."
     },
     {
       "id": "rls-probes-pending",

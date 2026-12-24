@@ -24,7 +24,7 @@ from app.adapters.whatsapp import GatewayError
 from app.core.audit import append_audit
 from app.core.crypto import Keyring
 from app.core.logging import get_logger
-from app.core.rls import global_session, tenant_session
+from app.core.rls import route_session, tenant_session
 from app.domain import ficha_chat, ficha_web, session_ref, webchat
 from app.models import Contact, Tenant, TenantChannel, TenantRoute, WhatsAppAccount
 
@@ -372,7 +372,7 @@ async def route_tenant(
     sessions: async_sessionmaker[AsyncSession], channel_id: uuid.UUID
 ) -> uuid.UUID | None:
     """Webhook do Telegram: id do canal → imobiliária (tabela global, sem segredo)."""
-    async with global_session(sessions) as session:
+    async with route_session(sessions, TELEGRAM, str(channel_id)) as session:
         tenant_id: uuid.UUID | None = await session.scalar(
             select(TenantRoute.tenant_id).where(
                 TenantRoute.channel == TELEGRAM, TenantRoute.external_id == str(channel_id)
@@ -537,7 +537,7 @@ async def route_web_tenant(
     """Chave pública do script → imobiliária (tabela global, sem segredo)."""
     if not webchat.valid_key(key):
         return None
-    async with global_session(sessions) as session:
+    async with route_session(sessions, WEB, key) as session:
         tenant_id: uuid.UUID | None = await session.scalar(
             select(TenantRoute.tenant_id).where(
                 TenantRoute.channel == WEB, TenantRoute.external_id == key

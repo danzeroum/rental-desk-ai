@@ -2,11 +2,13 @@
   "schema_version": 1,
   "manifest_id": "rental-desk-ai.public",
   "guc_name": "app.current_tenant_id",
+  "context_function": "public.app_current_tenant",
   "tenant_id_type": "uuid",
   "expected_roles": {
     "owner_role": "rentaldesk_owner",
     "app_role": "rentaldesk_app",
-    "service_role": "rentaldesk_ops"
+    "service_role": "rentaldesk_ops",
+    "lookup_role": "rentaldesk_lookup"
   },
   "schemas": [
     "public"
@@ -35,7 +37,7 @@
       "schema": "public",
       "table": "app_user",
       "classification": "explicitly_exempt",
-      "exempt_reason": "Global operator and user directory without a tenant column; isolation is enforced by application authentication, not row level security.",
+      "exempt_reason": "Global identity directory without a tenant column (single email across tenants; operators are global). Physical delete revoked from the app role; pre-auth lookups run through narrow readers keyed by transactional GUC; authentication layer enforces isolation.",
       "require_force_rls": false
     },
     {

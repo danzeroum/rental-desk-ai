@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.link_checker import FakeLinkChecker
 from app.core.crypto import Keyring
-from app.core.rls import global_session, tenant_session
+from app.core.rls import global_session, route_session, tenant_session
 from app.domain.modality import Modality
 from app.importer.convert import Conversion, Mode, convert_catalog
 from app.importer.listing_sample import LISTING_TENANT_NAME, build_listing_sample
@@ -65,7 +65,7 @@ def season_year(today: date) -> int:
 
 
 async def existing_tenant(app: async_sessionmaker[AsyncSession], slug: str) -> uuid.UUID | None:
-    async with global_session(app) as session:
+    async with route_session(app, SLUG_CHANNEL, slug) as session:
         tenant_id: uuid.UUID | None = await session.scalar(
             select(TenantRoute.tenant_id).where(
                 TenantRoute.channel == SLUG_CHANNEL, TenantRoute.external_id == slug
