@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="windows-1252"?>
+<!-- Fixture sintetico: mantenha sincronizados os dois dialetos VRSync - campos planos (motor de sincronizacao) e esquema canonico TransactionType/Details (check-vrsync). -->
 <ns:ListingDataFeed xmlns:ns="http://exemplo.com/ns">
+  <ns:Header/>
+  <ns:Listings>
   <ns:Listing>
     <ns:ListingID>CASA004</ns:ListingID>
     <ns:Type>sale</ns:Type>
+    <ns:TransactionType>For Sale</ns:TransactionType>
     <ns:Title>Casa IVV14L em São Pedro</ns:Title>
     <ns:Neighborhood>São Pedro</ns:Neighborhood>
     <ns:Bedrooms>4</ns:Bedrooms>
@@ -10,5 +14,14 @@
     <ns:CondoFee>1.234,56</ns:CondoFee>
     <ns:AnnualIPTU>1000</ns:AnnualIPTU>
     <ns:PhotoURL>https://fotos.exemplo.com/casa004.jpg</ns:PhotoURL>
+    <ns:DetailViewUrl>https://anuncios.exemplo.com/casa004</ns:DetailViewUrl>
+    <ns:Details>
+      <ns:PropertyType>Residential / House</ns:PropertyType>
+      <!-- valores do dialeto canonico, coerentes com os campos planos -->
+      <ns:ListPrice currency="BRL">980000</ns:ListPrice>
+      <ns:PropertyAdministrationFee>1.234,56</ns:PropertyAdministrationFee>
+      <ns:YearlyTax>1000</ns:YearlyTax>
+    </ns:Details>
   </ns:Listing>
+  </ns:Listings>
 </ns:ListingDataFeed>

@@ -44,16 +44,19 @@ Postgres migrado na porta `55432`, Redis na `56379`, binários do Chromium insta
 - **Identidades novas por execução.** Usuários do navegador ganham sufixo aleatório para
   evitar colisão com TOTP/sessão de jornadas anteriores.
 - **Usuário autenticado pela interface.** Login/TOTP acontecem clicando botões reais
-  (`button.largo`), porque os formulários autenticados não têm `type=submit`.
+(`button.largo`, agora com `type="submit"`); o teclado (Enter) também submete os formulários de autenticação.
 
 ## Limitações conhecidas (documentadas para triagem)
 
 - Acessibilidade plena (contraste, navegação por teclado, leitor de tela) tem checagem
   parcial automática (idioma, alt/textos, ausência de stack trace); o restante é uma
   **lista manual** em `relatorios/e2e/RESUMO-E2E.md`.
-- Todos os fixtures de `tests/fixtures/vrsync_n2/*.xml` **reprovam** no validador
-  independente (`app.importer check-vrsync`: “o feed não tem o bloco `<Listings>`”), embora
-  sejam consumidos normalmente pelo motor de sincronização. Alinhar schema x validador é
-  ação pendente no relatório.
+- Os fixtures de `tests/fixtures/vrsync_n2/*.xml` aderem ao padrão canônico VRSync
+  (`ListingDataFeed > Header + Listings > Listing`), incluindo o dialeto completo do
+  conversor (`TransactionType`, `<Details>`, `<Location>`), e passam no validador
+  independente (`app.importer check-vrsync`). Ao editar um fixture, mantenha sincronizados
+  os dois dialetos: campos planos (motor de sincronização/streaming) e esquema canônico
+  (`check-vrsync`). `feed_nulos.xml` (sem preço válido) e `feed_vazio.xml` (lote vazio) são
+  negativos intencionais e devem continuar reprovando.
 - Screenshots são gravados em `relatorios/e2e/screenshots/`; execuções anteriores deixam
   arquivos lá (limpeza manual ocasional).
