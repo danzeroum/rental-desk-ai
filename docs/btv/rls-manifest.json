@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "manifest_id": "rental-desk-ai.public",
+  "guc_name": "app.current_tenant_id",
+  "tenant_id_type": "uuid",
+  "expected_roles": {
+    "owner_role": "rentaldesk_owner",
+    "app_role": "rentaldesk_app",
+    "service_role": "rentaldesk_ops"
+  },
+  "schemas": [
+    "public"
+  ],
+  "tables": [
+    {
+      "schema": "public",
+      "table": "alembic_version",
+      "classification": "explicitly_exempt",
+      "exempt_reason": "Migration tool bookkeeping table without tenant data; the application role has no write access.",
+      "require_force_rls": false
+    },
+    {
+      "schema": "public",
+      "table": "app_device",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "app_session",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "app_user",
+      "classification": "explicitly_exempt",
+      "exempt_reason": "Global operator and user directory without a tenant column; isolation is enforced by application authentication, not row level security.",
+      "require_force_rls": false
+    },
+    {
+      "schema": "public",
+      "table": "atribuicao_eventos",
+      "classification": "tenant_append_only",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "audit_log",
+      "classification": "tenant_append_only",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "availability_rule",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "block",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "booking",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "calendar_connection",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "calendar_feed",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "checkout_orders",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "comercial_interessado",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "consent",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "contact",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "conversation",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "conversation_media",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "cost_events",
+      "classification": "tenant_append_only",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "data_snapshot",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "decision_ledger",
+      "classification": "tenant_append_only",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "demo_link",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "demo_visitor",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "handoff",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "intent",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "kit_adesivos",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "kit_expedicoes_correios",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "kit_fisico_orders",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "message",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "partner_curated_links",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "privacy_notice",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "property",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "property_photos",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "proposal",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "qr_telemetry_events",
+      "classification": "tenant_append_only",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "rate",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "resource",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "search_result",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "share_counter",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "sheet_link",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "sync_runs",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "sync_sources",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "tenant",
+      "classification": "tenant_scoped",
+      "tenant_column": "id",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "tenant_channel",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "tenant_member",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "tenant_route",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "unidades",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "weekly_report",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    },
+    {
+      "schema": "public",
+      "table": "whatsapp_account",
+      "classification": "tenant_scoped",
+      "require_force_rls": true
+    }
+  ]
+}

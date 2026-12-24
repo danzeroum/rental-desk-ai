@@ -1,0 +1,109 @@
+{
+  "schema": "btv.manifest.v0-draft",
+  "host": "rental-desk-ai",
+  "description": "Inventory of BTV pillars in this host. Documentation only; no application code changed.",
+  "evidence": {
+    "pse_triage": "docs/pse/triagem.yaml",
+    "pse_triage_guide": "docs/pse/TRIAGEM-PSE.md",
+    "rls_manifest": "docs/btv/rls-manifest.json"
+  },
+  "pillars": {
+    "btv-sync": {
+      "status": "integrated",
+      "pin": "btv-sync@v0.1.1",
+      "owner_modules": [
+        "app/services/vrsync/catalogo.py",
+        "app/models/sync.py"
+      ]
+    },
+    "btv-qr": {
+      "status": "ready_for_integration",
+      "target_pin": "btv-qr@v0.1.1",
+      "owner_modules": [
+        "app/domain/telemetria_qr.py"
+      ]
+    },
+    "btv-ledger": {
+      "status": "ready_for_integration",
+      "target_pin": "btv-ledger@v0.1.1",
+      "owner_modules": [
+        "app/domain/decision_ledger.py",
+        "app/domain/audit_integrity.py"
+      ]
+    },
+    "btv-rls-kit": {
+      "status": "ready_for_integration",
+      "target_pin": "btv-rls-kit@v0.1.1",
+      "owner_modules": [
+        "app/core/rls.py"
+      ],
+      "baseline_audit": {
+        "verdict": "fail",
+        "tables_inspected": 48,
+        "findings_count": 8,
+        "critical_or_high_count": 4,
+        "probes_executed": false,
+        "environment": "local test database, read-only session"
+      }
+    },
+    "btv-guard": {
+      "status": "host_implementation_in_observation",
+      "mode": "shadow per btv-guard provenance record; mode not configured in this repo",
+      "package": "not published; btv-guard is documentation and contracts only",
+      "owner_modules": [
+        "app/domain/dmn08_seguranca.py",
+        "app/domain/normalizacao_ptbr.py"
+      ]
+    },
+    "btv-meter": {
+      "status": "candidate_for_extraction",
+      "owner_modules": [
+        "app/domain/metering.py"
+      ]
+    },
+    "btv-retention": {
+      "status": "candidate_for_extraction",
+      "owner_modules": [
+        "app/domain/retention.py",
+        "app/workers/retention.py"
+      ]
+    }
+  },
+  "accepted_risks": [
+    {
+      "id": "S-04",
+      "severity": "CRITICO",
+      "class": "aceite_de_risco",
+      "subject": "Meta WhatsApp Cloud API integration without signed DPA",
+      "source": "docs/pse/triagem.yaml",
+      "review_deadline": "2027-01-11",
+      "go_live_blocker": true
+    }
+  ],
+  "gaps": [
+    {
+      "id": "pse-ruler-skipped",
+      "detail": "CI job Regua PSE passes with the ruler steps skipped when the PSE_SUITE_TOKEN secret is absent; only a notice is emitted. The ruler runs locally via make pse-check."
+    },
+    {
+      "id": "rls-audit-critical",
+      "detail": "Baseline audit: PERMISSIVE_WILDCARD_POLICY on tenant_route; ROLE_BYPASSRLS on the service role; WEAK_AUTH_METHOD on the app role (test environment host rule)."
+    },
+    {
+      "id": "rls-audit-high",
+      "detail": "MISSING_CONTEXT_FUNCTION: the btv_rls context function template is not installed; the host uses its own app_current_tenant function."
+    },
+    {
+      "id": "rls-audit-medium",
+      "detail": "APPEND_ONLY_MUTABLE on atribuicao_eventos, cost_events, decision_ledger and qr_telemetry_events: no append-only trigger installed."
+    },
+    {
+      "id": "rls-probes-pending",
+      "detail": "Adversarial probes were not executed; runtime isolation is not proven."
+    },
+    {
+      "id": "pillars-not-pinned",
+      "detail": "btv-qr, btv-ledger and btv-rls-kit are not yet dependencies of the host."
+    }
+  ]
+}
