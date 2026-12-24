@@ -28,7 +28,7 @@ dependencies = [
     "lxml>=6.0,<7",
     # Fase N+2: conector universal VRSync sobre btv-sync (contratos, frescor, disjuntor,
     # hash canônico e redação S6) — pinado em tag Git imutável, sem merge em main.
-    "btv-sync @ git+https://github.com/danzeroum/btv-sync.git@v0.1.0#subdirectory=reference/python",
+    "btv-sync @ git+https://github.com/danzeroum/btv-sync.git@v0.1.1#subdirectory=reference/python",
 ]
 
 [dependency-groups]

@@ -204,3 +204,31 @@ async def test_feed_invalido_registra_falha_esquema(
     async with tenant_session(app_sessions, tenant_id) as session:
         run = await session.scalar(select(SyncRun).where(SyncRun.connector_id == CONNECTOR))
         assert run is not None and run.status == "failed"
+
+
+async def test_lote_vazio_bloqueia_e_forca_libera_depois_do_override(
+    app_sessions: async_sessionmaker[AsyncSession], ops_sessions: async_sessionmaker[AsyncSession]
+) -> None:
+    tenant_id = await create_tenant(ops_sessions)
+    await _criar_fonte(
+        app_sessions, tenant_id,
+        block_on_empty=True, max_drop_pct=30.0, min_drop_count=1, last_active_count=3,
+    )  # fmt: skip
+    vazio = _conteudo("feed_vazio.xml")
+    fetcher = _StubFetcher([vazio, vazio])
+
+    bloqueado = await sincronizar_catalogo(
+        app_sessions, tenant_id, connector_id=CONNECTOR, fetcher=fetcher, max_bytes=30_000_000
+    )
+    assert bloqueado["status"] == "circuit_open"
+    assert bloqueado["decisao"]["action"] == "trip_circuit"
+    assert bloqueado["aplicados"] == 0
+
+    liberado = await sincronizar_catalogo(
+        app_sessions, tenant_id, connector_id=CONNECTOR, fetcher=fetcher, max_bytes=30_000_000,
+        force=True, reason="lote suspenso manualmente", actor_id="operador:teste",
+    )  # fmt: skip
+    assert liberado["status"] == "ok"
+    assert liberado["decisao"]["action"] != "trip_circuit"
+    assert liberado["decisao"]["actor_id"] == "operador:teste"
+    assert liberado["aplicados"] == 0

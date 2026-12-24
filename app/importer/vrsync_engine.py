@@ -17,6 +17,7 @@ todos os textos públicos passam pelo saneamento D101 antes de qualquer uso.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from typing import Any
 
@@ -75,6 +76,17 @@ def politica_da_fonte(row: SyncSource) -> SyncPolicy:
         block_on_empty=row.block_on_empty,
         allow_manual_exempt=row.allow_manual_exempt,
     )
+
+
+FAILED_REFS_MAX = 500
+
+
+def amostra_failed_refs(refs: Iterable[str], limite: int = FAILED_REFS_MAX) -> list[str]:
+    """Amostra ordenada das refs com falha, truncada ao teto (S6).
+
+    O total real é registrado em `items_failed`; aqui só vai a amostra auditável.
+    """
+    return sorted(refs)[:limite]
 
 
 def decisao_do_disjuntor(
@@ -361,7 +373,7 @@ async def sincronizar_catalogo(
         estados, novos, atualizados, refs = preparar_estados(itens, hashes, started)
         itens_ok = len(estados)
         itens_failed = stats["sem_ref"]
-        failed_refs = sorted(refs)[:50]
+        failed_refs = amostra_failed_refs(refs)
         decision = decisao_do_disjuntor(
             fonte, len(estados), batch_status=status_final,
             force_override=force, force_reason=reason, actor_id=actor_id,

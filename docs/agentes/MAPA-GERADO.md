@@ -714,6 +714,7 @@
 | `tests/unit/importer/test_max_properties.py` | Limite de linhas da aba Imoveis configurável por `IMPORTER_MAX_PROPERTIES` (D116). |
 | `tests/unit/importer/test_modalities_import.py` | Planilha com imóveis de venda e locação anual (D052). |
 | `tests/unit/importer/test_validate.py` | — |
+| `tests/unit/importer/test_vrsync_engine.py` | Fase N+2 — funções puras do motor (teto auditável de failed_refs). |
 | `tests/unit/importer/test_vrsync_importer.py` | Importador de feed XML VRSync / CanalPro (D118): portões 1 a 5. |
 | `tests/unit/importer/test_workbook.py` | — |
 | `tests/unit/services/vrsync/test_feed_vrsync.py` | Fase N+2 - conector VRSync: parser streaming e camada pura (S5/D101). |

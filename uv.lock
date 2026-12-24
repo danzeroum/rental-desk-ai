@@ -179,8 +179,8 @@ wheels = [
 
 [[package]]
 name = "btv-sync"
-version = "0.1.0"
-source = { git = "https://github.com/danzeroum/btv-sync.git?subdirectory=reference%2Fpython&rev=v0.1.0#704889328f5abffd030c7f5c4e54f23ce23296ae" }
+version = "0.1.1"
+source = { git = "https://github.com/danzeroum/btv-sync.git?subdirectory=reference%2Fpython&rev=v0.1.1#e7660de8a6117828c62be5d8806fe6c054a2613a" }
 dependencies = [
     { name = "pydantic" },
 ]
@@ -1167,7 +1167,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.20,<1.21" },
     { name = "anthropic", specifier = ">=2.12,<2.13" },
     { name = "argon2-cffi", specifier = ">=25.1,<26" },
-    { name = "btv-sync", git = "https://github.com/danzeroum/btv-sync.git?subdirectory=reference%2Fpython&rev=v0.1.0" },
+    { name = "btv-sync", git = "https://github.com/danzeroum/btv-sync.git?subdirectory=reference%2Fpython&rev=v0.1.1" },
     { name = "cryptography", specifier = ">=50.0,<51" },
     { name = "defusedxml", specifier = ">=0.7.1,<0.8" },
     { name = "fastapi", specifier = ">=0.165,<0.166" },
