@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Final
 
+from app.core.hardening import hardening_payload, hardening_text
 from app.core.masking import mask_pii, mask_structured
 from app.domain.access import ACCESS_EVENTS, AccessReason, describe_payload, parse_reason
 from app.domain.meta_errors import explain
@@ -182,7 +183,8 @@ def _delivery(payload: dict[str, Any]) -> str:
 
 
 def _reply_text(payload: dict[str, Any]) -> str:
-    return mask_pii(" ".join(str(payload.get("text") or "").split()))[:300]
+    texto = " ".join(str(payload.get("text") or "").split())
+    return hardening_text(mask_pii(texto))[:300]
 
 
 def _access(payload: dict[str, Any]) -> str:
@@ -215,7 +217,10 @@ def summarize(event: str, payload: dict[str, Any]) -> str:
     if handler is not None:
         return handler(payload)
     keep = {k: v for k, v in payload.items() if k not in {"text", "external_id", "user_id"}}
-    return json.dumps(mask_structured(keep), ensure_ascii=False, default=str)[:300] if keep else ""
+    if not keep:
+        return ""
+    dados = hardening_payload(mask_structured(keep))
+    return json.dumps(dados, ensure_ascii=False, default=str)[:300]
 
 
 @dataclass(frozen=True)
@@ -242,7 +247,7 @@ def export_cells(e: TrailEvent) -> list[object]:
     return [
         e.seq, e.at.isoformat(), e.event, EVENT_LABELS.get(e.event, e.event),
         e.conversation_id or "",
-        json.dumps(mask_structured(e.payload), ensure_ascii=False, default=str),
+        json.dumps(hardening_payload(mask_structured(e.payload)), ensure_ascii=False, default=str),
         e.hash.hex(), e.prev_hash.hex(),
     ]  # fmt: skip
 

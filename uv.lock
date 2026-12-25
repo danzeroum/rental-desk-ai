@@ -178,6 +178,22 @@ wheels = [
 ]
 
 [[package]]
+name = "btv-meter"
+version = "0.1.0"
+source = { git = "https://github.com/danzeroum/btv-meter.git?subdirectory=reference%2Fpython&rev=v0.1.0#0017dfda914722573376cfcbcd5900b61d2c6535" }
+dependencies = [
+    { name = "pydantic" },
+]
+
+[[package]]
+name = "btv-redact"
+version = "0.1.0"
+source = { git = "https://github.com/danzeroum/btv-redact.git?subdirectory=reference%2Fpython&rev=v0.1.0#cef14b27a51d3249dcec3aad033196d9eb4c8535" }
+dependencies = [
+    { name = "pydantic" },
+]
+
+[[package]]
 name = "btv-sync"
 version = "0.1.1"
 source = { git = "https://github.com/danzeroum/btv-sync.git?subdirectory=reference%2Fpython&rev=v0.1.1#e7660de8a6117828c62be5d8806fe6c054a2613a" }
@@ -1173,6 +1189,8 @@ dependencies = [
     { name = "alembic" },
     { name = "anthropic" },
     { name = "argon2-cffi" },
+    { name = "btv-meter" },
+    { name = "btv-redact" },
     { name = "btv-sync" },
     { name = "cryptography" },
     { name = "defusedxml" },
@@ -1214,6 +1232,8 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.20,<1.21" },
     { name = "anthropic", specifier = ">=2.12,<2.13" },
     { name = "argon2-cffi", specifier = ">=25.1,<26" },
+    { name = "btv-meter", git = "https://github.com/danzeroum/btv-meter.git?subdirectory=reference%2Fpython&rev=v0.1.0" },
+    { name = "btv-redact", git = "https://github.com/danzeroum/btv-redact.git?subdirectory=reference%2Fpython&rev=v0.1.0" },
     { name = "btv-sync", git = "https://github.com/danzeroum/btv-sync.git?subdirectory=reference%2Fpython&rev=v0.1.1" },
     { name = "cryptography", specifier = ">=50.0,<51" },
     { name = "defusedxml", specifier = ">=0.7.1,<0.8" },

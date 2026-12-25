@@ -242,9 +242,18 @@ class ConversationProcessor:
         await self._save(tenant_id, pending.messages, batch_messages, processed=False)
         batch = InboundBatch(tenant_id, conversation_id, pending.contact_id, tuple(batch_messages))
         started = time.perf_counter()
-        pausado = await self.custos.pausado(tenant_id, self.clock()) if self.custos else False
+        agora = self.clock()
+        pausado = await self.custos.pausado(tenant_id, agora) if self.custos else False
+        cota: dict[str, object] = {"acao": "sem_cota", "bloqueio": False}
+        if self.custos is not None and not pausado:
+            # PR B · btv-meter: escada aviso → desaceleração → bloqueio por cima do disjuntor.
+            try:
+                cota = await self.custos.avaliar_cota(tenant_id, agora, pedido_llm=1)
+            except Exception as exc:  # pragma: no cover - cota nunca derruba o atendimento
+                log.warning("cota_avaliacao_falhou", error_type=type(exc).__name__)
         try:
-            with orcamento.turno(pausado):  # D135: só o LLM pausa; o resto do turno segue
+            with orcamento.turno(pausado or bool(cota.get("bloqueio"))):
+                # D135: só o LLM pausa; o resto do turno segue.
                 decision = await self._handle(batch, pending)
         except TurnSupersededError:
             # Nada saiu: libera as mensagens e reagenda; a próxima volta (já com a mensagem
