@@ -730,6 +730,7 @@
 | `tests/unit/test_app_tokens.py` | Tokens do app móvel (D098): JWT HS256 de 15 min, etapas de 5 min e refresh com prefixo. |
 | `tests/unit/test_app_version.py` | Fonte única de versão (N+1): APP_VERSION manda em produção; fallback só para dev. |
 | `tests/unit/test_atlas_bpm.py` | Atlas BPM do operador (D134): inventário fiel ao repositório, página compatível com a CSP. |
+| `tests/unit/test_btv_manifests.py` | Validacao offline dos manifestos BTV: btv.host.manifest.v1, btv.data.catalog.v1 e |
 | `tests/unit/test_canais_selo.py` | D074: selo do cartão do Telegram em Canais (mesmo critério de "parado" do menu e do Início). |
 | `tests/unit/test_capture_webhook.py` | — |
 | `tests/unit/test_charts.py` | — |

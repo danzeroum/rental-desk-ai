@@ -1,0 +1,5086 @@
+{
+  "catalog_id": "rental-desk-ai.public",
+  "datasets": [
+    {
+      "exempt_reason": "Migration tool bookkeeping table without tenant data; the application role has no write access.",
+      "rls_classification": "explicitly_exempt",
+      "schema": "public",
+      "storage_layer": "ephemeral",
+      "table": "alembic_version"
+    },
+    {
+      "columns": [
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_seen_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "platform",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "token_cipher",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "safeguard": [
+            "encryption_at_rest",
+            "segregated_access"
+          ],
+          "semantics": "secret_ciphertext",
+          "sensitivity": "secret"
+        },
+        {
+          "name": "token_hash",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "user_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "app_device",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "expires_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "family_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "replaced_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "revoked_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "secret_hash",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "safeguard": [
+            "encryption_at_rest",
+            "segregated_access"
+          ],
+          "semantics": "secret_ciphertext",
+          "sensitivity": "secret"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "user_agent",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "user_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "app_session",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "legal_basis": "contract_execution",
+          "legal_basis_justification": "Name is part of the staff registration shown internally.",
+          "name": "display_name",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "purpose": "Show the account holder's name to the team in authenticated screens",
+          "retention_ref": "retention.team_offboarding_lifecycle.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "free_text",
+          "sensitivity": "pii"
+        },
+        {
+          "legal_basis": "contract_execution",
+          "legal_basis_justification": "Email identifies the account holder within the employment contract.",
+          "name": "email",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "purpose": "Authenticate the team member and deliver invites, resets and reports",
+          "retention_ref": "retention.team_offboarding_lifecycle.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "text_sanitized",
+          "sensitivity": "pii"
+        },
+        {
+          "name": "failed_logins",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "is_active",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "is_operator",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_login_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "locked_until",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "password_hash",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "safeguard": [
+            "encryption_at_rest",
+            "segregated_access"
+          ],
+          "semantics": "secret_ciphertext",
+          "sensitivity": "secret"
+        },
+        {
+          "name": "totp_secret_enc",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "safeguard": [
+            "encryption_at_rest",
+            "segregated_access"
+          ],
+          "semantics": "secret_ciphertext",
+          "sensitivity": "secret"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        }
+      ],
+      "exempt_reason": "Global identity directory without a tenant column (single email across tenants; operators are global). Physical delete revoked from the app role; pre-auth lookups run through narrow readers keyed by transactional GUC; authentication layer enforces isolation.",
+      "rls_classification": "explicitly_exempt",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "app_user"
+    },
+    {
+      "columns": [
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "estimated_value_cents",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "money_minor_unit",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "event_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "event_type",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "occurred_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "partner_link_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "rule_version",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "trace_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "unidade_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_append_only",
+      "schema": "public",
+      "storage_layer": "audit_append_only",
+      "table": "atribuicao_eventos",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "conversation_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "event_type",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "hash",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "payload",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "prev_hash",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "seq",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "snapshot_hash",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_append_only",
+      "schema": "public",
+      "storage_layer": "audit_append_only",
+      "table": "audit_log",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "end_time",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "ends_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "kind",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "note",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "property_code",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "resource_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "start_time",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "starts_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "weekday",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "availability_rule",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "calendar_feed_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "end_date",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "civil_date",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "external_uid",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "note",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "property_code",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "source",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "start_date",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "civil_date",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "block",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "cancelled_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "confirmed_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "confirmed_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "conversation_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "declined_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "ends_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "external_event_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "handoff_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "hold_expires_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "property_code",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "resource_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "starts_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "status",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "booking",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "access_token_enc",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "safeguard": [
+            "encryption_at_rest",
+            "segregated_access"
+          ],
+          "semantics": "secret_ciphertext",
+          "sensitivity": "secret"
+        },
+        {
+          "name": "calendar_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "connected_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_error_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_ok_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "provider",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "refresh_token_enc",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "safeguard": [
+            "encryption_at_rest",
+            "segregated_access"
+          ],
+          "semantics": "secret_ciphertext",
+          "sensitivity": "secret"
+        },
+        {
+          "name": "resource_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "scopes",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "status",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "token_expires_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "calendar_connection",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "alerted_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "consecutive_failures",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "events",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "label",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_attempt_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_error",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_success_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "property_code",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "url_enc",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "safeguard": [
+            "encryption_at_rest",
+            "segregated_access"
+          ],
+          "semantics": "secret_ciphertext",
+          "sensitivity": "secret"
+        },
+        {
+          "name": "url_hint",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "external_ref",
+          "sensitivity": "restricted"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "calendar_feed",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "ativado_em",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "chave_idempotencia",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "cliente_tenant_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "cnpj",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "policy_code",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "conversation_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "legal_basis": "contract_execution",
+          "legal_basis_justification": "Billing contact for the checkout requested in the chat; erased together with the contact (D097).",
+          "name": "email",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "purpose": "Bill the reservation holder and send the official payment receipt",
+          "retention_ref": "retention.anonymize_idle_contacts.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "text_sanitized",
+          "sensitivity": "pii"
+        },
+        {
+          "name": "evento_pagamento_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "expira_em",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id_externo",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "link_url",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "pago_em",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "plano_tier",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "status",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "valor_centavos",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "checkout_orders",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "cidade_regiao",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "contraproposta_detectada",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "contraproposta_trecho",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "conversation_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "dor_principal",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "fechamento_etapa",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "fechamento_plano",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "fora_horario",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "notificacao_pendente",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "notificado_em",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "origem",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "passagem_em",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "perfil_operacao",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "porte_carteira",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "retorno_em",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "status",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "test_drive_solicitado",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "triagem_perguntas",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "triagem_ultima_pergunta",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "ultima_mensagem_em",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "ultima_resposta_humana_em",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "ultima_resposta_humana_por",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "comercial_interessado",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "evidence",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "granted_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "legal_basis": "consent",
+          "legal_basis_justification": "Consent proof is bound to the number that opted in; kept as evidence of the authorization.",
+          "name": "phone_e164",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "purpose": "Record the WhatsApp opt-in granted by the contacted person",
+          "retention_ref": "retention.anonymize_idle_contacts.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "opaque_id",
+          "sensitivity": "pii"
+        },
+        {
+          "name": "purpose",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "revoked_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "user_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "consent",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "anonymized_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "channel",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "channel_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "external_user_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "opted_out_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "legal_basis": "contract_execution",
+          "legal_basis_justification": "Phone is needed to answer the guest and keep the conversation running on the channel they chose.",
+          "name": "phone_e164",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "purpose": "Identify the guest and reply on the chosen messaging channel",
+          "retention_ref": "retention.anonymize_idle_contacts.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "opaque_id",
+          "sensitivity": "pii"
+        },
+        {
+          "legal_basis": "contract_execution",
+          "legal_basis_justification": "Name comes from the profile linked to the channel account and supports the contracted service.",
+          "name": "profile_name",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "purpose": "Address the guest by name in the conversation and in staff handoffs",
+          "retention_ref": "retention.anonymize_idle_contacts.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "free_text",
+          "sensitivity": "pii"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "contact",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "contact_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "first_inbound_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "first_response_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_inbound_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_message_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "muted_until",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "paused_by_user_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "privacy_notice_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "state_json",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "status",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "conversation",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "conversation_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "expires_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "message_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "mime_type",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "purged_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "sha256",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "size_bytes",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "storage_key",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "conversation_media",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "cost_brl",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "idempotency_key",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "is_test_drive",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "latency_ms",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "model",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "provider",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "rule_version",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tokens_in",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "count_integer",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tokens_out",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "count_integer",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "trace_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_append_only",
+      "schema": "public",
+      "storage_layer": "audit_append_only",
+      "table": "cost_events",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "approved_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "approved_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "blocks",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "content_hash",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "file_name",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "external_ref",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "rules",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "source",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "status",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "version",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "warnings",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "data_snapshot",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "catalog_hash",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "correlation_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "elevated_details",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "elevated_event",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "handoff_reason",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "intent",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "is_test_drive",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "latency_ms",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "llm_model",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "prompt_version",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "property_codes",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "rule_applied",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "snapshot_version",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tokens_in",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "count_integer",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tokens_out",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "count_integer",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "validator_outcome",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_append_only",
+      "schema": "public",
+      "storage_layer": "audit_append_only",
+      "table": "decision_ledger",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "expires_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "label",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_used_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "max_messages",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "messages_used",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "mode",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "purged_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "revoked_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "summary_snapshot",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "token_hash",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "visits",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "demo_link",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "cookie_hash",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "link_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "legal_basis": "legitimate_interest",
+          "legal_basis_justification": "Visitor number arrives from the public form and serves the demo request itself.",
+          "name": "phone_e164",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "purpose": "Contact the visitor who asked for a property demonstration on the public site",
+          "retention_ref": "retention.demo_visitor_data.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "opaque_id",
+          "sensitivity": "pii"
+        },
+        {
+          "name": "replaced_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "demo_visitor",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "assigned_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "assigned_to",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "assumed_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "assumed_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "assumed_via",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "legal_basis": "legitimate_interest",
+          "legal_basis_justification": "Number informed by the guest inside the request itself; used only to follow up on their own enquiry.",
+          "name": "callback_phone",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "purpose": "Return-call channel offered to the guest when a human takes over",
+          "retention_ref": "retention.anonymize_idle_contacts.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "opaque_id",
+          "sensitivity": "pii"
+        },
+        {
+          "name": "callback_phone_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "clock_started_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "conversation_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "guest_notified_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "manager_alerted_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "legal_basis": "legitimate_interest",
+          "legal_basis_justification": "Notes record the handling of the request; visible to the authorized team only.",
+          "name": "notes",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "purpose": "Free-form internal notes added by the agent during the handoff",
+          "retention_ref": "retention.anonymize_idle_contacts.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "free_text",
+          "sensitivity": "pii"
+        },
+        {
+          "name": "notified_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "notify_count",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "count_integer",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "outcome",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "outcome_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "outcome_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "reason",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "status",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "legal_basis": "legitimate_interest",
+          "legal_basis_justification": "Summary covers the service request being transferred; kept under RLS for the handling team.",
+          "name": "summary",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "purpose": "Deterministic summary of the conversation handed to the assigned agent",
+          "retention_ref": "retention.anonymize_idle_contacts.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "json_structured",
+          "sensitivity": "pii"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "handoff",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "conversation_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "payload",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "schema_version",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "intent",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "codigo",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "kit_order_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "pareado_em",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "pareado_por",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "property_ref",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "kit_adesivos",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "atualizado_por",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "codigo_rastreio",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "entregue_em",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "kit_order_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "motivo_excecao",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "postado_em",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "status",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "transportadora_modalidade",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "kit_expedicoes_correios",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "confirmed_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "confirmed_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "cota_total",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "destino_sede_json",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "origem",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "plano_tier",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "prefixo",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "quantidade_selecionada",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "refs_json",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "status",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "kit_fisico_orders",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "legal_basis": "contract_execution",
+          "legal_basis_justification": "Message text is needed to conduct the service conversation the contact requested.",
+          "name": "body",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "purpose": "Store the conversation content exchanged with the assistant and staff",
+          "retention_ref": "retention.anonymize_idle_contacts.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "free_text",
+          "sensitivity": "pii"
+        },
+        {
+          "name": "client_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "conversation_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "delivery_error",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "delivery_error_code",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "delivery_status",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "delivery_status_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "direction",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "external_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "external_timestamp",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "kind",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "media_ref",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "external_ref",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "origin",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "processed_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "processing_started_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "sent_by_user_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "legal_basis": "contract_execution",
+          "legal_basis_justification": "Transcript replaces the raw audio, which is erased right after transcription.",
+          "name": "transcript",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "purpose": "Turn inbound voice notes into text so the assistant can answer",
+          "retention_ref": "retention.anonymize_idle_contacts.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "free_text",
+          "sensitivity": "pii"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "message",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "active",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "condicao",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "descricao",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "faixa_max_cents",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "money_minor_unit",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "faixa_min_cents",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "money_minor_unit",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "freshness_ok",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "handoff_mode",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "ical_consecutive_failures",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "ical_last_attempt_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "ical_last_success_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "ical_url_enc",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "safeguard": [
+            "encryption_at_rest",
+            "segregated_access"
+          ],
+          "semantics": "secret_ciphertext",
+          "sensitivity": "secret"
+        },
+        {
+          "name": "ical_url_hint",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "external_ref",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_freshness_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "missed_handoffs_streak",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "nome",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "numero",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "ordem",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "sla_auto_paused",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "sla_miss_threshold",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tags",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "legal_basis": "legitimate_interest",
+          "legal_basis_justification": "Number is shared by the partner themselves to receive referred clients.",
+          "name": "whatsapp",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "purpose": "Offer the partner's WhatsApp channel to the client during the curated handoff",
+          "retention_ref": "retention.curated_partner_contacts.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "opaque_id",
+          "sensitivity": "pii"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "partner_curated_links",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "content",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "content_hash",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "published_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "version",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "privacy_notice",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "ac_in_bedrooms",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "accepts_pets",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "address",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "allows_parties",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "bathrooms",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "beach_distance_m",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "bedrooms",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "catalog_content_hash",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "catalog_source_kind",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "catalog_synced_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "code",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "condo_fee_cents",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "money_minor_unit",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "furnished",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "has_barbecue",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "has_pool",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "has_wifi",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "iptu_cents",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "money_minor_unit",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "max_guests",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "modalities",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "monthly_rent_cents",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "money_minor_unit",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "neighborhood",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "parking_spots",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "photos_url",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "postal_code",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "property_type",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "public_notes",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "sale_price_cents",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "money_minor_unit",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "snapshot_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "suites",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "title",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "property",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "caption",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "height",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "jpg_hash",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "og_hash",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "position",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "property_code",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "webp_hash",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "width",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "property_photos",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "amount_cents",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "money_minor_unit",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "conditions",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "conversation_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "excerpt",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "handoff_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "in_business_hours",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "kind",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "property_ref",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "qualification",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "returned_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "returned_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "status",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "template_version",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "proposal",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "evento",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "funil",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "idempotency_key",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "occurred_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "partner_link_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "rule_version",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "trace_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "unidade_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_append_only",
+      "schema": "public",
+      "storage_layer": "audit_append_only",
+      "table": "qr_telemetry_events",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "cleaning_fee_cents",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "money_minor_unit",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "daily_cents",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "money_minor_unit",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "end_date",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "civil_date",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "min_nights",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "package_cents",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "money_minor_unit",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "package_closed",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "package_name",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "property_code",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "snapshot_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "start_date",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "civil_date",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "rate",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "active",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "ical_token_hash",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "kind",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "member_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "name",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "resource",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "conversation_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "query",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "results",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "snapshot_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "search_result",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "count",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "count_integer",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "day",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "civil_date",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "event_type",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "property_ref",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "source",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "visitor_bucket",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "share_counter",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "alerted_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "consecutive_failures",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_by",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_attempt_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_content_hash",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "last_error",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_success_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "sheet_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "sheet_link",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "circuit_decision",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "connector_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "error_class",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "failed_refs",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "finished_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "hash_algorithm",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "items_failed",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "items_ok",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_success_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "source_kind",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "started_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "status",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "sync_domain",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "sync_runs",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "allow_manual_exempt",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "block_on_empty",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "connector_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "etag",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "feed_url",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "last_active_count",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "count_integer",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_modified",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_success_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "max_age_seconds",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "max_drop_pct",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "min_drop_count",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "count_integer",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "source_kind",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "sync_domain",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "sync_sources",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "active_snapshot_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "agenda_config",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "archived_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "assistant_name",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "availability_updated_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "broker_hours",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "contact_phone",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "external_ref",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "cost_cap_monthly_brl",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "ficha_web",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "human_takeover_minutes",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "other",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "institutional_profile",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "is_demo",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "menu_config",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "modalities",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "name",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "paused_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "plano_tier",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "legal_basis": "legitimate_interest",
+          "legal_basis_justification": "Staff-side identification of the agency owner or manager responsible for the account.",
+          "name": "responsavel_nome",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "purpose": "Identify the operational responsible person for the tenant inside the backoffice",
+          "retention_ref": "retention.team_offboarding_lifecycle.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "free_text",
+          "sensitivity": "pii"
+        },
+        {
+          "name": "slug",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "status",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "status_before_suspension",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "suspended_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_mode",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tone",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "tenant",
+      "tenant_column": "id"
+    },
+    {
+      "columns": [
+        {
+          "name": "bot_username",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "channel",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "config_json",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "credentials_enc",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "secret_ciphertext",
+          "sensitivity": "secret"
+        },
+        {
+          "name": "enabled",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "external_account_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_inbound_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "last_outbound_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "webhook_registered_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "webhook_secret_enc",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "secret_ciphertext",
+          "sensitivity": "secret"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "tenant_channel",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "duty_hours",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "duty_status",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "role",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "user_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "weekly_email_off_at",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "legal_basis": "contract_execution",
+          "legal_basis_justification": "Member phone belongs to the employment relationship and is used only with active consent.",
+          "name": "whatsapp_phone",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "purpose": "Reach the team member on WhatsApp for shift notifications when consent is active",
+          "retention_ref": "retention.team_offboarding_lifecycle.v1",
+          "safeguard": [
+            "segregated_access",
+            "strict_minimization"
+          ],
+          "semantics": "opaque_id",
+          "sensitivity": "pii"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "tenant_member",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "channel",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "closed_enum",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "external_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "tenant_route",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "ativo",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "checkout",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "nome_interno",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "property_ref",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "regras_json",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "telefone_recepcao",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "external_ref",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "token",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "external_ref",
+          "sensitivity": "restricted"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "wifi_senha_enc",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "safeguard": [
+            "encryption_at_rest",
+            "segregated_access"
+          ],
+          "semantics": "secret_ciphertext",
+          "sensitivity": "secret"
+        },
+        {
+          "name": "wifi_ssid",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "unidades",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "metrics",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "json_structured",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "period_end",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "civil_date",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "period_start",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "civil_date",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "weekly_report",
+      "tenant_column": "tenant_id"
+    },
+    {
+      "columns": [
+        {
+          "name": "access_token_enc",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "secret_ciphertext",
+          "sensitivity": "secret"
+        },
+        {
+          "name": "created_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "display_phone",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "external_ref",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "internal_pk",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "is_test_number",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "boolean_flag",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "phone_number_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "quality_rating",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "tenant_id",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "opaque_id",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "updated_at",
+          "null_policy": "forbidden",
+          "nullable": false,
+          "semantics": "utc_timestamp",
+          "sensitivity": "internal"
+        },
+        {
+          "name": "waba_id",
+          "null_policy": "honest_null",
+          "nullable": true,
+          "semantics": "free_text",
+          "sensitivity": "internal"
+        }
+      ],
+      "rls_classification": "tenant_scoped",
+      "schema": "public",
+      "storage_layer": "app_hot",
+      "table": "whatsapp_account",
+      "tenant_column": "tenant_id"
+    }
+  ],
+  "external_flows": [
+    {
+      "carries_personal_data": true,
+      "columns": [
+        "body",
+        "media_ref"
+      ],
+      "dataset": "public.message",
+      "direction": "bidirectional",
+      "dpa_status": "risk_accepted",
+      "flow_id": "meta_whatsapp_messaging",
+      "partner_ref": "provider.meta_whatsapp_cloud_api",
+      "review_due_at": "2027-01-11T00:00:00Z"
+    },
+    {
+      "carries_personal_data": true,
+      "columns": [
+        "body",
+        "media_ref"
+      ],
+      "dataset": "public.message",
+      "direction": "bidirectional",
+      "dpa_status": "risk_accepted",
+      "flow_id": "telegram_bot_messaging",
+      "partner_ref": "provider.telegram_bot_api",
+      "review_due_at": "2027-01-11T00:00:00Z"
+    },
+    {
+      "carries_personal_data": false,
+      "columns": [
+        "payload"
+      ],
+      "dataset": "public.intent",
+      "direction": "outbound",
+      "dpa_status": "risk_accepted",
+      "flow_id": "llm_intent_extraction",
+      "partner_ref": "provider.llm_provider",
+      "review_due_at": "2027-01-11T00:00:00Z"
+    },
+    {
+      "carries_personal_data": false,
+      "columns": [
+        "payload"
+      ],
+      "dataset": "public.intent",
+      "direction": "outbound",
+      "dpa_status": "pending",
+      "flow_id": "llm_alternative_maritaca",
+      "partner_ref": "provider.maritaca_ai"
+    },
+    {
+      "carries_personal_data": true,
+      "columns": [
+        "storage_key",
+        "mime_type"
+      ],
+      "dataset": "public.conversation_media",
+      "direction": "outbound",
+      "dpa_status": "risk_accepted",
+      "flow_id": "audio_transcription",
+      "partner_ref": "provider.transcriber",
+      "review_due_at": "2027-01-11T00:00:00Z"
+    },
+    {
+      "carries_personal_data": false,
+      "columns": [
+        "token_cipher",
+        "platform"
+      ],
+      "dataset": "public.app_device",
+      "direction": "outbound",
+      "dpa_status": "pending",
+      "flow_id": "push_notifications",
+      "partner_ref": "provider.google_firebase_fcm"
+    },
+    {
+      "carries_personal_data": false,
+      "columns": [
+        "access_token_enc",
+        "refresh_token_enc"
+      ],
+      "dataset": "public.calendar_connection",
+      "direction": "bidirectional",
+      "dpa_status": "pending",
+      "flow_id": "calendar_sync",
+      "partner_ref": "provider.google_calendar_oauth"
+    },
+    {
+      "carries_personal_data": false,
+      "columns": [
+        "feed_url"
+      ],
+      "dataset": "public.sync_sources",
+      "direction": "inbound",
+      "dpa_status": "pending",
+      "flow_id": "calendar_feeds_import",
+      "partner_ref": "provider.ical_feeds"
+    },
+    {
+      "carries_personal_data": false,
+      "columns": [
+        "sheet_id"
+      ],
+      "dataset": "public.sheet_link",
+      "direction": "inbound",
+      "dpa_status": "pending",
+      "flow_id": "sheets_drive_read",
+      "partner_ref": "provider.google_sheets_drive"
+    },
+    {
+      "carries_personal_data": true,
+      "columns": [
+        "email",
+        "display_name"
+      ],
+      "dataset": "public.app_user",
+      "direction": "outbound",
+      "dpa_status": "risk_accepted",
+      "flow_id": "smtp_team_email",
+      "partner_ref": "provider.smtp_mailer",
+      "review_due_at": "2027-01-11T00:00:00Z"
+    }
+  ],
+  "managed_schemas": [
+    "public"
+  ],
+  "schema_version": "btv.data.catalog.v1"
+}
