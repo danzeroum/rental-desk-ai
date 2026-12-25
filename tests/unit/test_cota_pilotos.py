@@ -40,7 +40,7 @@ def test_politica_tem_tres_metricas_e_hash_deterministico() -> None:
     assert len(politica.rules) == 3
     h1, h2 = politica.policy_hash(), politica.policy_hash()
     assert h1 == h2 and len(h1) == 64
-    regra_llm = politica.rule_for(cp.METRIC_LLM_TURNS)
+    regra_llm = next(r for r in politica.rules if r.metric_name == cp.METRIC_LLM_TURNS)
     assert regra_llm.warn_threshold < regra_llm.throttle_threshold <= regra_llm.hard_limit
 
 
@@ -75,13 +75,18 @@ def test_orcamento_estourado_forca_bloqueio_d6() -> None:
 
 def test_repeticao_produz_as_mesmas_decisoes_puro() -> None:
     politica = cp.montar_politica(cp.LimitesPiloto())
-    kwargs = {
-        "tenant_ref": "tenant:a",
-        "unidades": {cp.METRIC_OUTBOUND: (90, 0)},
-        "agora": AGORA,
-    }
-    primeira = cp.decidir_cota(politica, **kwargs)
-    segunda = cp.decidir_cota(politica, **kwargs)
+    primeira = cp.decidir_cota(
+        politica,
+        tenant_ref="tenant:a",
+        unidades={cp.METRIC_OUTBOUND: (90, 0)},
+        agora=AGORA,
+    )
+    segunda = cp.decidir_cota(
+        politica,
+        tenant_ref="tenant:a",
+        unidades={cp.METRIC_OUTBOUND: (90, 0)},
+        agora=AGORA,
+    )
     assert primeira[cp.METRIC_OUTBOUND].action == segunda[cp.METRIC_OUTBOUND].action == "throttle"
 
 
