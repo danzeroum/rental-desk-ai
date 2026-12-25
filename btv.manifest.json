@@ -84,7 +84,7 @@
   "gaps": [
     {
       "id": "pse-ruler-skipped",
-      "detail": "Reavaliado em 2026-12-24: o gate rodou de fato com a suite fixada b5ed2a6 e revelou backlog grande fora de RLS (41 pendencias, incluindo E-10/P-06/P-19/S-04 novos); regra de corte acionada por decisao documentada - este PR fica focado em RLS, o job condicional ao token segue como esta e a régua dedicada vira PR separado."
+      "detail": "Passo historico: na abertura do PR #104 o gate rodou com a suite fixada b5ed2a6 e revelou backlog grande fora de RLS (41 pendencias, incluindo E-10/P-06/P-19/S-04 novos), tratado por decisao documentada em etapa separada. Fechado em 24/12/2026: triagem sincronizada com o laudo (83 achados, cada um com classe, motivo e prova; 37 adicionados, 2 removidos por sumirem do laudo, 1 atualizado), portao verde no fluxo oficial (make pse-check) e na validacao offline contra schema; o job pse do CI passou a executar sem condicao de token. Pendencias abertas restantes: apenas os aceitos de risco vigentes (prazo 11/01/2027)."
     },
     {
       "id": "rls-audit-critical",
