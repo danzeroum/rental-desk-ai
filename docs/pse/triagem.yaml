@@ -546,6 +546,13 @@ achados:
   prova: 'tests/golden/comercial/test_golden_comercial.py:41 (url-base do cenario).'
 - check: S-04
   severidade: ALTO
+  arquivo: tests/unit/test_hardening_btv.py
+  titulo: 'Host externo nao registrado no manifesto: api.exemplo.com'
+  classe: falso_positivo
+  motivo: 'Fixture de URL na borda Never-Echo (btv-redact): dominio exemplo usado para provar que credenciais de URL saem do log; nenhuma chamada de rede acontece.'
+  prova: 'tests/unit/test_hardening_btv.py::test_query_param_acessivel_sai_da_url_sem_revelar_o_valor'
+- check: S-04
+  severidade: ALTO
   arquivo: tests/integration/test_adversarial_guardrails.py
   titulo: 'Host externo nao registrado no manifesto: fotos.imobiliaria-b.invalid'
   classe: falso_positivo
