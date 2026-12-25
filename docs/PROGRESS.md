@@ -55,6 +55,26 @@ Marcos do SPEC (seção 12). Atualizado ao fim de cada marco.
 
 ---
 
+## Release v1.0.6 · suíte BTV completa, PSE v0.4.0 e BYP zerados — 25/12/2026
+
+- **O que mudou:** fecha a linha aberta na v1.0.5 — os cinco pilares BTV passam a operar juntos:
+  `btv-sync@v0.1.1` (desde a v1.0.5), `btv-data@v0.1.0` (catálogo versionado em
+  `docs/btv/data-catalog.json`), `btv-rls-kit@v0.1.2` (manifesto RLS em `docs/btv/rls-manifest.json`),
+  `btv-redact@v0.1.0` (redação segura do logging, `app/core/hardening.py`) e `btv-meter@v0.1.0`
+  (medição de custo dos pilotos em `app/domain/cota_pilotos.py`).
+- **PR #105:** runbook endurecido (ordem oficial `deploy/postgres/init-roles.sh` → `make migrate`;
+  dump cifrado exclusivamente pela rota `backup-now`) e régua **pse-suite v0.4.0** rodando sempre no CI.
+- **PR #106:** `btv-data@v0.1.0` (catálogo de dados) e `btv-rls-kit@v0.1.2` (kit de políticas RLS).
+- **PR #107:** `btv-redact` e `btv-meter` integrados às bordas dos pilotos — job `cota_pilotos_semanal`
+  no scheduler e telemetria semanal em observação segura, sem ativar teto mensal nos tenants
+  (Ficha Web 100% no ar).
+- **PR #108:** `btv-suite@v0.1.1` com os 5 pilares adotados, `pse-suite@v0.4.0`, `BYP-04` zerado
+  (`allow_abbrev=False` nos 39 parsers de CLI) e `BYP-02` zerado (`Decimal` em `sharing.py` e scripts).
+- **Portões desta release (locais):** unidade BTV/PT-BR 95/95, `make pse-check` ok (84 achados triados)
+  e E2E completo (Playwright) 20/20. Sem migração nova: o banco permanece no head `0039`.
+- **Próximos passos:** tag `v1.0.6`, deploy na VPS `srv1351082` com backup oficial prévio,
+  conferência visual em `/operador/saude` e revisão de 7 dias do `shadow` do BTV Guard em **29/12**.
+
 ## Hotfix v1.0.2 · CLI `definir-ficha-web` corrigida e Ficha Web validada ponta a ponta — 21/12/2026
 
 - **O que mudou:** corrigido o dispatch de `app/cli.py` — `definir-ficha-web` estava registrado no parser mas sem ramo em

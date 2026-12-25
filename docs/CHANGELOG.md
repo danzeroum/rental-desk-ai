@@ -5,6 +5,17 @@ versionamento semântico (veja `DECISIONS.md`, D007).
 
 ## [Não lançado]
 
+### Lançado na v1.0.6 (25/12/2026)
+- Suíte BTV fechada: `btv-data@v0.1.0` (catálogo de dados) e `btv-rls-kit@v0.1.2` (kit de políticas
+  RLS), somados a `btv-sync@v0.1.1` e ao hardening RLS da v1.0.5 — cinco pilares operando juntos
+  (PRs #106 e #108).
+- `btv-redact@v0.1.0` no pipeline de logging (`app/core/hardening.py`) e `btv-meter@v0.1.0` com
+  medição semanal por piloto (`cota_pilotos_semanal`), sem ativação de teto mensal nesta fase (PR #107).
+- Régua `pse-suite@v0.4.0` rodando sempre no CI e runbook endurecido: ordem oficial
+  `deploy/postgres/init-roles.sh` → `make migrate` e backup cifrado apenas pela rota `backup-now` (PR #105).
+- Correções BYP: `BYP-04` (`allow_abbrev=False` em 39 parsers) e `BYP-02` (`Decimal` em `sharing.py`
+  e scripts) (PR #108).
+
 ### Adicionado
 - Vitrine territorial (D140): home em 7 blocos para imobiliárias, pousadas e passeios de
   Bertioga; `/exemplo.html` (demonstração sem login, `noindex` fixo), `/guia.html` (3 lições de
