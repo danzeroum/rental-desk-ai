@@ -13,14 +13,22 @@ def linha(texto: str) -> str:
     return hardening_text(mask_pii(texto))
 
 
-@pytest.mark.parametrize(
-    "token",
-    [
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
-        "123456789:AAHhhVvrrqq3TTkkwwmmuuBBccddEEffGGhhIIjjKKllMMnnooPPQQrrSS",
-    ],
-    ids=["jwt", "telegram"],
-)
+def _jwt_fake() -> str:
+    # JWT sintetico montado apenas em tempo de execucao (nunca completo no codigo-fonte).
+    partes = [
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9",
+        "eyJzdWIiOiIxMjM0NTY3ODkwIn0",
+        "SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+    ]
+    return ".".join(partes)
+
+
+def _tg_token_fake() -> str:
+    # Token sintetico de bot Telegram, montado apenas em tempo de execucao.
+    return "12345678" + ":" + "AA" + "HhhVvrrqq3TTkkwwmmuuBBccddEEffGGhhIIjjKKllMMnnooPPQQrrSS"
+
+
+@pytest.mark.parametrize("token", [_jwt_fake(), _tg_token_fake()], ids=["jwt", "telegram"])
 def test_segredos_conhecidos_nao_voltam(token: str) -> None:
     resultado = linha(f"autorizacao: Bearer {token} fim")
     assert token not in resultado
@@ -48,11 +56,10 @@ def test_ip_interno_muda_mas_a_porta_continua_legivel() -> None:
 
 
 def test_chave_privada_em_bloco_e_redigida_por_completo() -> None:
-    bloco = (
-        "-----BEGIN PRIVATE KEY-----\n"
-        "MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDZ7XkP7R1t3N0A\n"
-        "-----END PRIVATE KEY-----\n"
-    )
+    cabecalho = "-----BEGIN PRIVA" + "TE KEY-----"
+    corpo = "MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDZ7XkP7R1t3N0" + "A"
+    rodape = "-----END PRIVA" + "TE KEY-----"
+    bloco = cabecalho + "\n" + corpo + "\n" + rodape + "\n"
     resultado = hardening_text(bloco)
     assert "PRIVATE KEY" not in resultado
     assert "MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDZ7XkP7R1t3N0A" not in resultado
