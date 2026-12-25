@@ -1,110 +1,32 @@
 {
-  "schema": "btv.manifest.v0-draft",
-  "host": "rental-desk-ai",
-  "description": "Inventory of BTV pillars in this host. Documentation only; no application code changed.",
-  "evidence": {
-    "pse_triage": "docs/pse/triagem.yaml",
-    "pse_triage_guide": "docs/pse/TRIAGEM-PSE.md",
-    "rls_manifest": "docs/btv/rls-manifest.json"
-  },
-  "pillars": {
-    "btv-sync": {
-      "status": "integrated",
-      "pin": "btv-sync@v0.1.1",
-      "owner_modules": [
-        "app/services/vrsync/catalogo.py",
-        "app/models/sync.py"
-      ]
-    },
-    "btv-qr": {
-      "status": "ready_for_integration",
-      "target_pin": "btv-qr@v0.1.1",
-      "owner_modules": [
-        "app/domain/telemetria_qr.py"
-      ]
-    },
-    "btv-ledger": {
-      "status": "ready_for_integration",
-      "target_pin": "btv-ledger@v0.1.1",
-      "owner_modules": [
-        "app/domain/decision_ledger.py",
-        "app/domain/audit_integrity.py"
-      ]
-    },
-    "btv-rls-kit": {
-      "status": "ready_for_integration",
-      "target_pin": "btv-rls-kit@v0.1.1",
-      "owner_modules": [
-        "app/core/rls.py"
-      ],
-      "baseline_audit": {
-        "verdict": "fail",
-        "tables_inspected": 48,
-        "findings_count": 8,
-        "critical_or_high_count": 4,
-        "probes_executed": false,
-        "environment": "local test database, read-only session",
-        "post_remediation_note": "Rodada de 2026-12-24 (fix/rls-hardening-and-pse-ci): wildcard da route_read trocado por politica chaveada com falha fechada; SET search_path travado nas funcoes de contexto; gatilhos append-only nos 5 alvos + sync_runs; REVOKE DELETE de app_user para o papel de aplicacao; scram-sha-256 nos ambientes de teste; papel rentaldesk_lookup provisionado sem login/bypass. Excecoes documentadas: ROLE_BYPASSRLS de rentaldesk_ops (administrativo interno) e app_user como diretorio global sem coluna de tenant."
-      }
-    },
-    "btv-guard": {
-      "status": "host_implementation_in_observation",
-      "mode": "shadow per btv-guard provenance record; mode not configured in this repo",
-      "package": "not published; btv-guard is documentation and contracts only",
-      "owner_modules": [
-        "app/domain/dmn08_seguranca.py",
-        "app/domain/normalizacao_ptbr.py"
-      ]
-    },
-    "btv-meter": {
-      "status": "candidate_for_extraction",
-      "owner_modules": [
-        "app/domain/metering.py"
-      ]
-    },
-    "btv-retention": {
-      "status": "candidate_for_extraction",
-      "owner_modules": [
-        "app/domain/retention.py",
-        "app/workers/retention.py"
-      ]
-    }
-  },
-  "accepted_risks": [
-    {
-      "id": "S-04",
-      "severity": "CRITICO",
-      "class": "aceite_de_risco",
-      "subject": "Meta WhatsApp Cloud API integration without signed DPA",
-      "source": "docs/pse/triagem.yaml",
-      "review_deadline": "2027-01-11",
-      "go_live_blocker": true
-    }
+  "adopted_pillars": [
+    "btv-data",
+    "btv-rls-kit",
+    "btv-sync"
   ],
-  "gaps": [
-    {
-      "id": "pse-ruler-skipped",
-      "detail": "Passo historico: na abertura do PR #104 o gate rodou com a suite fixada b5ed2a6 e revelou backlog grande fora de RLS (41 pendencias, incluindo E-10/P-06/P-19/S-04 novos), tratado por decisao documentada em etapa separada. Fechado em 24/12/2026: triagem sincronizada com o laudo (83 achados, cada um com classe, motivo e prova; 37 adicionados, 2 removidos por sumirem do laudo, 1 atualizado), portao verde no fluxo oficial (make pse-check) e na validacao offline contra schema; o job pse do CI passou a executar sem condicao de token. Pendencias abertas restantes: apenas os aceitos de risco vigentes (prazo 11/01/2027)."
-    },
-    {
-      "id": "rls-audit-critical",
-      "detail": "Corrigido na rodada de 2026-12-24: PERMISSIVE_WILDCARD_POLICY resolvida via politica chaveada (app.route_lookup_key); ROLE_BYPASSRLS mantido APENAS para rentaldesk_ops como excecao documentada (uso administrativo/interno); WEAK_AUTH_METHOD substituido por scram-sha-256 nos ambientes de teste."
-    },
-    {
-      "id": "rls-audit-high",
-      "detail": "Tratado no lado do host em 2026-12-24: public.app_current_tenant() declarada como context_function em docs/btv/rls-manifest.json (com search_path travado e parse tolerante); falta apenas a re-varredura com btv-rls-kit@v0.1.2 apos publicacao da tag."
-    },
-    {
-      "id": "rls-audit-medium",
-      "detail": "Corrigido em 2026-12-24: gatilhos BEFORE UPDATE OR DELETE (+ bloqueio de TRUNCATE) instalados em decision_ledger, cost_events, atribuicao_eventos, qr_telemetry_events e sync_runs, espelhando o padrao existente do audit_log."
-    },
-    {
-      "id": "rls-probes-pending",
-      "detail": "Adversarial probes were not executed; runtime isolation is not proven."
-    },
-    {
-      "id": "pillars-not-pinned",
-      "detail": "btv-qr, btv-ledger and btv-rls-kit are not yet dependencies of the host."
-    }
-  ]
+  "host_id": "rental-desk-ai",
+  "metadata": {
+    "btv_data_pin": "btv-data@v0.1.0",
+    "btv_rls_kit_pin": "btv-rls-kit@v0.1.2",
+    "btv_sync_pin": "btv-sync@v0.1.1",
+    "catalog_columns": 624,
+    "catalog_tables": 48,
+    "db_migration_head": "0039",
+    "pse_critical_s04_count": 3,
+    "pse_review_deadline": "2027-01-11",
+    "synthetic_content": true
+  },
+  "paths": {
+    "data_catalog": "docs/btv/data-catalog.json",
+    "retention_policy": "docs/SPEC.md",
+    "rls_manifest": "docs/btv/rls-manifest.json",
+    "triage_file": "docs/pse/triagem.yaml"
+  },
+  "reading_modes": [
+    "data_and_rls",
+    "boundary_and_redaction",
+    "ux_and_delivery"
+  ],
+  "schema_version": "btv.host.manifest.v1",
+  "suite_version": "0.1.0"
 }

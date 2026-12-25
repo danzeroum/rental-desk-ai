@@ -7,8 +7,7 @@
   "expected_roles": {
     "owner_role": "rentaldesk_owner",
     "app_role": "rentaldesk_app",
-    "service_role": "rentaldesk_ops",
-    "lookup_role": "rentaldesk_lookup"
+    "service_role": "rentaldesk_ops"
   },
   "schemas": [
     "public"
