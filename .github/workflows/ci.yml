@@ -134,24 +134,17 @@ jobs:
   pse:
     name: Régua PSE (pse-suite fixada)
     runs-on: ubuntu-24.04
-    # D104: a pse-suite é repositório irmão privado. Sem o segredo PSE_SUITE_TOKEN (leitura de
-    # danzeroum/pse-suite) o job avisa e passa — a régua roda em `make pse-check` localmente.
+    # D104: a pse-suite e um repositorio irmao PUBLICO no commit fixado (b5ed2a6): o checkout e
+    # a regua executam de verdade em todo PR, sem depender de segredo. Se o repositorio voltar
+    # a ser privado, o PSE_SUITE_TOKEN passa a servir como credencial opcional do Actions.
     env:
       PSE_SUITE_TOKEN: ${{ secrets.PSE_SUITE_TOKEN }}
     steps:
       - uses: actions/checkout@v5
-      - name: pse-suite disponível?
+      - name: pin da pse-suite
         id: irmao
-        run: |
-          echo "ref=$(sed -n 's/^PSE_SUITE_REF ?= //p' Makefile)" >> "$GITHUB_OUTPUT"
-          if [ -n "${PSE_SUITE_TOKEN}" ]; then
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::PSE_SUITE_TOKEN ausente: régua PSE pulada (rode make pse-check)"
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-          fi
+        run: echo "ref=$(sed -n 's/^PSE_SUITE_REF ?= //p' Makefile)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
-        if: steps.irmao.outputs.ok == 'true'
         with:
           repository: danzeroum/pse-suite
           ref: ${{ steps.irmao.outputs.ref }}
@@ -159,7 +152,6 @@ jobs:
           path: .pse-suite
           persist-credentials: false
       - name: Régua PSE (estática) contra docs/pse/triagem.yaml
-        if: steps.irmao.outputs.ok == 'true'
         run: |
           make pse-install PSE_SUITE_DIR=.pse-suite
           PSE_STRICT=1 make pse-check
