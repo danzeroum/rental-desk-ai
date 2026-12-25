@@ -31,7 +31,7 @@ def test_credenciais_de_url_sao_removidas_sem_eco() -> None:
     url = "https://imobiliaria:senha.supersecreta@app.exemplo.com.br/webhook?a=1"
     resultado = hardening_text(url)
     assert "senha.supersecreta" not in resultado
-    assert "gate.exemplo.com/webhook" in resultado
+    assert "app.exemplo.com.br/webhook" in resultado
 
 
 def test_query_param_acessivel_sai_da_url_sem_revelar_o_valor() -> None:
