@@ -38,12 +38,10 @@ achados:
 - check: P-19
   severidade: ALTO
   arquivo: app/workers/subject_rights.py
-  titulo: Evento em `append` carrega ['body', 'callback_phone', 'payload', 'state_json', 'summary', 'transcript']
-    sem crypto-shredding
+  titulo: 'Evento em `append` carrega [''body'', ''callback_phone'', ''email'', ''payload'', ''state_json'', ''summary'', ''transcript''] sem crypto-shredding'
   classe: falso_positivo
-  motivo: result["conversas"].append monta a resposta de portabilidade (RF21) devolvida ao painel; nao
-    publica evento em registro append-only.
-  prova: tests/unit/test_pse_provas.py::test_export_append_is_a_local_list_returned_to_the_caller
+  motivo: 'result["conversas"].append monta a resposta de portabilidade (RF21) devolvida ao painel; nao publica evento em registro append-only (composicao ampliada inclui email entre os campos).'
+  prova: 'tests/unit/test_pse_provas.py::test_export_append_is_a_local_list_returned_to_the_caller + app/workers/subject_rights.py:173-190 (o campo email integra o mesmo payload de resposta).'
 - check: P-19
   severidade: ALTO
   arquivo: app/workers/subject_rights.py
@@ -176,14 +174,6 @@ achados:
   prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
 - check: S-04
   severidade: ALTO
-  arquivo: tests/unit/domain/test_webchat.py
-  titulo: 'Host externo nao registrado no manifesto: exemplo.com.br'
-  classe: falso_positivo
-  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
-    do produto.
-  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
-- check: S-04
-  severidade: ALTO
   arquivo: tests/e2e_suite/bancada.py
   titulo: 'Host externo nao registrado no manifesto: exemplo.invalid'
   classe: falso_positivo
@@ -250,14 +240,6 @@ achados:
   severidade: ALTO
   arquivo: tests/integration/test_push_delivery.py
   titulo: 'Host externo nao registrado no manifesto: oauth2.exemplo.test'
-  classe: falso_positivo
-  motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
-    do produto.
-  prova: tests/unit/test_pse_provas.py::test_test_and_doc_hosts_never_appear_in_the_product
-- check: S-04
-  severidade: ALTO
-  arquivo: tests/integration/test_reminders.py
-  titulo: 'Host externo nao registrado no manifesto: painel.exemplo'
   classe: falso_positivo
   motivo: Host ficticio de fixture de teste (adaptadores fake/transportes simulados); nao existe no codigo
     do produto.
@@ -441,6 +423,268 @@ achados:
   motivo: Provedor trata dado fora do Brasil e a base do Art. 33 (clausulas-padrao ANPD, Res. CD/ANPD
     19/2024) ainda nao esta assinada; a politica de privacidade ja informa a transferencia.
   saida: assinar as clausulas-padrao e declarar transfer_basis no manifesto
+
+- check: E-10
+  severidade: MEDIO
+  arquivo: app/domain/comercial/motor.py
+  titulo: 'Decisao de ''responder'' sem incerteza quantificada'
+  classe: falso_positivo
+  motivo: 'O roteamento comercial e simbolico-deterministico: classificar() aplica regras DMN por regex em ordem fixa (regras_dmn.py:304-324) e responder() apenas escolhe texto autorizado do catalogo; nao ha modelo estatistico nem score a quantificar (mesma fundamentacao dos indeterminados E-01/E-02/E-06).'
+  prova: 'app/domain/comercial/regras_dmn.py:304-324 (Classificacao sem campo probabilistico) + motor.py:400-410 (passos por tabela de regras).'
+- check: E-10
+  severidade: MEDIO
+  arquivo: tests/unit/domain/comercial/test_fechamento.py
+  titulo: 'Decisao de ''test_link_de_concorrente_nao_e_aberto_nem_repetido'' sem incerteza quantificada'
+  classe: falso_positivo
+  motivo: 'Teste unitario local que exercita a funcao deterministica de classificacao com strings sinteticas (links de concorrente); nao decide sobre pessoa nem usa modelo inferencial.'
+  prova: 'tests/unit/domain/comercial/test_fechamento.py:222 (parametrizacao com dominios .invalid).'
+- check: E-10
+  severidade: MEDIO
+  arquivo: tests/unit/domain/comercial/test_regras_dmn.py
+  titulo: 'Decisao de ''test_c07_nao_pega_imobiliaria'' sem incerteza quantificada'
+  classe: falso_positivo
+  motivo: 'Idem: caso de teste unitario sobre classificador por regras (regex), sem decisao automatizada sobre pessoas e sem score a quantificar.'
+  prova: 'tests/unit/domain/comercial/test_regras_dmn.py:70-73.'
+- check: P-06
+  severidade: MEDIO
+  arquivo: tests/e2e/support/runtime.py
+  titulo: 'Chave/segredo em texto claro no codigo'
+  classe: aceite
+  ratificacao: nao_requer
+  motivo: 'Credenciais sintaticas de ambiente de teste (banco descartavel, repositorio de testes): a propria suite rebaixa o achado a MEDIO por estar sob tests/; nada corresponde a segredo real.'
+  prova: 'tests/e2e/support/runtime.py:33-56 (PASSWORD e segredos sintaticos reaproveitados apenas em fixtures locais).'
+- check: P-06
+  severidade: MEDIO
+  arquivo: tests/integration/test_frescor_atribuicao.py
+  titulo: 'Chave/segredo em texto claro no codigo'
+  classe: falso_positivo
+  motivo: 'SSID/senha ficticios de pousada sintetica usados como CONTEUDO do teste que comprova o contrario: os asserts verificam que os valores NAO vazam nas paginas/emails.'
+  prova: 'tests/integration/test_frescor_atribuicao.py:77,226,314 (asserts anti-vazamento de SSID/SENHA/token).'
+- check: P-06
+  severidade: MEDIO
+  arquivo: tests/integration/test_unidade_quarto.py
+  titulo: 'Chave/segredo em texto claro no codigo'
+  classe: falso_positivo
+  motivo: 'Mesmo padrao: credenciais wifi ficticias alimentam cenarios de RBAC/criptografia do proprio teste, que confere exibicao e cifratura sem expor segredo algum.'
+  prova: 'tests/integration/test_unidade_quarto.py:77,159,310 (conteudo exibido/cifrado em teste isolado).'
+- check: P-19
+  severidade: ALTO
+  arquivo: app/scheduler/alerts.py
+  titulo: 'Evento em `self.mailer.send` carrega [''body'', ''email''] sem crypto-shredding'
+  classe: falso_positivo
+  motivo: 'Mailer SMTP transacional: await mailer.send() entrega o alerta direto ao provedor de e-mail; nenhum registro append-only recebe body/email aqui.'
+  prova: 'app/scheduler/alerts.py:173-179 (montagem e envio; excecao tratada; sem persistencia de evento).'
+- check: P-19
+  severidade: ALTO
+  arquivo: app/workers/comercial.py
+  titulo: 'Evento em `self.mailer.send` carrega [''email''] sem crypto-shredding'
+  classe: falso_positivo
+  motivo: 'Envio de aviso por e-mail com CORPO_FIXO + link que exige login; nao publica payload em registro imutavel.'
+  prova: 'app/workers/comercial.py:472-479 (template fixo; destinatarios internos configurados).'
+- check: P-19
+  severidade: ALTO
+  arquivo: app/workers/processor.py
+  titulo: 'Evento em `result.append` carrega [''transcript''] sem crypto-shredding'
+  classe: falso_positivo
+  motivo: 'result.append constroi lista EFEMERA em memoria (dataclass BatchMessage) retornada ao processador; nao e evento publicado em registro append-only.'
+  prova: 'app/workers/processor.py:79-83,495-512 (BatchMessage em memoria; retorno direto).'
+- check: S-04
+  severidade: ALTO
+  arquivo: app/adapters/cobranca.py
+  titulo: 'Host externo nao registrado no manifesto: cobranca.exemplo.test'
+  classe: falso_positivo
+  motivo: 'Base URL default do FakeCobrancaGateway (dominio exemplo); a integracao de cobranca nasce desligada (D130) e o gateway so opera em demonstracao/teste.'
+  prova: 'app/adapters/cobranca.py:49 (default do dataclass fake); sem chamada externa em producao.'
+- check: S-04
+  severidade: ALTO
+  arquivo: app/domain/comercial/catalogo_comercial.yaml
+  titulo: 'Host externo nao registrado no manifesto: fonte-auditada.invalid'
+  classe: falso_positivo
+  motivo: 'URL de auditoria interna sob dominio .invalid (RFC 2606); a apresentacao publica omita URL e nunca emite requisicao.'
+  prova: 'app/domain/comercial/catalogo_comercial.yaml:175-179 (fontes_auditadas + fontes_contexto).'
+- check: S-04
+  severidade: ALTO
+  arquivo: scripts/gerar_site.py
+  titulo: 'Host externo nao registrado no manifesto: www.sitemaps.org'
+  classe: falso_positivo
+  motivo: 'Namespace XML do schema de sitemap, citado como identificador canonico; o gerador nao faz rede para esse endereco.'
+  prova: 'scripts/gerar_site.py:242 (xmlns do sitemap.xml).'
+- check: S-04
+  severidade: ALTO
+  arquivo: scripts/verificar_celular.py
+  titulo: 'Host externo nao registrado no manifesto: imobiliaria.com.br'
+  classe: falso_positivo
+  motivo: 'Amostra adversarial (TRAPS) do simulador de test-drive; renderizada apenas dentro da pagina de teste local.'
+  prova: 'scripts/verificar_celular.py:44-45 (conjunto TRAPS servido ao navegador de simulacao).'
+- check: S-04
+  severidade: ALTO
+  arquivo: scripts/verificar_celular.py
+  titulo: 'Host externo nao registrado no manifesto: outra.com.br'
+  classe: falso_positivo
+  motivo: 'Segundo link da mesma amostra adversarial; mesmo enquadramento do item anterior.'
+  prova: 'scripts/verificar_celular.py:44 (TRAPS).'
+- check: S-04
+  severidade: ALTO
+  arquivo: scripts/verificar_celular.py
+  titulo: 'Host externo nao registrado no manifesto: inseguro.com.br'
+  classe: falso_positivo
+  motivo: 'Caso de URL http insegura dentro das armadilhas de sanidade do test-drive; serve para provar recusa/bloqueio, nao para acessar o host.'
+  prova: 'scripts/verificar_celular.py:45 (TRAPS).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/factories.py
+  titulo: 'Host externo nao registrado no manifesto: feed.exemplo.com'
+  classe: falso_positivo
+  motivo: 'Fixture de fabrica de feeds (dominio exemplo) usada em testes de importacao/conexao.'
+  prova: 'tests/factories.py:344 (factory de feed XML).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/golden/comercial/test_golden_comercial.py
+  titulo: 'Host externo nao registrado no manifesto: vitrine.exemplo.test'
+  classe: falso_positivo
+  motivo: 'Host de exemplo usado no conjunto de ouro do comercial; sem trafego real.'
+  prova: 'tests/golden/comercial/test_golden_comercial.py:41 (url-base do cenario).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_adversarial_guardrails.py
+  titulo: 'Host externo nao registrado no manifesto: fotos.imobiliaria-b.invalid'
+  classe: falso_positivo
+  motivo: 'Dominio .invalid (RFC 2606) em teste adversarial de guardrails de fotos; imagem falsa usada para provar vetacao/proxy.'
+  prova: 'tests/integration/test_adversarial_guardrails.py:269 (origem bloqueada esperada).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_comercial.py
+  titulo: 'Host externo nao registrado no manifesto: painel.exemplo.test'
+  classe: falso_positivo
+  motivo: 'URL base do painel em casos do fluxo comercial; link exige sessao autenticada e nao e chamado.'
+  prova: 'tests/integration/test_comercial.py:108,279 (urls de cenario).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_frescor_atribuicao.py
+  titulo: 'Host externo nao registrado no manifesto: painel.exemplo'
+  classe: falso_positivo
+  motivo: 'URL do painel em cenario sintetico do teste de atribuicao; sem chamada de rede.'
+  prova: 'tests/integration/test_frescor_atribuicao.py:144,490 (configuracao do cenario).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_frescor_atribuicao.py
+  titulo: 'Host externo nao registrado no manifesto: agenda.exemplo.com.br'
+  classe: falso_positivo
+  motivo: 'Feed iCal sintetico com token ficticio; o proprio teste confere que o token nao aparece em superficie alguma.'
+  prova: 'tests/integration/test_frescor_atribuicao.py:207,226 (assert token-secreto ausente).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_lgpd_dossier.py
+  titulo: 'Host externo nao registrado no manifesto: feed-dossie.example.net'
+  classe: falso_positivo
+  motivo: 'Dominio example.net reservado (RFC 6761); feed fabricado para o dossie de LGPD, sem uso real.'
+  prova: 'tests/integration/test_lgpd_dossier.py:73 (fixture do dossie).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_test_drive.py
+  titulo: 'Host externo nao registrado no manifesto: a.com.br'
+  classe: falso_positivo
+  motivo: 'Link curto de amostra adversarial do simulador de test-drive; permanece no navegador de teste.'
+  prova: 'tests/integration/test_test_drive.py:261 (amostra enviada a rota interna).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/integration/test_test_drive.py
+  titulo: 'Host externo nao registrado no manifesto: api.whatsapp.com'
+  classe: falso_positivo
+  motivo: 'URL publica click-to-chat do WhatsApp montada com numero sintetico; link publico sem credencial, sem envio automatico.'
+  prova: 'tests/integration/test_test_drive.py:339 (botao wa.me/api.whatsapp.com no html de teste).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/domain/comercial/test_fechamento.py
+  titulo: 'Host externo nao registrado no manifesto: outro-site.invalid'
+  classe: falso_positivo
+  motivo: 'Dominio .invalid (RFC 2606) em caso de link de outro site; os asserts provam que o link nao e aberto nem repetido.'
+  prova: 'tests/unit/domain/comercial/test_fechamento.py:161 (cenario de link externo).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/domain/comercial/test_fechamento.py
+  titulo: 'Host externo nao registrado no manifesto: concorrente.invalid'
+  classe: falso_positivo
+  motivo: 'Dominio .invalid em teste que proibe abrir/ecoar links de concorrente (resposta deve omitir o dominio).'
+  prova: 'tests/unit/domain/comercial/test_fechamento.py:218,225-226 (invalid not in r.texto).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/domain/comercial/test_fechamento.py
+  titulo: 'Host externo nao registrado no manifesto: rival.invalid'
+  classe: falso_positivo
+  motivo: 'Idem anterior: pedido de humano com link de rival continua virando passagem, sem repetir o link.'
+  prova: 'tests/unit/domain/comercial/test_fechamento.py:231-233.'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/domain/test_chat_format.py
+  titulo: 'Host externo nao registrado no manifesto: a.com'
+  classe: falso_positivo
+  motivo: 'Link minimo usado na bateria de formatacao/sanitizacao de mensagens (render e segurança de links).'
+  prova: 'tests/unit/domain/test_chat_format.py:30-70 (casos de formato de link).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/domain/test_chat_format.py
+  titulo: 'Host externo nao registrado no manifesto: exemplo.com.br'
+  classe: falso_positivo
+  motivo: 'Dominio exemplo na mesma bateria de formatos/sanitizacao; nenhum trafego externo.'
+  prova: 'tests/unit/domain/test_chat_format.py:30 (casos de link).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/importer/test_vrsync_importer.py
+  titulo: 'Host externo nao registrado no manifesto: metadata.internal'
+  classe: falso_positivo
+  motivo: 'Hostname privativo usado em teste de bloqueio SSRF/metadados; endereco nao roteavel na internet.'
+  prova: 'tests/unit/importer/test_vrsync_importer.py:224 (caso esperado como inseguro/bloqueado).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/importer/test_vrsync_importer.py
+  titulo: 'Host externo nao registrado no manifesto: www.vivareal.com'
+  classe: falso_positivo
+  motivo: 'Identificador de namespace XML do feed VRSync (xmlns), compareado com/sem namespace; nao ha requisicao de rede.'
+  prova: 'tests/unit/importer/test_vrsync_importer.py:371-373 (teste com_ns vs sem_ns).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/test_kit_fisico.py
+  titulo: 'Host externo nao registrado no manifesto: t.test'
+  classe: falso_positivo
+  motivo: 'TLD reservado .test (RFC 6761) em link/QR de kit fisico dentro do teste unitario.'
+  prova: 'tests/unit/test_kit_fisico.py:151 (valor de dominio sintatico).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/test_masking.py
+  titulo: 'Host externo nao registrado no manifesto: imob.com.br'
+  classe: falso_positivo
+  motivo: 'URL de amostra na bateria de mascaramento de PII (confere que parametros sensíveis somem).'
+  prova: 'tests/unit/test_masking.py:88 (caso de mascara/URL).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/test_processos_bpm.py
+  titulo: 'Host externo nao registrado no manifesto: www.omg.org'
+  classe: falso_positivo
+  motivo: 'Namespaces canonicos OMG (BPMN/DMN) declarados nos documentos XML de processos; identificacao, sem acesso de rede.'
+  prova: 'tests/unit/test_processos_bpm.py:30-31 (xmlns BPMN/DMN).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/test_publicar_landing.py
+  titulo: 'Host externo nao registrado no manifesto: app.teste-local.invalid'
+  classe: falso_positivo
+  motivo: 'Dominio .invalid (RFC 2606) em testes de publicacao de landing/preview; nao existe publicacao real nesse host.'
+  prova: 'tests/unit/test_publicar_landing.py:23 (base_url do preview).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/test_publicar_landing.py
+  titulo: 'Host externo nao registrado no manifesto: landing.teste-local.invalid'
+  classe: falso_positivo
+  motivo: 'Idem: subdominio .invalid usado como alvo sintatico de publicacao no teste.'
+  prova: 'tests/unit/test_publicar_landing.py:22 (host de landing sintatico).'
+- check: S-04
+  severidade: ALTO
+  arquivo: tests/unit/test_sharing.py
+  titulo: 'Host externo nao registrado no manifesto: www.facebook.com'
+  classe: falso_positivo
+  motivo: 'String literal de User-Agent de crawler publico (facebookexternalhit) entre os bots conhecidos; meramente descritiva, sem envio de dados.'
+  prova: 'tests/unit/test_sharing.py:94 (parametrizacao de user-agents).'
+
 indeterminados:
 - check: E-01
   classe: nao_aplicavel

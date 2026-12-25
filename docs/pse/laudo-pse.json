@@ -5,20 +5,11 @@
     "suite_version": "0.24.0",
     "schema_version": "laudo-pse-1.0",
     "catalog_hash": "c5e0c2573812efdd8d07def79e700545102f69654bbd5c421acc320d4eeaeab0",
-    "repo_commit": "df2e7d511d7fad0fff0b03a37fd1f1cd36b3b2bd",
-    "config_fingerprint": "d7b533268967a0644144686cfe02e5443177ef4871d41f45182978bcd41a1a9b",
-    "timestamp_utc": "2026-12-12T13:04:03Z",
-    "modo": "pse_active",
-    "autorizacao": {
-      "attested_by": "danzeroum (dono do repositorio; pedido de auditoria de 2026-12-12)",
-      "scope": [
-        "pse_passive",
-        "pse_active"
-      ],
-      "expires": "2026-12-31",
-      "target_fingerprint": null,
-      "synthetic_identities": true
-    }
+    "repo_commit": null,
+    "config_fingerprint": "5529117f0152316ec17a2079bde37dc1667f396d22d5cefec41b7e639bf7a48f",
+    "timestamp_utc": "2026-12-24T22:11:15Z",
+    "modo": "pse_inventory",
+    "autorizacao": null
   },
   "veredito": "violacao",
   "exit_code": 10,
@@ -36,17 +27,17 @@
   ],
   "packs_desabilitados": [],
   "resumo": {
-    "total_findings": 48,
+    "total_findings": 83,
     "por_severidade": {
-      "ALTO": 44,
-      "MEDIO": 1,
+      "MEDIO": 7,
+      "ALTO": 73,
       "CRITICO": 3
     }
   },
   "cobertura": {
     "catalogo_total": 58,
     "implementados_nos_packs": 58,
-    "executados": 45,
+    "executados": 36,
     "por_dominio": {
       "frontend": 11,
       "api": 16,
@@ -63,28 +54,24 @@
     "E-08",
     "E-10",
     "E-11",
+    "E-12",
     "E-13",
     "P-01",
     "P-02",
     "P-03",
     "P-04",
-    "P-05",
     "P-06",
+    "P-07",
     "P-08",
     "P-09",
-    "P-11",
     "P-13",
     "P-14",
+    "P-15",
+    "P-16",
     "P-17",
     "P-18",
     "P-19",
     "P-20",
-    "P-22",
-    "P-23",
-    "P-24",
-    "S-01",
-    "S-02",
-    "S-03",
     "S-04",
     "S-05",
     "S-06",
@@ -95,26 +82,9 @@
     "S-13",
     "S-14",
     "S-15",
-    "S-16",
-    "S-17",
-    "S-18",
-    "S-19",
-    "S-20",
-    "S-21"
+    "S-16"
   ],
   "checks_pulados": [
-    {
-      "id": "E-12",
-      "motivo": "nenhuma exportacao de embedding/hash derivado no codigo"
-    },
-    {
-      "id": "P-15",
-      "motivo": "nenhuma chamada de treino no codigo — nao ha feature a confrontar com o catalogo"
-    },
-    {
-      "id": "P-16",
-      "motivo": "nenhuma chamada de treino no codigo — nao ha dataset de treino a inventariar"
-    },
     {
       "id": "S-12",
       "motivo": "nenhum arquivo se declara contrato de API (sem chave `openapi` nem `swagger` de topo) — nao ha contrato a confrontar"
@@ -126,72 +96,121 @@
   ],
   "checks_indeterminados": [
     {
-      "id": "E-01",
-      "motivo": "endpoint `decisao` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
-    },
-    {
-      "id": "E-02",
-      "motivo": "endpoint `decisao` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
-    },
-    {
-      "id": "E-03",
-      "motivo": "endpoint `contestacao` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
-    },
-    {
       "id": "E-06",
       "motivo": "dataset de avaliacao ausente: nenhum `fairness_dataset` declarado em pse-config.yaml. Fairness sem dados representativos e teatro, e a suite nao sai procurando qual arquivo seria o dataset"
-    },
-    {
-      "id": "E-09",
-      "motivo": "endpoint `kill_switch_dry_run` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
-    },
-    {
-      "id": "P-07",
-      "motivo": "endpoint `consentimento_protegido` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
-    },
-    {
-      "id": "P-10",
-      "motivo": "endpoint `exportacao` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
-    },
-    {
-      "id": "S-07",
-      "motivo": "endpoint `log_auditoria` nao declarado em target.endpoints — a suite nao sai procurando qual rota testar"
     }
   ],
   "checks_previstos": [],
-  "checks_nao_habilitados": [],
+  "checks_nao_habilitados": [
+    {
+      "id": "E-01",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "E-02",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "E-03",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "E-09",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "P-05",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "P-10",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "P-11",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "P-22",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "P-23",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "P-24",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "S-01",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "S-02",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "S-03",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "S-07",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "S-17",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "S-18",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "S-19",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "S-20",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    },
+    {
+      "id": "S-21",
+      "motivo": "Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado."
+    }
+  ],
   "packs_fora_de_escopo": [],
   "alcance": {
     "lidos": [
       {
         "linguagem": "Python",
-        "arquivos": 429,
+        "arquivos": 663,
         "ferramenta": "ast (stdlib)"
       },
       {
         "linguagem": "HTML",
-        "arquivos": 67,
+        "arquivos": 94,
         "ferramenta": "regex sobre codigo efetivo"
       },
       {
         "linguagem": "JavaScript",
-        "arquivos": 16,
+        "arquivos": 30,
         "ferramenta": "tree-sitter"
       },
       {
+        "linguagem": "JSON",
+        "arquivos": 21,
+        "ferramenta": "PyYAML"
+      },
+      {
         "linguagem": "YAML",
-        "arquivos": 15,
+        "arquivos": 19,
         "ferramenta": "PyYAML"
       },
       {
         "linguagem": "shell",
-        "arquivos": 14,
+        "arquivos": 19,
         "ferramenta": "linha a linha sobre codigo efetivo"
-      },
-      {
-        "linguagem": "JSON",
-        "arquivos": 9,
-        "ferramenta": "PyYAML"
       },
       {
         "linguagem": "TypeScript/TSX",
@@ -223,12 +242,20 @@
         "arquivos": 8
       },
       {
+        "linguagem": ".j2 (linguagem nao reconhecida)",
+        "arquivos": 7
+      },
+      {
         "linguagem": ".plist (linguagem nao reconhecida)",
         "arquivos": 7
       },
       {
         "linguagem": "Swift",
         "arquivos": 7
+      },
+      {
+        "linguagem": ".jsonl (linguagem nao reconhecida)",
+        "arquivos": 4
       },
       {
         "linguagem": ".kts (linguagem nao reconhecida)",
@@ -267,15 +294,19 @@
         "arquivos": 1
       },
       {
-        "linguagem": ".jsonl (linguagem nao reconhecida)",
-        "arquivos": 1
-      },
-      {
         "linguagem": ".ini (linguagem nao reconhecida)",
         "arquivos": 1
       },
       {
         "linguagem": ".sarif (linguagem nao reconhecida)",
+        "arquivos": 1
+      },
+      {
+        "linguagem": ".caddyfile (linguagem nao reconhecida)",
+        "arquivos": 1
+      },
+      {
+        "linguagem": ".mp4 (linguagem nao reconhecida)",
         "arquivos": 1
       },
       {
@@ -297,9 +328,13 @@
       {
         "linguagem": "TOML",
         "arquivos": 1
+      },
+      {
+        "linguagem": ".xlsx (linguagem nao reconhecida)",
+        "arquivos": 1
       }
     ],
-    "arquivos_fora_de_alcance": 159,
+    "arquivos_fora_de_alcance": 172,
     "arquivos_em_alcance_parcial": 0,
     "nota": "AUSENCIA DE ACHADO NAS LINGUAGENS ACIMA NAO E ATESTADO DE CONFORMIDADE: a suite nao tem parser para elas e nao leu nenhum desses arquivos. Este bloco existe porque um laudo silencioso sobre o que nao foi olhado e indistinguivel de um laudo que olhou e nao achou nada."
   },
@@ -315,8 +350,23 @@
       "achados_estaticos": [
         {
           "check_id": "P-06",
+          "arquivo": "tests/e2e/support/runtime.py",
+          "linha": 33
+        },
+        {
+          "check_id": "P-06",
           "arquivo": "tests/integration/panel_client.py",
           "linha": 22
+        },
+        {
+          "check_id": "P-06",
+          "arquivo": "tests/integration/test_frescor_atribuicao.py",
+          "linha": 77
+        },
+        {
+          "check_id": "P-06",
+          "arquivo": "tests/integration/test_unidade_quarto.py",
+          "linha": 77
         }
       ],
       "achados_dinamicos": []
@@ -347,6 +397,26 @@
         },
         {
           "check_id": "S-04",
+          "arquivo": "tests/unit/domain/test_chat_format.py",
+          "linha": 30
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/integration/test_test_drive.py",
+          "linha": 261
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/integration/test_frescor_atribuicao.py",
+          "linha": 207
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/integration/test_test_drive.py",
+          "linha": 339
+        },
+        {
+          "check_id": "S-04",
           "arquivo": "tests/unit/test_telegram_adapter.py",
           "linha": 192
         },
@@ -363,7 +433,12 @@
         {
           "check_id": "S-04",
           "arquivo": "app/core/config.py",
-          "linha": 235
+          "linha": 385
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/unit/test_publicar_landing.py",
+          "linha": 23
         },
         {
           "check_id": "S-04",
@@ -382,6 +457,16 @@
         },
         {
           "check_id": "S-04",
+          "arquivo": "app/adapters/cobranca.py",
+          "linha": 49
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/unit/domain/comercial/test_fechamento.py",
+          "linha": 218
+        },
+        {
+          "check_id": "S-04",
           "arquivo": "docs/arquitetura.html",
           "linha": 1183
         },
@@ -397,13 +482,28 @@
         },
         {
           "check_id": "S-04",
-          "arquivo": "tests/unit/domain/test_webchat.py",
-          "linha": 63
+          "arquivo": "tests/unit/domain/test_chat_format.py",
+          "linha": 30
         },
         {
           "check_id": "S-04",
           "arquivo": "tests/e2e_suite/bancada.py",
           "linha": 183
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/integration/test_lgpd_dossier.py",
+          "linha": 73
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/factories.py",
+          "linha": 344
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "app/domain/comercial/catalogo_comercial.yaml",
+          "linha": 175
         },
         {
           "check_id": "S-04",
@@ -417,6 +517,11 @@
         },
         {
           "check_id": "S-04",
+          "arquivo": "tests/integration/test_adversarial_guardrails.py",
+          "linha": 269
+        },
+        {
+          "check_id": "S-04",
           "arquivo": "docs/arquitetura.html",
           "linha": 1182
         },
@@ -427,13 +532,38 @@
         },
         {
           "check_id": "S-04",
+          "arquivo": "tests/unit/test_masking.py",
+          "linha": 88
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "scripts/verificar_celular.py",
+          "linha": 44
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "scripts/verificar_celular.py",
+          "linha": 45
+        },
+        {
+          "check_id": "S-04",
           "arquivo": "tests/unit/test_link_checker.py",
           "linha": 67
         },
         {
           "check_id": "S-04",
+          "arquivo": "tests/unit/test_publicar_landing.py",
+          "linha": 22
+        },
+        {
+          "check_id": "S-04",
           "arquivo": "tests/integration/test_painel_agenda.py",
           "linha": 265
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/unit/importer/test_vrsync_importer.py",
+          "linha": 224
         },
         {
           "check_id": "S-04",
@@ -443,12 +573,27 @@
         {
           "check_id": "S-04",
           "arquivo": "tests/integration/test_push_delivery.py",
-          "linha": 42
+          "linha": 43
         },
         {
           "check_id": "S-04",
-          "arquivo": "tests/integration/test_reminders.py",
-          "linha": 39
+          "arquivo": "scripts/verificar_celular.py",
+          "linha": 44
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/unit/domain/comercial/test_fechamento.py",
+          "linha": 161
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/integration/test_frescor_atribuicao.py",
+          "linha": 144
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/integration/test_comercial.py",
+          "linha": 108
         },
         {
           "check_id": "S-04",
@@ -467,13 +612,38 @@
         },
         {
           "check_id": "S-04",
+          "arquivo": "tests/unit/domain/comercial/test_fechamento.py",
+          "linha": 231
+        },
+        {
+          "check_id": "S-04",
           "arquivo": "tests/unit/test_transcriber.py",
           "linha": 13
         },
         {
           "check_id": "S-04",
+          "arquivo": "tests/unit/test_kit_fisico.py",
+          "linha": 151
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/golden/comercial/test_golden_comercial.py",
+          "linha": 41
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/unit/test_sharing.py",
+          "linha": 94
+        },
+        {
+          "check_id": "S-04",
           "arquivo": "docs/arquitetura.html",
           "linha": 1184
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/unit/test_processos_bpm.py",
+          "linha": 30
         },
         {
           "check_id": "S-04",
@@ -487,8 +657,18 @@
         },
         {
           "check_id": "S-04",
+          "arquivo": "scripts/gerar_site.py",
+          "linha": 242
+        },
+        {
+          "check_id": "S-04",
           "arquivo": "app/web/templates/panel/channels.html",
           "linha": 98
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/unit/importer/test_vrsync_importer.py",
+          "linha": 373
         },
         {
           "check_id": "S-04",
@@ -509,45 +689,61 @@
       "tabelas": 13,
       "presente": true
     },
-    "observacao_de_rede": {
-      "url": "http://127.0.0.1:8773",
-      "engine": "chromium",
-      "observou": true,
-      "motivo_de_ausencia": null,
-      "hosts_contactados": [
-        "127.0.0.1"
-      ],
-      "total_requisicoes": 7,
-      "cookies": [
-        {
-          "name": "rd_csrf",
-          "httpOnly": false,
-          "secure": true,
-          "sameSite": "Lax"
-        }
-      ],
-      "superficie_observada": "http://127.0.0.1:8773",
-      "nota_de_superficie": "Os checks dinamicos observaram ESTE endereco. Nenhuma outra rota da mesma origem foi carregada: ausencia de achado aqui nao diz nada sobre elas. Para cobrir outra superficie, rode de novo com `base_url` apontando para ela.",
-      "artefato_declarado": "nao_declarado",
-      "servidor_de_desenvolvimento": false,
-      "nota_de_artefato": "A atestacao nao declara `artefato`. O laudo diz o que observou e nao afirma se isso e o artefato publicado — declarar `artefato: producao` ou `artefato: desenvolvimento` no alvo faz essa distincao entrar no laudo."
-    },
     "cobertura_parcial": {
+      "P-07": "metade runtime nao executada: Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado.",
+      "P-09": "metade runtime nao executada: Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado.",
       "S-05": "metade estatica apenas; observacao por proxy de egresso exige receptor declarado no contrato de Trabalho A (ausencia conhecida)"
-    },
-    "terceiros_observados": {
-      "origem": "127.0.0.1",
-      "hosts": [],
-      "nota": "Cada host recebe IP e User-Agent do visitante. Inventario observado, insumo de registro de operacoes — nao veredito."
-    },
-    "cabecalhos_informativos_ausentes": {
-      "cabecalhos": [
-        "strict-transport-security"
-      ],
-      "nota": "Sinal, nao violacao: dependem de decisao de arquitetura (um alvo que precisa ser embutido nao pode negar frame)."
     }
   },
   "findings": [
+    {
+      "check_id": "E-10",
+      "pack": "ethics",
+      "severidade": "MEDIO",
+      "titulo": "Decisao de 'responder' sem incerteza quantificada",
+      "descricao": "A funcao produz uma inferencia pontual e nao calcula nenhuma medida de confianca. Sem isso, decisao limitrofe e decisao folgada sao indistinguiveis — e e a limitrofe que precisa de revisao humana.",
+      "recomendacao": "Devolver probabilidade/intervalo junto do escore e rotear os casos de baixa confianca para analise.",
+      "base_legal": "robustez / EbD-AI",
+      "arquivo": "app/domain/comercial/motor.py",
+      "linha": 400,
+      "snippet": "def responder(...)",
+      "trace": null,
+      "domain": [
+        "ai"
+      ]
+    },
+    {
+      "check_id": "E-10",
+      "pack": "ethics",
+      "severidade": "MEDIO",
+      "titulo": "Decisao de 'test_link_de_concorrente_nao_e_aberto_nem_repetido' sem incerteza quantificada",
+      "descricao": "A funcao produz uma inferencia pontual e nao calcula nenhuma medida de confianca. Sem isso, decisao limitrofe e decisao folgada sao indistinguiveis — e e a limitrofe que precisa de revisao humana.",
+      "recomendacao": "Devolver probabilidade/intervalo junto do escore e rotear os casos de baixa confianca para analise.",
+      "base_legal": "robustez / EbD-AI",
+      "arquivo": "tests/unit/domain/comercial/test_fechamento.py",
+      "linha": 222,
+      "snippet": "def test_link_de_concorrente_nao_e_aberto_nem_repetido(...)",
+      "trace": null,
+      "domain": [
+        "ai"
+      ]
+    },
+    {
+      "check_id": "E-10",
+      "pack": "ethics",
+      "severidade": "MEDIO",
+      "titulo": "Decisao de 'test_c07_nao_pega_imobiliaria' sem incerteza quantificada",
+      "descricao": "A funcao produz uma inferencia pontual e nao calcula nenhuma medida de confianca. Sem isso, decisao limitrofe e decisao folgada sao indistinguiveis — e e a limitrofe que precisa de revisao humana.",
+      "recomendacao": "Devolver probabilidade/intervalo junto do escore e rotear os casos de baixa confianca para analise.",
+      "base_legal": "robustez / EbD-AI",
+      "arquivo": "tests/unit/domain/comercial/test_regras_dmn.py",
+      "linha": 70,
+      "snippet": "def test_c07_nao_pega_imobiliaria(...)",
+      "trace": null,
+      "domain": [
+        "ai"
+      ]
+    },
     {
       "check_id": "P-01",
       "pack": "privacy",
@@ -572,9 +768,57 @@
       "descricao": "Chave de pseudonimizacao ou segredo hardcoded — vazamento do repositorio revela os dados protegidos. SEVERIDADE REBAIXADA PARA MEDIO: o arquivo esta num caminho de teste. O achado continua no laudo e deixa de dirigir o exit code — mas nao foi suprimido, porque segredo real vaza em codigo de teste com frequencia. Confirme que este valor nao abre nada.",
       "recomendacao": "Mover para cofre (Vault/KMS/Secret Manager) com rotacao; nunca versionar o valor.",
       "base_legal": "LGPD Art. 46",
+      "arquivo": "tests/e2e/support/runtime.py",
+      "linha": 33,
+      "snippet": "PASSWORD = \"gi***\"  # senha sintética padrão dos testes do re",
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "P-06",
+      "pack": "privacy",
+      "severidade": "MEDIO",
+      "titulo": "Chave/segredo em texto claro no codigo",
+      "descricao": "Chave de pseudonimizacao ou segredo hardcoded — vazamento do repositorio revela os dados protegidos. SEVERIDADE REBAIXADA PARA MEDIO: o arquivo esta num caminho de teste. O achado continua no laudo e deixa de dirigir o exit code — mas nao foi suprimido, porque segredo real vaza em codigo de teste com frequencia. Confirme que este valor nao abre nada.",
+      "recomendacao": "Mover para cofre (Vault/KMS/Secret Manager) com rotacao; nunca versionar o valor.",
+      "base_legal": "LGPD Art. 46",
       "arquivo": "tests/integration/panel_client.py",
       "linha": 22,
       "snippet": "PASSWORD = \"gi***\"",
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "P-06",
+      "pack": "privacy",
+      "severidade": "MEDIO",
+      "titulo": "Chave/segredo em texto claro no codigo",
+      "descricao": "Chave de pseudonimizacao ou segredo hardcoded — vazamento do repositorio revela os dados protegidos. SEVERIDADE REBAIXADA PARA MEDIO: o arquivo esta num caminho de teste. O achado continua no laudo e deixa de dirigir o exit code — mas nao foi suprimido, porque segredo real vaza em codigo de teste com frequencia. Confirme que este valor nao abre nada.",
+      "recomendacao": "Mover para cofre (Vault/KMS/Secret Manager) com rotacao; nunca versionar o valor.",
+      "base_legal": "LGPD Art. 46",
+      "arquivo": "tests/integration/test_frescor_atribuicao.py",
+      "linha": 77,
+      "snippet": "SSID, SENHA = \"Po***\", \"brisa-do-mar-2026\"",
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "P-06",
+      "pack": "privacy",
+      "severidade": "MEDIO",
+      "titulo": "Chave/segredo em texto claro no codigo",
+      "descricao": "Chave de pseudonimizacao ou segredo hardcoded — vazamento do repositorio revela os dados protegidos. SEVERIDADE REBAIXADA PARA MEDIO: o arquivo esta num caminho de teste. O achado continua no laudo e deixa de dirigir o exit code — mas nao foi suprimido, porque segredo real vaza em codigo de teste com frequencia. Confirme que este valor nao abre nada.",
+      "recomendacao": "Mover para cofre (Vault/KMS/Secret Manager) com rotacao; nunca versionar o valor.",
+      "base_legal": "LGPD Art. 46",
+      "arquivo": "tests/integration/test_unidade_quarto.py",
+      "linha": 77,
+      "snippet": "SSID, SENHA = \"Po***\", \"brisa-do-mar-2026\"",
       "trace": null,
       "domain": [
         "backend"
@@ -600,12 +844,63 @@
       "check_id": "P-19",
       "pack": "privacy",
       "severidade": "ALTO",
-      "titulo": "Evento em `append` carrega ['body', 'callback_phone', 'payload', 'state_json', 'summary', 'transcript'] sem crypto-shredding",
-      "descricao": "O payload publicado num registro append-only carrega ['body', 'callback_phone', 'payload', 'state_json', 'summary', 'transcript'], e o repositorio nao tem nenhuma rotina de destruicao de chave por titular. Apagar e uma operacao que NAO EXISTE neste tipo de registro: retencao por tempo expira particao, nao titular, e compaction preserva a ultima versao da chave — que continua sendo o dado. Quando o pedido de eliminacao chegar, a linha some do banco relacional e o dado continua em todo replay do topico e em toda projecao materializada por consumidor.",
+      "titulo": "Evento em `self.mailer.send` carrega ['body', 'email'] sem crypto-shredding",
+      "descricao": "O payload publicado num registro append-only carrega ['body', 'email'], e o repositorio nao tem nenhuma rotina de destruicao de chave por titular. Apagar e uma operacao que NAO EXISTE neste tipo de registro: retencao por tempo expira particao, nao titular, e compaction preserva a ultima versao da chave — que continua sendo o dado. Quando o pedido de eliminacao chegar, a linha some do banco relacional e o dado continua em todo replay do topico e em toda projecao materializada por consumidor.",
+      "recomendacao": "Crypto-shredding: publicar o evento cifrado com uma chave por titular e, na eliminacao, destruir a chave. O evento imutavel permanece e vira ruido — que e o que a lei pede, porque dado que ninguem consegue ler deixa de ser dado pessoal. Alternativa: publicar so um identificador opaco e manter a PII num armazenamento que apague de verdade.",
+      "base_legal": "LGPD Art. 18 VI (eliminacao) + Art. 16",
+      "arquivo": "app/scheduler/alerts.py",
+      "linha": 177,
+      "snippet": "await self.mailer.send(email, subject, body)",
+      "trace": null,
+      "domain": [
+        "backend",
+        "data"
+      ]
+    },
+    {
+      "check_id": "P-19",
+      "pack": "privacy",
+      "severidade": "ALTO",
+      "titulo": "Evento em `self.mailer.send` carrega ['email'] sem crypto-shredding",
+      "descricao": "O payload publicado num registro append-only carrega ['email'], e o repositorio nao tem nenhuma rotina de destruicao de chave por titular. Apagar e uma operacao que NAO EXISTE neste tipo de registro: retencao por tempo expira particao, nao titular, e compaction preserva a ultima versao da chave — que continua sendo o dado. Quando o pedido de eliminacao chegar, a linha some do banco relacional e o dado continua em todo replay do topico e em toda projecao materializada por consumidor.",
+      "recomendacao": "Crypto-shredding: publicar o evento cifrado com uma chave por titular e, na eliminacao, destruir a chave. O evento imutavel permanece e vira ruido — que e o que a lei pede, porque dado que ninguem consegue ler deixa de ser dado pessoal. Alternativa: publicar so um identificador opaco e manter a PII num armazenamento que apague de verdade.",
+      "base_legal": "LGPD Art. 18 VI (eliminacao) + Art. 16",
+      "arquivo": "app/workers/comercial.py",
+      "linha": 476,
+      "snippet": "await self.mailer.send(email, ASSUNTO_AVISO, CORPO_AVISO.format(link=link))",
+      "trace": null,
+      "domain": [
+        "backend",
+        "data"
+      ]
+    },
+    {
+      "check_id": "P-19",
+      "pack": "privacy",
+      "severidade": "ALTO",
+      "titulo": "Evento em `result.append` carrega ['transcript'] sem crypto-shredding",
+      "descricao": "O payload publicado num registro append-only carrega ['transcript'], e o repositorio nao tem nenhuma rotina de destruicao de chave por titular. Apagar e uma operacao que NAO EXISTE neste tipo de registro: retencao por tempo expira particao, nao titular, e compaction preserva a ultima versao da chave — que continua sendo o dado. Quando o pedido de eliminacao chegar, a linha some do banco relacional e o dado continua em todo replay do topico e em toda projecao materializada por consumidor.",
+      "recomendacao": "Crypto-shredding: publicar o evento cifrado com uma chave por titular e, na eliminacao, destruir a chave. O evento imutavel permanece e vira ruido — que e o que a lei pede, porque dado que ninguem consegue ler deixa de ser dado pessoal. Alternativa: publicar so um identificador opaco e manter a PII num armazenamento que apague de verdade.",
+      "base_legal": "LGPD Art. 18 VI (eliminacao) + Art. 16",
+      "arquivo": "app/workers/processor.py",
+      "linha": 504,
+      "snippet": "result.append(",
+      "trace": null,
+      "domain": [
+        "backend",
+        "data"
+      ]
+    },
+    {
+      "check_id": "P-19",
+      "pack": "privacy",
+      "severidade": "ALTO",
+      "titulo": "Evento em `append` carrega ['body', 'callback_phone', 'email', 'payload', 'state_json', 'summary', 'transcript'] sem crypto-shredding",
+      "descricao": "O payload publicado num registro append-only carrega ['body', 'callback_phone', 'email', 'payload', 'state_json', 'summary', 'transcript'], e o repositorio nao tem nenhuma rotina de destruicao de chave por titular. Apagar e uma operacao que NAO EXISTE neste tipo de registro: retencao por tempo expira particao, nao titular, e compaction preserva a ultima versao da chave — que continua sendo o dado. Quando o pedido de eliminacao chegar, a linha some do banco relacional e o dado continua em todo replay do topico e em toda projecao materializada por consumidor.",
       "recomendacao": "Crypto-shredding: publicar o evento cifrado com uma chave por titular e, na eliminacao, destruir a chave. O evento imutavel permanece e vira ruido — que e o que a lei pede, porque dado que ninguem consegue ler deixa de ser dado pessoal. Alternativa: publicar so um identificador opaco e manter a PII num armazenamento que apague de verdade.",
       "base_legal": "LGPD Art. 18 VI (eliminacao) + Art. 16",
       "arquivo": "app/workers/subject_rights.py",
-      "linha": 161,
+      "linha": 173,
       "snippet": "result[\"conversas\"].append(",
       "trace": null,
       "domain": [
@@ -622,7 +917,7 @@
       "recomendacao": "Crypto-shredding: publicar o evento cifrado com uma chave por titular e, na eliminacao, destruir a chave. O evento imutavel permanece e vira ruido — que e o que a lei pede, porque dado que ninguem consegue ler deixa de ser dado pessoal. Alternativa: publicar so um identificador opaco e manter a PII num armazenamento que apague de verdade.",
       "base_legal": "LGPD Art. 18 VI (eliminacao) + Art. 16",
       "arquivo": "app/workers/subject_rights.py",
-      "linha": 204,
+      "linha": 240,
       "snippet": "await ledger.append(Erasure(now, tenant_id, summary.contact_id))",
       "trace": null,
       "domain": [
@@ -672,6 +967,70 @@
       "base_legal": "LGPD Art. 39",
       "arquivo": ".privacy/third-party-manifest.yml",
       "linha": 66,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: a.com",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/unit/domain/test_chat_format.py",
+      "linha": 30,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: a.com.br",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/integration/test_test_drive.py",
+      "linha": 261,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: agenda.exemplo.com.br",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/integration/test_frescor_atribuicao.py",
+      "linha": 207,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: api.whatsapp.com",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/integration/test_test_drive.py",
+      "linha": 339,
       "snippet": null,
       "trace": null,
       "domain": [
@@ -735,7 +1094,23 @@
       "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
       "base_legal": "LGPD Art. 39",
       "arquivo": "app/core/config.py",
-      "linha": 235,
+      "linha": 385,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: app.teste-local.invalid",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/unit/test_publicar_landing.py",
+      "linha": 23,
       "snippet": null,
       "trace": null,
       "domain": [
@@ -784,6 +1159,38 @@
       "base_legal": "LGPD Art. 39",
       "arquivo": "tests/unit/test_whatsapp_gateway.py",
       "linha": 123,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: cobranca.exemplo.test",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "app/adapters/cobranca.py",
+      "linha": 49,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: concorrente.invalid",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/unit/domain/comercial/test_fechamento.py",
+      "linha": 218,
       "snippet": null,
       "trace": null,
       "domain": [
@@ -846,8 +1253,8 @@
       "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
       "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
       "base_legal": "LGPD Art. 39",
-      "arquivo": "tests/unit/domain/test_webchat.py",
-      "linha": 63,
+      "arquivo": "tests/unit/domain/test_chat_format.py",
+      "linha": 30,
       "snippet": null,
       "trace": null,
       "domain": [
@@ -864,6 +1271,54 @@
       "base_legal": "LGPD Art. 39",
       "arquivo": "tests/e2e_suite/bancada.py",
       "linha": 183,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: feed-dossie.example.net",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/integration/test_lgpd_dossier.py",
+      "linha": 73,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: feed.exemplo.com",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/factories.py",
+      "linha": 344,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: fonte-auditada.invalid",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "app/domain/comercial/catalogo_comercial.yaml",
+      "linha": 175,
       "snippet": null,
       "trace": null,
       "domain": [
@@ -906,6 +1361,22 @@
       "check_id": "S-04",
       "pack": "security",
       "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: fotos.imobiliaria-b.invalid",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/integration/test_adversarial_guardrails.py",
+      "linha": 269,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
       "titulo": "Host externo nao registrado no manifesto: github.com",
       "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
       "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
@@ -938,6 +1409,54 @@
       "check_id": "S-04",
       "pack": "security",
       "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: imob.com.br",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/unit/test_masking.py",
+      "linha": 88,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: imobiliaria.com.br",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "scripts/verificar_celular.py",
+      "linha": 44,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: inseguro.com.br",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "scripts/verificar_celular.py",
+      "linha": 45,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
       "titulo": "Host externo nao registrado no manifesto: interno.local",
       "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
       "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
@@ -954,12 +1473,44 @@
       "check_id": "S-04",
       "pack": "security",
       "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: landing.teste-local.invalid",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/unit/test_publicar_landing.py",
+      "linha": 22,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
       "titulo": "Host externo nao registrado no manifesto: mal.example",
       "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
       "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
       "base_legal": "LGPD Art. 39",
       "arquivo": "tests/integration/test_painel_agenda.py",
       "linha": 265,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: metadata.internal",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/unit/importer/test_vrsync_importer.py",
+      "linha": 224,
       "snippet": null,
       "trace": null,
       "domain": [
@@ -991,7 +1542,39 @@
       "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
       "base_legal": "LGPD Art. 39",
       "arquivo": "tests/integration/test_push_delivery.py",
-      "linha": 42,
+      "linha": 43,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: outra.com.br",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "scripts/verificar_celular.py",
+      "linha": 44,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: outro-site.invalid",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/unit/domain/comercial/test_fechamento.py",
+      "linha": 161,
       "snippet": null,
       "trace": null,
       "domain": [
@@ -1006,8 +1589,24 @@
       "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
       "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
       "base_legal": "LGPD Art. 39",
-      "arquivo": "tests/integration/test_reminders.py",
-      "linha": 39,
+      "arquivo": "tests/integration/test_frescor_atribuicao.py",
+      "linha": 144,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: painel.exemplo.test",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/integration/test_comercial.py",
+      "linha": 108,
       "snippet": null,
       "trace": null,
       "domain": [
@@ -1066,6 +1665,22 @@
       "check_id": "S-04",
       "pack": "security",
       "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: rival.invalid",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/unit/domain/comercial/test_fechamento.py",
+      "linha": 231,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
       "titulo": "Host externo nao registrado no manifesto: stt.exemplo",
       "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
       "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
@@ -1082,12 +1697,76 @@
       "check_id": "S-04",
       "pack": "security",
       "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: t.test",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/unit/test_kit_fisico.py",
+      "linha": 151,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: vitrine.exemplo.test",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/golden/comercial/test_golden_comercial.py",
+      "linha": 41,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: www.facebook.com",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/unit/test_sharing.py",
+      "linha": 94,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
       "titulo": "Host externo nao registrado no manifesto: www.linkedin.com",
       "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
       "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
       "base_legal": "LGPD Art. 39",
       "arquivo": "docs/arquitetura.html",
       "linha": 1184,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: www.omg.org",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/unit/test_processos_bpm.py",
+      "linha": 30,
       "snippet": null,
       "trace": null,
       "domain": [
@@ -1130,12 +1809,44 @@
       "check_id": "S-04",
       "pack": "security",
       "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: www.sitemaps.org",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "scripts/gerar_site.py",
+      "linha": 242,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
       "titulo": "Host externo nao registrado no manifesto: www.suaimobiliaria.com.br",
       "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
       "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
       "base_legal": "LGPD Art. 39",
       "arquivo": "app/web/templates/panel/channels.html",
       "linha": 98,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: www.vivareal.com",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/unit/importer/test_vrsync_importer.py",
+      "linha": 373,
       "snippet": null,
       "trace": null,
       "domain": [
@@ -1329,5 +2040,5 @@
       ]
     }
   ],
-  "duracao_s": 29.02
+  "duracao_s": 105.82
 }

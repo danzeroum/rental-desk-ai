@@ -13,7 +13,12 @@ backup e restauração, falhas e incidentes.
    Homologação, em outra VPS: `sudo ENV=staging DOMAIN=homolog.suaempresa.com.br ./deploy/install.sh`.
 3. O script instala o Docker, gera `.env` (permissão 600) com segredos aleatórios, sobe os serviços,
    aplica as migrações e confere o `/health`.
-4. **Guarde uma cópia do `.env` fora da VPS** (cofre de senhas). Sem o `BACKUP_PASSPHRASE` os backups
+4. **Ordem obrigatória (`deploy/postgres/init-roles.sh` antes de `make migrate`):** as migrações
+   dependem dos papéis de banco criados pelo script de init — inclusive o papel estreito
+   `rentaldesk_lookup`, usado pela migração 0038. Em máquina nova isso acontece sozinho na primeira
+   subida do Postgres; em upgrade que traga papel novo, rode primeiro
+   `bash deploy/postgres/init-roles.sh` (idempotente) e só então `make migrate`.
+5. **Guarde uma cópia do `.env` fora da VPS** (cofre de senhas). Sem o `BACKUP_PASSPHRASE` os backups
    não podem ser abertos.
 
 O `install.sh` pode ser rodado de novo: não troca o `.env` nem apaga dados. Para mudar o domínio,
@@ -685,6 +690,10 @@ minuto: ele avisa se a VPS inteira cair, coisa que o próprio sistema não conse
   `BACKUP_PASSPHRASE`), guarda 30 dias no volume `backups` e, com `BACKUP_S3_*` preenchido, envia uma
   cópia para o armazenamento externo (S3 compatível), que também guarda 30 dias. `make backup` faz um
   agora.
+- **Dump oficial sob FORCE RLS:** o dump sai pela rota do contêiner de backup (`make backup`, que
+  dispara `backup-now`), e não por `pg_dump` direto pelo papel dono — só o caminho oficial cifra,
+  cumpre a retenção, envia a cópia externa e mantém o livro de eliminações junto do arquivo esperado
+  pela restauração.
 - **Exercício de restauração (trimestral, e antes de cada temporada):** `make restore-drill` restaura o
   último backup num banco à parte, confere as tabelas e a corrente do `audit_log` de cada imobiliária,
   mostra o tempo e apaga. Anote o tempo no registro de exercícios. `make restore-drill FILE=remote`
