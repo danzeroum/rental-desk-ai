@@ -93,14 +93,12 @@ class LimitesPiloto:
             if not 0 < w < t <= h:
                 raise ValueError(f"limites inválidos para {nome}: {w} < {t} <= {h} deve valer")
         if self.custo_mes_micros_warn is not None:
-            w, t, h = (
-                self.custo_mes_micros_warn,
-                self.custo_mes_micros_throttle,
-                self.custo_mes_micros_hard,
-            )
-            # Quando o aviso de custo existe, os tres pontos vêm juntos (com_teto_brl).
-            if t is None or h is None or not (0 < w < t <= h):
-                raise ValueError("limites de custo invalidos")
+            cw: int = self.custo_mes_micros_warn
+            ct: int | None = self.custo_mes_micros_throttle
+            ch: int | None = self.custo_mes_micros_hard
+            # Quando o aviso de custo existe, os três pontos vêm juntos (com_teto_brl).
+            if ct is None or ch is None or not (0 < cw < ct <= ch):
+                raise ValueError("limites de custo inválidos")
 
 
 def montar_politica(lim: LimitesPiloto, *, policy_id: str = "rentaldesk.pilotos.cota.v1") -> Policy:
