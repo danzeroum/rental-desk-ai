@@ -16,7 +16,7 @@
     python -m app.cli definir-teto-custo --slug demo-rodrigues --teto 150.00   # "" remove o teto
     python -m app.cli definir-ficha-web --slug demo-rodrigues --modo galeria   # off | galeria_chat
     python -m app.cli sync-catalog --slug demo-rodrigues [--dry-run] [--force] [--reason "..."]
-    python -m app.cli feed-push --slug demo-rodrigues --url https://feed.exemplo.com/x.xml
+    python -m app.cli feed-push --slug demo-rodrigues --url https://feed.example.com/x.xml
 
 `create-tenant` e `seed-demo` precisam de `DATABASE_OPS_URL` (só no contêiner do scheduler):
 inserir imobiliária é tarefa global do operador, fora do caminho de requisição.
