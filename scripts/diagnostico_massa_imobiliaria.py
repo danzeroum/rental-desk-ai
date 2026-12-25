@@ -171,7 +171,10 @@ def to_json(meta: dict[str, Any], reports: Sequence[FraseRelatorio]) -> dict[str
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser = argparse.ArgumentParser(
+        description=__doc__.split("\n", 1)[0],
+        allow_abbrev=False,
+    )
     parser.add_argument("--llm", choices=("fake", "maritaca"), default="fake")
     parser.add_argument("--saida", type=Path, default=Path("relatorios/massa"))
     parser.add_argument("--so", default="", help="ids separados por vírgula (imob-b01-01,…)")

@@ -114,7 +114,10 @@ def principal(catalogo: pathlib.Path, saida: pathlib.Path) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(
+        description=__doc__,
+        allow_abbrev=False,
+    )
     ap.add_argument("--catalogo", default=str(DEFAULT_CAT), type=pathlib.Path)
     ap.add_argument("--saida", default=str(DEFAULT_OUT), type=pathlib.Path)
     args = ap.parse_args()

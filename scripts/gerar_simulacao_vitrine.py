@@ -353,7 +353,10 @@ def splice(page: str, block: str) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(
+        description=__doc__.splitlines()[0],
+        allow_abbrev=False,
+    )
     parser.add_argument("--conferir", action="store_true",
                         help="não grava; sai com 1 se HTML ou JSON divergirem")  # fmt: skip
     args = parser.parse_args()

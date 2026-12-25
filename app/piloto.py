@@ -389,17 +389,37 @@ def report(checks: Sequence[Check]) -> tuple[str, int]:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m app.piloto", description=__doc__)
+    parser = argparse.ArgumentParser(
+        prog="python -m app.piloto",
+        description=__doc__,
+        allow_abbrev=False,
+    )
     commands = parser.add_subparsers(dest="command", required=True)
-    full = commands.add_parser("conferir", help="tudo, menos migrações (contêiner scheduler)")
+    full = commands.add_parser(
+        "conferir",
+        help="tudo, menos migrações (contêiner scheduler)",
+        allow_abbrev=False,
+    )
     full.add_argument("--slug", help="imobiliária do piloto (ex.: rita-imoveis)")
     full.add_argument(
         "--app-url", default=DEFAULT_APP_URL, help=f"API vista de dentro (padrão {DEFAULT_APP_URL})"
     )
-    caddy = commands.add_parser("caddy", help="Caddyfile em uso (arquivo, ou - para a entrada)")
+    caddy = commands.add_parser(
+        "caddy",
+        help="Caddyfile em uso (arquivo, ou - para a entrada)",
+        allow_abbrev=False,
+    )
     caddy.add_argument("arquivo", help="caminho do Caddyfile ou - (lido da entrada padrão)")
-    commands.add_parser("migracoes", help="banco na última migração (contêiner migrate)")
-    commands.add_parser("estatico", help="só arquivos: marca, textos e contraste")
+    commands.add_parser(
+        "migracoes",
+        help="banco na última migração (contêiner migrate)",
+        allow_abbrev=False,
+    )
+    commands.add_parser(
+        "estatico",
+        help="só arquivos: marca, textos e contraste",
+        allow_abbrev=False,
+    )
     return parser
 
 

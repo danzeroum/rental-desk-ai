@@ -121,21 +121,44 @@ def _run_feed(args: argparse.Namespace, settings: ImporterSettings) -> int:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m app.importer")
+    parser = argparse.ArgumentParser(
+        prog="python -m app.importer",
+        allow_abbrev=False,
+    )
     commands = parser.add_subparsers(dest="command", required=True)
-    template = commands.add_parser("template", help="gera a planilha modelo vazia")
+    template = commands.add_parser(
+        "template",
+        help="gera a planilha modelo vazia",
+        allow_abbrev=False,
+    )
     template.add_argument("--out", type=Path, default=Path("planilha-modelo.xlsx"))
-    sample = commands.add_parser("sample", help="gera a planilha de exemplo (Demo Riviera)")
+    sample = commands.add_parser(
+        "sample",
+        help="gera a planilha de exemplo (Demo Riviera)",
+        allow_abbrev=False,
+    )
     sample.add_argument("--season", type=int, default=_today().year)
     sample.add_argument("--out", type=Path, default=Path("exemplo-demo-riviera.xlsx"))
-    check = commands.add_parser("check", help="confere uma planilha preenchida")
+    check = commands.add_parser(
+        "check",
+        help="confere uma planilha preenchida",
+        allow_abbrev=False,
+    )
     check.add_argument("file", type=Path)
     check.add_argument("--links", action="store_true", help="confere os links de fotos (HTTP)")
-    convert = commands.add_parser("vrsync-convert", help="feed XML VRSync → planilha oficial")
+    convert = commands.add_parser(
+        "vrsync-convert",
+        help="feed XML VRSync → planilha oficial",
+        allow_abbrev=False,
+    )
     convert.add_argument("source", help="arquivo .xml ou link https://")
     convert.add_argument("--out", type=Path, required=True)
     convert.add_argument("--report", type=Path, help="relatório de reconciliação em JSON")
-    dry = commands.add_parser("check-vrsync", help="confere um feed XML VRSync sem gravar")
+    dry = commands.add_parser(
+        "check-vrsync",
+        help="confere um feed XML VRSync sem gravar",
+        allow_abbrev=False,
+    )
     dry.add_argument("source", help="arquivo .xml ou link https://")
     return parser
 

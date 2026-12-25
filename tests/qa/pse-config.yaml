@@ -1,6 +1,6 @@
 # Configuração da pse-suite para o rental-desk-ai (docs/pse/TRIAGEM-PSE.md explica cada escolha).
 #
-# Versão fixada: pse-suite 0.24.0, commit b5ed2a67b82c8a24f3764006b7ac1572a3314240 (fonte única:
+# Versão fixada: pse-suite 0.4.0, commit a2d30748cd391c202a73bac2b343b884d28c1b2c (fonte única:
 # PSE_SUITE_REF no Makefile).
 #
 # ESCOPO. O produto é app/ (backend FastAPI + painel Jinja/HTMX), migrations/, scripts/ e

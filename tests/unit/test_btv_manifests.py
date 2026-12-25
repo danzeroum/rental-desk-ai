@@ -86,7 +86,7 @@ def test_manifest_schema_estrito() -> None:
     m = _load(MANIFEST)
     assert m["schema_version"] == "btv.host.manifest.v1"
     assert m["host_id"] == "rental-desk-ai"
-    assert m["suite_version"] == "0.1.0"
+    assert m["suite_version"] == "0.1.1"
     assert set(m.keys()) <= {
         "schema_version",
         "host_id",

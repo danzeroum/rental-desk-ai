@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from enum import StrEnum
 from typing import Final
 from urllib.parse import quote, urlsplit
@@ -97,7 +98,7 @@ DEAL_LABELS: Final = {
 }  # fmt: skip
 DEAL_ORDER: Final = (Modality.VENDA, Modality.LOCACAO_ANUAL, Modality.TEMPORADA)
 MAX_SIMILAR: Final = 3
-PRICE_BAND: Final = 0.3
+PRICE_BAND: Final = Decimal("0.3")
 """Faixa das sugestões do fallback: até 30% acima ou abaixo do valor principal."""
 
 _REF: Final = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,19}$")

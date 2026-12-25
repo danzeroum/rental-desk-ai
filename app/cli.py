@@ -154,26 +154,36 @@ TETO_MAXIMO = Decimal("10000000000")  # NUMERIC(12,2)
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m app.cli")
+    parser = argparse.ArgumentParser(prog="python -m app.cli", allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
-    operator = commands.add_parser("create-operator", help="cria o operador e imprime o convite")
+    operator = commands.add_parser(
+        "create-operator", help="cria o operador e imprime o convite", allow_abbrev=False
+    )
     operator.add_argument("--email", required=True)
     operator.add_argument("--name", default="Operador")
-    tenant = commands.add_parser("create-tenant", help="cria a imobiliária e convida o gestor")
+    tenant = commands.add_parser(
+        "create-tenant", help="cria a imobiliária e convida o gestor", allow_abbrev=False
+    )
     tenant.add_argument("--name", required=True)
     tenant.add_argument("--gestor-email", required=True)
     tenant.add_argument("--gestor-name", default="Gestor")
-    demo = commands.add_parser("seed-demo", help="cria ou renova a Imobiliária Demo Riviera")
+    demo = commands.add_parser(
+        "seed-demo", help="cria ou renova a Imobiliária Demo Riviera", allow_abbrev=False
+    )
     demo.add_argument("--phone-number-id", default=None, help="número de teste da Meta (opcional)")
     replay = commands.add_parser(
-        "replay-erasures", help="depois de restaurar um backup: reaplica o livro de eliminações"
+        "replay-erasures",
+        help="depois de restaurar um backup: reaplica o livro de eliminações",
+        allow_abbrev=False,
     )
     replay.add_argument(
         "--merge-stdin", action="store_true",
         help="junta antes a cópia do livro recebida pela entrada padrão (ex.: a do backup)",
     )  # fmt: skip
     modal = commands.add_parser(
-        "set-modalities", help="temporada, locação anual e/ou venda de uma imobiliária (D052)"
+        "set-modalities",
+        help="temporada, locação anual e/ou venda de uma imobiliária (D052)",
+        allow_abbrev=False,
     )
     modal.add_argument("--slug", required=True, help="ex.: demo-rodrigues")
     modal.add_argument(
@@ -182,6 +192,7 @@ def _parser() -> argparse.ArgumentParser:
     convert = commands.add_parser(
         "convert-demo-listings",
         help="demonstração: imóveis só de temporada viram venda/locação anual (valores estimados)",
+        allow_abbrev=False,
     )
     convert.add_argument("--slug", required=True, help="imobiliária is_demo, ex.: demo-rodrigues")
     convert.add_argument("--mode", choices=[m.value for m in Mode], default=Mode.HYBRID.value)
@@ -190,20 +201,28 @@ def _parser() -> argparse.ArgumentParser:
         "set-institutional-profile",
         help="endereço, horário, telefone, CRECI e região da imobiliária (D058); só muda o que "
         "for informado; texto vazio apaga o campo",
+        allow_abbrev=False,
     )
     profile.add_argument("--slug", required=True, help="ex.: demo-rodrigues")
     for topic in INFO_TOPICS:
         profile.add_argument(f"--{topic.field.replace('_', '-')}", help=topic.label)
-    totp = commands.add_parser("reset-totp", help="apaga o autenticador de um usuário")
+    totp = commands.add_parser(
+        "reset-totp",
+        help="apaga o autenticador de um usuário",
+        allow_abbrev=False,
+    )
     totp.add_argument("--email", required=True)
     chain = commands.add_parser(
-        "verify-audit-chain", help="confere a corrente de hash do audit_log (saída 1 se quebrada)"
+        "verify-audit-chain",
+        help="confere a corrente de hash do audit_log (saída 1 se quebrada)",
+        allow_abbrev=False,
     )
     chain.add_argument("--tenant-id", type=uuid.UUID, default=None, help="só esta imobiliária")
     chain.add_argument("--json", action="store_true", help="diagnóstico em JSON")
     sync = commands.add_parser(
         "sync-catalog",
         help="Fase N+2: roda UM ciclo de sincronização do catálogo VRSync (btv-sync); saída JSON",
+        allow_abbrev=False,
     )
     sync.add_argument("--slug", required=True, help="imobiliária dona da fonte")
     sync.add_argument("--connector", default=DEFAULT_CONNECTOR_ID, help="id da fonte configurada")
@@ -222,6 +241,7 @@ def _parser() -> argparse.ArgumentParser:
     push = commands.add_parser(
         "feed-push",
         help="cadastra/atualiza o endereço do feed VRSync de uma imobiliária (sem credenciais)",
+        allow_abbrev=False,
     )
     push.add_argument("--slug", required=True)
     push.add_argument("--url", required=True, help="URL HTTPS pública do feed XML")
@@ -236,6 +256,7 @@ def _commercial_parser(commands: Any) -> None:
         "set-commercial-mode",
         help="D130: liga/desliga o atendimento comercial (Tenant Zero) de uma imobiliária; "
         "roda com DATABASE_OPS_URL (só o operador muda o modo)",
+        allow_abbrev=False,
     )
     mode.add_argument("--slug", required=True)
     mode.add_argument("--mode", required=True, choices=[m.value for m in TenantMode])
@@ -247,6 +268,7 @@ def _commercial_parser(commands: Any) -> None:
         "ativar-plano",
         help="D131: grava o plano contratado (pago) e cria o pedido do Kit Físico; roda com "
         "DATABASE_OPS_URL (só o operador grava o plano). Test-drive é recusado.",
+        allow_abbrev=False,
     )
     plano.add_argument("--slug", required=True)
     plano.add_argument("--plano", required=True, choices=["basico", "carro_chefe", "escala"])
@@ -258,6 +280,7 @@ def _commercial_parser(commands: Any) -> None:
         "definir-teto-custo",
         help="D135: teto mensal de custo do LLM em reais (ex.: 150.00; vazio remove); roda com "
         "DATABASE_OPS_URL (a aplicação não tem GRANT na coluna)",
+        allow_abbrev=False,
     )
     teto.add_argument("--slug", required=True)
     teto.add_argument("--teto", required=True)
@@ -265,6 +288,7 @@ def _commercial_parser(commands: Any) -> None:
         "definir-ficha-web",
         help="D137: modo da Ficha Web (off, galeria, galeria_chat); roda com DATABASE_OPS_URL "
         "(a aplicação não tem GRANT na coluna)",
+        allow_abbrev=False,
     )
     ficha.add_argument("--slug", required=True)
     ficha.add_argument("--modo", required=True, choices=[m.value for m in ModoFicha])
@@ -275,6 +299,7 @@ def _provision_parser(commands: Any) -> None:
         "provision-demo",
         help="imobiliária pronta para test-drive em um comando (D119): perfil, catálogo "
         "aprovado e link",
+        allow_abbrev=False,
     )
     provision.add_argument("--operator-email", required=True, help="operador que emite o link")
     provision.add_argument("--email", required=True, help="e-mail do gestor (recebe o convite)")
