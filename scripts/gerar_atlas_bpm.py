@@ -69,7 +69,10 @@ def html_offline(dados: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(
+        description=__doc__.splitlines()[0],
+        allow_abbrev=False,
+    )
     parser.add_argument("--verificar", action="store_true", help="só confere, não grava")
     args = parser.parse_args(argv)
     dados = inventario()

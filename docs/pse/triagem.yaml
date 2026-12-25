@@ -3,8 +3,8 @@
 versao: 1
 suite:
   nome: pse-suite
-  versao: 0.24.0
-  commit: b5ed2a67b82c8a24f3764006b7ac1572a3314240
+  versao: 0.4.0
+  commit: a2d30748cd391c202a73bac2b343b884d28c1b2c
 regra: 'Nenhum achado e escondido: o laudo sai inteiro e o portao (scripts/pse_gate.py) confere que cada
   achado tem classe, motivo e prova aqui. Achado novo ou item que sumiu reprova. Todo aceite_de_risco
   precisa de ratificacao (status, ratificado_por, data_ratificacao, prazo_revisao, justificativa); aceite
@@ -691,6 +691,25 @@ achados:
   classe: falso_positivo
   motivo: 'String literal de User-Agent de crawler publico (facebookexternalhit) entre os bots conhecidos; meramente descritiva, sem envio de dados.'
   prova: 'tests/unit/test_sharing.py:94 (parametrizacao de user-agents).'
+
+# --- Leituras da pse-suite v0.4.0 (TRI/BYP e ponte btv-data) -----------------------
+# Espelham os aceites ratificados deste arquivo no formato lido pela suíte (campos planos):
+# status aceita apenas aceite_de_risco/risk_accepted e a data vai em revisar_ate.
+# Sem esta seção a v0.4.0 não enxerga nenhum aceite (lê somente itens/items/triagem/findings).
+itens:
+- check_id: S-04
+  check: S-04
+  status: aceite_de_risco
+  revisar_ate: '2027-01-11'
+- check_id: S-08
+  check: S-08
+  status: aceite_de_risco
+  revisar_ate: '2027-03-12'
+- check_id: BYP-01
+  check: BYP-01
+  path: migrations/versions/20261229_0038_rls_hardening_lookup_role.py
+  status: aceite_de_risco
+  revisar_ate: '2027-06-12'
 
 indeterminados:
 - check: E-01

@@ -195,11 +195,20 @@ async def link(tenant_id: uuid.UUID, operator_id: uuid.UUID, now: datetime) -> d
 
 def main() -> int:
     _guard()
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(
+        description=__doc__.splitlines()[0],
+        allow_abbrev=False,
+    )
     parser.add_argument("--saida", type=Path, required=True, help="arquivo JSON do resultado")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("base")
-    link_parser = commands.add_parser("link")
+    commands.add_parser(
+        "base",
+        allow_abbrev=False,
+    )
+    link_parser = commands.add_parser(
+        "link",
+        allow_abbrev=False,
+    )
     link_parser.add_argument("--tenant-id", type=uuid.UUID, required=True)
     link_parser.add_argument("--operator-id", type=uuid.UUID, required=True)
     args = parser.parse_args()

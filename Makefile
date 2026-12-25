@@ -6,7 +6,7 @@ COMPOSE      := docker compose --project-directory . -f deploy/docker-compose.ym
 TEST_COMPOSE := docker compose --project-directory . -f deploy/docker-compose.test.yml
 UV           := uv run
 # pse-suite (D104): repositório irmão, fixado por commit; não é dependência do app.
-PSE_SUITE_REF ?= b5ed2a67b82c8a24f3764006b7ac1572a3314240
+PSE_SUITE_REF ?= a2d30748cd391c202a73bac2b343b884d28c1b2c
 PSE_SUITE_DIR ?= ../pse-suite
 SCRIPTS      := deploy/*.sh deploy/backup/*.sh deploy/postgres/*.sh scripts/*.sh
 

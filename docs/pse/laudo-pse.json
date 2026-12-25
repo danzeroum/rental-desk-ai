@@ -2,12 +2,12 @@
   "schema": "laudo-pse-1.0",
   "artifact": {
     "suite": "pse-suite",
-    "suite_version": "0.24.0",
+    "suite_version": "0.4.0",
     "schema_version": "laudo-pse-1.0",
     "catalog_hash": "c5e0c2573812efdd8d07def79e700545102f69654bbd5c421acc320d4eeaeab0",
-    "repo_commit": null,
-    "config_fingerprint": "5529117f0152316ec17a2079bde37dc1667f396d22d5cefec41b7e639bf7a48f",
-    "timestamp_utc": "2026-12-24T22:11:15Z",
+    "repo_commit": "9a48a6c38fc1ef04bf218fb08ebce90ee40d2c1b",
+    "config_fingerprint": "7758ec6d705c7fdfd5b64033ed53bfab48fcf35bb7c363b9cf7d6df5f43962e1",
+    "timestamp_utc": "2026-12-25T06:50:30Z",
     "modo": "pse_inventory",
     "autorizacao": null
   },
@@ -184,7 +184,7 @@
     "lidos": [
       {
         "linguagem": "Python",
-        "arquivos": 663,
+        "arquivos": 668,
         "ferramenta": "ast (stdlib)"
       },
       {
@@ -199,7 +199,7 @@
       },
       {
         "linguagem": "JSON",
-        "arquivos": 21,
+        "arquivos": 22,
         "ferramenta": "PyYAML"
       },
       {
@@ -409,6 +409,11 @@
           "check_id": "S-04",
           "arquivo": "tests/integration/test_frescor_atribuicao.py",
           "linha": 207
+        },
+        {
+          "check_id": "S-04",
+          "arquivo": "tests/unit/test_hardening_btv.py",
+          "linha": 46
         },
         {
           "check_id": "S-04",
@@ -693,6 +698,27 @@
       "P-07": "metade runtime nao executada: Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado.",
       "P-09": "metade runtime nao executada: Trabalho A nao habilitado: nenhum `target` declarado em pse-config.yaml. Check previsto e nao habilitado.",
       "S-05": "metade estatica apenas; observacao por proxy de egresso exige receptor declarado no contrato de Trabalho A (ausencia conhecida)"
+    },
+    "extensoes_v040": {
+      "as_of": "2026-12-25",
+      "warn_days": 14,
+      "achados": [
+        {
+          "path": "docs/btv/data-catalog.json",
+          "line": 1,
+          "code": "BTV-04",
+          "severity": "warning",
+          "symbol": "dual_catalog_consolidate"
+        }
+      ],
+      "por_codigo": {
+        "BTV-04": 1
+      },
+      "triagem_revogados": [],
+      "bypass_scan": {
+        "arquivos_analisados": 366,
+        "arquivos_ilegiveis": 0
+      }
     }
   },
   "findings": [
@@ -883,7 +909,7 @@
       "recomendacao": "Crypto-shredding: publicar o evento cifrado com uma chave por titular e, na eliminacao, destruir a chave. O evento imutavel permanece e vira ruido — que e o que a lei pede, porque dado que ninguem consegue ler deixa de ser dado pessoal. Alternativa: publicar so um identificador opaco e manter a PII num armazenamento que apague de verdade.",
       "base_legal": "LGPD Art. 18 VI (eliminacao) + Art. 16",
       "arquivo": "app/workers/processor.py",
-      "linha": 504,
+      "linha": 513,
       "snippet": "result.append(",
       "trace": null,
       "domain": [
@@ -1015,6 +1041,22 @@
       "base_legal": "LGPD Art. 39",
       "arquivo": "tests/integration/test_frescor_atribuicao.py",
       "linha": 207,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: api.exemplo.com",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/unit/test_hardening_btv.py",
+      "linha": 46,
       "snippet": null,
       "trace": null,
       "domain": [
@@ -2038,23 +2080,7 @@
         "data",
         "backend"
       ]
-    },
-    {
-      "check_id": "S-04",
-      "pack": "security",
-      "severidade": "ALTO",
-      "titulo": "Host externo nao registrado no manifesto: api.exemplo.com",
-      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
-      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
-      "base_legal": "LGPD Art. 39",
-      "arquivo": "tests/unit/test_hardening_btv.py",
-      "linha": 46,
-      "snippet": null,
-      "trace": null,
-      "domain": [
-        "backend"
-      ]
     }
   ],
-  "duracao_s": 105.82
+  "duracao_s": 115.67
 }

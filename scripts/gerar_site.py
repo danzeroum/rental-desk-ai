@@ -285,7 +285,10 @@ def diferencas(site: Path = SITE) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(
+        description=__doc__.splitlines()[0],
+        allow_abbrev=False,
+    )
     parser.add_argument("--saida", type=Path, default=SITE, help="pasta de destino")
     parser.add_argument("--conferir", action="store_true", help="só confere, não grava")
     args = parser.parse_args(argv)

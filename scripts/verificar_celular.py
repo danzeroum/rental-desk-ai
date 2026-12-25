@@ -65,7 +65,10 @@ def _page(mode: td.Mode) -> str:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(
+        description=__doc__.splitlines()[0],
+        allow_abbrev=False,
+    )
     parser.add_argument("--saida", type=Path, default=None, help="pasta do relatório")
     args = parser.parse_args()
     if shutil.which("node") is None:

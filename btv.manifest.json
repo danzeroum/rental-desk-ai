@@ -1,14 +1,18 @@
 {
   "adopted_pillars": [
     "btv-data",
+    "btv-meter",
+    "btv-redact",
     "btv-rls-kit",
     "btv-sync"
   ],
   "host_id": "rental-desk-ai",
   "metadata": {
-    "btv_data_pin": "btv-data@v0.1.0",
-    "btv_rls_kit_pin": "btv-rls-kit@v0.1.2",
-    "btv_sync_pin": "btv-sync@v0.1.1",
+    "btv_data_pin": "v0.1.0",
+    "btv_meter_pin": "v0.1.0",
+    "btv_redact_pin": "v0.1.0",
+    "btv_rls_kit_pin": "v0.1.2",
+    "btv_sync_pin": "v0.1.1",
     "catalog_columns": 624,
     "catalog_tables": 48,
     "db_migration_head": "0039",
@@ -18,7 +22,8 @@
   },
   "paths": {
     "data_catalog": "docs/btv/data-catalog.json",
-    "retention_policy": "docs/SPEC.md",
+    "meter_policy": "app/domain/cota_pilotos.py",
+    "redact_policy": "app/core/hardening.py",
     "rls_manifest": "docs/btv/rls-manifest.json",
     "triage_file": "docs/pse/triagem.yaml"
   },
@@ -28,5 +33,5 @@
     "ux_and_delivery"
   ],
   "schema_version": "btv.host.manifest.v1",
-  "suite_version": "0.1.0"
+  "suite_version": "0.1.1"
 }

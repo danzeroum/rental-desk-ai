@@ -28,6 +28,7 @@ import sys
 from collections.abc import Sequence
 from dataclasses import asdict
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Final
 
@@ -96,9 +97,22 @@ def build_client(model: str, *, fake: bool) -> LLMClient:
 
 
 def cost_brl(model: str, tokens_in: int, tokens_out: int) -> float:
-    price_in, price_out, _ = PRICES_PER_MTOK.get(model, (0.0, 0.0, "R$"))
-    base = (tokens_in * price_in + tokens_out * price_out) / 1_000_000
-    return base * (REGION_SURCHARGE if model.endswith("-br-sp") else 1.0)
+    """Custo exato (Zero-float).
+
+    As contas internas saem em Decimal; apenas o arredondamento final vira float. Os
+    preços vêm da tabela por milhão de tokens, e multiplicar direto em float distorceria a
+    regra do dinheiro (mesma razão dos centavos inteiros no resto do produto).
+    """
+    precos = PRICES_PER_MTOK.get(model)
+    if precos is None:
+        return 0.0
+    price_in, price_out, _ = precos
+    micro = Decimal(tokens_in) * Decimal(str(price_in)) + Decimal(tokens_out) * Decimal(
+        str(price_out)
+    )
+    base = micro / Decimal(1_000_000)
+    fator = Decimal(str(REGION_SURCHARGE)) if model.endswith("-br-sp") else Decimal(1)
+    return float(base * fator)
 
 
 def commit() -> str:
@@ -212,7 +226,10 @@ def to_markdown(meta: dict[str, Any], reports: Sequence[CenarioRelatorio]) -> st
 
 
 def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser = argparse.ArgumentParser(
+        description=__doc__.split("\n", 1)[0],
+        allow_abbrev=False,
+    )
     parser.add_argument("--so", default="", help="ids separados por vírgula (imob-c01,…)")
     parser.add_argument("--concorrencia", type=int, default=3)
     parser.add_argument("--modelo", default=os.environ.get("LLM_MODEL", DEFAULT_MODEL))

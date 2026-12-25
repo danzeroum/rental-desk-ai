@@ -1,6 +1,6 @@
-# Triagem PSE — auditoria com a pse-suite v0.24.0
+# Triagem PSE — auditoria com a pse-suite v0.4.0
 
-Régua: `danzeroum/pse-suite` **v0.24.0**, commit `b5ed2a67b82c8a24f3764006b7ac1572a3314240`.
+Régua: `danzeroum/pse-suite` **v0.4.0**, commit `a2d30748cd391c202a73bac2b343b884d28c1b2c`.
 Decisão de adoção: `docs/DECISIONS.md`, D104. Data: 12/12/2026.
 
 | Artefato | O que é |

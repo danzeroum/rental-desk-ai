@@ -14,7 +14,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-expected_version="${PSE_SUITE_VERSION:-0.24.0}"
+expected_version="${PSE_SUITE_VERSION:-0.4.0}"
 pse="${PSE:-${root}/.pse-venv/bin/pse}"
 cd "${root}"
 
