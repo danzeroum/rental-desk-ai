@@ -134,11 +134,10 @@ jobs:
   pse:
     name: Régua PSE (pse-suite fixada)
     runs-on: ubuntu-24.04
-    # D104: a pse-suite e um repositorio irmao PUBLICO no commit fixado (b5ed2a6): o checkout e
-    # a regua executam de verdade em todo PR, sem depender de segredo. Se o repositorio voltar
-    # a ser privado, o PSE_SUITE_TOKEN passa a servir como credencial opcional do Actions.
-    env:
-      PSE_SUITE_TOKEN: ${{ secrets.PSE_SUITE_TOKEN }}
+    # D104 (verificado 24/12/2026): a pse-suite e repositorio irmao PUBLICO no commit fixado
+    # b5ed2a67 - confere-se na origem: o checkout anonimo funciona e o job roda em todo push,
+    # sem credencial. Se o repo voltar a ser privado, criar o secret PSE_SUITE_TOKEN e retomar
+    # o campo token no checkout do irmao abaixo.
     steps:
       - uses: actions/checkout@v5
       - name: pin da pse-suite
@@ -148,7 +147,6 @@ jobs:
         with:
           repository: danzeroum/pse-suite
           ref: ${{ steps.irmao.outputs.ref }}
-          token: ${{ env.PSE_SUITE_TOKEN }}
           path: .pse-suite
           persist-credentials: false
       - name: Régua PSE (estática) contra docs/pse/triagem.yaml
