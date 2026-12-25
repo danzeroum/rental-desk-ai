@@ -27,6 +27,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import append_audit
+from app.core.hardening import hardening_text
 from app.core.masking import mask_pii
 from app.core.rls import global_session, tenant_session
 from app.domain.access import ACCESS_EVENTS, REASONS, parse_reason
@@ -297,7 +298,7 @@ def _message_item(message: Message) -> TimelineItem:
     who = {"in": "hóspede"}.get(message.direction, "assistente")
     if message.origin == "business_app":
         who = "app WhatsApp Business"
-    body = mask_pii(message.body or message.transcript or f"[{message.kind}]")
+    body = hardening_text(mask_pii(message.body or message.transcript or f"[{message.kind}]"))
     delivery = ""
     if message.direction == "out":
         status_label = DELIVERY_LABELS.get(message.delivery_status or "", "sem confirmação")

@@ -29,6 +29,10 @@ dependencies = [
     # Fase N+2: conector universal VRSync sobre btv-sync (contratos, frescor, disjuntor,
     # hash canônico e redação S6) — pinado em tag Git imutável, sem merge em main.
     "btv-sync @ git+https://github.com/danzeroum/btv-sync.git@v0.1.1#subdirectory=reference/python",
+    # PR B: bordas de log/trace Never-Echo (btv-redact) e teto/orçamento de pilotos em
+    # inteiros com idempotência (btv-meter) — tags imutáveis, sem merge em main.
+    "btv-redact @ git+https://github.com/danzeroum/btv-redact.git@v0.1.0#subdirectory=reference/python",
+    "btv-meter @ git+https://github.com/danzeroum/btv-meter.git@v0.1.0#subdirectory=reference/python",
 ]
 
 [dependency-groups]
@@ -70,6 +74,7 @@ ignore = ["PLR0913"]
 "scripts/relatorio_guardrails_ptbr.py" = ["RUF001"]  # entrada patológica com homóglifo (D138)
 "app/adapters/fake_llm.py" = ["E501", "PLR2004"]  # tabelas de padrões do dublê de teste  # ferramentas de linha de comando escrevem no terminal
 "app/importer/vrsync_engine.py" = ["PLR0912", "PLR0915", "PLR0917"]  # orquestração do ciclo: disjuntor, dry-run e exceções num único fluxo largo
+"app/scheduler/app.py" = ["PLR0915"]  # montagem linear: registro sequencial de serviços e jobs
 "app/cli.py" = ["PLR0911"]  # despacho de comandos administrativos é uma cadeia legível de escolhas
 
 [tool.mypy]

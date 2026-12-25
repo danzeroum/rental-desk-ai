@@ -27,10 +27,10 @@
   ],
   "packs_desabilitados": [],
   "resumo": {
-    "total_findings": 83,
+    "total_findings": 84,
     "por_severidade": {
       "MEDIO": 7,
-      "ALTO": 73,
+      "ALTO": 74,
       "CRITICO": 3
     }
   },
@@ -2036,6 +2036,22 @@
       "trace": null,
       "domain": [
         "data",
+        "backend"
+      ]
+    },
+    {
+      "check_id": "S-04",
+      "pack": "security",
+      "severidade": "ALTO",
+      "titulo": "Host externo nao registrado no manifesto: api.exemplo.com",
+      "descricao": "Endpoint de terceiro usado no codigo sem entrada em .privacy/third-party-manifest.yml.",
+      "recomendacao": "Registrar a integracao com DPA, residencia de dados e base de transferencia — ou remover a chamada.",
+      "base_legal": "LGPD Art. 39",
+      "arquivo": "tests/unit/test_hardening_btv.py",
+      "linha": 46,
+      "snippet": null,
+      "trace": null,
+      "domain": [
         "backend"
       ]
     }

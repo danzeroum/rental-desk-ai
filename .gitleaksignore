@@ -14,3 +14,6 @@ e83e71e39186880f56eb938248ced31e1661f435:tests/unit/test_google_calendar.py:gene
 a66c285a720a60ee15c4e87e07e85574baebb7cf:.env.example:generic-api-key:116
 # O mesmo COBRANCA_WEBHOOK_SECRET= vazio, no commit do squash merge do #81 em main (o hash mudou no merge).
 f7b007f5d76937181336be6dabf0f7293cc63848:.env.example:generic-api-key:116
+# Fixtures sinteticos dos testes da borda Never-Echo (PR B): valores fake que nunca saem do ambiente de teste.
+eaacc00ce0d2cdc12fa2aed562e6c5de9b130527:tests/unit/test_hardening_btv.py:jwt:19
+eaacc00ce0d2cdc12fa2aed562e6c5de9b130527:tests/unit/test_hardening_btv.py:private-key:52

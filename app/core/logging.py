@@ -15,6 +15,7 @@ from typing import Any, Final
 import structlog
 from structlog.typing import EventDict, WrappedLogger
 
+from app.core.hardening import hardening_text
 from app.core.masking import mask_pii
 
 CONTEXT_KEYS: Final = ("tenant_id", "conversation_id", "trace_id")
@@ -50,7 +51,11 @@ def _redact_value(key: str, value: Any) -> Any:
     if key.lower() in SENSITIVE_KEYS:
         return REDACTED
     if isinstance(value, str):
-        return value if _is_internal_id(key) else mask_pii(value)
+        if _is_internal_id(key):
+            return value
+        # Segunda passada Never-Echo (btv-redact): fecha tokens, chaves e credenciais que a
+        # máscara textual não cobre; já mascarado entra e sai igual (idempotente).
+        return hardening_text(mask_pii(value))
     if isinstance(value, Mapping):
         return {k: _redact_value(str(k), v) for k, v in value.items()}
     if isinstance(value, list | tuple):

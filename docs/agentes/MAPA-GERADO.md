@@ -85,6 +85,7 @@
 | `app/core/crypto.py` | Cifra de segredos guardados no banco (tokens de terceiros, segredo TOTP). |
 | `app/core/db.py` | Engine assíncrona do banco (papel da aplicação, sem BYPASSRLS). |
 | `app/core/erasure_ledger.py` | Livro de eliminações: as exclusões pedidas por titulares, fora do banco. |
+| `app/core/hardening.py` | Borda Never-Echo reforçada com btv-redact (PR B, pilares BTV). |
 | `app/core/healthcheck.py` | Teste de saúde leve dos processos `worker` e `scheduler` (usado pelo Docker). |
 | `app/core/logging.py` | Logs em JSON, um evento por linha, sem dados pessoais (SPEC, seção 5). |
 | `app/core/masking.py` | Mascaramento de dados pessoais em texto livre (SPEC, seção 7, item 8). |
@@ -140,6 +141,7 @@
 | Arquivo | O que é (docstring) |
 |---|---|
 | `app/domain/contexto_linha.py` | Trava de linha compartilhada, o "Bug do Mesmo Turista" (D136). Puro, sem I/O. |
+| `app/domain/cota_pilotos.py` | Cota de pilotos em inteiros sobre btv-meter (PR B, pilares BTV). |
 | `app/domain/cues.py` | Mensagens de conversa que não são pedido de imóvel (D080). Puro, sem I/O. |
 | `app/domain/curadoria.py` | Curadoria transparente de parceiros locais na Tela-Ponte `unidade_quarto` (D135). Puro. |
 | `app/domain/custos.py` | Unit economics do LLM em BRL e o disjuntor do teto mensal (D135). Puro, sem I/O. |
@@ -740,6 +742,7 @@
 | `tests/unit/test_compose.py` | O docker-compose leva ao contêiner as variáveis de que a aplicação depende (D061/D062). |
 | `tests/unit/test_config.py` | — |
 | `tests/unit/test_convert_higiene.py` | Bloco N+1 — política zero-estimativa e higiene do conversor de catálogo (D053/D101). |
+| `tests/unit/test_cota_pilotos.py` | Motor de cota em inteiros sobre btv-meter (PR B): política, escada, idempotência e telemetria |
 | `tests/unit/test_crypto.py` | — |
 | `tests/unit/test_db_url.py` | — |
 | `tests/unit/test_divulgacao.py` | DMN-05 (D129): textos de divulgação, placa e ficha, a partir só do cadastro aprovado. |
@@ -755,6 +758,7 @@
 | `tests/unit/test_google_sheet.py` | — |
 | `tests/unit/test_guardrails_entrada.py` | Guarda de entrada pt-BR (D138): modos, kill switch, `guard_fail`, motivos do shadow, canal |
 | `tests/unit/test_handoff_breaker.py` | Breaker do aviso sem corretor de plantao (D141): decisorio puro e testavel. |
+| `tests/unit/test_hardening_btv.py` | Prova de que a borda reforçada (btv-redact) nunca ecoa segredos, sem falso positivo em |
 | `tests/unit/test_health.py` | — |
 | `tests/unit/test_http_fetch.py` | — |
 | `tests/unit/test_ical.py` | — |

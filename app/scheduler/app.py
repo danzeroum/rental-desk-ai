@@ -39,6 +39,7 @@ from app.workers import agenda, manutencao_unidade
 from app.workers.app_push import configure_app_events
 from app.workers.calendars import SYNC_EVERY_SECONDS, CalendarService
 from app.workers.comercial import AVISOS_EVERY_SECONDS, ComercialService
+from app.workers.custos import run_cota_telemetria
 from app.workers.decision_ledger import PURGE_EVERY_SECONDS as LEDGER_PURGE_SECONDS
 from app.workers.decision_ledger import purge_expired
 from app.workers.demo_purge import purge_demo_tenants
@@ -183,6 +184,10 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
     async def report_all() -> int:
         return await send_weekly_reports(ops_engine, reports)
 
+    async def cota_report_all() -> int:
+        """PR B · btv-meter: resumo semanal Zero-PII dos pilotos sob cota."""
+        return await run_cota_telemetria(sessions, ops_engine)
+
     alerts = AlertService(
         sessions=sessions,
         ops_engine=ops_engine,
@@ -262,6 +267,7 @@ async def run_scheduler(stop: asyncio.Event, settings: Settings | None = None) -
         Job("qualidade_numero", QUALITY_EVERY_SECONDS, quality_all),
         Job("lembrete_9h", REMINDER_CHECK_SECONDS, remind_all),
         Job("relatorio_semanal", REMINDER_CHECK_SECONDS, report_all),
+        Job("cota_pilotos_semanal", REMINDER_CHECK_SECONDS, cota_report_all),
         Job("alertas", ALERT_EVERY_SECONDS, alerts.run),
         Job("recuperacao", RECOVERY_EVERY_SECONDS, recover),
         Job("calendarios", SYNC_EVERY_SECONDS, sync_calendars),
