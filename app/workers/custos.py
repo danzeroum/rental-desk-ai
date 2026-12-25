@@ -20,6 +20,8 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+from btv_meter.models import Policy
+
 from sqlalchemy import func, select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
@@ -119,9 +121,9 @@ class CustosService:
 
     # --- Cota determinística dos pilotos (PR B · btv-meter) -------------------
 
-    def _politicas_por_teto(self) -> dict[str, object]:
-        """Cache por valor de teto (instâncias da politica são imutáveis)."""
-        cache: dict[str, object] = self.__dict__.setdefault("_cota_politicas", {})
+    def _politicas_por_teto(self) -> dict[str, Policy]:
+        """Cache por valor de teto (instâncias da política são imutáveis)."""
+        cache: dict[str, Policy] = self.__dict__.setdefault("_cota_politicas", {})
         return cache
 
     async def _contadores_do_dia(self, tenant_id: uuid.UUID, dia_utc: datetime) -> tuple[int, int]:
