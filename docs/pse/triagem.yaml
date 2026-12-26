@@ -692,6 +692,15 @@ achados:
   motivo: 'String literal de User-Agent de crawler publico (facebookexternalhit) entre os bots conhecidos; meramente descritiva, sem envio de dados.'
   prova: 'tests/unit/test_sharing.py:94 (parametrizacao de user-agents).'
 
+
+- check: P-09
+  severidade: ALTO
+  arquivo: app/scheduler/alerts.py
+  titulo: Agregacao sem supressao de celula rara em _cost_cap_alerts
+  classe: falso_positivo
+  motivo: A agregacao e por tenant, entidade comercial, nunca por pessoa natural. A projecao carrega apenas id e nome do tenant e valores em reais do proprio tenant. Nenhum dado pessoal passa por aqui. Um filtro k-anonimato ou HAVING COUNT erraria ao derrubar os tenants com poucos eventos, incluindo quem acabou de atingir o teto, silenciando o proprio alerta.
+  prova: tests/unit/test_pse_provas.py::test_cost_cap_alert_aggregates_per_tenant_not_person + app/scheduler/alerts.py (GROUP BY t.id, t.name, t.cost_cap_monthly_brl)
+
 # --- Leituras da pse-suite v0.4.0 (TRI/BYP e ponte btv-data) -----------------------
 # Espelham os aceites ratificados deste arquivo no formato lido pela suíte (campos planos):
 # status aceita apenas aceite_de_risco/risk_accepted e a data vai em revisar_ate.

@@ -15,6 +15,7 @@ import re
 import typing
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -25,6 +26,7 @@ from app.core.erasure_ledger import Erasure, ErasureLedger
 from app.domain import app_catalog
 from app.domain.catalog import PropertyData
 from app.importer import listing_sample, sample
+from app.scheduler.alerts import cost_cap_nivel
 from app.workers import subject_rights
 from scripts import app_smoke
 
@@ -150,3 +152,16 @@ def test_test_and_doc_hosts_never_appear_in_the_product() -> None:
 def _product_text() -> str:
     files = [p for p in (ROOT / "app").rglob("*") if p.suffix in {".py", ".html", ".js"}]
     return "\n".join(p.read_text(encoding="utf-8") for p in files)
+
+
+def test_cost_cap_alert_aggregates_per_tenant_not_person() -> None:
+    """Prova da triagem P-09 (falso positivo): o agregado de custo e por tenant."""
+    src = (ROOT / "app" / "scheduler" / "alerts.py").read_text(encoding="utf-8")
+    i0 = src.index("async def _cost_cap_alerts")
+    i1 = src.index("async def _is_new(", i0)
+    regiao = src[i0:i1]
+    assert re.search(r"GROUP BY\s+t\.id,\s+t\.name,\s+t\.cost_cap_monthly_brl", regiao)
+    for termo in ("phone", "contact_id", "email", "person"):
+        assert termo not in regiao.lower(), termo
+    assert cost_cap_nivel(Decimal("1"), Decimal("1")) == "atingido"
+    assert cost_cap_nivel(Decimal("0.7"), Decimal("1")) == "alerta_70"
