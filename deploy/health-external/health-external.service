@@ -1,0 +1,11 @@
+[Unit]
+Description=Checagem externa de saude (rental-desk-ai) - rodar FORA da VPS monitorada
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/scripts/check_health_external.sh
+EnvironmentFile=/etc/rentaldesk-health.env
+
+[Install]
+WantedBy=timers.target

@@ -361,6 +361,7 @@
 | `app/workers/comercial.py` | Atendimento comercial do Tenant Zero com banco (P-10B, D130). |
 | `app/workers/conversation_desk.py` | Mesa de conversa da equipe (D098, D100): um só serviço para o app móvel e para o painel. |
 | `app/workers/custos.py` | `cost_events` e o disjuntor do teto mensal (D135), a fonte única de **custo** do LLM. |
+| `app/workers/deadman.py` | Dead-man ping dos ciclos de retencao e cota (Alerta 3). |
 | `app/workers/decision_ledger.py` | Gravação e expurgo do livro de decisões (D123). |
 | `app/workers/demo_purge.py` | Limpeza diária das imobiliárias de demonstração (`is_demo`), sem tocar no test-drive. |
 | `app/workers/demo_summary.py` | Fatos do resumo executivo de um link de test-drive (D119), lidos numa sessão da imobiliária. |
@@ -739,9 +740,11 @@
 | `tests/unit/test_chat_js_sem_html.py` | D107: o JavaScript da conversa (webchat do site e test-drive) só cria nós DOM. |
 | `tests/unit/test_cli_dispatch.py` | Despacho dos comandos da CLI — regressão do bug de produção v1.0.1. |
 | `tests/unit/test_cobranca_webhook.py` | Assinatura e corpo do webhook de cobrança; referência e fake do provedor (D130). |
+| `tests/unit/test_compliance_clock.py` | Testes do relogio de conformidade (Alerta 4): scripts/compliance_clock.py. |
 | `tests/unit/test_compose.py` | O docker-compose leva ao contêiner as variáveis de que a aplicação depende (D061/D062). |
 | `tests/unit/test_config.py` | — |
 | `tests/unit/test_convert_higiene.py` | Bloco N+1 — política zero-estimativa e higiene do conversor de catálogo (D053/D101). |
+| `tests/unit/test_cost_cap_alerts.py` | Testes do push de teto de custo (Alerta 2): funcoes puras. |
 | `tests/unit/test_cota_pilotos.py` | Motor de cota em inteiros sobre btv-meter (PR B): política, escada, idempotência e telemetria |
 | `tests/unit/test_crypto.py` | — |
 | `tests/unit/test_db_url.py` | — |
