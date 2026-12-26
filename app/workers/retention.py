@@ -41,6 +41,7 @@ from app.models import (
     Proposal,
 )
 from app.models.enums import HandoffStatus
+from app.workers.deadman import alertar_deadman
 
 log = get_logger(__name__)
 
@@ -70,6 +71,7 @@ async def run_retention(
         result = await anonymize_tenant(app, tenant_id, now=now, days=days)
         total = RetentionResult(total.contacts + result.contacts, total.messages + result.messages)
     log.info("retencao_aplicada", contatos=total.contacts, mensagens=total.messages, dias=days)
+    await alertar_deadman("retention")
     return total.contacts
 
 

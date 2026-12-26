@@ -159,6 +159,16 @@ class Settings(ImporterSettings):
     Vazio: a opção aparece como indisponível e vale só a agenda interna."""
     google_oauth_client_secret: SecretStr | None = None
 
+    # Dead-man's switch (Alerta 3): ping de vida dos ciclos de retencao e cota.
+    deadman_ping_retention_url: str = ""
+    """URL do ping diario da retencao. Vazio: no-op."""
+
+    deadman_ping_weekly_pilots_url: str = ""
+    """URL do ping semanal da cota de pilotos. Vazio: no-op."""
+
+    deadman_ping_token: SecretStr | None = None
+    """Token do ping (sempre mascarado nos logs)."""
+
     db_pool_size: int = Field(default=10, ge=1, le=100)
     worker_concurrency: int = Field(default=40, ge=1, le=128)
     """Conversas atendidas ao mesmo tempo por processo worker (cada uma espera a IA)."""
