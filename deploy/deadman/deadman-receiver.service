@@ -1,0 +1,12 @@
+[Unit]
+Description=Recebedor do dead-man dos ciclos de retencao e cota
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/scripts/deadman_receiver.py --port 9876 --token TROQUE_AQUI
+EnvironmentFile=/etc/rentaldesk-deadman.env
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

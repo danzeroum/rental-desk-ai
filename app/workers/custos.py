@@ -20,6 +20,8 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
+from app.workers.deadman import alertar_deadman
+
 if TYPE_CHECKING:
     from btv_meter.models import Policy
 from sqlalchemy import func, select, text
@@ -351,4 +353,5 @@ async def run_cota_telemetria(
         )  # fmt: skip
         _SEMANAS_EMITIDAS.add(chave)
         total += 1
+    await alertar_deadman("weekly_pilots")
     return total

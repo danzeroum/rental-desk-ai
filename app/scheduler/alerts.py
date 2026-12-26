@@ -13,15 +13,18 @@ import shutil
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from typing import Final
 
 from redis.asyncio import Redis
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.adapters.mailer import Mailer, MailError
 from app.core.logging import get_logger
 from app.core.rls import global_session, tenant_session
+from app.domain import custos
 from app.domain.health import (
     Alert,
     Level,
@@ -60,6 +63,35 @@ def silencioso_ledger_alert(
             "sem nenhum registro no livro.",
         )
     ]
+
+
+def cost_cap_nivel(gasto: Decimal, teto: Decimal) -> str | None:
+    """Estado do teto de custo para UM tenant (puro, decidivel em teste).
+
+    Replica a maquina de estados de ``app.domain.custos`` (70%/100%) sem numeros
+    fracionarios: comparacoes cruzadas inteiras evitam float. ``None`` significa
+    "sem alerta" (abaixo de 70%, teto invalido ou ausente).
+    """
+    if teto <= 0:
+        return None
+    if gasto >= teto:
+        return "atingido"
+    if gasto * 100 >= teto * 70:
+        return "alerta_70"
+    return None
+
+
+def cost_cap_redis_key(tenant_id: str, nivel: str, ano_mes: str) -> str:
+    """Chave persistente do gate de idempotencia: 1 aviso por (tenant, estado, mes).
+
+    Formato fixado em contrato: ``btv:alert:cost_cap:<tenant>:<estado>:<YYYY-MM>``.
+    """
+    return f"btv:alert:cost_cap:{tenant_id}:{nivel}:{ano_mes}"
+
+
+def cost_cap_mensagem(nome: str, nivel: str, gasto: Decimal, teto: Decimal) -> str:
+    """Texto do alerta (Zero-PII): nome da imobiliaria, estado e valores em reais."""
+    return f"Teto de custo ({nivel}): {nome} — gasto R$ {gasto} de R$ {teto}"
 
 
 class AlertService:
@@ -126,6 +158,7 @@ class AlertService:
             assess_platform(await self.platform(), now)
             + await self.tenant_alerts(now)
             + await self._silent_ledger(now)
+            + await self._cost_cap_alerts(now)
         )
         fresh = [a for a in alerts if await self._is_new(a)]
         for alert in alerts:
@@ -159,6 +192,53 @@ class AlertService:
                 or 0
             )
         return silencioso_ledger_alert(True, msgs, regs)
+
+    async def _cost_cap_alerts(self, now: datetime) -> list[Alert]:
+        """Push do disjuntor de custo (D135/D139), idempotente por (tenant, estado, mes).
+
+        Gate em Redis (SETNX, TTL 3024000 s) com chave ``cost_cap_redis_key``; a maquina
+        de estados vem de ``cost_cap_nivel``. Tudo fail-open: erro na consulta so vira log.
+        """
+        out: list[Alert] = []
+        ym = now.strftime("%Y-%m")
+        try:
+            async with self.ops_engine.connect() as conn:
+                rows = await conn.execute(
+                    text(
+                        "SELECT t.id AS tid, t.name AS nome, "
+                        "t.cost_cap_monthly_brl::text AS teto, "
+                        "COALESCE(SUM(c.cost_brl), 0)::text AS gasto "
+                        "FROM tenant t "
+                        "LEFT JOIN cost_events c "
+                        "ON c.tenant_id = t.id AND c.is_test_drive = false "
+                        "AND c.created_at >= :mes_ini "
+                        "WHERE t.status IN ('active', 'shadow') "
+                        "AND t.cost_cap_monthly_brl IS NOT NULL "
+                        "GROUP BY t.id, t.name, t.cost_cap_monthly_brl"
+                    ),
+                    {"mes_ini": custos.inicio_do_mes(now)},
+                )
+        except SQLAlchemyError as exc:
+            log.warning("costcap_indisponivel", error_type=type(exc).__name__)
+            return out
+        for r in rows.mappings():
+            nivel = cost_cap_nivel(Decimal(r["gasto"]), Decimal(r["teto"]))
+            if nivel is None:
+                continue
+            chave = cost_cap_redis_key(str(r["tid"]), nivel, ym)
+            if not await self.redis.set(chave, "1", nx=True, ex=3024000):
+                continue
+            level = Level.ERROR if nivel == "atingido" else Level.ALERT
+            out.append(
+                Alert(
+                    f"costcap:{r['tid']}:{nivel}:{ym}",
+                    level,
+                    cost_cap_mensagem(
+                        r["nome"] or str(r["tid"]), nivel, Decimal(r["gasto"]), Decimal(r["teto"])
+                    ),
+                )
+            )
+        return out
 
     async def _is_new(self, alert: Alert) -> bool:
         key = f"rd:alert:{alert.key}:{fingerprint(alert)}"

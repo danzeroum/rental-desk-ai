@@ -27,10 +27,10 @@
   ],
   "packs_desabilitados": [],
   "resumo": {
-    "total_findings": 84,
+    "total_findings": 85,
     "por_severidade": {
       "MEDIO": 7,
-      "ALTO": 74,
+      "ALTO": 75,
       "CRITICO": 3
     }
   },
@@ -2079,6 +2079,23 @@
       "domain": [
         "data",
         "backend"
+      ]
+    },
+    {
+      "check_id": "P-09",
+      "pack": "privacy",
+      "severidade": "ALTO",
+      "titulo": "Agregacao sem supressao de celula rara",
+      "descricao": "Consulta agrega com GROUP BY e nao filtra celulas pequenas (HAVING COUNT(*) >= 5). Uma celula com poucos titulares reidentifica: agregado nao e anonimo por definicao, e sim por tamanho.",
+      "recomendacao": "Adicionar HAVING COUNT(*) >= 5 e suprimir ou agrupar as celulas abaixo do piso.",
+      "base_legal": "reidentificacao / LGPD Art. 12",
+      "arquivo": "app/scheduler/alerts.py",
+      "linha": 217,
+      "snippet": null,
+      "trace": null,
+      "domain": [
+        "data",
+        "api"
       ]
     }
   ],
