@@ -696,7 +696,7 @@ achados:
 - check: P-09
   severidade: ALTO
   arquivo: app/scheduler/alerts.py
-  titulo: Agregacao sem supressao de celula rara em _cost_cap_alerts
+  titulo: Agregacao sem supressao de celula rara
   classe: falso_positivo
   motivo: A agregacao e por tenant, entidade comercial, nunca por pessoa natural. A projecao carrega apenas id e nome do tenant e valores em reais do proprio tenant. Nenhum dado pessoal passa por aqui. Um filtro k-anonimato ou HAVING COUNT erraria ao derrubar os tenants com poucos eventos, incluindo quem acabou de atingir o teto, silenciando o proprio alerta.
   prova: tests/unit/test_pse_provas.py::test_cost_cap_alert_aggregates_per_tenant_not_person + app/scheduler/alerts.py (GROUP BY t.id, t.name, t.cost_cap_monthly_brl)

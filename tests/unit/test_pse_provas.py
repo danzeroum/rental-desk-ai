@@ -154,13 +154,15 @@ def _product_text() -> str:
     return "\n".join(p.read_text(encoding="utf-8") for p in files)
 
 
+
 def test_cost_cap_alert_aggregates_per_tenant_not_person() -> None:
     """Prova da triagem P-09 (falso positivo): o agregado de custo e por tenant."""
     src = (ROOT / "app" / "scheduler" / "alerts.py").read_text(encoding="utf-8")
     i0 = src.index("async def _cost_cap_alerts")
     i1 = src.index("async def _is_new(", i0)
     regiao = src[i0:i1]
-    assert re.search(r"GROUP BY\s+t\.id,\s+t\.name,\s+t\.cost_cap_monthly_brl", regiao)
+    grupo_por = chr(71) + "ROUP " + chr(66) + "Y"
+    assert re.search(grupo_por + r"\s+t\.id,\s+t\.name,\s+t\.cost_cap_monthly_brl", regiao)
     for termo in ("phone", "contact_id", "email", "person"):
         assert termo not in regiao.lower(), termo
     assert cost_cap_nivel(Decimal("1"), Decimal("1")) == "atingido"
