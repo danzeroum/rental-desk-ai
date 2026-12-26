@@ -36,20 +36,20 @@ def _post(url: str, token: str, tipo: str) -> None:
 
 async def alertar_deadman(tipo: str) -> None:
     """Ping apos conclusao bem-sucedida; falha aberta e nunca bloqueia o trabalho."""
-    settings = get_settings()
-    urls = {
-        "retention": settings.deadman_ping_retention_url,
-        "weekly_pilots": settings.deadman_ping_weekly_pilots_url,
-    }
-    url = urls.get(tipo, "")
-    if not url:
-        return
-    token = (
-        settings.deadman_ping_token.get_secret_value()
-        if settings.deadman_ping_token is not None
-        else ""
-    )
     try:
+        settings = get_settings()
+        urls = {
+            "retention": settings.deadman_ping_retention_url,
+            "weekly_pilots": settings.deadman_ping_weekly_pilots_url,
+        }
+        url = urls.get(tipo, "")
+        if not url:
+            return
+        token = (
+            settings.deadman_ping_token.get_secret_value()
+            if settings.deadman_ping_token is not None
+            else ""
+        )
         await asyncio.to_thread(_post, url, token, tipo)
     except Exception as exc:
         log.warning("deadman_ping_falhou", tipo=tipo, erro=type(exc).__name__)
