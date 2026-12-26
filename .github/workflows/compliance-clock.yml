@@ -1,0 +1,34 @@
+name: compliance-clock
+on:
+  schedule:
+    # Segunda-feira 09:00 UTC.
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: compliance-clock
+  cancel-in-progress: false
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verifica prazos de conformidade (bundle PSE e triagem)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python scripts/compliance_clock.py \
+            --repo-root . \
+            --out resultado.json \
+            --create-issues
+      - name: Publica o resultado como artefato
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compliance-clock-resultado
+          path: resultado.json
