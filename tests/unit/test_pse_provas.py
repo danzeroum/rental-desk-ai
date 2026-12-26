@@ -154,7 +154,6 @@ def _product_text() -> str:
     return "\n".join(p.read_text(encoding="utf-8") for p in files)
 
 
-
 def test_cost_cap_alert_aggregates_per_tenant_not_person() -> None:
     """Prova da triagem P-09 (falso positivo): o agregado de custo e por tenant."""
     src = (ROOT / "app" / "scheduler" / "alerts.py").read_text(encoding="utf-8")

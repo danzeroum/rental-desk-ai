@@ -30,7 +30,7 @@ def _post(url: str, token: str, tipo: str) -> None:
         method="POST",
         headers={"Content-Type": "application/json", "X-Ping-Token": token},
     )
-    with urllib.request.urlopen(request, timeout=15) as response:  # noqa: S310 -- esquema validado acima
+    with urllib.request.urlopen(request, timeout=15) as response:  # noqa: S310 -- esquema validado; # nosec B310
         response.read(64)
 
 
